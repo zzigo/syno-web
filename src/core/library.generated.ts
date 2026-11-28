@@ -1,6 +1,48 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "01 · First chord",
+    "detail": "One bar / two Alberti hands / default 60 BPM",
+    "file": "chords/01-First-chord.syn",
+    "code": "# c selects chord mode; the second c is a C-major chord.\n# No tempo declaration: one 4/4 bar at 60 BPM = four seconds.\n# Two complementary Alberti hands: low/high/middle/high, with a replying hand.\n# The third occurs in only one hand. Root/fifth may be doubled by octaves.\ns[c c]v1r2\n# s[c c f g7 c]v1r2\n# !b100 s[c c f g7 c]v1r2\n",
+    "category": "Chords"
+  },
+  {
+    "name": "02 · Bass and inversions",
+    "detail": "Slash bass / non-chord bass / nearby voices",
+    "file": "chords/02-Bass-inversions.syn",
+    "code": "# / changes the lowest left-hand pitch, without changing the chord quality.\n!b60\nse1322[c c c/e c/g g7/f c/d c]v1r3\n# c/d is a C-major chord above a non-chord D bass.\n# Flats are b after the root; b alone is B natural, bb is B flat.\n# s[c db ab/c bb7 db]v1r2\n",
+    "category": "Chords"
+  },
+  {
+    "name": "03 · Altered chords",
+    "detail": "7 / 7+ / 9- / 5+ / 11+ / 13+ / flats",
+    "file": "chords/03-Alterations.syn",
+    "code": "# Each symbol lasts one 4/4 bar. Compare one altered tone at a time.\n!b90\ns[c g7 g7+ g9- g5+ g11+ g13+ g.#11]v1r3\n# g7: dominant seventh / g7+: major seventh / g9-: flat ninth.\n# g5+: augmented fifth / g11+: raised eleventh / g13+: raised thirteenth.\n# g.#11 adds #11 to the major triad; g11+ includes dominant extensions.\n# 2 is add2; 4 is sus4; 6 is add6. m selects a minor third.\n# s[c a2 a4 a6 am am7]v1r2\n",
+    "category": "Chords"
+  },
+  {
+    "name": "04 · Timbral hands",
+    "detail": "FM / sustained controls / shared processing",
+    "file": "chords/04-Timbral-hands.syn",
+    "code": "# Chord notes use the same oscillator, FM and effects as other sound lists.\n# Written time is the whole chord; four Alberti attacks fit inside it.\n!b80\n{se1322[c c7+ a2 f7+ g9-]:s55i0.2>4>0.2v0.7f3>8>3r2'n1}r4\n# Contrast two different timbres and harmonic rates:\n# se1322[c c f g7 c]v0.8p-0.5'n1\n# te0254[c am7 f7+ c7+ g7]v0.3p0.5'n2\n",
+    "category": "Chords"
+  },
+  {
+    "name": "Chords · two hands",
+    "detail": "[c ...] / Alberti / inversions / altered extensions",
+    "file": "chords/05-Progression.syn",
+    "code": "# c inside [] selects chord names. The next c is a C-major chord.\n# Default: two complementary Alberti hands, four alternating attacks per chord.\n# Each hand selects 2–3 notes. Distinct tones first; never double the third.\n# MI starts in octave 3; MD uses octave 4 with nearby voice leading.\n# Time after the sound is one whole chord, not one Alberti attack.\n!b100\nse1322[c f#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1.2r3'n1\n\n# Try one alternative at a time:\n# s[c c f g7 c]v1r2'n1\n# te1322[c db eb ab bb7 db]v0.8r3'n1\n# s[c g7 g7+ g9- g5+ g11+ g13+]v1r3'2\n# s[c cm f4 g7 cm]v1r2'n1\n# s[c c/d g7/f c/e c]v1r3'n1\n# s[c c ~ f [g7 c]]v1r2'n1\n# f#4 = F-sharp sus4; a2 = A add2; e6/g# = E add6 with G-sharp bass.\n# g.#11 = G triad plus sharp 11; g11+ = dominant 11 with its 11 raised.\n# Chord names use absolute 12-TET pitches; u still controls numeric pitch lists.\n",
+    "category": "Chords"
+  },
+  {
+    "name": "Chords · harmonic growth",
+    "detail": "Growth inside a changing chord field / FM / shared return",
+    "file": "chords/06-Growth.syn",
+    "code": "# Chord field + growth. N is deliberately small: each chord has eight attacks.\n# The default pitch traversal is snapped back to the current chord tones.\n# The named motif and its effects remain reusable inside shared buses.\n!b100\nbloom=(G034@pof te1322[c c a2 f4 g7]v0.35r2'n2)\n{bloom}r4\n# A local motif with inherited harmonic identity:\n# A034@pof(s[c c g7 c]v0.25r2'n2)\n# Tonal FM carrier, unchanged modulator, harmonic two-hand pattern:\n# s[c c7+ db7+ f7+ g9-]:s55i0.2>3>0.2v0.7r3'n1\n",
+    "category": "Chords"
+  },
+  {
     "name": "Control paths · through the middle",
     "detail": "Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper",
     "file": "Effects-paths.syn",

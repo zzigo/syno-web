@@ -1,3 +1,4 @@
+import {chordRanges,chordTokens} from './chords';
 import {lyricRanges} from './lyrics';
 import type{CompiledScore}from'./types';
 export interface ContextCommand{from:number;to:number;token:string;name:string;section:string}
@@ -9,8 +10,9 @@ const names:Record<string,[string,string]>={
 /** A lexical command survives incomplete drafts; targets are exact trusted Help section titles. */
 export function contextCommandAt(source:string,cursor:number,score?:CompiledScore):ContextCommand|undefined{
  cursor=Math.max(0,Math.min(source.length,cursor));
+ const chords=chordRanges(source),token=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(token)return {...token,token:source.slice(token.from,token.to),name:token.selector?'Chord list · two-hand Alberti':'Chord · '+source.slice(token.from,token.to),section:'Chords · c inside lists · two-hand Alberti'};
  const literals=lyricRanges(source);const literal=literals.find(r=>cursor>=r.from&&cursor<r.to);if(literal)return {...literal,token:source.slice(literal.from,literal.to),name:source[literal.from]==='!'?'Piece title':'Lyrics / voice',section:source[literal.from]==='!'?'Piece title · named sections · transport':'Lyrics · l[text] · voice and vocoder'};
- const lineFrom=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,lineTo=source.indexOf('\n',cursor),line=source.slice(lineFrom,lineTo<0?undefined:lineTo),comment=[...line.matchAll(/#/g)].find(m=>!literals.some(r=>lineFrom+m.index!>=r.from&&lineFrom+m.index!<r.to))?.index??-1;
+ const lineFrom=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,lineTo=source.indexOf('\n',cursor),line=source.slice(lineFrom,lineTo<0?undefined:lineTo),comment=[...line.matchAll(/#/g)].find(m=>![...literals,...chords].some(r=>lineFrom+m.index!>=r.from&&lineFrom+m.index!<r.to))?.index??-1;
  if(comment>=0&&cursor>=lineFrom+comment)return;
  const end=comment<0?lineFrom+line.length:lineFrom+comment;
  const make=(from:number,to:number,name:string,section:string):ContextCommand=>({from,to,token:source.slice(from,to),name,section});

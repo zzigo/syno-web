@@ -1,0 +1,7 @@
+# Chord notes use the same oscillator, FM and effects as other sound lists.
+# Written time is the whole chord; four Alberti attacks fit inside it.
+!b80
+{se1322[c c7+ a2 f7+ g9-]:s55i0.2>4>0.2v0.7f3>8>3r2'n1}r4
+# Contrast two different timbres and harmonic rates:
+# se1322[c c f g7 c]v0.8p-0.5'n1
+# te0254[c am7 f7+ c7+ g7]v0.3p0.5'n2

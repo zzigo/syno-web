@@ -1,0 +1,7 @@
+# c selects chord mode; the second c is a C-major chord.
+# No tempo declaration: one 4/4 bar at 60 BPM = four seconds.
+# Two complementary Alberti hands: low/high/middle/high, with a replying hand.
+# The third occurs in only one hand. Root/fifth may be doubled by octaves.
+s[c c]v1r2
+# s[c c f g7 c]v1r2
+# !b100 s[c c f g7 c]v1r2

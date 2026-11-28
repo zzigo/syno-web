@@ -1,3 +1,4 @@
+import {chordRanges} from './chords';
 import {lyricRanges} from './lyrics';
 import {numberRoles} from './number-roles';
 export const PLAY_KEYS=[['q','a'],['w','s'],['e','d'],['r','f'],['t','g'],['y','h'],['u','j'],['i','k'],['o','l'],['p',';'],['[',"'"]] as const;
@@ -35,7 +36,7 @@ export interface PerformanceTime{from:number;to:number;text:string;unit:'s'|'n'|
 export function performanceTime(source:string,cursor:number):PerformanceTime|undefined{
  for(const match of source.matchAll(/'([nb]?)(\d+(?:\.\d*)?|\.\d+)(?:\/(\d+(?:\.\d*)?|\.\d+))?/g)){
   const from=match.index!,to=from+match[0].length;if(to<cursor||lyricRanges(source).some(r=>from>=r.from&&from<r.to))continue;
-  const lineStart=source.lastIndexOf('\n',from)+1;if([...source.slice(lineStart,from).matchAll(/#/g)].some(m=>!lyricRanges(source).some(r=>lineStart+m.index!>=r.from&&lineStart+m.index!<r.to)))continue;
+  const lineStart=source.lastIndexOf('\n',from)+1;if([...source.slice(lineStart,from).matchAll(/#/g)].some(m=>![...lyricRanges(source),...chordRanges(source)].some(r=>lineStart+m.index!>=r.from&&lineStart+m.index!<r.to)))continue;
   const numeric=match[2],decimals=numeric.includes('.')?numeric.length-numeric.indexOf('.')-1:0;
   return {from,to,text:match[0],unit:match[1] as 'n'|'b'||'s',numerator:Number(numeric),divisor:Number(match[3]??1),step:10**-decimals};
  }

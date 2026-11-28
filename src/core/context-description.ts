@@ -1,10 +1,12 @@
+import {chordRanges,chordTokens} from './chords';
 import {lyricRanges} from './lyrics';
 import {cursorEvent} from './envelope';
 import type {CompiledScore} from './types';
 export function describeAt(source:string,cursor:number,score:CompiledScore){
+ const chord=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(chord)return chord.selector?'Chords · two-hand Alberti · one 4/4 bar per chord':`Chord · ${source.slice(chord.from,chord.to)} · Alberti`;
  const lyric=lyricRanges(source).find(r=>cursor>=r.from&&cursor<r.to);if(lyric)return `${source[lyric.from]==='!'?'Piece title':'Lyrics'} · ${lyric.text}`;
  const from=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,to=source.indexOf('\n',cursor),line=source.slice(from,to<0?undefined:to);
- if(line.trimStart().startsWith('#')||line.indexOf('#')>=0&&cursor-from>=line.indexOf('#'))return '';
+ if([...line.matchAll(/#/g)].some(m=>cursor>=from+m.index!&&!chordRanges(source).some(r=>from+m.index!>=r.from&&from+m.index!<r.to)))return '';
  const tokens=[...line.matchAll(/!f[\d.]+:\d+\s+[a-z_]+\s+-?\d+|!s[cax]|!b[\d.]+|u(?:\[[^\]]*\](?::[\d./]+)?|[A-Z]{3}|\d+)|@[povfhdi_]{3}(?:\/[a-z]+)?|[GASHRK]\d{3}|[NUD][\d.]+|'(?:[nb])?[\d./]+|[vpefrhdiogw](?:\[[^\]]*\]|[?\d.<>^\-]+)|[staqn?](?:\[[^\]]*\]|[?\d.<>^\-]+)/g)];
  const token=tokens.filter(t=>t.index!<=cursor-from).at(-1)?.[0],event=cursorEvent(score,source,cursor);
  if(!token)return event?`${event.wave} · ${event.freq.start.toFixed(1)} Hz · ${event.dur.toFixed(2)} s`:'';

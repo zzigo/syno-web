@@ -1,0 +1,8 @@
+# Each symbol lasts one 4/4 bar. Compare one altered tone at a time.
+!b90
+s[c g7 g7+ g9- g5+ g11+ g13+ g.#11]v1r3
+# g7: dominant seventh / g7+: major seventh / g9-: flat ninth.
+# g5+: augmented fifth / g11+: raised eleventh / g13+: raised thirteenth.
+# g.#11 adds #11 to the major triad; g11+ includes dominant extensions.
+# 2 is add2; 4 is sus4; 6 is add6. m selects a minor third.
+# s[c a2 a4 a6 am am7]v1r2

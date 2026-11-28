@@ -92,6 +92,7 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `b` | Feedback band-pass center frequency, optionally paired. In a time token, beats; in `!b`, BPM. | `{n1}g1.1b145,620`; `'b2`; `!b100` |
 | `k` | Feedback saturation/drive. | `{n1}g1.1b220k4` |
 | `x` | Feedback cross-coupling. In a p vector, marks XYZ coordinates. | `{n1}g1.1x0.35`; `p[x 0 0 1]` |
+| `c` | At the start of a sound list, selects named chords and two-hand Alberti performance. Not a system message or a standalone sound. | `s[c c f g7 c]`; `se1322[c db g7/f]` |
 | `u` | Tuning: equal division, named scale, cents/ratios, or absolute frequency table. | `u31`; `uJMA`; `u[f 110 165 220]` |
 
 ### Uppercase growth and controls
@@ -260,6 +261,18 @@ New syNo instrument code: [0BSD](LICENSE). Reused generators, gateway SDK, runti
 The appendix below is generated from `src/core/help-content.ts`. It preserves detailed tables and examples alongside the concise character index above. The compiler and tests remain authoritative when older narrative notes differ.
 
 <!-- SYNO_HELP_START -->
+<details>
+<summary>Chords · c inside lists · two-hand Alberti</summary>
+
+<h3>c selects harmony inside a sound list</h3><pre>s[c c f g7 c]v1r2
+se1322[c f#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1r3
+s[c db eb ab bb7 db]v1r2
+s[c g7 g7+ g9- g5+ g11+ g13+]v1r3
+!b100 s[c c f g7 c]v1r2'n1
+{s[c c7+ a2 f7+ g9-]:s55i0.2&gt;3v0.7'n1}r4</pre><p>The first c after [ selects chord names; subsequent c means C major. Roots a–g accept # (sharp) and b (flat): b alone is B natural, bb is B flat. Accidentals inside this mode are never comments. m selects a minor third. Bare roots are major triads; 2 = add2, 4 = sus4, 6 = add6, 7 = dominant seventh, 7+ = major seventh, 9- = dominant flat ninth, 5+ = augmented fifth, 11+ = dominant raised eleventh, 13+ = dominant raised thirteenth. A dot isolates an added altered extension: g.#11 is a G-major triad plus #11, unlike the fuller g11+. /f sets the lowest left-hand pitch to F; it may be outside the chord.</p><p>Default: one 4/4 bar per chord at 60 BPM, unless !b sets tempo. Existing ordinary sequences retain their current clock defaults. A written gate or 'n value is the duration of the entire chord. Each chord is articulated into four complementary Alberti attacks per hand: low–high–middle–high and a replying upper pattern. Hands select 2–3 notes, starting around octaves 3 and 4; the upper hand seeks nearby inversions. Prefer distinct notes; required octave doublings use the root or fifth, never the third. Extended chords exceeding six distinct tones use a reduced voicing. The two hands share the written timbre/effects; this is a performance pattern, not a piano sample.</p><p>~ rests and nested lists subdivide chord time as in ordinary sequences. Chord lists can appear after modifiers: se1322[c ...]. They work with named expressions, FM, finite loops, buses and static growth; pitch growth is snapped back to current chord/bass tones. Chord names are absolute 12-TET; u remains available for numeric pitch lists. Directional arpeggio controls are not implemented. See Library → Chords for six progressive examples.</p>
+
+</details>
+
 <details>
 <summary>Control paths · three or more values · all continuous operators</summary>
 

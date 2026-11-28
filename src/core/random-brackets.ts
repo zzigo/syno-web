@@ -1,3 +1,4 @@
+import {chordRanges} from './chords';
 import {lyricRanges} from './lyrics';
 export type RandomSpec={choices:number[]}|{range:[number,number];open?:[boolean,boolean]};
 const numeric=(text:string)=>/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text.trim())?Number(text):NaN;
@@ -8,6 +9,6 @@ export function randomBracket(body:string,defaults:[number,number],legal:[number
 }
 /** Old two-bound lists were continuous ranges. Migrate only executable numeric lists. */
 export function migrateRandomRanges(source:string){
- const literals=lyricRanges(source),number='-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)',pattern=new RegExp('\\?\\[\\s*('+number+')(?:\\s*,\\s*|\\s+)('+number+')\\s*\\]','g');
+ const literals=[...lyricRanges(source),...chordRanges(source)],number='-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)',pattern=new RegExp('\\?\\[\\s*('+number+')(?:\\s*,\\s*|\\s+)('+number+')\\s*\\]','g');
  return source.replace(pattern,(match,a,b,offset:number)=>{const line=source.lastIndexOf('\n',offset)+1;if(literals.some(r=>offset>=r.from&&offset<r.to)||[...source.slice(line,offset).matchAll(/#/g)].some(m=>!literals.some(r=>line+m.index!>=r.from&&line+m.index!<r.to)))return match;return`?[${a}:${b}]`;});
 }

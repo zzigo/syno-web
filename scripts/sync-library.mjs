@@ -1,5 +1,11 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const entries=[
+ ['chords/01-First-chord.syn','01 · First chord','One bar / two Alberti hands / default 60 BPM'],
+ ['chords/02-Bass-inversions.syn','02 · Bass and inversions','Slash bass / non-chord bass / nearby voices'],
+ ['chords/03-Alterations.syn','03 · Altered chords','7 / 7+ / 9- / 5+ / 11+ / 13+ / flats'],
+ ['chords/04-Timbral-hands.syn','04 · Timbral hands','FM / sustained controls / shared processing'],
+ ['chords/05-Progression.syn','Chords · two hands','[c ...] / Alberti / inversions / altered extensions'],
+ ['chords/06-Growth.syn','Chords · harmonic growth','Growth inside a changing chord field / FM / shared return'],
  ['Effects-paths.syn','Control paths · through the middle','Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper'],
  ['A-capsule-motif.syn','A · detached inheritance','A whole motif inside each maternal/daughter capsule · N/U/D'],
  ['autocode/08-A-rhythmic-birth.syn','A& · rhythmic and timbral births','Proportional daughter rhythm · probability rests · related new timbres'],
@@ -119,7 +125,7 @@ const entries=[
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}

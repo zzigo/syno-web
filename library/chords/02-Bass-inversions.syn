@@ -1,0 +1,6 @@
+# / changes the lowest left-hand pitch, without changing the chord quality.
+!b60
+se1322[c c c/e c/g g7/f c/d c]v1r3
+# c/d is a C-major chord above a non-chord D bass.
+# Flats are b after the root; b alone is B natural, bb is B flat.
+# s[c db ab/c bb7 db]v1r2

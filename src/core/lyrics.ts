@@ -1,8 +1,10 @@
+import {chordRanges} from './chords';
 import type {NoteEvent} from './types';
 /** Lyric payloads and piece titles are literal text, never numeric notation or comments. */
 export function lyricRanges(source:string){
- const ranges:{from:number;to:number;text:string}[]=[];
+ const ranges:{from:number;to:number;text:string}[]=[],chords=chordRanges(source);
  for(let at=0;at<source.length;at++){
+  const chord=chords.find(r=>r.from===at);if(chord){at=chord.to-1;continue;}
   if(source[at]==='#'){const end=source.indexOf('\n',at);at=end<0?source.length:end;continue;}
   const prefix=source.slice(at).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];
   if(prefix&&!/[a-z_]/.test(source[at-1]??'')){
@@ -13,7 +15,7 @@ export function lyricRanges(source:string){
 }
 export function lyricDuration(text:string){return Math.max(1,Math.min(60,text.trim().split(/\s+/u).length*.4+.4));}
 export function stripScoreComments(source:string){
- const ranges=lyricRanges(source);let text='',at=0;
+ const ranges=[...lyricRanges(source),...chordRanges(source)].sort((a,b)=>a.from-b.from);let text='',at=0;
  for(const range of ranges){text+=source.slice(at,range.from).replace(/#[^\n]*/g,'')+source.slice(range.from,range.to);at=range.to;}
  return text+source.slice(at).replace(/#[^\n]*/g,'');
 }

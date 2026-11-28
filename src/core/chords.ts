@@ -1,0 +1,51 @@
+/** Harmonic lists are score data. No audio, renderer or unseeded randomness. */
+export interface Chord {name:string;root:number;bass:number;tones:number[];third?:number}
+const roots:Record<string,number>={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+const pc=(n:number)=>(n%12+12)%12;
+function pitch(text:string){const m=text.match(/^([a-g])([#b]?)$/);if(!m)throw Error('Chord roots/basses use a–g, optionally # or b.');return pc(roots[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0));}
+export function parseChord(name:string):Chord {
+ const parts=name.split('/');if(parts.length>2)throw Error('A chord has at most one /bass.');
+ const match=parts[0].match(/^([a-g][#b]?)(.*)$/);if(!match)throw Error(`Unknown chord ${name}.`);
+ const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2],intervals=[0,4,7],third:number|undefined=4;
+ if(suffix.startsWith('m')){intervals=[0,3,7];third=3;suffix=suffix.slice(1);}
+ if(suffix.startsWith('.')){const alteration=suffix.slice(1).match(/^([#b])(5|7|9|11|13)$/);if(!alteration)throw Error('Use .#11 or .b9 for an added altered extension.');const degree=Number(alteration[2]),base:Record<number,number>={5:7,7:10,9:14,11:17,13:21};const value=base[degree]+(alteration[1]==='#'?1:-1);if(degree===5)intervals[2]=value;else intervals.push(value);suffix='';}
+ else if(suffix){const quality=suffix.match(/^(2|4|5|6|7|9|11|13)([+-]?)$/);if(!quality)throw Error(`Unknown chord quality ${suffix}; use 2, 4, 6, 7, 7+, 9-, 5+, 11+ or 13+.`);
+  const degree=Number(quality[1]),alter=quality[2]==='+'?1:quality[2]==='-'?-1:0;
+  if(degree===2){intervals.push(2+alter);}else if(degree===4){intervals=[0,5+alter,7];third=undefined;}
+  else if(degree===5){intervals[2]=7+alter;}else if(degree===6){intervals.push(9+alter);}
+  else {intervals.push(10+(degree===7?alter:0));if(degree>=9)intervals.push(14+(degree===9?alter:0));if(degree>=11)intervals.push(17+(degree===11?alter:0));if(degree>=13)intervals.push(21+alter);}
+ }
+ return {name,root,bass,tones:[...new Set(intervals.map(n=>pc(root+n)))],third:third===undefined?undefined:pc(root+third)};
+}
+export interface ChordVoicing {left:number[];right:number[]}
+/** Distinct tones first; only root/fifth may be repeated between hands. */
+export function voiceChord(chord:Chord,previous?:ChordVoicing):ChordVoicing {
+ const {root,bass,tones,third}=chord,fifth=tones.find(t=>t!==root&&t!==third&&pc(t-root)>=6&&pc(t-root)<=8);
+ const leftPC=[...new Set([bass,...(third===undefined?[]:[third]),fifth??root])];
+ const remaining=tones.filter(t=>!leftPC.includes(t));let rightPC=remaining.length>3?[remaining[0],remaining[1],remaining.at(-1)!]:[...remaining];
+ for(const tone of [root,fifth,...tones]){if(rightPC.length>=3)break;if(tone!==undefined&&tone!==third&&!rightPC.includes(tone))rightPC.push(tone);}
+ // Keep the low defining tones and highest extension when a six-note reduction is needed.
+ rightPC=rightPC.slice(-3);
+ const low=48+bass,left=[low];for(const tone of leftPC.slice(1)){let note=48+tone;while(note<=left.at(-1)!)note+=12;left.push(note);}
+ const candidates:number[][]=[];
+ const search=(at:number,notes:number[])=>{if(at===rightPC.length){candidates.push([...notes].sort((a,b)=>a-b));return;}for(let note=60+rightPC[at];note<=83;note+=12)search(at+1,[...notes,note]);};search(0,[]);
+ const cost=(notes:number[])=>notes.reduce((sum,n,i)=>sum+Math.abs(n-(previous?.right[i]??(64+i*4))),0)+(notes.length?Math.max(0,notes.at(-1)!-notes[0]-12)*2:0);
+ candidates.sort((a,b)=>cost(a)-cost(b));return {left,right:candidates[0]??[]};
+}
+export function albertiNotes(voicing:ChordVoicing){
+ const pattern=(notes:number[],opposite=false)=>{const middle=notes[Math.floor((notes.length-1)/2)];return opposite?[notes.at(-1)!,notes[0],notes.at(-1)!,middle]:[notes[0],notes.at(-1)!,middle,notes.at(-1)!];};
+ return {left:pattern(voicing.left),right:pattern(voicing.right,true)};
+}
+/** Protect accidentals from the ordinary # comment lexer, including unfinished lists. */
+export function chordRanges(source:string){
+ const ranges:{from:number;to:number;selector:number}[]=[];
+ for(let i=0;i<source.length;i++){
+  if(source[i]==='#'){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
+  const literal=source.slice(i).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];if(literal){const end=source.indexOf(']',i+literal.length);i=end<0?source.length:end;continue;}
+  const prefix=source.slice(i).match(/^\[\s*c(?=[\s,\]])/);if(!prefix)continue;
+  let depth=1,end=i+1;for(;end<source.length;end++){if(source[end]==='[')depth++;if(source[end]===']'&&!--depth)break;}
+  ranges.push({from:i,to:Math.min(source.length,end+1),selector:i+prefix[0].lastIndexOf('c')});i=end;
+ }
+ return ranges;
+}
+export function chordTokens(source:string){return chordRanges(source).flatMap(r=>[{from:r.selector,to:r.selector+1,selector:true},...[...source.slice(r.selector+1,r.to).matchAll(/[a-g][#b]?(?:m)?(?:\.[#b](?:13|11|9|7|5)|(?:13|11|9|7|6|5|4|2)[+-]?)?(?:\/[a-g][#b]?)?/g)].map(m=>({from:r.selector+1+m.index!,to:r.selector+1+m.index!+m[0].length,selector:false}))]);}

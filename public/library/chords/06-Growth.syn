@@ -1,0 +1,10 @@
+# Chord field + growth. N is deliberately small: each chord has eight attacks.
+# The default pitch traversal is snapped back to the current chord tones.
+# The named motif and its effects remain reusable inside shared buses.
+!b100
+bloom=(G034@pof te1322[c c a2 f4 g7]v0.35r2'n2)
+{bloom}r4
+# A local motif with inherited harmonic identity:
+# A034@pof(s[c c g7 c]v0.25r2'n2)
+# Tonal FM carrier, unchanged modulator, harmonic two-hand pattern:
+# s[c c7+ db7+ f7+ g9-]:s55i0.2>3>0.2v0.7r3'n1

@@ -1,5 +1,41 @@
 [
   {
+    "name": "01 · First chord",
+    "detail": "One bar / two Alberti hands / default 60 BPM",
+    "file": "chords/01-First-chord.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "02 · Bass and inversions",
+    "detail": "Slash bass / non-chord bass / nearby voices",
+    "file": "chords/02-Bass-inversions.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "03 · Altered chords",
+    "detail": "7 / 7+ / 9- / 5+ / 11+ / 13+ / flats",
+    "file": "chords/03-Alterations.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "04 · Timbral hands",
+    "detail": "FM / sustained controls / shared processing",
+    "file": "chords/04-Timbral-hands.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "Chords · two hands",
+    "detail": "[c ...] / Alberti / inversions / altered extensions",
+    "file": "chords/05-Progression.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "Chords · harmonic growth",
+    "detail": "Growth inside a changing chord field / FM / shared return",
+    "file": "chords/06-Growth.syn",
+    "category": "Chords"
+  },
+  {
     "name": "Control paths · through the middle",
     "detail": "Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper",
     "file": "Effects-paths.syn",

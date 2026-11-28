@@ -1,0 +1,18 @@
+# c inside [] selects chord names. The next c is a C-major chord.
+# Default: two complementary Alberti hands, four alternating attacks per chord.
+# Each hand selects 2–3 notes. Distinct tones first; never double the third.
+# MI starts in octave 3; MD uses octave 4 with nearby voice leading.
+# Time after the sound is one whole chord, not one Alberti attack.
+!b100
+se1322[c f#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1.2r3'n1
+
+# Try one alternative at a time:
+# s[c c f g7 c]v1r2'n1
+# te1322[c db eb ab bb7 db]v0.8r3'n1
+# s[c g7 g7+ g9- g5+ g11+ g13+]v1r3'2
+# s[c cm f4 g7 cm]v1r2'n1
+# s[c c/d g7/f c/e c]v1r3'n1
+# s[c c ~ f [g7 c]]v1r2'n1
+# f#4 = F-sharp sus4; a2 = A add2; e6/g# = E add6 with G-sharp bass.
+# g.#11 = G triad plus sharp 11; g11+ = dominant 11 with its 11 raised.
+# Chord names use absolute 12-TET pitches; u still controls numeric pitch lists.
