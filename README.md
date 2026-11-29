@@ -95,9 +95,9 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `c` | At the start of a sound list, selects named chords and two-hand Alberti performance. Not a system message or a standalone sound. | `s[c c f g7 c]`; `se1322[c db g7/f]` |
 | `u` | Tuning: equal division, named scale, cents/ratios, or absolute frequency table. | `u31`; `uJMA`; `u[f 110 165 220]` |
 
-### Uppercase growth and controls
-
 Named chord data also supports `chordTym = [n 1 3 5]`, then `s[c chordTym g7 chordTym]`. One-based `n` positions resolve in the active tuning at use; unmarked numeric collections contain Hz. CamelCase names and spaces around `=` are accepted. See [Named collections and macroharmony](docs/harmony/macroharmony.md) and Library → Macroharmony for five original studies after Tymoczko's chapter 5. The book's analytical graphs are not implemented.
+
+### Uppercase growth and controls
 
 | Character | Function | Example |
 | --- | --- | --- |
