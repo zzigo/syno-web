@@ -1,5 +1,6 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
  const entries=[
+  ['chords/10-Biomorphic-growth.syn','10 · Biomorphic growth in chords','G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields'],
   ['chords/09-Random-and-unions.syn','09 · Random chords and unions','?/? random chord and bass / ?+? chord union / c+g/e composite collections'],
   ['chords/vogler/01-Diminished-departure.syn','01 · Diminished departure','Four fixed voices / chromatic bass / diminished-first schema'],
  ['chords/vogler/02-Omnibus-comparison.syn','02 · Omnibus comparison','Ordinary vs diminished links / identical registers / independent lines'],

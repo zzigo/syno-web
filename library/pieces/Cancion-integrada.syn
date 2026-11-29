@@ -1,18 +1,18 @@
-# CANCION INTEGRADA — ejemplo didactico y composicion de cancion completa en syNo.
-# 120 BPM / 80 compases / 160 segundos (2:40) / Loop OFF.
-# Estructura clasica: INTRO (8c) -> VERSO (16c) -> ESTRIBILLO (16c) -> SOLO (16c) -> ESTRIBILLO FINAL (16c) -> OUTRO (8c).
-# Demuestra la integracion de:
-# 1. ACORDES [c ...]: progresiones armonicas con arpegio Alberti piano a dos manos (MI octava 3, MD octava 4).
-# 2. VOZ l_[...]: linea cantada sobre la armonia con subtitulos (l_) y mezcla vocoder (w).
-# 3. INSTRUMENTO SOLISTA: sinte expresivo articulado (!sa) con barridos de filtro y escalas modales.
-# 4. BATERIA Y BAJO: base ritmica modular construida por compas.
-# 5. EFECTOS ELECTRONICOS: risers, glitches y ecos procesados en buses paralelos.
-# 6. SECCIONES (;): avance temporal exacto por compas sin solapamientos indeseados.
+# CANCION INTEGRADA — song architecture study with daring chromatic harmony in syNo.
+# 120 BPM / 80 bars / 160 seconds (2:40) / Loop OFF.
+# Classical form: INTRO (8b) -> VERSE (16b) -> CHORUS (16b) -> SOLO (16b) -> CHORUS (16b) -> OUTRO (8b).
+# Demonstrates the integration of:
+# 1. CHORDS [c ...]: chromatic, non-functional harmony with 2-hand Alberti arpeggiation (LH octave 3, RH octave 4).
+# 2. VOICE l_[...]: sung melody over the harmony with yellow subtitles (l_) and 16-band vocoder mix (w).
+# 3. LEAD SYNTH (!sa): expressive articulated lines with filter sweeps and modal intervals.
+# 4. DRUMS & BASS: modular rhythm section organized per bar.
+# 5. ELECTRONIC EFFECTS: risers, glitches and feedback chambers in parallel buses.
+# 6. SECTIONS (;): exact temporal advancement across musical scenes.
 !t[Cancion integrada · Song architecture]
 !b120 !sa
 
 # ==============================================================================
-# CAPA 1: BATERIA Y PERCUSION (cada patron ocupa 1 compas de 4/4 = 2.0s a 120 BPM)
+# LAYER 1: DRUMS AND PERCUSSION (each pattern fills 1 bar of 4/4 = 2.0s at 120 BPM)
 # ==============================================================================
 kick=(s65>42'0.09v3.8e0093'n4p0)
 snare=(n[~ 1 ~ 1]v1.1e0082'n4f7p-0.1r1.5)
@@ -24,71 +24,71 @@ groove=(
 )
 
 # ==============================================================================
-# CAPA 2: LINEAS DE BAJO (sintetizador sub/saw filtrado, 1 compas de 4/4)
+# LAYER 2: CHROMATIC BASS LINES (sub/saw filtered synth, 1 bar of 4/4)
 # ==============================================================================
-bassVerse=(a[55 ~ 55 ~ 73.4 ~ 65.4 ~]v1.2e0162'n8f2.5>5p-0.15)
-bassChorus=(q[55 55 ~ 55 73.4 82.5 ~ 65.4]v1.1e0162'n8f3>6p-0.1)
+bassVerse=(a[77.8 ~ 73.4 ~ 68.9 ~ 68.9 ~]v1.2e0162'n8f2.5>5p-0.15)
+bassChorus=(q[77.8 77.8 ~ 55 68.9 68.9 ~ 65.4]v1.1e0162'n8f3>6p-0.1)
 
 # ==============================================================================
-# CAPA 3: ARMONIA (acordes a dos manos, 4 acordes = 4 compases = 8.0s)
+# LAYER 3: CHROMATIC & ALTERED HARMONY (2-hand Alberti piano, 4 chords = 4 bars = 8.0s)
 # ==============================================================================
-introChords=se1322[c am7 f7+ c.2 g7]v0.75r3
-verseChords=se1322[c am7 dm7 g7 c.2]v0.8r3
-chorusChords=se1322[c f7+ g7 em7 am7]v0.95r3
-soloChords=se1322[c dm7 em7 f7+ g7#9#5]v0.85r3
-outroChords=se1322[c f7+ fm c.2 c]v0.7r4
+introChords=se1322[c f#4 a2 e6/g# g.#11]v0.8r3
+verseChords=se1322[c b/d# d.#11 c#4 c#]v0.85r3
+chorusChords=se1322[c eb7+ a7#11 f#m7/c# c+f#]v0.95r3
+soloChords=se1322[c dm7+eb ab7#9#5 bm11 e7b9]v0.9r3
+outroChords=se1322[c g.#11 d.#11 c#4 c#]v0.75r4
 
 # ==============================================================================
-# CAPA 4: EFECTOS ELECTRONICOS Y PERCUSION ESPECIAL
+# LAYER 4: ELECTRONIC EFFECTS & SOUND DESIGN
 # ==============================================================================
-# Riser de 4 compases (16 pulsos = 8.0s) para preparar los drops y solos:
+# 4-bar riser (16 beats = 8.0s) to build anticipation for drops and solos:
 riser=(n1v0'b15>0.6'0>0'b1f2>8'b16e0p-0.6>0.6'b16)
-# Glitch puntual con ruido microtonal y chirp de alta frecuencia (1 compas):
+# High-frequency chirp and microtonal noise glitches (1 bar):
 glitch=(0.75n1v0.55e0011'0.03f8.5p-0.75'0.03 1.85s1200>90'0.06v1.4e0051'0.06p0.6r2)
 glitchTwo=(0.25n1v0.45e0011'0.04f9p0.8'0.04 1.5s1800>110'0.05v1.2e0051'0.05p-0.5r3)
-# Camara electronica con microdelay y retroalimentacion acotada:
+# Electronic microdelay feedback chamber:
 electronicChamber=({n2v0.02'0.05e0}g1.02d0.015f6v0.4'b16)
 
 # ==============================================================================
-# CAPA 5: INSTRUMENTO SOLISTA (leads y rellenos de 4 compases = 8.0s)
+# LAYER 5: LEAD SOLO SYNTH (melodic statements and fills, 4 bars = 8.0s)
 # ==============================================================================
-soloLeadA=(!sa uMIN o110 a[n 5 7 8 10 12 10 8 7 8 10 12 15 14 12 10 8 7 8 10 12 14 12 10 8 10 12 14 15 17 15 14 12]v0.8e0283'n8f4>8p0.35d0.25r2)
-soloLeadB=(!sa uMIN o110 t[n 12 14 15 17 19 17 15 14 15 17 19 22 21 19 17 15 14 15 17 19 17 15 14 12 14 15 17 19 21 19 17 15]:s110i0.5>2.5v0.75e0193'n8f5>9p-0.35d0.25r3)
-soloFill=(!sa uMIN o110 a[n ~ ~ ~ ~ 12 14 15 17 15 14 12 ~ ~ ~ ~]v0.65e0283'n8f5>8p0.4d0.2r2)
+soloLeadA=(!sa o110 a[n 5 8 11 14 17 14 11 8 6 9 12 15 18 15 12 9 7 10 13 16 19 16 13 10 8 11 14 17 20 17 14 11]v0.8e0283'n8f4>8p0.35d0.25r2)
+soloLeadB=(!sa o110 t[n 11 14 17 20 23 20 17 14 12 15 18 21 24 21 18 15 13 16 19 22 25 22 19 16 14 17 20 23 26 23 20 17]:s110i0.5>2.5v0.75e0193'n8f5>9p-0.35d0.25r3)
+soloFill=(!sa o110 a[n ~ ~ ~ ~ 14 17 20 23 20 17 14 ~ ~ ~ ~]v0.65e0283'n8f5>8p0.4d0.2r2)
 
 # ==============================================================================
-# CAPA 6: VOZ (melodias en relacion a los acordes, 4 compases por frase = 8.0s)
+# LAYER 6: VOICE (English phrases over chord roots, 4 bars per phrase = 8.0s)
 # ==============================================================================
-verseOneA=(!sc l_[El viento trae memorias que la tarde calla.]:s[220 220 247 262 247 220 196 220]w2>5v3'n2r3)
-verseOneB=(!sc l_[una cancion despierta donde nace el agua.]:s[262 294 330 392 330 294 262 247]w3>6v3'n2r3)
-verseTwoA=(!sc l_[Los pasos van buscando la palabra clara.]:s[220 262 294 330 294 262 220 196]w2>5v3'n2r3)
-verseTwoB=(!sc l_[mientras el pulso avanza y la distancia aclara.]:s[262 330 392 440 392 330 294 262]w4>2v3'n2r3)
+verseOneA=(!sc l_[The wind brings shadows through the silent air.]:s[185 220 277 370 330 277 220 185]w2>5v3'n2r3)
+verseOneB=(!sc l_[a waking cadence where the waters flare.]:s[208 247 330 392 370 294 247 196]w3>6v3'n2r3)
+verseTwoA=(!sc l_[Our steps are charting every hidden sign,]:s[156 247 294 370 330 294 220 185]w2>5v3'n2r3)
+verseTwoB=(!sc l_[as distance falters on the borderline.]:s[139 220 277 370 330 277 220 139]w4>2v3'n2r3)
 
-chorusOneA=(!sc l_[Canta la voz que cruza los caminos]:a[330 330 392 440 392 330 294 330 392 440 523 440 392 330 294 262]w2>7v3.5'n4r2)
-chorusOneB=(!sc l_[abre la puerta al tiempo que vendra]:s[262 294 330 392 330 262 247 220 196 220 247 262 294 262 220 196]w3>5v3.5'n4r2)
+chorusOneA=(!sc l_[Sing through the arches, cross the open sky,]:a[311 392 466 587 440 370 330 277]w2>7v3.5'n4r2)
+chorusOneB=(!sc l_[unlock the doorways where the futures lie.]:s[277 370 440 554 523 440 370 262]w3>5v3.5'n4r2)
 
-outroVoiceA=(!sc l_[Queda en silencio el eco de la voz.]:s[220 196 165 147 165 147 123.5 110]w4>1v3'n2r4)
-outroVoiceB=(l_[Solo queda la luz.]v2'8r4)
+outroVoiceA=(!sc l_[Now falls the echo in the quiet stone.]:s[196 147 139 123 139 147 139 110]w4>1v3'n2r4)
+outroVoiceB=(l_[Only the light remains alone.]v2'8r4)
 
 # ==============================================================================
-# ENSAMBLADO DE SECCIONES (cada seccion dura exactamente sus compases)
+# SECTION ASSEMBLIES (each section lasts its exact number of bars)
 # ==============================================================================
 
-# 01 INTRO (8 compases = 16.0s): atmosfera de acordes, pulso leve y destellos.
+# 01 INTRO (8 bars = 16.0s): harmonic atmosphere, light pulse and glitch spark.
 intro=({
  (introChords)2
  (hats glitch)4
  (soloFill)4
 }f4>8r2)
 
-# 02 VERSO (16 compases = 32.0s): entra el bajo y la voz narra sobre los acordes.
+# 02 VERSE (16 bars = 32.0s): bass enters, vocal narrative unfolds over chromatic motion.
 verse=({
  (verseChords)4
  ((groove bassVerse)16)
  (verseOneA ; verseOneB ; verseTwoA ; verseTwoB)
 }f6r1.5)
 
-# 03 ESTRIBILLO (16 compases = 32.0s): explosion armonica y melodica con respuesta solista.
+# 03 CHORUS (16 bars = 32.0s): harmonic bloom with tritone alterations and vocal call.
 chorus=({
  (chorusChords)4
  ((groove bassChorus)16)
@@ -96,7 +96,7 @@ chorus=({
  (soloFill)8
 }f8r2)
 
-# 04 SOLO (16 compases = 32.0s): el instrumento solista protagoniza dos frases con riser y glitch.
+# 04 SOLO (16 bars = 32.0s): lead synth statements across altered dominant chords.
 solo=({
  (soloChords)4
  ((groove bassVerse)16)
@@ -105,7 +105,7 @@ solo=({
  electronicChamber
 }f7>9r2.5)
 
-# 05 ESTRIBILLO FINAL (16 compases = 32.0s): todas las capas reunidas en climax.
+# 05 FINAL CHORUS (16 bars = 32.0s): all layers unified in full polyphonic climax.
 chorusfinal=({
  (chorusChords)4
  ((groove bassChorus)16)
@@ -114,7 +114,7 @@ chorusfinal=({
  (glitch)8
 }f8.5r2)
 
-# 06 OUTRO (8 compases = 16.0s): resolucion armonica, voz que desciende y desvanecimiento.
+# 06 OUTRO (8 bars = 16.0s): chromatic resolution, falling vocal line and natural decay.
 outro=({
  (outroChords)2
  ((kick hats)8)
@@ -122,6 +122,6 @@ outro=({
 }f6>2r4v9'b28>0'b4)
 
 # ==============================================================================
-# LINEA TEMPORAL MAESTRA: el punto y coma (;) avanza exactamente por seccion.
+# MASTER TIMELINE: semicolon (;) advances by section duration.
 # ==============================================================================
 intro ; verse ; chorus ; solo ; chorusfinal ; outro

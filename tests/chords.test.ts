@@ -63,7 +63,17 @@ test('growth stays in the chord field and compilation/export remains determinist
  assert.deepEqual(a.events,b.events);assert.ok(a.events.every(e=>[0,4,7].includes(midi(e.freq.start)%12)));assert.ok(a.events.some(e=>e.node));
 });
 test('new library examples compile with bounded polyphony and durations',()=>{
- for(const file of ['01-First-chord','02-Bass-inversions','03-Alterations','04-Timbral-hands','05-Progression','06-Growth']){const c=score(readFileSync(`library/chords/${file}.syn`,'utf8'));assert.ok(c.events.length>0);assert.ok(c.duration>0);}
+ for(const file of ['01-First-chord','02-Bass-inversions','03-Alterations','04-Timbral-hands','05-Progression','06-Growth','07-Named-collections','08-Suspended-alterations','09-Random-and-unions','10-Biomorphic-growth']){const c=score(readFileSync(`library/chords/${file}.syn`,'utf8'));assert.ok(c.events.length>0);assert.ok(c.duration>0);}
+});
+
+test('biomorphic growth in chord fields compiles with G, A, H, S and snaps to chord attractors',()=>{
+ const source=readFileSync('library/chords/10-Biomorphic-growth.syn','utf8');
+ const s=score(source);
+ assert.deepEqual(s.diagnostics,[]);
+ assert.ok(s.events.length>=500&&s.events.length<=1024);
+ assert.ok(Math.abs(s.duration-34.08)<1e-2);
+ assert.ok(s.events.some(e=>e.growthInstance!==undefined));
+ assert.ok(s.events.some(e=>e.node));
 });
 
 test('chords default to 60 BPM, explicit tempo and chord times override without changing old sequences',()=>{

@@ -1,5 +1,11 @@
 [
   {
+    "name": "10 · Biomorphic growth in chords",
+    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
+    "file": "chords/10-Biomorphic-growth.syn",
+    "category": "Chords"
+  },
+  {
     "name": "09 · Random chords and unions",
     "detail": "?/? random chord and bass / ?+? chord union / c+g/e composite collections",
     "file": "chords/09-Random-and-unions.syn",

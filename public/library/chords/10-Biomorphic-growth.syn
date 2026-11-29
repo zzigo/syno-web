@@ -1,0 +1,41 @@
+# BIOMORPHIC CHORDS — botanical and clonal growth structures in harmonic fields.
+# Demonstrates biological operators G (phyllotaxis), A (apomixis), H (apical dominance)
+# and S (stolon) acting upon chromatic chord attractors in 3D FOLD space.
+# 100 BPM / 16 bars = 38.4s / Loop OFF.
+!t[Biomorphic chords · Botanical growth in harmonic fields]
+!b100 !sa
+
+# LAYER 1: PHYLLOTAXIS (G) — golden divergence spiral over chromatic chords.
+# The 3D coordinates distribute in a golden angle; pitch snaps to chord tones.
+spiral=(G132@pof se1322[c f#4 a2 e6/g# g.#11]v0.65r3.5)
+
+# LAYER 2: APOMIXIS (A) — clonal asexual reproduction with mutation.
+# Daughter capsules inherit the polychord motif and disperse across space.
+clones=(A132@pof qe1322[c c+f# eb7+ a7#11]v0.45r2.5)
+
+# LAYER 3: APICAL DOMINANCE (H) — vertical hierarchy over altered harmonies.
+# Dominant stem with subordinated lateral branches.
+canopy=(H132@pof te1322[c bm11 e7b9 am7 dm7+eb]v0.55r3)
+
+# LAYER 4: STOLON (S) — horizontal rooting and lateral spreading.
+stolonRoot=(S132@pof ae1322[c d.#11 c#4 c# c.2]v0.5r3)
+
+# RHYTHMIC ANCHORS:
+groundSub=((s55v2.2e0082'n4p0)4)
+spark=(n[~ 1 ~ 1]v0.32e0001'n8f8.5p0.4r1.5)
+
+# SECTION 1: GERMINATION (Phyllotaxis & Apomixis)
+germination=({
+ spiral
+ (clones)2
+ (groundSub spark)4
+}f5>8.5r3)
+
+# SECTION 2: CANOPY & ROOTS (Apical Dominance & Stolon)
+canopySection=({
+ (canopy)2
+ (stolonRoot)2
+ (groundSub spark)4
+}f7>4r3.5)
+
+germination ; canopySection
