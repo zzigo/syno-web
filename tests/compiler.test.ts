@@ -56,7 +56,8 @@ test('FM supports oscillator types and a swept modulation index',()=>{
   const score=compile("s220:t55i0>6'4v3e1354");assert.deepEqual(score.diagnostics,[]);
   assert.equal(score.events[0].modulatorWave,'t');assert.deepEqual(score.events[0].index,{start:0,end:6,duration:4});assert.equal(score.events[0].dur,4);
   assert.ok(compile("s220:s55i21").diagnostics.length);
-  assert.ok(compile("s220:s55:s3").diagnostics.length,'unsupported nested FM must be rejected');
+  const cascade=compile("s220:s55:s3");assert.deepEqual(cascade.diagnostics,[],'nested FM is a modulator cascade');
+  assert.equal(cascade.events[0].subModulators!.length,1);assert.equal(cascade.events[0].subModulators![0].freq.start,3);
 });
 
 test('volume and pan interpolate independently and extend implicit note duration',()=>{

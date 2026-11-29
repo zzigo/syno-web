@@ -275,3 +275,15 @@ test('random section loops redraw only the selected span rather than reverting t
  const full=compile(";intro s220'1 ;chorus t?[330 440]v1'1");await engine.start(sectionScore(full,1));const ctx=engine.context as unknown as Context;
  for(let i=1;i<=5;i++){ctx.currentTime=i+.07;(engine as any).tick();assert.equal(engine.currentScore!.events.length,1);assert.equal(engine.currentScore!.playbackRange?.index,1);assert.ok([330,440].includes(engine.currentScore!.events[0].freq.start));}
 }));
+
+test('cascade FM builds one oscillator per operator (carrier + modulators)',async()=>withContext(async(engine)=>{
+ await engine.start(compile("s440:s100i6:s50i3'2e0"));
+ const ctx=engine.context as unknown as Context;
+ assert.equal(ctx.sources.filter(n=>'frequency'in n).length,3,'carrier + mod1 + sub');
+}));
+
+test('a single FM voice still makes exactly two oscillators',async()=>withContext(async(engine)=>{
+ await engine.start(compile("s440:s100i6'2e0"));
+ const ctx=engine.context as unknown as Context;
+ assert.equal(ctx.sources.filter(n=>'frequency'in n).length,2);
+}));

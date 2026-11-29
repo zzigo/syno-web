@@ -240,7 +240,7 @@ export class AudioEngine {
     if(!this.lyricsReady(score)){this.lastError='Press Play to prepare changed lyrics.';return false;}
     if(score.events.some(e=>e.inputChannel)&&!this.inputStream){this.queuedScore=score;this.lastError='Press Play to enable microphone input.';return false;}
     const old=this.score;if(JSON.stringify([old.speakers,old.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Speaker layout changed; press Play to rebuild spatial routing.';return false;}if(this.editCommits.length||old.randomTimeSource||score.randomTimeSource){this.queuedScore=score;return false;}
-    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&!!e.modulation===!!p.modulation&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
+    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&!!e.modulation===!!p.modulation&&(e.subModulators?.length??0)===(p.subModulators?.length??0)&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
     if(!compatible){this.queuedScore=score;return false;}
     this.queuedScore=undefined;
     const now=this.context.currentTime;
@@ -449,6 +449,14 @@ if(this.randomSource&&!this.queuedScore){
         if(morph)mod.setPeriodicWave(morph.modulator);else mod.type=({s:'sine',t:'triangle',a:'sawtooth',q:'square'} as const)[event.modulatorWave||'s'];
         this.ramp(mod.frequency,modulation,at,1); this.ramp(depth.gain,event.index,at,modulation.start*fmMix);
         mod.connect(depth).connect(osc.frequency);mod.start(at);mod.stop(end); nodes.push(mod,depth);
+        let carrierOsc=mod;                                                   // deeper modulators modulate the previous oscillator
+        for(const sub of event.subModulators??[]){
+          const s=ctx.createOscillator(),d=ctx.createGain();
+          s.type=({s:'sine',t:'triangle',a:'sawtooth',q:'square'} as const)[sub.wave||'s'];
+          this.ramp(s.frequency,sub.freq,at,1); this.ramp(d.gain,sub.index,at,sub.freq.start*fmMix);
+          s.connect(d).connect(carrierOsc.frequency);s.start(at);s.stop(end); nodes.push(s,d);
+          carrierOsc=s;
+        }
         updates.push((next,now,age)=>{const target=next.modulation??{...next.freq,start:next.freq.start/4,end:next.freq.end/4,points:next.freq.points?.map(p=>({...p,value:p.value/4}))};updateAutomation(mod.frequency,target,now,age);updateAutomation(depth.gain,next.index,now,age,target.start*fmMix);});
       }
     }

@@ -23,7 +23,7 @@ export interface NoteEvent extends Range {
   voiceName?:string;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
   wave: Wave; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
-  vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Ramp; traces: Range[]; node?: GrowthNode;
+  vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Ramp;index:Ramp}[]; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}
