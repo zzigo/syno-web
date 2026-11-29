@@ -1,9 +1,90 @@
 <script lang="ts">
- import {tick} from 'svelte';
- import {session} from '../state.svelte';
+ import {tick,onDestroy} from 'svelte';
+ import {session,play,stop} from '../state.svelte';
+ import {compile} from '../core/parser';
  import {searchHelp,helpSections,helpChapters,type HelpChapter} from '../core/help-content';
  let query=$state(''),focused=$state('');let root:HTMLDivElement;
  let openChapters=$state<Record<number,boolean>>({});
+ let playingExampleId=$state<string|null>(null);
+
+ // Clean HTML entity escapes to restore raw score code
+ function cleanCode(html:string):string{
+   return html
+     .replace(/&gt;/g,'>')
+     .replace(/&lt;/g,'<')
+     .replace(/&amp;/g,'&')
+     .replace(/&#123;/g,'{')
+     .replace(/&#125;/g,'}')
+     .replace(/&quot;/g,'"');
+ }
+
+ async function togglePlayExample(id:string,rawCode:string){
+   if(playingExampleId===id&&session.playing){
+     stop();
+     playingExampleId=null;
+     return;
+   }
+   const code=cleanCode(rawCode).trim();
+   const res=compile(code);
+   if(!res.events.length||res.diagnostics.length){
+     session.message=res.diagnostics[0]?.message||'No sounding events in example.';
+     return;
+   }
+   const started=await play(code,0,'selection','editor');
+   if(started){
+     playingExampleId=id;
+     session.message='Playing example';
+   }
+ }
+
+ // Keep playingExampleId synchronized with global playback state
+ $effect(()=>{
+   if(!session.playing){
+     playingExampleId=null;
+   }
+ });
+
+ onDestroy(()=>{
+   if(playingExampleId&&session.playing){
+     stop();
+   }
+ });
+
+ // Enhance raw HTML content with play buttons on <pre> blocks
+ function enhanceHtml(html:string,sectionTitle:string):string{
+   let blockIndex=0;
+   return html.replace(/<pre>([\s\S]*?)<\/pre>/g,(_match,codeContent)=>{
+     const id=`${sectionTitle}:${blockIndex++}`;
+     const raw=cleanCode(codeContent).trim();
+     const test=compile(raw);
+     const canPlay=test.events.length>0&&!test.diagnostics.length;
+     if(!canPlay){
+       return `<pre class="syno-code-block">${codeContent}</pre>`;
+     }
+     const isPlaying=session.playing&&playingExampleId===id;
+     return `<div class="syno-example-block" data-example-id="${id}" data-example-code="${encodeURIComponent(codeContent)}"><button type="button" class="syno-example-play ${isPlaying?'playing':''}" data-play-example="${id}" title="${isPlaying?'Stop example':'Play example'}" aria-label="${isPlaying?'Stop example':'Play example'}">${isPlaying?'■':'▶'}</button><pre class="syno-code-block">${codeContent}</pre></div>`;
+   });
+ }
+
+ function handleContainerClick(e:MouseEvent){
+   const target=(e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-play-example]');
+   if(!target)return;
+   e.preventDefault();
+   e.stopPropagation();
+   const block=target.closest<HTMLElement>('.syno-example-block');
+   if(!block)return;
+   const id=target.dataset.playExample;
+   const encoded=block.dataset.exampleCode;
+   if(id&&encoded){
+     void togglePlayExample(id,decodeURIComponent(encoded));
+   }
+ }
+
+ $effect(()=>{
+   if(!root)return;
+   root.addEventListener('click',handleContainerClick);
+   return ()=>{root?.removeEventListener('click',handleContainerClick);};
+ });
 
  // When session.helpFocus updates (e.g. cursor Help click or Ctrl+H), auto-expand its chapter and scroll to it
  $effect(()=>{
@@ -62,7 +143,7 @@
        {#each chapter.sections as section}
          <section data-help-section={section.title} class:focused={focused===section.title} tabindex="-1" aria-label={section.title}>
            <h2 class="section-heading"><span class="heading-prefix">##</span> {section.title}</h2>
-           {@html section.html}
+           {@html enhanceHtml(section.html, section.title)}
          </section>
        {/each}
      </div>
@@ -95,4 +176,43 @@
  .chapter-content section{scroll-margin-top:90px;border-left:2px solid transparent;padding-left:10px;margin-top:16px;outline:none}
  .section-heading{display:flex;align-items:center;gap:6px;font:500 13px var(--mono);color:#d9ead7;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #223528}
  .heading-prefix{color:var(--lime);font-weight:400;opacity:.8}
+
+ /* Code blocks with historical syNo play button */
+ :global(.syno-example-block){position:relative;margin:10px 0}
+ :global(.syno-example-block pre.syno-code-block){margin:0;padding-left:34px;background:#09100d;border:1px solid #25382c;border-radius:4px;overflow-x:auto}
+ :global(button.syno-example-play){
+   position:absolute;
+   left:6px;
+   top:8px;
+   width:20px;
+   height:20px;
+   padding:0;
+   margin:0;
+   display:inline-flex;
+   align-items:center;
+   justify-content:center;
+   background:transparent;
+   border:0;
+   color:#00ffff;
+   font-size:11px;
+   line-height:1;
+   cursor:pointer;
+   border-radius:3px;
+   transition:color .15s, background .15s, transform .1s;
+   z-index:2;
+   user-select:none;
+ }
+ :global(button.syno-example-play:hover){
+   background:#00ffff22;
+   color:#7effff;
+   transform:scale(1.1);
+ }
+ :global(button.syno-example-play.playing){
+   color:var(--coral,#eeae96);
+   background:#eeae9622;
+ }
+ :global(button.syno-example-play.playing:hover){
+   color:#ffc5b3;
+   background:#eeae9633;
+ }
 </style>

@@ -43,7 +43,11 @@
   let workspace:Workspace;let pods=$state<string[]>(['editor']),palette=$state(false),query=$state(''),library=$state(savedLibraryPin()),librarySearch=$state('');
   let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
-  const rawStudyGroups=[...new Set(presets.map(p=>p.category??'Synthesis'))].map(name=>({name,studies:presets.filter(p=>(p.category??'Synthesis')===name)}));
+  const naturalCompare=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+  const rawStudyGroups=[...new Set(presets.map(p=>p.category??'Synthesis'))].map(name=>({
+    name,
+    studies:presets.filter(p=>(p.category??'Synthesis')===name).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''))
+  }));
   function matchesQuery(text?:string){if(!librarySearch.trim())return true;const q=librarySearch.trim().toLowerCase();return text?.toLowerCase().includes(q)??false;}
   const filteredLocalPatches=$derived(localPatches.filter(p=>matchesQuery(p.title)||matchesQuery(p.source)));
   const filteredStudyGroups=$derived(rawStudyGroups.map(g=>({

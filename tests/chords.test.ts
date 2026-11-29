@@ -123,3 +123,16 @@ test('alterations after a chord quality need no dots; root accidentals remain di
  assert.equal(parseChord('g#11').root,8);assert.equal(parseChord('g.#11').root,7);
  assert.equal(score('s[c g7#9#5 e7#9#5 g7b9b5]').events.length,24);
 });
+
+test('chord playback ranges individualize each chord token instead of underlining the entire line',()=>{
+ const source="s[c c7/bb a7/g c#dim7/Bb c#dim7/g]";
+ const c=score(source);
+ assert.equal(c.events.length,32);
+ const tokens=['c7/bb','a7/g','c#dim7/Bb','c#dim7/g'];
+ for(const token of tokens){
+  const from=source.indexOf(token),to=from+token.length;
+  const matching=c.events.filter(e=>e.soundRange?.from===from&&e.soundRange?.to===to);
+  assert.equal(matching.length,8,`Expected 8 events for chord token ${token}`);
+  assert.ok(matching.every(e=>e.traces.some(t=>t.from===from&&t.to===to)));
+ }
+});

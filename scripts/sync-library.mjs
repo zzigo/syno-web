@@ -148,6 +148,8 @@ const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
 for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn')?{loop:file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
+const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+presets.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');
 await writeIfChanged('public/library/index.json',JSON.stringify(presets.map(({code,...entry})=>entry),null,2)+'\n');
 console.log(`Library: ${presets.length} executable .syn files synchronized.`);

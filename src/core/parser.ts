@@ -108,6 +108,7 @@ class Reader {
     const cells:Cell[]=[];while(this.peek()&&this.peek()!==']'){
       const before=this.p;while(/[ ,\t\r\n]/.test(this.peek())&&this.peek())this.p++;const separator=this.text.slice(before,this.p),gap=cells.length&&!separator.includes(',')?Math.max(0,this.p-before-1):0;if(this.peek()===']')break;
       let cell:Cell;
+      const cellFrom=this.p;
       if(this.peek()==='[')cell={children:this.sequence(depth+1,pitchMode,legacy,chordMode,strictPitch).cells};
       else if(chordMode&&this.peek()!=='~'){const token=this.text.slice(this.p).match(/^[^\s,\]\[]+/)?.[0];if(!token)this.error('Expected a chord or rest in [c ...].');try{cell=token!.includes('?')||/\+(?=[a-z_?])/.test(token!)?{chordExpression:parseChordExpression(token!)}:{chord:parseChord(token!)};}catch(error){if(/^[a-z_][A-Za-z_]+$/.test(token!))cell={chordRef:token!};else this.error(error instanceof Error?error.message:String(error));}this.p+=token!.length;}
       else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:pitchMode};}
@@ -115,7 +116,10 @@ class Reader {
       else if(this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:pitchMode};}else{this.p++;cell={random:true,degree:pitchMode};}}
       else if(pitchMode){const token=this.text.slice(this.p).match(/^([+]+|[-]+)?(\d+)/);if(!token)this.error('Pitch positions are positive integers; prefix + / - for octave registers.');this.p+=token![0].length;const position=Number(token![2]);if(position<1)this.error('Pitch positions start at 1.');const signs=token![1]??'';cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)};}
       else {let degree=false;if(this.peek()==='n'){this.p++;degree=true;}cell={value:this.number()!,degree};}
-      cell.gap=gap;cells.push(cell);if(cells.length>128)this.error('At most 128 cells per sequence.');if(this.peek()!==']'&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
+      cell.gap=gap;
+      cell.from=cellFrom;
+      cell.to=this.p;
+      cells.push(cell);if(cells.length>128)this.error('At most 128 cells per sequence.');if(this.peek()!==']'&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
     }if(this.peek()!==']')this.error('Close the sequence with ].');this.p++;if(!cells.length)this.error('A sequence cannot be empty.');return {cells};
   }
   value(fallback: number,onRandom?:(part:number)=>Value,bounds:[number,number]=[0,9]): Setting {
@@ -709,9 +713,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const resolveReference=(name:string)=>{const def=defs.get(name);if(!def?.collection)fail(n,'Define the pitch collection '+name+' before using it in [c ...].');const frequencies=def!.collection!.cells.map(cell=>cell.degree?degreeHz(cell.value!,tuning??parseTuning('12'),root)*2**(cell.octave??0):cell.value!);return chordFromFrequencies(name,frequencies);};
         const first=result.events.length;let previousVoicing:ChordVoicing|undefined;const chordSequence=lists.some(l=>l.leaves.some(leaf=>leaf.chord||leaf.chordRef||leaf.chordExpression));
         for(let slot=0;slot<times.length;slot++){
-          const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,chord:Chord|undefined;
+          const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
           const copy={...n,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
-          for(const {key,leaves} of lists){const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;if(leaf.rest){rest=true;break;}if(leaf.chord||leaf.chordRef||leaf.chordExpression){if(key!=='freq')fail(n,'Chord lists belong to the frequency of a tonal sound.');try{if(leaf.chordExpression){if(hasRandomChord(leaf.chordExpression))result.randomTimeSource=source;const repeat=Math.floor((rawTime+1e-9)/span),cacheKey=leaf.index+':'+repeat;chord=chordCache.get(cacheKey);if(!chord){chord=resolveChordExpression(leaf.chordExpression,result.seed,draw*16384+repeat*128+leaf.index,cycle,resolveReference);chordCache.set(cacheKey,chord);}}else chord=leaf.chord??resolveReference(leaf.chordRef!);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}continue;}let value=leaf.parameter===undefined?leaf.value!:args[leaf.parameter]-(leaf.degree?1:0);if(leaf.parameter!==undefined&&(!Number.isFinite(value)||leaf.degree&&(!Number.isInteger(value)||value<0)))fail(n,'Sequence arguments require a finite value, or a positive integer pitch/table position.');if(leaf.random){result.randomTimeSource=source;const defaults:[number,number]=key==='freq'?(leaf.degree?[1,(tuning??parseTuning('12')).cents.length]:[55,1760]):key==='pan'?[-1,1]:key==='index'?[0,20]:[0,9],bounds:[number,number]=leaf.randomBounds?[leaf.randomOpen?.[0]?defaults[0]:leaf.randomBounds[0],leaf.randomOpen?.[1]?defaults[1]:leaf.randomBounds[1]]:defaults,choices=leaf.randomChoices,values=choices??bounds;
+          for(const {key,leaves} of lists){const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;if(leaf.rest){rest=true;break;}if(leaf.chord||leaf.chordRef||leaf.chordExpression){chordLeaf=leaf;if(key!=='freq')fail(n,'Chord lists belong to the frequency of a tonal sound.');try{if(leaf.chordExpression){if(hasRandomChord(leaf.chordExpression))result.randomTimeSource=source;const repeat=Math.floor((rawTime+1e-9)/span),cacheKey=leaf.index+':'+repeat;chord=chordCache.get(cacheKey);if(!chord){chord=resolveChordExpression(leaf.chordExpression,result.seed,draw*16384+repeat*128+leaf.index,cycle,resolveReference);chordCache.set(cacheKey,chord);}}else chord=leaf.chord??resolveReference(leaf.chordRef!);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}continue;}let value=leaf.parameter===undefined?leaf.value!:args[leaf.parameter]-(leaf.degree?1:0);if(leaf.parameter!==undefined&&(!Number.isFinite(value)||leaf.degree&&(!Number.isInteger(value)||value<0)))fail(n,'Sequence arguments require a finite value, or a positive integer pitch/table position.');if(leaf.random){result.randomTimeSource=source;const defaults:[number,number]=key==='freq'?(leaf.degree?[1,(tuning??parseTuning('12')).cents.length]:[55,1760]):key==='pan'?[-1,1]:key==='index'?[0,20]:[0,9],bounds:[number,number]=leaf.randomBounds?[leaf.randomOpen?.[0]?defaults[0]:leaf.randomBounds[0],leaf.randomOpen?.[1]?defaults[1]:leaf.randomBounds[1]]:defaults,choices=leaf.randomChoices,values=choices??bounds;
             if((!choices&&bounds[0]>bounds[1])||!values.every(Number.isFinite))fail(n,'Random bounds must be ordered and finite.');const id=200000+draw*16384+slot*16+sequenceFields.indexOf(key);
             if(leaf.degree&&(values.some(v=>!Number.isInteger(v)||v<1)))fail(n,'Random pitch positions use positive integers.');
             const domain=key==='freq'&&!leaf.degree?[20,20000]:key==='pan'?[-1,1]:key==='index'?[0,20]:key==='freq'?[1,Infinity]:[0,9];if(values.some(v=>v<domain[0]||v>domain[1]))fail(n,'Random cell values are outside the parameter range.');
@@ -722,9 +726,20 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           if(rest)continue;
           const start=result.events.length;
-          if(chord){const voicing=voiceChord(chord,previousVoicing);previousVoicing=voicing;const pattern=albertiNotes(voicing),pulse=(end-time)/4;for(let beat=0;beat<4;beat++)for(const hand of ['left','right'] as const){const midi=pattern[hand][beat],hz=440*2**((midi-69)/12),part={...copy,chord,freq:{value:hz},duration:pulse,gateExplicit:true};emit([part],base+n.offset+time+beat*pulse,args,call,depth+1);}}
+          if(chord){const voicing=voiceChord(chord,previousVoicing);previousVoicing=voicing;const pattern=albertiNotes(voicing),pulse=(end-time)/4;for(let beat=0;beat<4;beat++)for(const hand of ['left','right'] as const){const midi=pattern[hand][beat],hz=440*2**((midi-69)/12),part={...copy,chord,freq:{value:hz},duration:pulse,gateExplicit:true};if(chordLeaf?.from!==undefined&&chordLeaf?.to!==undefined){part.from=chordLeaf.from;part.to=chordLeaf.to;}emit([part],base+n.offset+time+beat*pulse,args,call,depth+1);}}
           else emit([copy],base+n.offset+time,args,call,depth+1);
-          for(const event of result.events.slice(start)){event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};event.soundRange={from:n.from,to:n.to};}
+          for(const event of result.events.slice(start)){
+            event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
+            if(chord&&chordLeaf?.from!==undefined&&chordLeaf?.to!==undefined){
+              const tokenRange={from:chordLeaf.from,to:chordLeaf.to};
+              event.from=tokenRange.from;
+              event.to=tokenRange.to;
+              event.soundRange=tokenRange;
+              event.traces=[...(control?[control]:[]),...(call?[{from:call.from,to:call.to}]:[]),tokenRange];
+            }else{
+              event.soundRange={from:n.from,to:n.to};
+            }
+          }
         }
         const events=result.events.slice(first);
         if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence){
