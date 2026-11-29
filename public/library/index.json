@@ -1,5 +1,11 @@
 [
   {
+    "name": "08 · Suspended alterations",
+    "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
+    "file": "chords/08-Suspended-alterations.syn",
+    "category": "Chords"
+  },
+  {
     "name": "07 · Named collections",
     "detail": "chordTym=[n ...] / active tuning / reusable harmony",
     "file": "chords/07-Named-collections.syn",

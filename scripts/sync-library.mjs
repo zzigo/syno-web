@@ -1,5 +1,6 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const entries=[
+ ['chords/08-Suspended-alterations.syn','08 · Suspended alterations','Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5'],
  ['chords/07-Named-collections.syn','07 · Named collections','chordTym=[n ...] / active tuning / reusable harmony'],
  ['chords/macroharmony/01-Remembered-fields.syn','01 · Remembered fields','Same chords / different order / seven-note regions vs rapid circulation'],
  ['chords/macroharmony/02-Whole-pent-whole.syn','02 · Six five six','Whole-tone -> pentatonic -> whole-tone / one reusable pattern'],

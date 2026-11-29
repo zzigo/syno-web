@@ -1,6 +1,13 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "08 · Suspended alterations",
+    "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
+    "file": "chords/08-Suspended-alterations.syn",
+    "code": "# Two supplied progressions, translated into syNo's compact chord spelling.\n# One 4/4 bar per chord; two complementary Alberti hands.\n!t[Suspended alterations]\n!b60\n;first\n# Csus2/E | Fmin11 | AbMaj9 | G7(#9,#5)\nse1322[c c.2/e fm11 ab7+9 g7.#9.#5]v0.9r3\n;second\n# E7(#9,#5) | FMaj7 | AbMaj9 | G7(#9,#5)\nse1322[c e7.#9.#5 f7+ ab7+9 g7.#9.#5]v0.9r3\n# .2 is sus2: C D G, with NO third; c2 is add2: C D E G.\n# /e sets the bass to E, even though E is outside the Csus2 chord.\n# 7+9 keeps the major seventh and adds the ninth. 9+ still raises the ninth.\n# .#9.#5 combines sharp ninth and augmented fifth over the dominant seventh.\n# Change the timbre/effects while keeping the harmonic identities:\n# t[c c.2/e fm11 ab7+9 g7.#9.#5]:s55i0.3v0.6r4\n",
+    "category": "Chords"
+  },
+  {
     "name": "07 · Named collections",
     "detail": "chordTym=[n ...] / active tuning / reusable harmony",
     "file": "chords/07-Named-collections.syn",

@@ -7,14 +7,25 @@ export function parseChord(name:string):Chord {
  const parts=name.split('/');if(parts.length>2)throw Error('A chord has at most one /bass.');
  const match=parts[0].match(/^([a-g][#b]?)(.*)$/);if(!match)throw Error(`Unknown chord ${name}.`);
  const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2],intervals=[0,4,7],third:number|undefined=4;
+ const sections=suffix.split('.');suffix=sections.shift()!;
  if(suffix.startsWith('m')){intervals=[0,3,7];third=3;suffix=suffix.slice(1);}
- if(suffix.startsWith('.')){const alteration=suffix.slice(1).match(/^([#b])(5|7|9|11|13)$/);if(!alteration)throw Error('Use .#11 or .b9 for an added altered extension.');const degree=Number(alteration[2]),base:Record<number,number>={5:7,7:10,9:14,11:17,13:21};const value=base[degree]+(alteration[1]==='#'?1:-1);if(degree===5)intervals[2]=value;else intervals.push(value);suffix='';}
- else if(suffix){const quality=suffix.match(/^(2|4|5|6|7|9|11|13)([+-]?)$/);if(!quality)throw Error(`Unknown chord quality ${suffix}; use 2, 4, 6, 7, 7+, 9-, 5+, 11+ or 13+.`);
+ const majorExtension=suffix.match(/^7\+(9|11|13)$/);
+ if(majorExtension){const degree=Number(majorExtension[1]);intervals.push(11,14);if(degree>=11)intervals.push(17);if(degree>=13)intervals.push(21);}
+ else if(suffix){const quality=suffix.match(/^(2|4|5|6|7|9|11|13)([+-]?)$/);if(!quality)throw Error(`Unknown chord quality ${suffix}; use 2, 4, 6, 7, 7+, 7+9, 9-, 5+, 11+ or 13+.`);
   const degree=Number(quality[1]),alter=quality[2]==='+'?1:quality[2]==='-'?-1:0;
   if(degree===2){intervals.push(2+alter);}else if(degree===4){intervals=[0,5+alter,7];third=undefined;}
   else if(degree===5){intervals[2]=7+alter;}else if(degree===6){intervals.push(9+alter);}
   else {intervals.push(10+(degree===7?alter:0));if(degree>=9)intervals.push(14+(degree===9?alter:0));if(degree>=11)intervals.push(17+(degree===11?alter:0));if(degree>=13)intervals.push(21+alter);}
  }
+ const altered=new Set<number>();
+ for(const section of sections){
+  if(section==='2'&&sections.length===1&&!suffix){intervals=[0,2,7];third=undefined;continue;}
+  const alteration=section.match(/^([#b])(5|7|9|11|13)$/);if(!alteration)throw Error('Use .2 for sus2, or dotted alterations such as .#9.#5.');
+  const degree=Number(alteration[2]);if(altered.has(degree))throw Error('Do not alter the same chord degree twice.');altered.add(degree);
+  const base:Record<number,number>={5:7,7:10,9:14,11:17,13:21},natural=base[degree],value=natural+(alteration[1]==='#'?1:-1);
+  intervals=intervals.filter(interval=>interval!==natural);intervals.push(value);
+ }
+
  return {name,root,bass,tones:[...new Set(intervals.map(n=>pc(root+n)))],third:third===undefined?undefined:pc(root+third)};
 }
 /** Resolve degree/Hz data before octave placement; duplicate data stays in the definition. */

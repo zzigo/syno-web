@@ -77,3 +77,17 @@ test('nested C is a chord, not a second mode selector; chord tempo does not leak
  const c=score("s[c c] t220'n4");assert.equal(c.events.find(e=>e.wave==='t')?.dur,.5);
  assert.equal(score("s220'n4 s[c c]").events.find(e=>e.wave==='s'&&e.freq.start===220)?.dur,.5);
 });
+
+test('supplied suspended/altered progressions retain each distinctive chord tone',()=>{
+ assert.deepEqual(parseChord('c.2/e').tones,[0,2,7]);assert.equal(parseChord('c.2/e').bass,4);assert.equal(parseChord('c.2/e').third,undefined);
+ assert.deepEqual(parseChord('c2/e').tones,[0,4,7,2]);
+ assert.deepEqual(parseChord('fm11').tones,[5,8,0,3,7,10]);
+ assert.deepEqual(parseChord('ab7+9').tones,[8,0,3,7,10]);
+ assert.deepEqual(parseChord('f7+').tones,[5,9,0,4]);
+ for(const symbol of ['g7.#9.#5','e7.#9.#5']){const chord=parseChord(symbol),intervals=chord.tones.map(t=>(t-chord.root+12)%12);assert.deepEqual([...intervals].sort((a,b)=>a-b),[0,3,4,8,10]);assert.ok(!intervals.includes(7));}
+ const c=score(readFileSync('library/chords/08-Suspended-alterations.syn','utf8'));assert.equal(c.events.length,64);assert.equal(c.duration,32);
+ const first=c.events.filter(e=>e.t<4).map(e=>midi(e.freq.start)%12);assert.ok(first.includes(4));assert.equal(midi(c.events[0].freq.start)%12,4);
+ const symbols=['c.2/e','fm11','ab7+9','g7.#9.#5','e7.#9.#5','f7+','ab7+9','g7.#9.#5'];
+ symbols.forEach((symbol,i)=>{const chord=parseChord(symbol),pcs=[...new Set(c.events.filter(e=>e.t>=i*4&&e.t<(i+1)*4).map(e=>midi(e.freq.start)%12))];assert.deepEqual(pcs.sort((a,b)=>a-b),[...new Set([...chord.tones,chord.bass])].sort((a,b)=>a-b),symbol);});
+ for(const symbol of ['g7.#9.#9','c..2','g7.#3'])assert.throws(()=>parseChord(symbol));
+});

@@ -33,3 +33,14 @@ Library → **Macroharmony** contains original pedagogical syNo studies, not tra
 5. **Growing penumbra**: a maternal phrase, apomictic daughters and phyllotaxis retain a justly tuned harmonic field.
 
 These examples do not implement Tymoczko's analytical circulation graphs, global macroharmonic profiles, or a full optimal voice-leading geometry. Tests verify the studies' actual pitch-class inventories, matching chord counts, tuning changes and stated cyclic gap sizes.
+
+## Extended chord spellings
+
+Chords → **08 · Suspended alterations** contains the two composer-supplied progressions:
+
+```syno
+se1322[c c.2/e fm11 ab7+9 g7.#9.#5]v0.9r3
+se1322[c e7.#9.#5 f7+ ab7+9 g7.#9.#5]v0.9r3
+```
+
+`.2` is sus2 (no third), distinct from existing `2`/add2. `7+9` means major seventh plus ninth, distinct from `9+`/raised ninth. `7+11` and `7+13` extend the same family. Dotted alterations can coexist; `7.#9.#5` replaces the natural fifth with #5 and adds #9 while retaining the dominant seventh. Duplicate alterations of one degree are rejected. `/e` changes the lowest bass pitch, even outside the chord.

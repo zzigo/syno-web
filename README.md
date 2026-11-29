@@ -264,6 +264,14 @@ The appendix below is generated from `src/core/help-content.ts`. It preserves de
 
 <!-- SYNO_HELP_START -->
 <details>
+<summary>Chord extensions · sus2 · major9 · simultaneous alterations</summary>
+
+<h3>Two supplied progressions</h3><pre>se1322[c c.2/e fm11 ab7+9 g7.#9.#5]v0.9r3
+se1322[c e7.#9.#5 f7+ ab7+9 g7.#9.#5]v0.9r3</pre><p>c.2/e = Csus2/E: the upper chord is C D G, with E in the bass. c2/e remains Cadd2/E and retains the third. fm11 = F minor 11; ab7+9 = Ab major 9; f7+ = F major 7. The 7+9 spelling explicitly keeps a major seventh and adds a ninth; 9+ remains an altered ninth. Major extensions also accept 7+11 and 7+13.</p><p>g7.#9.#5 = G dominant seventh with both sharp ninth and augmented fifth; e7.#9.#5 uses E as root. Dotted alterations can combine .#5/.b5/.#7/.b7/.#9/.b9/.#11/.b11/.#13/.b13, with each degree altered at most once. An alteration replaces its natural degree when present, and adds it when absent. Existing g.#11 remains a triad with an added sharp eleventh. See Chords → 08 · Suspended alterations: both progressions, one 4/4 bar per chord at 60 BPM.</p>
+
+</details>
+
+<details>
 <summary>Named chord collections · macroharmony · active tuning</summary>
 
 <h3>Define pitches once, choose their sound at use</h3><pre>chordTym = [n 2 4 1 4 1 7]
