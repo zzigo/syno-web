@@ -179,11 +179,11 @@
 
  /* Code blocks with historical syNo play button */
  :global(.syno-example-block){position:relative;margin:10px 0}
- :global(.syno-example-block pre.syno-code-block){margin:0;padding-left:34px;background:#09100d;border:1px solid #25382c;border-radius:4px;overflow-x:auto}
+ :global(.syno-example-block pre.syno-code-block){margin:0;padding:14px 14px 14px 36px;background:#09100d;border:1px solid #25382c;border-radius:4px;overflow-x:auto}
  :global(button.syno-example-play){
    position:absolute;
-   left:6px;
-   top:8px;
+   left:8px;
+   top:15px;
    width:20px;
    height:20px;
    padding:0;
