@@ -1,4 +1,4 @@
-import {parseChord,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
+import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
 import {normalizeScoreSeparators} from './score-separators';
 import {alignApomicticMotif} from './apomixis';
 import {speakerPreset} from './speaker-presets';
@@ -35,7 +35,7 @@ type Ast = Range & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:import('./mutation').MutationRegion }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence }
   | { kind: 'call'; name: string; args: number[];offset?:number }
   | { kind: 'control'; operator: string; value?: number }
 );
@@ -74,20 +74,20 @@ class Reader {
     if(unit==='b')value*=60/tempo;else if(unit==='n'){if(!(value>0))this.error('Note value must be positive.');value=4/value*60/tempo;}
     if(!(value>=0&&value<=MAX_TIME_SECONDS))this.error('Time must fit within 86400 seconds.');return value;
   }
-  sequence(depth=0,pitchMode=false,legacy=false,chordMode=false):Sequence{
+  sequence(depth=0,pitchMode=false,legacy=false,chordMode=false,strictPitch=false):Sequence{
     if(depth>16)this.error('Sequence nesting is limited to 16 levels.');this.p++;
     const chordMarker=this.text.slice(this.p).match(/^\s*c(?=[\s,\]])/);if(chordMarker&&!chordMode){chordMode=true;this.p+=chordMarker[0].length;}
     const remainder=this.text.slice(this.p),first=remainder.match(/^\s*n/);
     if(first&&!chordMode){let nesting=1,end=this.p;for(;end<this.text.length;end++){if(this.text[end]==='[')nesting++;if(this.text[end]===']'&&!--nesting)break;}
       const body=this.text.slice(this.p,end),markers=body.match(/n(?=[\d-])/g)??[];
-      legacy=markers.length>1||/^\s*n0(?:\s|\]|$)/.test(body);pitchMode=!legacy;
+      legacy=!strictPitch&&(markers.length>1||/^\s*n0(?:\s|\]|$)/.test(body));pitchMode=!legacy;
       if(pitchMode){this.p+=first[0].length;}
     }
     const cells:Cell[]=[];while(this.peek()&&this.peek()!==']'){
       const before=this.p;while(/[ ,\t\r\n]/.test(this.peek())&&this.peek())this.p++;const separator=this.text.slice(before,this.p),gap=cells.length&&!separator.includes(',')?Math.max(0,this.p-before-1):0;if(this.peek()===']')break;
       let cell:Cell;
-      if(this.peek()==='[')cell={children:this.sequence(depth+1,pitchMode,legacy,chordMode).cells};
-      else if(chordMode&&this.peek()!=='~'){const token=this.text.slice(this.p).match(/^[^\s,\]\[]+/)?.[0];if(!token)this.error('Expected a chord or rest in [c ...].');try{cell={chord:parseChord(token!)};}catch(error){this.error(error instanceof Error?error.message:String(error));}this.p+=token!.length;}
+      if(this.peek()==='[')cell={children:this.sequence(depth+1,pitchMode,legacy,chordMode,strictPitch).cells};
+      else if(chordMode&&this.peek()!=='~'){const token=this.text.slice(this.p).match(/^[^\s,\]\[]+/)?.[0];if(!token)this.error('Expected a chord or rest in [c ...].');try{cell={chord:parseChord(token!)};}catch(error){if(/^[a-z_][A-Za-z_]+$/.test(token!))cell={chordRef:token!};else this.error(error instanceof Error?error.message:String(error));}this.p+=token!.length;}
       else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:pitchMode};}
       else if(this.peek()==='~'){this.p++;cell={rest:true};}
       else if(this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:pitchMode};}else{this.p++;cell={random:true,degree:pitchMode};}}
@@ -164,7 +164,7 @@ class Reader {
         else if(['sc','sa','sx'].includes(command!))nodes.push({kind:'config',mode:command==='sc'?'continuous':command==='sa'?'articulated':'spatial',from,to:this.p});
         else if(command==='i'){if(depth)this.error('Input gain declarations belong at score level.');const channel=this.number(false)??1;if(!Number.isInteger(channel)||channel<1||channel>8)this.error('Input channels are 1–8.');if(this.peek()!=='=')this.error('Use !i1=(0.9) for input trim.');this.p++;const paren=this.peek()==='(';if(paren)this.p++;const gain=this.number()!;if(paren){if(this.peek()!==')')this.error('Close input trim with ).');this.p++;}if(gain<0||gain>1)this.error('Input trim is 0–1.');nodes.push({kind:'config',input:{channel,gain},from,to:this.p});}
         else if(command==='b'){const bpm=this.number()!;if(!(bpm>=1&&bpm<=999))this.error('Tempo !b must be 1–999 BPM.');this.tempo=bpm;this.tempoExplicit=true;nodes.push({kind:'config',bpm,from,to:this.p});}
-        else if(command==='f'){if(depth)this.error('Schedule future at score level.');const every=this.time();if(!(every>0))this.error('Future interval must be positive.');if(this.peek()!==':')this.error('Use !f6:48 name 1 (interval:count, target, shift).');this.p++;const count=this.number()!;if(!Number.isInteger(count)||count<1||count>128)this.error('Future count must be 1–128.');while(/[ \t]/.test(this.peek()))this.p++;const name=this.text.slice(this.p).match(/^[a-z_]{2,}/)?.[0];if(!name)this.error('Future needs a named expression.');this.p+=name!.length;while(/[ \t]/.test(this.peek()))this.p++;const shift=this.number()!;if(!Number.isInteger(shift))this.error('Future shift is an integer.');nodes.push({kind:'config',future:{name:name!,every,count,shift},from,to:this.p});}
+        else if(command==='f'){if(depth)this.error('Schedule future at score level.');const every=this.time();if(!(every>0))this.error('Future interval must be positive.');if(this.peek()!==':')this.error('Use !f6:48 name 1 (interval:count, target, shift).');this.p++;const count=this.number()!;if(!Number.isInteger(count)||count<1||count>128)this.error('Future count must be 1–128.');while(/[ \t]/.test(this.peek()))this.p++;const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Future needs a named expression.');this.p+=name!.length;while(/[ \t]/.test(this.peek()))this.p++;const shift=this.number()!;if(!Number.isInteger(shift))this.error('Future shift is an integer.');nodes.push({kind:'config',future:{name:name!,every,count,shift},from,to:this.p});}
         else if(['vc','vp','vf','vl','vs','vt','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':'stocky',from,to:this.p});}
         else this.error('Unknown message. Use !sc, !sa, !sx, !b, !f or !vc/!vp/!vl.');
       } else if(ch==='u'&&/[\[A-Z0-9]/.test(this.text[this.p+1]??'')){
@@ -235,18 +235,21 @@ class Reader {
         if ('GASHRK'.includes(ch) && value !== undefined) this.error('Use G N32 U0.08 D1, G(32,0.08,1) or G583.');
         nodes.push({ kind: 'control', from, to: this.p, operator: ch, value });
       } else {
-        const delayed=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[a-z_]{2,})/);const offset=delayed?Number(delayed[0]):undefined;if(delayed)this.p+=delayed[0].length;
-        const name = this.text.slice(this.p).match(/^[a-z_]{2,}/)?.[0];
+        const delayed=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[a-z_][A-Za-z_]+)/);const offset=delayed?Number(delayed[0]):undefined;if(delayed)this.p+=delayed[0].length;
+        const name = this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
         if (name&&!/^[staq][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!this.text.slice(this.p).startsWith('l_[')&&!/^i[vpfhrde][\d.?]/.test(this.text.slice(this.p))) {
           this.p += name.length;
-          if (this.peek() === '=') {
+          const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
+          if (assignment) {
             if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');
-            this.p++; const before = this.parameter; this.parameter = 0;
-            let children: Ast[];
+            this.p+=assignment[0].length;this.spaces(); const before = this.parameter; this.parameter = 0;
+            let children: Ast[];let collection:Sequence|undefined;
+            if(this.peek()==='['){if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
+            else
             if (this.peek() === '(') { this.p++; children = this.nodes(')', depth + 1); if (this.peek() !== ')') this.error('Missing definition parenthesis.'); this.p++; }
             else children = [this.sound(depth)];
             const parameters = this.parameter; this.parameter = before;
-            nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters });
+            nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters,collection });
           } else {
             const args: number[] = []; const first = this.number(false);
             if (first !== undefined) args.push(first);
@@ -337,7 +340,7 @@ class Reader {
       if(this.peek()==='@'){
         this.p++;const symbol=this.peek();if(!/^[A-Z]$/.test(symbol))this.error('A musical binding needs an uppercase symbol: @A=aa.');this.p++;
         if(this.peek()!=='=')this.error('Expected = in a musical binding: @A=aa.');this.p++;
-        const name=this.text.slice(this.p).match(/^[a-z_]{2,}/)?.[0];if(!name)this.error('Bind the symbol to an existing expression with a name of two or more letters.');this.p+=name!.length;
+        const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Bind the symbol to an existing expression with a name of two or more letters.');this.p+=name!.length;
         const args:number[]=[];const first=this.number(false);if(first!==undefined)args.push(first);
         while(this.peek()===','){this.p++;args.push(this.number()!);}
         if(bindings.some(binding=>binding.symbol===symbol))this.error(`Duplicate musical binding for ${symbol}.`);
@@ -541,6 +544,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           if(!/[A-Z]/.test(symbol)||branched&&symbol==='X'&&!bindings.has(symbol))continue;
           const binding=bindings.get(symbol);if(!binding)fail(n,`L symbol ${symbol} needs a musical binding, e.g. @${symbol}=aa.`);
           const def=defs.get(binding!.name);if(!def)fail(binding!,`Define ${binding!.name} before L.`);
+          if(def!.collection)fail(binding!,'L binds a musical expression; wrap the collection in s[c name].');
           if(binding!.args.length!==def!.parameters)fail(binding!,`${binding!.name} expects ${def!.parameters} arguments.`);
         }
         if(!growthMode)result.generator='l-system';
@@ -581,6 +585,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if (n.kind === 'call') {
         const def = defs.get(n.name); if (!def) fail(n, `Unknown variable '${n.name}'.`);
+        if(def!.collection)fail(n,'A pitch collection is played inside a chord list: s[c '+n.name+'].');
         if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
@@ -615,11 +620,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const lengths=lists.map(l=>Math.round((l.leaves.at(-1)!.at+l.leaves.at(-1)!.dur)/n.duration));
         const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};const duration=boundaries[steps];
         const times=[...new Set(lists.flatMap((l,index)=>Array.from({length:steps/lengths[index]},(_,repeat)=>l.leaves.map(v=>Number((v.at+repeat*lengths[index]*n.duration).toFixed(12)))).flat()))].sort((a,b)=>a-b);
-        const first=result.events.length;let previousVoicing:ChordVoicing|undefined;const chordSequence=lists.some(l=>l.leaves.some(leaf=>leaf.chord));
+        const first=result.events.length;let previousVoicing:ChordVoicing|undefined;const chordSequence=lists.some(l=>l.leaves.some(leaf=>leaf.chord||leaf.chordRef));
         for(let slot=0;slot<times.length;slot++){
           const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,chord:Chord|undefined;
           const copy={...n,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
-          for(const {key,leaves} of lists){const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;if(leaf.rest){rest=true;break;}if(leaf.chord){if(key!=='freq')fail(n,'Chord lists belong to the frequency of a tonal sound.');chord=leaf.chord;continue;}let value=leaf.parameter===undefined?leaf.value!:args[leaf.parameter]-(leaf.degree?1:0);if(leaf.parameter!==undefined&&(!Number.isFinite(value)||leaf.degree&&(!Number.isInteger(value)||value<0)))fail(n,'Sequence arguments require a finite value, or a positive integer pitch/table position.');if(leaf.random){result.randomTimeSource=source;const defaults:[number,number]=key==='freq'?(leaf.degree?[1,(tuning??parseTuning('12')).cents.length]:[55,1760]):key==='pan'?[-1,1]:key==='index'?[0,20]:[0,9],bounds:[number,number]=leaf.randomBounds?[leaf.randomOpen?.[0]?defaults[0]:leaf.randomBounds[0],leaf.randomOpen?.[1]?defaults[1]:leaf.randomBounds[1]]:defaults,choices=leaf.randomChoices,values=choices??bounds;
+          for(const {key,leaves} of lists){const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;if(leaf.rest){rest=true;break;}if(leaf.chord||leaf.chordRef){if(key!=='freq')fail(n,'Chord lists belong to the frequency of a tonal sound.');if(leaf.chord)chord=leaf.chord;else{const def=defs.get(leaf.chordRef!);if(!def?.collection)fail(n,'Define the pitch collection '+leaf.chordRef+' before using it in [c ...].');try{const frequencies=def!.collection!.cells.map(cell=>cell.degree?degreeHz(cell.value!,tuning??parseTuning('12'),root)*2**(cell.octave??0):cell.value!);chord=chordFromFrequencies(leaf.chordRef!,frequencies);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}continue;}let value=leaf.parameter===undefined?leaf.value!:args[leaf.parameter]-(leaf.degree?1:0);if(leaf.parameter!==undefined&&(!Number.isFinite(value)||leaf.degree&&(!Number.isInteger(value)||value<0)))fail(n,'Sequence arguments require a finite value, or a positive integer pitch/table position.');if(leaf.random){result.randomTimeSource=source;const defaults:[number,number]=key==='freq'?(leaf.degree?[1,(tuning??parseTuning('12')).cents.length]:[55,1760]):key==='pan'?[-1,1]:key==='index'?[0,20]:[0,9],bounds:[number,number]=leaf.randomBounds?[leaf.randomOpen?.[0]?defaults[0]:leaf.randomBounds[0],leaf.randomOpen?.[1]?defaults[1]:leaf.randomBounds[1]]:defaults,choices=leaf.randomChoices,values=choices??bounds;
             if((!choices&&bounds[0]>bounds[1])||!values.every(Number.isFinite))fail(n,'Random bounds must be ordered and finite.');const id=200000+draw*16384+slot*16+sequenceFields.indexOf(key);
             if(leaf.degree&&(values.some(v=>!Number.isInteger(v)||v<1)))fail(n,'Random pitch positions use positive integers.');
             const domain=key==='freq'&&!leaf.degree?[20,20000]:key==='pan'?[-1,1]:key==='index'?[0,20]:key==='freq'?[1,Infinity]:[0,9];if(values.some(v=>v<domain[0]||v>domain[1]))fail(n,'Random cell values are outside the parameter range.');

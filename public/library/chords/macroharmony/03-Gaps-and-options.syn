@@ -1,0 +1,23 @@
+# Original comparison after ch.5.2 (pp.156-158): small gaps and chordal options.
+# The reservoir changes; the performance pattern and timbre stay constant.
+!t[Gaps and options]
+!b100
+o220
+fieldLow = [n 1 3 5]
+fieldHigh = [n 2 4 6]
+field=(te1322[c fieldLow fieldHigh fieldLow fieldHigh]v0.65r2'n2)
+;diatonic
+uMAJ
+field
+;wholetones
+u[0 200 400 600 800 1000 1200]
+field
+;octatonic
+u[0 100 300 400 600 700 900 1000 1200]
+field
+;hexatonic
+u[0 100 400 500 800 900 1200]
+field
+# Diatonic/whole-tone/octatonic: adjacent gaps <= 2 semitones, including wrap.
+# This hexatonic field has 3-semitone gaps. It offers a different chord vocabulary.
+# These are generic degree collections, not forced major/minor chord labels.

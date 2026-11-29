@@ -1,5 +1,11 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const entries=[
+ ['chords/07-Named-collections.syn','07 · Named collections','chordTym=[n ...] / active tuning / reusable harmony'],
+ ['chords/macroharmony/01-Remembered-fields.syn','01 · Remembered fields','Same chords / different order / seven-note regions vs rapid circulation'],
+ ['chords/macroharmony/02-Whole-pent-whole.syn','02 · Six five six','Whole-tone -> pentatonic -> whole-tone / one reusable pattern'],
+ ['chords/macroharmony/03-Gaps-and-options.syn','03 · Gaps and options','Diatonic / whole-tone / octatonic / hexatonic reservoirs'],
+ ['chords/macroharmony/04-Polyphonic-reservoir.syn','04 · One reservoir three bodies','Three timbral layers / one Dorian field / independent controls'],
+ ['chords/macroharmony/05-Growing-penumbra.syn','05 · Growing penumbra','Mother / apomictic daughters / phyllotaxis / just tuning'],
  ['chords/01-First-chord.syn','01 · First chord','One bar / two Alberti hands / default 60 BPM'],
  ['chords/02-Bass-inversions.syn','02 · Bass and inversions','Slash bass / non-chord bass / nearby voices'],
  ['chords/03-Alterations.syn','03 · Altered chords','7 / 7+ / 9- / 5+ / 11+ / 13+ / flats'],
@@ -125,7 +131,7 @@ const entries=[
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('chords/macroharmony/')?'Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}

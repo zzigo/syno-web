@@ -1,10 +1,10 @@
 import {chordRanges} from './chords';
 import type {Ramp} from './types';
 export type SequenceMode='continuous'|'articulated'|'spatial';
-export interface Cell {chord?:import('./chords').Chord;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];gap?:number}
+export interface Cell {chordRef?:string;chord?:import('./chords').Chord;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];gap?:number}
 export interface Sequence {cells:Cell[]}
-export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.children&&hasChords({cells:c.children}));}
-export interface SeqLeaf {chord?:import('./chords').Chord;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;at:number;dur:number;index:number}
+export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.children&&hasChords({cells:c.children}));}
+export interface SeqLeaf {chordRef?:string;chord?:import('./chords').Chord;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;at:number;dur:number;index:number}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
  const leaves:SeqLeaf[]=[];let serial=0;
  const walk=(cells:Cell[],at:number,span:number,nested:boolean)=>{

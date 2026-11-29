@@ -97,6 +97,8 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 
 ### Uppercase growth and controls
 
+Named chord data also supports `chordTym = [n 1 3 5]`, then `s[c chordTym g7 chordTym]`. One-based `n` positions resolve in the active tuning at use; unmarked numeric collections contain Hz. CamelCase names and spaces around `=` are accepted. See [Named collections and macroharmony](docs/harmony/macroharmony.md) and Library → Macroharmony for five original studies after Tymoczko's chapter 5. The book's analytical graphs are not implemented.
+
 | Character | Function | Example |
 | --- | --- | --- |
 | `G` | Phyllotaxis. | `G234(s165'0.2)` |
@@ -261,6 +263,19 @@ New syNo instrument code: [0BSD](LICENSE). Reused generators, gateway SDK, runti
 The appendix below is generated from `src/core/help-content.ts`. It preserves detailed tables and examples alongside the concise character index above. The compiler and tests remain authoritative when older narrative notes differ.
 
 <!-- SYNO_HELP_START -->
+<details>
+<summary>Named chord collections · macroharmony · active tuning</summary>
+
+<h3>Define pitches once, choose their sound at use</h3><pre>chordTym = [n 2 4 1 4 1 7]
+chordOpen = [n 1 3 5]
+glassChord = [220 275 330]
+uMAJ o220
+se1322[c chordTym chordOpen g7 glassChord]v0.8r3
+;
+u31 s[c chordOpen]v0.7r3</pre><p>A named collection is data and emits no audio at definition. Names have at least two characters, start lowercase/underscore and may use camelCase; spaces around = work. Define before use. One n selects positions in the active u tuning, starting at 1. Zero is an error, not Do or a rest. Without n the values are Hz. Collections are resolved at each use, so changing u/o changes the same degree data. Preserve repeated written positions; the voicer prefers distinct pitches. An arbitrary collection is not forced into a major/minor chord. Hand registers may move tones by octaves; more than six distinct classes receive a six-tone reduction. A bare collection name does not play; use s[c name]. Definitions currently take flat literal lists, not random/rhythm/parameter expressions.</p><h3>Macroharmony is heard across time</h3><p>Following Tymoczko, A Geometry of Music (2011), chapter 5: distinguish the instantaneous chord from the collection accumulated over a passage. Library → Macroharmony has five original studies: same chord inventory in grouped/alternating orders; whole-tone → pentatonic → whole-tone fields; small-gap and three-semitone-gap reservoirs; three timbral layers sharing Dorian; and justly tuned growth. These are pedagogical compositions, not score transcriptions or analytical graph implementations. Library → Chords also includes Named collections.</p>
+
+</details>
+
 <details>
 <summary>Chords · c inside lists · two-hand Alberti</summary>
 

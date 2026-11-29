@@ -1,6 +1,48 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "07 · Named collections",
+    "detail": "chordTym=[n ...] / active tuning / reusable harmony",
+    "file": "chords/07-Named-collections.syn",
+    "code": "# A collection is data, not a sounding expression. Names can use camelCase.\n# One n selects one-based positions in the ACTIVE u tuning, resolved at use.\nchordTym = [n 2 4 1 4 1 7]\nchordOpen = [n 1 3 5]\nchordGlass = [220 275 330]\n!b60\nuMAJ o220\nse1322[c chordTym chordOpen chordTym chordGlass]v0.8r3\n# Repeated positions stay in the definition; the voicer avoids needless doublings.\n# 0 is NOT a pitch position or a rest. Use 1 for the first degree.\n# Each [c ...] cell remains one bar. Hz collections are octave-arranged too.\n# u31 s[c chordOpen]v0.8r2\n# uJMA s[c chordOpen]v0.8r2\n",
+    "category": "Chords"
+  },
+  {
+    "name": "01 · Remembered fields",
+    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
+    "file": "chords/macroharmony/01-Remembered-fields.syn",
+    "code": "# Original study after Tymoczko, A Geometry of Music, ch.5.1 (pp.154-155).\n# SAME chord inventory and counts; change only the order.\n# Grouped regions retain a seven-note field; alternating them mixes twelve faster.\n!t[Remembered fields]\n!b100\nu12 o220\nnorthRoot = [n 1 5 8]\nnorthFour = [n 6 10 1]\nnorthFive = [n 8 12 3]\nsouthRoot = [n 7 11 2]\nsouthFour = [n 12 4 7]\nsouthFive = [n 2 6 9]\n;grouped\nse1322[c northRoot northFour northFive northRoot northFour northFive southRoot southFour southFive southRoot southFour southFive]v0.8r2'n2\n;alternating\nse1322[c northRoot southRoot northFour southFour northFive southFive northRoot southRoot northFour southFour northFive southFive]v0.8r2'n2\n",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "02 · Six five six",
+    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
+    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
+    "code": "# Original field transition after ch.5.1: six whole-tone classes -> five -> six.\n# Inspired by the macroharmonic discussion of Voiles; not its melody or score.\n!t[Six five six]\n!b90\no220\ncloudLow = [n 1 3 5]\ncloudHigh = [n 2 4 6]\ncloud=(se1322[c cloudLow cloudHigh cloudLow cloudHigh]v0.7r3'n2)\n;whole\nu[0 200 400 600 800 1000 1200]\ncloud\n;pentatonic\nu[0 200 400 700 900 1200]\ncloud\n;wholeagain\nu[0 200 400 600 800 1000 1200]\ncloud\n# In a five-note tuning, n6 is the first degree one period higher.\n# The same definitions are reinterpreted at each use in the current tuning.\n",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "03 · Gaps and options",
+    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
+    "file": "chords/macroharmony/03-Gaps-and-options.syn",
+    "code": "# Original comparison after ch.5.2 (pp.156-158): small gaps and chordal options.\n# The reservoir changes; the performance pattern and timbre stay constant.\n!t[Gaps and options]\n!b100\no220\nfieldLow = [n 1 3 5]\nfieldHigh = [n 2 4 6]\nfield=(te1322[c fieldLow fieldHigh fieldLow fieldHigh]v0.65r2'n2)\n;diatonic\nuMAJ\nfield\n;wholetones\nu[0 200 400 600 800 1000 1200]\nfield\n;octatonic\nu[0 100 300 400 600 700 900 1000 1200]\nfield\n;hexatonic\nu[0 100 400 500 800 900 1200]\nfield\n# Diatonic/whole-tone/octatonic: adjacent gaps <= 2 semitones, including wrap.\n# This hexatonic field has 3-semitone gaps. It offers a different chord vocabulary.\n# These are generic degree collections, not forced major/minor chord labels.\n",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "04 · One reservoir three bodies",
+    "detail": "Three timbral layers / one Dorian field / independent controls",
+    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
+    "code": "# Original study: independent timbral voices share one macroharmonic reservoir.\n# Chord consistency and macroharmony are different constraints (ch.5.1/5.5).\n!t[One reservoir three bodies]\n!b80\nuDOR o220\nbodyLow = [n 1 3 5]\nbodyHigh = [n 2 4 6]\nbodyEdge = [n 5 7 2]\n# All seven Dorian positions circulate across three layers.\nse1322[c bodyLow bodyHigh bodyEdge bodyLow]v0.6p-0.5r2'n1\nte0254[c bodyHigh bodyEdge bodyLow bodyHigh]v0.35p0.5f3>7>3'n1\nae1354[c bodyEdge bodyLow bodyHigh bodyEdge]:s55i0.1>2>0.1v0.18p0r3'n1\n# Change uDOR to u31 or uJMA: keep the same positions, hear a new reservoir.\n",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "05 · Growing penumbra",
+    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
+    "file": "chords/macroharmony/05-Growing-penumbra.syn",
+    "code": "# Original study: growth changes the texture while the chord field stays legible.\n# Conceptual link: macroharmony is heard across time, not only as a vertical chord.\n!t[Growing penumbra]\n!b90\nuJMA o220\nseedWarm = [n 1 3 5]\nseedShade = [n 2 4 6]\nseedEdge = [n 5 7 2]\n;mother\nse1322[c seedWarm seedShade seedEdge]v0.7r3'n2\n;daughters\nA034@pof(te1322[c seedWarm seedShade seedEdge]v0.3r3'n2)\n;canopy\n{G034@pof(se1322[c seedEdge seedShade seedWarm]:s55i0.2>2v0.25'n2)}r4\n# Small N keeps the daughters audible beside the harmonic pattern.\n# Named collection tones retain the active tuning, including microtonal intervals.\n",
+    "category": "Macroharmony"
+  },
+  {
     "name": "01 · First chord",
     "detail": "One bar / two Alberti hands / default 60 BPM",
     "file": "chords/01-First-chord.syn",

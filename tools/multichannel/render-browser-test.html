@@ -17,6 +17,7 @@ document.querySelector('#run').onclick=async()=>{
   const controlPaths=await new AudioEngine().render(compile("s110>330>165:s27.5>55>27.5i1>7>2v0>2>0f9>1>5h.1>8>.3r1>5>2d.01>.1>.02p-1>1>0'0.8"),false,1);report.controlPaths=energy(controlPaths.buffer.getChannelData(0));assert(report.controlPaths>0.0001&&Number.isFinite(report.controlPaths),'Control path audio is silent or invalid');
   const pathBus=await new AudioEngine().render(compile("{s220v1e0'0.4}r0>8>0d.01>.1>.01f9>2>9"),false,1);report.pathBus=energy(pathBus.buffer.getChannelData(0));assert(report.pathBus>0&&Number.isFinite(report.pathBus),'Bus path audio is invalid');
   const alberti=await new AudioEngine().render(compile("{se1322[c c g7/f db7+ g9-]:s55i0.2v0.8'0.4}r3"),false,1);report.chords=energy(alberti.buffer.getChannelData(0));assert(report.chords>0.0001&&Number.isFinite(report.chords),'Chord Alberti audio is silent or invalid');
+  const namedChords=await new AudioEngine().render(compile("chordTym=[n 1 3 5]\nu31 o220 {se1322[c chordTym g7 chordTym]:s55i0.2v0.8'0.4}r3"),false,1);report.namedChords=energy(namedChords.buffer.getChannelData(0));assert(report.namedChords>0.0001&&Number.isFinite(report.namedChords),'Named microtonal chords are silent or invalid');
   const source=`${layout} s220v1e0'1p[o1>2]`;
   const {buffer}=await new AudioEngine().render(compile(source),true,1);
   const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>new Float32Array(buffer.getChannelData(i)));

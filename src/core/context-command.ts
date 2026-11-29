@@ -40,8 +40,8 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    at++;const label=source.slice(at).match(/^(?:<[^>]*>|[A-Za-z_][A-Za-z_0-9-]*)/);if(label&&!/^[nb]\d/.test(label[0]))at+=label[0].length;else{if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);}name='Relative section / wait';section='Sections · ; · relative waits and repeated groups';
   }else if(/[GASHRKNUDL]/.test(c)){
    at=valueEnd(at+1);[name,section]=names[c];if(c==='p'&&/^p\[(?:o|x|\d{3})/.test(source.slice(from,at))){name=source[from+2]==='o'?'Discrete speaker output':'Spatial XYZ trajectory';section='Spatial output · raw speakers · !spk · !vs';}if(source[at]==='&'){at++;name+=' · agent';section='Autocode · local suffix G and agentic &G';}
-  }else if(/[a-z_]/.test(c)&&/^[a-z_]{2,}/.test(rest)){
-   at+=rest.match(/^[a-z_]{2,}/)![0].length;name='Named expression';section='Groups · finite repetition and names';
+  }else if(/[a-z_]/.test(c)&&/^[a-z_][A-Za-z_]+/.test(rest)){
+   at+=rest.match(/^[a-z_][A-Za-z_]+/)![0].length;name='Named expression';section='Groups · finite repetition and names';
   }else if(names[c]){
    at=valueEnd(at+1);[name,section]=names[c];if(c==='p'&&/^p\[(?:o|x|\d{3})/.test(source.slice(from,at))){name=source[from+2]==='o'?'Discrete speaker output':'Spatial XYZ trajectory';section='Spatial output · raw speakers · !spk · !vs';}
    const previous=source.slice(lineFrom,from).trimEnd().at(-1),input=c==='i'&&(!previous||/[=(;{]/.test(previous)||/\s/.test(source[from-1]??''));

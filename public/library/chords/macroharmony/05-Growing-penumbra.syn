@@ -1,0 +1,16 @@
+# Original study: growth changes the texture while the chord field stays legible.
+# Conceptual link: macroharmony is heard across time, not only as a vertical chord.
+!t[Growing penumbra]
+!b90
+uJMA o220
+seedWarm = [n 1 3 5]
+seedShade = [n 2 4 6]
+seedEdge = [n 5 7 2]
+;mother
+se1322[c seedWarm seedShade seedEdge]v0.7r3'n2
+;daughters
+A034@pof(te1322[c seedWarm seedShade seedEdge]v0.3r3'n2)
+;canopy
+{G034@pof(se1322[c seedEdge seedShade seedWarm]:s55i0.2>2v0.25'n2)}r4
+# Small N keeps the daughters audible beside the harmonic pattern.
+# Named collection tones retain the active tuning, including microtonal intervals.

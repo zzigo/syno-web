@@ -1,5 +1,41 @@
 [
   {
+    "name": "07 · Named collections",
+    "detail": "chordTym=[n ...] / active tuning / reusable harmony",
+    "file": "chords/07-Named-collections.syn",
+    "category": "Chords"
+  },
+  {
+    "name": "01 · Remembered fields",
+    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
+    "file": "chords/macroharmony/01-Remembered-fields.syn",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "02 · Six five six",
+    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
+    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "03 · Gaps and options",
+    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
+    "file": "chords/macroharmony/03-Gaps-and-options.syn",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "04 · One reservoir three bodies",
+    "detail": "Three timbral layers / one Dorian field / independent controls",
+    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
+    "category": "Macroharmony"
+  },
+  {
+    "name": "05 · Growing penumbra",
+    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
+    "file": "chords/macroharmony/05-Growing-penumbra.syn",
+    "category": "Macroharmony"
+  },
+  {
     "name": "01 · First chord",
     "detail": "One bar / two Alberti hands / default 60 BPM",
     "file": "chords/01-First-chord.syn",

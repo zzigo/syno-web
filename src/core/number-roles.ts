@@ -15,7 +15,7 @@ export function numberRoles(source:string):NumberRole[]{
   const number=source.slice(i).match(/^(?:[+]+|[-]+)?(?:\d+(?:\.\d*)?|\.\d+)/);
   if(number){result.push({from:i,to:i+number[0].length,kind:stack.at(-1)??role,text:number[0]});i+=number[0].length;continue;}
   if(stack.at(-1)==='pitch'&&c==='n'){i++;continue;}
-  const name=source.slice(i).match(/^[a-z_]{2,}/);if(name){i+=name[0].length;role='value';time=false;continue;}
+  const name=source.slice(i).match(/^[a-z_][A-Za-z_]+/);if(name){i+=name[0].length;role='value';time=false;continue;}
   if('staqo'.includes(c)&&/[\d?[*.]/.test(source[i+1]??'')){role='frequency';time=false;}
   else if(/[vpefrhdigwNUD]/.test(c)){role='value';time=false;}
   else if(c==='n'&&!time)role='value';

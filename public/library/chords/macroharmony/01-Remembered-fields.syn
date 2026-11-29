@@ -1,0 +1,16 @@
+# Original study after Tymoczko, A Geometry of Music, ch.5.1 (pp.154-155).
+# SAME chord inventory and counts; change only the order.
+# Grouped regions retain a seven-note field; alternating them mixes twelve faster.
+!t[Remembered fields]
+!b100
+u12 o220
+northRoot = [n 1 5 8]
+northFour = [n 6 10 1]
+northFive = [n 8 12 3]
+southRoot = [n 7 11 2]
+southFour = [n 12 4 7]
+southFive = [n 2 6 9]
+;grouped
+se1322[c northRoot northFour northFive northRoot northFour northFive southRoot southFour southFive southRoot southFour southFive]v0.8r2'n2
+;alternating
+se1322[c northRoot southRoot northFour southFour northFive southFive northRoot southRoot northFour southFour northFive southFive]v0.8r2'n2
