@@ -95,7 +95,7 @@ export const libraryStudies = [
     "name": "14 · Strudel layers",
     "detail": "Remote GitHub strudel.json repository samples / parallel polyphonic layer comma",
     "file": "rhythm/14-Strudel-layers.syn",
-    "code": "# RHYTHM 14 / Strudel GitHub repositories and parallel layer comma separator.\n# Reads clean-breaks repository manifest (yaxu/clean-breaks) with layer polyphony.\n!b130\ns[yaxu/clean-breaks clean sport rill]'[5, 8]'0.4v5\n{s[bd, cp, (hh)4]'0.5v6}r2d0.18\n",
+    "code": "# RHYTHM 14 / Strudel GitHub repositories and parallel layer comma separator.\n# Reads clean-breaks repository manifest (yaxu/clean-breaks) with layer polyphony.\n!b130\ns[yaxu/clean-breaks sport rill kool]'[5, 8]'0.4v5\n{s[bd, cp, (hh)4]'0.5v6}r2d0.18\n",
     "category": "Arpeggiators & sequences"
   },
   {

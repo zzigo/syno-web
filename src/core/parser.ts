@@ -18,8 +18,11 @@ import { createGenerator } from '../vendor/fold-generators.js';
 import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, NoteEvent, Ramp, Range, Wave } from './types';
 
 export interface RhythmTransform {
-  kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid';
+  kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask';
   euclid?: { k: number; n: number; rotation?: number };
+  chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum'; delay?: number };
+  regular?: { count: number };
+  mask?: { bits: number[] };
 }
 type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
@@ -212,22 +215,39 @@ class Reader {
           }
         }
         else {
-          let degree=false;if(this.peek()==='n'){this.p++;degree=true;}
-          const num=this.number(false);
-          if(num!==undefined){
-            if(!degree&&frequencyMode&&Number.isInteger(num)&&num>=1&&num<=12){
-              cell={value:num-1,degree:true};
-            }else{
-              cell={value:num,degree};
+          const sweepMatch=token.match(/^([+-]?(?:n)?\d+(?:\.\d+)?)([><])([+-]?(?:n)?\d+(?:\.\d+)?)$/);
+          if(sweepMatch){
+            const parseVal=(str:string)=>{
+              let deg=false,oct=0;
+              let s=str;
+              if(s.startsWith('n')){deg=true;s=s.slice(1);}
+              const signs=s.match(/^[+-]+/)?.[0];
+              if(signs){oct=signs.length*(signs[0]==='-'?-1:1);s=s.slice(signs.length);if(s.startsWith('n')){deg=true;s=s.slice(1);}}
+              const val=Number(s);
+              if(!deg&&frequencyMode&&Number.isInteger(val)&&val>=1&&val<=12)return {val:val-1,deg:true,oct};
+              return {val,deg,oct};
+            };
+            const p1=parseVal(sweepMatch[1]),p2=parseVal(sweepMatch[2]==='<'?sweepMatch[1]:sweepMatch[3]),pStart=sweepMatch[2]==='<'?parseVal(sweepMatch[3]):p1;
+            this.p+=token.length;
+            cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct,end:p2.val,endDegree:p2.deg,endOctave:p2.oct};
+          } else {
+            let degree=false;if(this.peek()==='n'){this.p++;degree=true;}
+            const num=this.number(false);
+            if(num!==undefined){
+              if(!degree&&frequencyMode&&Number.isInteger(num)&&num>=1&&num<=12){
+                cell={value:num-1,degree:true};
+              }else{
+                cell={value:num,degree};
+              }
             }
-          }
-          else {
-            let chordParsed:import('./chords').Chord|undefined;
-            try{chordParsed=parseChord(token);}catch{}
-            if(chordParsed){
-              this.p+=token.length;cell={chord:chordParsed};
-            }else{
-              this.p+=token.length;cell={sample:{repo:activeRepo,name:token}};
+            else {
+              let chordParsed:import('./chords').Chord|undefined;
+              try{chordParsed=parseChord(token);}catch{}
+              if(chordParsed){
+                this.p+=token.length;cell={chord:chordParsed};
+              }else{
+                this.p+=token.length;cell={sample:{repo:activeRepo,name:token}};
+              }
             }
           }
         }
@@ -638,44 +658,70 @@ class Reader {
       else if (op === 'p') {const pan=this.panValue();result.pan=pan.setting;result.panRandom=pan.random;result.panExplicit=true;}
       else if (op === "'") {
         if (this.peek() === '[') {
-          // Rhythm sequence or Euclidean operator: '[up], '[down], '[3, 8], '[3, 8, 1], '[rev], '[pal]
+          // Rhythm sequence or Euclidean operator: '[up], '[down], '[3, 8], '[3, 8, 1], '[rev], '[pal], '[pad], '[block], '[alberti], '[strum 0.02], '[16], '[1 0 1 1 0 1]
           this.p++;
           const transforms: RhythmTransform[] = [];
-          while (this.peek() && this.peek() !== ']') {
-            while (/[\s,]/.test(this.peek())) this.p++;
-            if (this.peek() === ']') break;
-            const tokenMatch = this.text.slice(this.p).match(/^([a-zA-Z]+|\d+)/);
-            if (!tokenMatch) this.error("Expected rhythm operator (up, down, rev, pal) or Euclidean numbers in '[...].");
-            const token = tokenMatch[0].toLowerCase();
-            this.p += tokenMatch[0].length;
-            if (token === 'up') {
-              transforms.push({ kind: 'up' });
-            } else if (token === 'down') {
-              transforms.push({ kind: 'down' });
-            } else if (token === 'rev' || token === 'reverse') {
-              transforms.push({ kind: 'reverse' });
-            } else if (token === 'pal' || token === 'palindrome') {
-              transforms.push({ kind: 'palindrome' });
-            } else if (/^\d+$/.test(token)) {
-              // Euclidean k, n or k, n, rotation
-              const k = Number(token);
+          const remainderToBracket = this.text.slice(this.p, this.text.indexOf(']', this.p));
+          const binaryTokens = remainderToBracket.trim().split(/[\s,]+/);
+          if (binaryTokens.length > 1 && binaryTokens.every(t => t === '0' || t === '1')) {
+            transforms.push({ kind: 'mask', mask: { bits: binaryTokens.map(Number) } });
+            this.p += remainderToBracket.length;
+          } else {
+            while (this.peek() && this.peek() !== ']') {
               while (/[\s,]/.test(this.peek())) this.p++;
-              const nMatch = this.text.slice(this.p).match(/^\d+/);
-              if (!nMatch) this.error("Euclidean rhythm requires '[k, n] or '[k, n, rotation].");
-              const n = Number(nMatch[0]);
-              this.p += nMatch[0].length;
-              let rot = 0;
-              while (/[\s,]/.test(this.peek())) this.p++;
-              if (/^\d+$/.test(this.text.slice(this.p).match(/^\d+/)?.[0] || '')) {
-                const rotMatch = this.text.slice(this.p).match(/^\d+/)!;
-                rot = Number(rotMatch[0]);
-                this.p += rotMatch[0].length;
+              if (this.peek() === ']') break;
+              const tokenMatch = this.text.slice(this.p).match(/^([a-zA-Z]+|\d+)/);
+              if (!tokenMatch) this.error("Expected rhythm operator (up, down, rev, pal, pad, block, alberti, strum) or Euclidean/pulse numbers in '[...].");
+              const token = tokenMatch[0].toLowerCase();
+              this.p += tokenMatch[0].length;
+              if (token === 'pad' || token === 'block') {
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: token as 'pad' | 'block' } });
+              } else if (token === 'alberti') {
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'alberti' } });
+              } else if (token === 'strum') {
+                while (/[\s,]/.test(this.peek())) this.p++;
+                let delay = 0.02;
+                const dMatch = this.text.slice(this.p).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
+                if (dMatch) {
+                  delay = Number(dMatch[0]);
+                  this.p += dMatch[0].length;
+                }
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'strum', delay } });
+              } else if (token === 'up') {
+                transforms.push({ kind: 'up' });
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'up' } });
+              } else if (token === 'down') {
+                transforms.push({ kind: 'down' });
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'down' } });
+              } else if (token === 'rev' || token === 'reverse') {
+                transforms.push({ kind: 'reverse' });
+              } else if (token === 'pal' || token === 'palindrome') {
+                transforms.push({ kind: 'palindrome' });
+              } else if (/^\d+$/.test(token)) {
+                const k = Number(token);
+                while (/[\s,]/.test(this.peek())) this.p++;
+                const nMatch = this.text.slice(this.p).match(/^\d+/);
+                if (!nMatch) {
+                  // Single number like '[16]: regular pulse divider of N pulses across duration
+                  transforms.push({ kind: 'regular', regular: { count: k } });
+                } else {
+                  // Euclidean k, n or k, n, rotation
+                  const n = Number(nMatch[0]);
+                  this.p += nMatch[0].length;
+                  let rot = 0;
+                  while (/[\s,]/.test(this.peek())) this.p++;
+                  if (/^\d+$/.test(this.text.slice(this.p).match(/^\d+/)?.[0] || '')) {
+                    const rotMatch = this.text.slice(this.p).match(/^\d+/)!;
+                    rot = Number(rotMatch[0]);
+                    this.p += rotMatch[0].length;
+                  }
+                  transforms.push({ kind: 'euclid', euclid: { k, n, rotation: rot } });
+                }
+              } else {
+                this.error(`Unknown rhythm operator '${token}'. Use up, down, rev, pal, pad, block, alberti, strum or Euclidean numbers in '[...].`);
               }
-              transforms.push({ kind: 'euclid', euclid: { k, n, rotation: rot } });
-            } else {
-              this.error(`Unknown rhythm operator '${token}'. Use up, down, rev, pal or Euclidean '[k, n].`);
+              while (/[\s,]/.test(this.peek())) this.p++;
             }
-            while (/[\s,]/.test(this.peek())) this.p++;
           }
           if (this.peek() !== ']') this.error("Close the rhythm operator with '].");
           this.p++;
@@ -955,6 +1001,58 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                   layerEvents.push(...newEvents);
                 }
               }
+            } else if (transform.kind === 'regular' && transform.regular) {
+              const count = transform.regular.count;
+              if (count > 0) {
+                const stepTime = totalDuration / count;
+                const sourceEvents = [...layerEvents];
+                const newEvents: NoteEvent[] = [];
+                for (let step = 0; step < count; step++) {
+                  const proto = sourceEvents[step % sourceEvents.length];
+                  newEvents.push({
+                    ...proto,
+                    id: result.events.length + newEvents.length,
+                    t: base + n.offset + step * stepTime,
+                    dur: stepTime
+                  });
+                }
+                if (newEvents.length) {
+                  const firstIdx = result.events.indexOf(layerEvents[0]);
+                  if (firstIdx >= 0) {
+                    result.events.splice(firstIdx, layerEvents.length, ...newEvents);
+                    layerEvents.length = 0;
+                    layerEvents.push(...newEvents);
+                  }
+                }
+              }
+            } else if (transform.kind === 'mask' && transform.mask) {
+              const bits = transform.mask.bits;
+              if (bits.length > 0) {
+                const stepTime = totalDuration / bits.length;
+                const sourceEvents = [...layerEvents];
+                const newEvents: NoteEvent[] = [];
+                let srcIdx = 0;
+                for (let step = 0; step < bits.length; step++) {
+                  if (bits[step]) {
+                    const proto = sourceEvents[srcIdx % sourceEvents.length];
+                    srcIdx++;
+                    newEvents.push({
+                      ...proto,
+                      id: result.events.length + newEvents.length,
+                      t: base + n.offset + step * stepTime,
+                      dur: stepTime
+                    });
+                  }
+                }
+                if (newEvents.length) {
+                  const firstIdx = result.events.indexOf(layerEvents[0]);
+                  if (firstIdx >= 0) {
+                    result.events.splice(firstIdx, layerEvents.length, ...newEvents);
+                    layerEvents.length = 0;
+                    layerEvents.push(...newEvents);
+                  }
+                }
+              }
             }
           }
         }
@@ -997,12 +1095,72 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             const domain=key==='freq'&&!leaf.degree?[20,20000]:key==='pan'?[-1,1]:key==='index'?[0,20]:key==='freq'?[1,Infinity]:[0,9];if(values.some(v=>v<domain[0]||v>domain[1]))fail(n,'Random cell values are outside the parameter range.');
             value=choices?choices[Math.min(choices.length-1,Math.floor(durationForCycle([0,choices.length],result.seed,id,cycle)))]:key==='freq'&&!leaf.degree?frequencyForCycle(bounds,result.seed,id,cycle):durationForCycle(leaf.degree?[bounds[0],bounds[1]+1]:bounds,result.seed,id,cycle);if(leaf.degree)value=choices?value-1:Math.min(bounds[1],Math.floor(value))-1;
           }
-            if(key==='freq'){if(leaf.degree){try{value=degreeHz(value,tuning??parseTuning('12'),root)*2**(leaf.octave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}else if(tuning)value=quantizeHz(value,tuning,root);}
-            copy[key]={value};
+            if(key==='freq'){
+              if(leaf.degree){try{value=degreeHz(value,tuning??parseTuning('12'),root)*2**(leaf.octave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}else if(tuning)value=quantizeHz(value,tuning,root);
+              if(leaf.end!==undefined){
+                let endValue=leaf.end;
+                if(leaf.endDegree){try{endValue=degreeHz(endValue,tuning??parseTuning('12'),root)*2**(leaf.endOctave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}else if(tuning)endValue=quantizeHz(endValue,tuning,root);
+                copy[key]={value,end:endValue,duration:end-time};
+              } else {
+                copy[key]={value};
+              }
+            } else {
+              if(leaf.end!==undefined){
+                copy[key]={value,end:leaf.end,duration:end-time};
+              } else {
+                copy[key]={value};
+              }
+            }
           }
           if(rest)continue;
           const start=result.events.length;
-          if(chord){const voicing=voiceChord(chord,previousVoicing);previousVoicing=voicing;const pattern=albertiNotes(voicing),pulse=(end-time)/4;for(let beat=0;beat<4;beat++)for(const hand of ['left','right'] as const){const midi=pattern[hand][beat],hz=440*2**((midi-69)/12),part={...copy,chord,freq:{value:hz},duration:pulse,gateExplicit:true};if(chordLeaf?.from!==undefined&&chordLeaf?.to!==undefined){part.from=chordLeaf.from;part.to=chordLeaf.to;}emit([part],base+n.offset+time+beat*pulse,args,call,depth+1);}}
+          if(chord){
+            const artic = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.style ?? 'alberti';
+            const strumDelay = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.delay ?? 0.02;
+            const voicing = voiceChord(chord, previousVoicing);
+            previousVoicing = voicing;
+            const chordSpan = end - time;
+            if (artic === 'pad' || artic === 'block') {
+              const notes = [...new Set([...voicing.left, ...voicing.right])].sort((a,b)=>a-b);
+              for (const midi of notes) {
+                const hz = 440 * 2 ** ((midi - 69) / 12);
+                const part = { ...copy, chord, freq: { value: hz }, duration: chordSpan, gateExplicit: true };
+                if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+                emit([part], base + n.offset + time, args, call, depth + 1);
+              }
+            } else if (artic === 'up' || artic === 'down') {
+              const notes = [...new Set([...voicing.left, ...voicing.right])].sort((a,b)=>a-b);
+              if (artic === 'down') notes.reverse();
+              const notePulse = chordSpan / Math.max(1, notes.length);
+              for (let i = 0; i < notes.length; i++) {
+                const midi = notes[i], hz = 440 * 2 ** ((midi - 69) / 12);
+                const part = { ...copy, chord, freq: { value: hz }, duration: notePulse, gateExplicit: true };
+                if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+                emit([part], base + n.offset + time + i * notePulse, args, call, depth + 1);
+              }
+            } else if (artic === 'strum') {
+              const notes = [...new Set([...voicing.left, ...voicing.right])].sort((a,b)=>a-b);
+              for (let i = 0; i < notes.length; i++) {
+                const midi = notes[i], hz = 440 * 2 ** ((midi - 69) / 12);
+                const noteOffset = Math.min(i * strumDelay, chordSpan * 0.5);
+                const noteDur = Math.max(0.01, chordSpan - noteOffset);
+                const part = { ...copy, chord, freq: { value: hz }, duration: noteDur, gateExplicit: true };
+                if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+                emit([part], base + n.offset + time + noteOffset, args, call, depth + 1);
+              }
+            } else {
+              // Default: alberti
+              const pattern = albertiNotes(voicing), pulse = (end - time) / 4;
+              for (let beat = 0; beat < 4; beat++) {
+                for (const hand of ['left', 'right'] as const) {
+                  const midi = pattern[hand][beat], hz = 440 * 2 ** ((midi - 69) / 12);
+                  const part = { ...copy, chord, freq: { value: hz }, duration: pulse, gateExplicit: true };
+                  if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+                  emit([part], base + n.offset + time + beat * pulse, args, call, depth + 1);
+                }
+              }
+            }
+          }
           else {
             if(sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){copy.from=sampleLeaf.from;copy.to=sampleLeaf.to;}
             emit([copy],base+n.offset+time,args,call,depth+1);
@@ -1076,8 +1234,52 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                 }
               }
               if(newEvents.length){
-                result.events.splice(first,events.length,...newEvents);
+                result.events.splice(first,transformed.length,...newEvents);
                 transformed=newEvents;
+              }
+            }else if(transform.kind==='regular'&&transform.regular){
+              const count=transform.regular.count;
+              if(count>0){
+                const stepTime=duration/count;
+                const sourceEvents=[...transformed];
+                const newEvents:NoteEvent[]=[];
+                for(let step=0;step<count;step++){
+                  const proto=sourceEvents[step%sourceEvents.length];
+                  newEvents.push({
+                    ...proto,
+                    id:result.events.length+newEvents.length,
+                    t:base+n.offset+step*stepTime,
+                    dur:stepTime
+                  });
+                }
+                if(newEvents.length){
+                  result.events.splice(first,transformed.length,...newEvents);
+                  transformed=newEvents;
+                }
+              }
+            }else if(transform.kind==='mask'&&transform.mask){
+              const bits=transform.mask.bits;
+              if(bits.length>0){
+                const stepTime=duration/bits.length;
+                const sourceEvents=[...transformed];
+                const newEvents:NoteEvent[]=[];
+                let srcIdx=0;
+                for(let step=0;step<bits.length;step++){
+                  if(bits[step]){
+                    const proto=sourceEvents[srcIdx%sourceEvents.length];
+                    srcIdx++;
+                    newEvents.push({
+                      ...proto,
+                      id:result.events.length+newEvents.length,
+                      t:base+n.offset+step*stepTime,
+                      dur:stepTime
+                    });
+                  }
+                }
+                if(newEvents.length){
+                  result.events.splice(first,transformed.length,...newEvents);
+                  transformed=newEvents;
+                }
               }
             }
           }

@@ -97,7 +97,44 @@ export class AudioEngine {
       limiter.threshold.value = -12; limiter.knee.value = 12; limiter.ratio.value = 12;
       this.analyser = this.context.createAnalyser(); this.analyser.fftSize = 256;
       const ceiling=this.context.createWaveShaper(),curve=new Float32Array(8193);for(let i=0;i<curve.length;i++)curve[i]=Math.max(-.95,Math.min(.95,i/(curve.length-1)*2-1));ceiling.curve=curve;
-      this.master.connect(limiter).connect(ceiling).connect(this.analyser).connect(this.context.destination);
+      // Performance exciter/maximizer for physical speaker/headphone monitoring:
+      // Adds gentle presence/sparkle (high-shelf @3200Hz +2.5dB), warm low punch (low-shelf @90Hz +1.5dB),
+      // soft saturation drive and makeup gain (+3dB), leaving recording / destination untouched.
+      let monitorOut: AudioNode = ceiling;
+      if (typeof window !== 'undefined' && typeof this.context.createBiquadFilter === 'function' && !this.offline && (this.context as any).constructor?.name === 'AudioContext') {
+        try {
+          const highShelf = this.context.createBiquadFilter();
+          if (highShelf.gain) {
+            highShelf.type = 'highshelf';
+            if (highShelf.frequency) highShelf.frequency.value = 3200;
+            highShelf.gain.value = 2.5;
+
+            const lowShelf = this.context.createBiquadFilter();
+            lowShelf.type = 'lowshelf';
+            if (lowShelf.frequency) lowShelf.frequency.value = 90;
+            lowShelf.gain.value = 1.5;
+
+            const makeup = this.context.createGain();
+            makeup.gain.value = 1.412; // ~+3dB boost for speaker clarity
+
+            const exciterCurve = new Float32Array(8193);
+            for (let i = 0; i < exciterCurve.length; i++) {
+              const x = i / (exciterCurve.length - 1) * 2 - 1;
+              exciterCurve[i] = Math.tanh(x * 1.25);
+            }
+            const saturator = this.context.createWaveShaper();
+            saturator.curve = exciterCurve;
+
+            ceiling.connect(highShelf);
+            highShelf.connect(lowShelf);
+            lowShelf.connect(saturator);
+            saturator.connect(makeup);
+            monitorOut = makeup;
+          }
+        } catch {}
+      }
+      this.master.connect(limiter).connect(ceiling).connect(this.analyser);
+      monitorOut.connect(this.context.destination);
     }
   }
   private groupedEmitter(id:number|undefined){let limit=32;while(id!==undefined&&limit-->0){const bus=this.score?.outputBuses[id];if(!bus)break;if(bus.effects.some(e=>e.kind==='pan'))return true;id=bus.parent;}return false;}

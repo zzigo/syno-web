@@ -67,3 +67,72 @@ test('combines samples with Euclidean rhythm and layering', () => {
   assert.equal(score.diagnostics.length, 0);
   assert.equal(score.events.length, 5);
 });
+
+test('glissando and ramps inside sequences s[100 200<300]', () => {
+  const sa = compile("!sa\ns[100 200<300]'0.25v4");
+  assert.deepEqual(sa.diagnostics, []);
+  assert.equal(sa.events.length, 2);
+  assert.equal(sa.events[0].freq.start, 100);
+  assert.equal(sa.events[0].freq.end, 100);
+  assert.equal(sa.events[1].freq.start, 300);
+  assert.equal(sa.events[1].freq.end, 200);
+  assert.equal(sa.events[1].dur, 0.25);
+
+  const saUp = compile("!sa\ns[100 200>300]'0.25v4");
+  assert.deepEqual(saUp.diagnostics, []);
+  assert.equal(saUp.events[1].freq.start, 200);
+  assert.equal(saUp.events[1].freq.end, 300);
+});
+
+test('chord articulations: pad, block, up, down, alberti, strum', () => {
+  const pad = compile("!b60 s[c f g c]'[pad]");
+  assert.deepEqual(pad.diagnostics, []);
+  assert.equal(pad.events.length, 15);
+  // All notes of each chord start at the chord boundary
+  assert.deepEqual([...new Set(pad.events.map(e => e.t))], [0, 4, 8]);
+  assert.ok(pad.events.every(e => e.dur === 4));
+
+  const block = compile("!b60 s[c f g c]'[block]");
+  assert.deepEqual(block.diagnostics, []);
+  assert.equal(block.events.length, 15);
+
+  const up = compile("!b60 s[c f g c]'[up]");
+  assert.deepEqual(up.diagnostics, []);
+  assert.equal(up.events.length, 15);
+  // Pitch rises strictly within each chord
+  const firstChordPitches = up.events.slice(0, 5).map(e => e.freq.start);
+  for (let i = 1; i < firstChordPitches.length; i++) {
+    assert.ok(firstChordPitches[i] >= firstChordPitches[i - 1]);
+  }
+
+  const down = compile("!b60 s[c f g c]'[down]");
+  assert.deepEqual(down.diagnostics, []);
+  const downPitches = down.events.slice(0, 5).map(e => e.freq.start);
+  for (let i = 1; i < downPitches.length; i++) {
+    assert.ok(downPitches[i] <= downPitches[i - 1]);
+  }
+
+  const strum = compile("!b60 s[c f g c]'[strum 0.03]");
+  assert.deepEqual(strum.diagnostics, []);
+  assert.equal(strum.events.length, 15);
+  assert.equal(Number(strum.events[1].t.toFixed(2)), 0.03);
+  assert.equal(Number(strum.events[2].t.toFixed(2)), 0.06);
+
+  const alberti = compile("!b60 s[c f g c]'[alberti]");
+  assert.deepEqual(alberti.diagnostics, []);
+  assert.equal(alberti.events.length, 24);
+});
+
+test('rhythmic generators: single-number pulse divider and binary trigger masks', () => {
+  const hh16 = compile("s[hh]'[16]");
+  assert.deepEqual(hh16.diagnostics, []);
+  assert.equal(hh16.events.length, 16);
+  assert.ok(hh16.events.every(e => Math.abs(e.dur - 0.5 / 16) < 1e-6));
+
+  const mask = compile("s[c c]'[1 0 1 1 0 1]");
+  assert.deepEqual(mask.diagnostics, []);
+  assert.equal(mask.events.length, 4); // 4 triggers in the 6-step mask
+  // Total span is 4s (2 chords * 2s/chord)
+  // Step span is 4 / 6 = 0.6666s
+  assert.deepEqual(mask.events.map(e => Number(e.t.toFixed(2))), [0, 1.33, 2, 3.33]);
+});
