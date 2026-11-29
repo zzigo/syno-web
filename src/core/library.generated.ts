@@ -1065,6 +1065,20 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "Hydra + syNo · apomixis pulse",
+    "detail": "A clonal voices SOUND / $o births / $g density / $y pitch lean",
+    "file": "visuals/06-Growth-apomixis-pulse.syn",
+    "code": "# HYDRA + syNo · APOMIXIS PULSE (A clonal lineage SOUNDS)\n# A N36 generates clonal voices that detach generation by generation; each birth\n# is a note. The disc blooms on $o, grows with $g (sounding density) and leans\n# by $y (pitch). The amber capsules you see are the notes you hear.\n!vh\n!b60\nA N36 U0.18 D1.4\ns110v3e0255'0.34r3\nt165v2e0144'0.2\nh[src(fold).color(0.95 0.75 0.55).add(shape(64 $o*0.7 0.35).scale(0.4+$g*0.5).color(1 0.9 0.8) $o*0.5).modulateScale(src(fold) $y*0.3+0.1).out()]\n",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra + syNo · growth, linear stem",
+    "detail": "G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births",
+    "file": "visuals/05-Growth-linear-stem.syn",
+    "code": "# HYDRA + syNo · GROWTH, LINEAR STEM (G phyllotaxis SOUNDS)\n# G N40 generates the music: one sounding node per generation, a stem along the\n# pitch axis, linear in time. src(fold) is that sounding structure; the camera\n# rises linearly with $c and every note birth blooms through $o. One clock.\n!vh\n!b60\nG N40 U0.08 D1\ns110v2.5e0254'0.4r2\nt220v1e0153'0.2\nh[src(fold).scale(0.85+$c*0.4).scrollY(0.22-$c*0.45).color(0.55 0.95 0.78).add(src(fold).colorama($o*0.4+0.05) $o*0.6).out()]\n",
+    "category": "Visuals"
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",

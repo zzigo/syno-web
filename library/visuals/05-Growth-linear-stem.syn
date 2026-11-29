@@ -1,0 +1,10 @@
+# HYDRA + syNo · GROWTH, LINEAR STEM (G phyllotaxis SOUNDS)
+# G N40 generates the music: one sounding node per generation, a stem along the
+# pitch axis, linear in time. src(fold) is that sounding structure; the camera
+# rises linearly with $c and every note birth blooms through $o. One clock.
+!vh
+!b60
+G N40 U0.08 D1
+s110v2.5e0254'0.4r2
+t220v1e0153'0.2
+h[src(fold).scale(0.85+$c*0.4).scrollY(0.22-$c*0.45).color(0.55 0.95 0.78).add(src(fold).colorama($o*0.4+0.05) $o*0.6).out()]

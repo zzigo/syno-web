@@ -920,6 +920,18 @@
     "category": "Visuals"
   },
   {
+    "name": "Hydra + syNo · apomixis pulse",
+    "detail": "A clonal voices SOUND / $o births / $g density / $y pitch lean",
+    "file": "visuals/06-Growth-apomixis-pulse.syn",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra + syNo · growth, linear stem",
+    "detail": "G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births",
+    "file": "visuals/05-Growth-linear-stem.syn",
+    "category": "Visuals"
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",

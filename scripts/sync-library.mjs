@@ -143,6 +143,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['visuals/02-Hydra-anticipation.syn','Hydra · anticipation','$a breathes in before each written onset / $o at the attack'],
  ['visuals/03-Hydra-over-the-growth.syn','Hydra · over the growth','src(fold) / $x $y $z sounding centre / detach FOLD for a second screen'],
  ['visuals/04-Hydra-voices-and-sections.syn','Hydra · voices and sections','$kick.o / $pad / $b beat / $f spectrum / ;section visual cues'],
+ ['visuals/05-Growth-linear-stem.syn','Hydra + syNo · growth, linear stem','G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births'],
+ ['visuals/06-Growth-apomixis-pulse.syn','Hydra + syNo · apomixis pulse','A clonal voices SOUND / $o births / $g density / $y pitch lean'],
  ['Mutable-timbre.syn','Mutable timbre','Seeded choice per node · ?[s a]'],
  ['Random-sweeps.syn','Random sweeps',"??>? · random pitch endpoints / pan / gate · chopper"],
  ['Random-time.syn','Random time',"s? pitch · '? duration · new phrase span per loop"],
