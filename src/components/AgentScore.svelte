@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {scoreCommentKeys,commentKeydown} from '../editor/comments';
+  import {scoreCommentKeys,commentKeydown,scoreSoliKeys,soliKeydown} from '../editor/comments';
   import {onMount} from 'svelte';
   import {EditorState,Compartment,StateEffect,StateField} from '@codemirror/state';
   import {EditorView,Decoration,keymap,type DecorationSet} from '@codemirror/view';
@@ -21,8 +21,8 @@
   onMount(()=>{
     view=new EditorView({parent:host,state:EditorState.create({doc:source,extensions:[scoreColors,history(),live,EditorView.lineWrapping,readOnly.of(EditorState.readOnly.of(streaming)),
       EditorView.contentAttributes.of({'aria-label':'Proposed score editor','spellcheck':'false'}),
-      EditorView.domEventHandlers({keydown:commentKeydown}),
-      keymap.of([...scoreCommentKeys,{key:'Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Enter',run:()=>{playAll();return true;}},{key:'Mod-.',run:()=>{stop();return true;}},{key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},...defaultKeymap,...historyKeymap]),
+      EditorView.domEventHandlers({keydown:(event,view)=>commentKeydown(event,view)||soliKeydown(event,view)}),
+      keymap.of([...scoreCommentKeys,...scoreSoliKeys,{key:'Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Enter',run:()=>{playAll();return true;}},{key:'Escape',run:()=>{stop();return true;}},{key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},...defaultKeymap,...historyKeymap]),
       EditorView.updateListener.of(update=>{if(update.docChanged&&!syncing)onedit(update.state.doc.toString());if((update.view.hasFocus||session.envelopeOwner==='agent'&&update.docChanged)&&(update.selectionSet||update.docChanged||update.focusChanged)){updateContext(update.state.doc.toString(),update.state.selection.main.head,'agent');}})
     ]})});
     return()=>{view?.destroy();view=undefined;};

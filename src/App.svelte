@@ -171,7 +171,7 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();session.wrapMode=(session.wrapMode+1)%3;return;}
       if(e.altKey&&!e.ctrlKey&&!e.metaKey&&['KeyR','KeyV','KeyP','KeyC','KeyG'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();const name=e.code==='KeyR'?'syno:audio-render':e.code==='KeyV'?(e.shiftKey?'syno:capture-settings':'syno:record'):e.code==='KeyP'?'syno:capture-image':e.code==='KeyC'?'syno:captions':'syno:guide';window.dispatchEvent(new Event(name));}
       else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['m','f'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')toggleInfo();else void toggleFullscreen();}
-      else if(((e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))||e.key==='Escape'){
+      else if(e.key==='Escape'||(!((e.target as HTMLElement)?.closest?.('.cm-editor'))&&(e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))){
         e.preventDefault();e.stopImmediatePropagation();stop();
         if(e.key==='Escape'){shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
       }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){e.preventDefault();e.stopImmediatePropagation();togglePalette();}

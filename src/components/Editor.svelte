@@ -1,7 +1,7 @@
 <script lang="ts">
   import {visualDrag} from '../visuals/interaction.svelte';
   import {camera} from '../camera.svelte';
-  import {scoreCommentKeys,commentKeydown} from '../editor/comments';
+  import {scoreCommentKeys,commentKeydown,scoreSoliKeys,soliKeydown} from '../editor/comments';
   import {performanceSlots,PLAY_KEYS} from '../core/performance';
   import { onMount } from 'svelte';
   import { Compartment, EditorState, StateEffect, StateField, type Range } from '@codemirror/state';
@@ -76,8 +76,8 @@
         {label:'G',type:'keyword',detail:'phyllotaxis'},{label:'A',type:'keyword',detail:'apomixis'},{label:'S',type:'keyword',detail:'stolon'},
         {label:'H',type:'keyword',detail:'apical dominance'},{label:'R',type:'keyword',detail:'tropism'},{label:'K',type:'keyword',detail:'colonisation'},
         {label:'N32',type:'variable',detail:'32 generations'},{label:'U0.08',type:'variable',detail:'mutation rate'},{label:'D1',type:'variable',detail:'growth spread'}]};}]}),
-      EditorView.domEventHandlers({keydown:commentKeydown}),
-      keymap.of([...scoreCommentKeys,
+      EditorView.domEventHandlers({keydown:(event,view)=>commentKeydown(event,view)||soliKeydown(event,view)}),
+      keymap.of([...scoreCommentKeys,...scoreSoliKeys,
         {key:'Mod-e',run:()=>{togglePerformance();return true;}},
         {key:'Mod-Enter',run:()=>{void play();return true;}},
         
@@ -85,7 +85,7 @@
         {key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},
         
         {key:'Mod-Alt-Enter',run:()=>{selection();return true;}},
-        {key:'Mod-.',run:()=>{stop();return true;}},
+        {key:'Escape',run:()=>{stop();return true;}},
         {key:'Alt-ArrowUp',run:()=>changeNumber(1)},{key:'Alt-ArrowDown',run:()=>changeNumber(-1)},
         {key:'Alt-Shift-ArrowUp',run:()=>changeNumber(1,true)},{key:'Alt-Shift-ArrowDown',run:()=>changeNumber(-1,true)},
         indentWithTab,...completionKeymap,...defaultKeymap,...historyKeymap]),

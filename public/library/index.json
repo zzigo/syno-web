@@ -84,6 +84,12 @@
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "15 · Soli drumset, bass & pads",
+    "detail": "Discriminated drumset stems, bass and pads / Cmd+. § soloing",
+    "file": "rhythm/15-Soli-drumset.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Arpeggiator",
     "detail": "!sa · one ADSR per step",
     "file": "sequences/Articulated.syn",

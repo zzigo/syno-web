@@ -99,6 +99,13 @@ export const libraryStudies = [
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "15 · Soli drumset, bass & pads",
+    "detail": "Discriminated drumset stems, bass and pads / Cmd+. § soloing",
+    "file": "rhythm/15-Soli-drumset.syn",
+    "code": "# RHYTHM 15 / Discriminated Drumset, Bass & Pads with SOLI.\n# Press Cmd+. (or Ctrl+.) on any line in the editor to toggle § (SOLI).\n# When any voice is marked with §, only § voices sound (soloing drum stems, bass, etc.).\n# Multiple lines can be marked § at the same time to create a custom mix group.\n!b124\n\n# 1. Bass drum (isolated transient with lowpass filter contour)\n{s[bd ~ ~ ~ bd ~ bd ~]'0.25v8}f4\n\n# 2. Snare drum (crisp backbeat through studio reverb)\n{s[~ ~ sd ~ ~ ~ sd ~]'0.25v6}r3\n\n# 3. Hi-hats & open hat (semi-quaver groove with spatial panning and subtle chopper)\n{s[hh hh [hh hh] hh hh hh [hh hh] oh]'0.25v4}p0.35h2\n\n# 4. Bassline (warm sawtooth bass groove)\na[55 ~ 55 [110 55] ~ 55 [73.4 82.4] ~]'0.25v5f3e0p-0.2\n\n# 5. Atmospheric chords / pads (lush sustained harmonic bed)\n{se1322[c am7 f7+ dm7 g7]v1.5'2}r6p0.1\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Arpeggiator",
     "detail": "!sa · one ADSR per step",
     "file": "sequences/Articulated.syn",

@@ -25,7 +25,7 @@ type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
 interface Setting {followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
 interface SpatialSetting {mode:'xyz'|'outputs';values:Setting[];route?:number[]}
-type Ast = Range & (
+type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
   | {kind:'rest';nodes:Ast[];chance:number}
   | {kind:'speakerPreset';key:string}
@@ -268,6 +268,13 @@ class Reader {
     const tempoBefore=this.tempo,tempoExplicitBefore=this.tempoExplicit;const nodes: Ast[] = [];
     this.spaces();
     while (this.p < this.text.length && (!end || this.peek() !== end)) {
+      let soli = false;
+      while (this.peek() === '§') {
+        soli = true;
+        this.p++;
+        while (/[ \t]/.test(this.peek())) this.p++;
+      }
+      const beforeLen = nodes.length;
       const from = this.p; let ch = this.peek();
       const groupDelay=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=\()/);
       if(groupDelay){this.p+=groupDelay[0].length;ch='(';}
@@ -473,6 +480,11 @@ class Reader {
       if(groupDelay){const child=nodes.pop()!;nodes.push({kind:'shift',nodes:[child],offset:Number(groupDelay[0]),from,to:this.p});}
       if (nodes.length > 2048) this.error('Score exceeds the 2048-statement budget.');
       if (this.p === from) this.error('Unexpected input.');
+      if (soli) {
+        for (let i = beforeLen; i < nodes.length; i++) {
+          nodes[i].soli = true;
+        }
+      }
       if (nodes.at(-1)?.kind==='control'&&/[A-Z0-9a-z?]/.test(this.peek())&&this.peek()){this.spaces();continue;}
       if (this.p < this.text.length && !/\s|#|[)}]/.test(this.peek())) this.error(`Unexpected character '${this.peek()}'. Separate actions with a space.`);
       this.spaces();
@@ -753,19 +765,20 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const values=setting.values.map(v=>{const ramp=resolve(v,args,range);if([ramp.start,ramp.end].some(x=>setting.mode==='xyz'?x< -1||x>1:x<0||x>9))fail(range,setting.mode==='xyz'?'Spatial XYZ is -1 to 1.':'Output gains are 0–9.');return v.followGate?fitRampDuration(ramp,duration):ramp;});
     return {mode:setting.mode,values};
   };
-  const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range, depth = 0): number => {
+  const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range & {soli?: boolean}, depth = 0, parentSoli = false): number => {
     if (--workBudget < 0) fail(call || nodes[0] || {from:0,to:1}, 'Score exceeds the expansion budget.');
     if (depth > 16) fail(call || nodes[0] || {from:0,to:1}, 'Recursive definition exceeds 16 calls.');
     let finish = base;
     const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','control','speakers','speakerPreset','room'].includes(node.kind))segment.push(node);}flush();}
     for (let n of nodes) {
+      const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
       if(n.kind==='sound'&&!n.gateExplicit&&inheritedGate!==undefined&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index].some(v=>v?.sequence)&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index,n.modulation,n.reverb,n.delay,n.wet,...(n.spatial?.values??[])].some(v=>v?.duration&&!v.followGate)){const duration=inheritedGate-base-n.offset;if(duration<.001)fail(n,'An inherited bus gate must end after the sound onset; give sequenced/repeated sounds their own times.');n={...n,duration,gateExplicit:true};}
       if(n.kind==='speakers'||n.kind==='speakerPreset'||n.kind==='room')continue;
       if(n.kind==='title'){result.title=n.text;continue;}
       if(n.kind==='section'){base=finish+n.wait;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
-      if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1));continue;}
-      if(n.kind==='rest'){const first=result.events.length;const key=restDraw++,stop=emit(n.nodes,base,args,call,depth+1);for(const e of result.events.slice(first))e.restGates=[...(e.restGates??[]),{key,chance:n.chance}];finish=Math.max(finish,stop);continue;}
+      if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli));continue;}
+      if(n.kind==='rest'){const first=result.events.length;const key=restDraw++,stop=emit(n.nodes,base,args,call,depth+1,isSoli);for(const e of result.events.slice(first))e.restGates=[...(e.restGates??[]),{key,chance:n.chance}];finish=Math.max(finish,stop);continue;}
       if(n.kind==='config'){if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
@@ -776,7 +789,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if([volume.start,volume.end,...(volume.points?.map(p=>p.value)||[])].some(v=>v<0||v>9))fail(n,'Bus output v must be 0–9.');
         const firstEvent=result.events.length,firstCircuit=result.feedback.length,id=result.outputBuses.length;
         const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
-        const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
+        const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
         effects.forEach((effect,i)=>{if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
         if(firstEvent===result.events.length)fail(n,'An output bus needs a sound or a circuit.');
         if(n.duration!==undefined&&result.events.slice(firstEvent).some(e=>e.t+(e.durationRange?.[1]??e.dur)>base+bus.dur)||bus.dur<end-base||bus.dur<=0||base+bus.dur>MAX_TIME_SECONDS)fail(n,'Output bus lifetime must cover its contents and fit within 86400 seconds.');
@@ -804,7 +817,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(![circuit.cross,circuit.crossRamp?.end??circuit.cross].every(x=>x>=0&&x<=1))fail(n,'Circuit cross-routing x must be 0–1.');
         if(band){if(band.frequency.some(f=>!bounds(f,40,8000)))fail(n,'Band centres b must be 40–8000 Hz.');if([...band.rq,...(band.rqRamps?.map(r=>r.end)||[])].some(q=>q<.01||q>1))fail(n,'Band widths q must be 0.01–1 (reciprocal Q).');if(!bounds(band.drive,0,10))fail(n,'Band drive k must be 0–10.');}
         result.feedback.push(circuit);
-        const previousGate=inheritedGate;inheritedGate=undefined;let end:number;try{end=emit(n.nodes,base,args,call,depth+1);}finally{inheritedGate=previousGate;}
+        const previousGate=inheritedGate;inheritedGate=undefined;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{inheritedGate=previousGate;}
         if(result.outputBuses.length!==firstOutput)fail(n,'Output-effect buses must wrap a feedback circuit, rather than sit inside its return path.');
         if(first===result.events.length)fail(n,'A digital feedback circuit needs an excitation, e.g. {n1v0.03\'0.02}.');
         if(result.events.slice(first).some(e=>e.feedbackBus!==undefined))fail(n,'Nested feedback circuits are not supported yet.');
@@ -854,7 +867,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,cursor,branchEnd);continue;
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
-      if (n.kind === 'definition') { defs.set(n.name, n); continue; }
+      if (n.kind === 'definition') { defs.set(n.name, {...n, soli: isSoli}); continue; }
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; }
         else if (n.operator === 'N') {
@@ -873,7 +886,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
-        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,n,depth+1));}
+        const callSoli = isSoli || !!def!.soli;
+        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,{...n,soli:callSoli},depth+1,callSoli));}
         finally{({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}continue;
       }
       if (n.kind === 'loop') {
@@ -888,7 +902,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
         const previousGate=inheritedGate;if(repeats>1)inheritedGate=undefined;
         if(apomicticScope)apomicticScopeDepth++;
-        try{for (let i = 0; i < repeats; i++) loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1);}
+        try{for (let i = 0; i < repeats; i++) loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli);}
         finally{if(apomicticScope)apomicticScopeDepth--;inheritedGate=previousGate;if(n.scoped)({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         if(apomicticScope){const motif=result.events.slice(firstScopedEvent);alignApomicticMotif(motif,motif[0]?.growthInstance);loopEnd=Math.max(loopEnd,...motif.map(e=>e.t+e.dur));}
         finish = Math.max(finish, loopEnd); continue;
@@ -909,7 +923,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             }
           };
           const beforeCount = result.events.length;
-          layerFinish = Math.max(layerFinish, emit([subSound], base, args, call, depth));
+          layerFinish = Math.max(layerFinish, emit([subSound], base, args, call, depth, isSoli));
           layerEvents.push(...result.events.slice(beforeCount));
         }
         if (n.rhythmTransforms?.length && layerEvents.length) {
@@ -994,6 +1008,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             emit([copy],base+n.offset+time,args,call,depth+1);
           }
           for(const event of result.events.slice(start)){
+            event.soli = isSoli;
             event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
             if(sample&&sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){
               const tokenRange={from:sampleLeaf.from,to:sampleLeaf.to};
@@ -1068,7 +1083,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
         }
         if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!n.rhythmTransforms?.length){
-          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
+          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
             if(values.some(v=>v===undefined))continue;const ramp=stepped(points,duration);if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
           }
@@ -1099,7 +1114,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const ratio = node && !map && (n.wave !== 'n' || n.chord) && n.wave!=='i' ? 2 ** (((node.y + 1) * 12) / 12) : 1;
         const randomRange=n.freqRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
         const randomEndRange=n.freqEndRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
-        const e: NoteEvent = { ...range, id: result.events.length, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
+        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
@@ -1150,6 +1165,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (reader.p < source.length) throw new SyntaxIssue(reader.p, reader.p + 1, 'Unexpected closing parenthesis.');
     for(const n of ast)if(n.kind==='config'&&n.future){if(!ast.some(a=>a.kind==='definition'&&a.name===n.future!.name))fail(n,'Future target must be a named expression.');futures.push(n.future);}
     const scoreEnd=emit(ast, 0);if(result.events.some(e=>e.feedbackBus!==undefined&&e.spatial))fail(result.events.find(e=>e.feedbackBus!==undefined&&e.spatial)!,'Place spatial p on an outer bus around the feedback circuit, not on its internal excitation.');if(usedGrowthModes.size>1)result.generator='mixed';
+    if(result.events.some(e=>e.soli)){
+      result.events=result.events.filter(e=>e.soli);
+    }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
       if(ast.filter(n=>!['view','config','control','definition','speakers','speakerPreset','room','title'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
@@ -1175,7 +1193,7 @@ export async function sha256(text: string): Promise<string> {
 }
 export function eventData(score: CompiledScore) {
   const busData=(index:number):unknown=>{const {id,from,to,parent,...bus}=score.outputBuses[index];return {...bus,...(parent!==undefined?{parent:busData(parent)}:{})};};
-  return score.events.map(({id,from,to,traces,node,gateLevel,soundRange,growthInstance,axisMap,axisHolds,lSegment,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,...musical})=>{
+  return score.events.map(({id,from,to,traces,node,gateLevel,soundRange,growthInstance,axisMap,axisHolds,lSegment,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,soli,...musical})=>{
     let feedback;
     if(feedbackBus!==undefined){const {id,from,to,outputBus,...c}=score.feedback[feedbackBus];feedback={...c,...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};}
     return {...musical,...(score.room?{room:score.room}:{}),...(score.speakerLayout?{speakerLayout:score.speakerLayout}:{}),...(score.speakers?{speakers:score.speakers}:{}),...(score.period!==undefined?{period:score.period}:{}),...(feedback?{feedback}:{}),...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};
