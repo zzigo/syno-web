@@ -363,7 +363,8 @@ if(this.randomSource&&!this.queuedScore){
     const nodes: AudioNode[]=[gain,volume,pan];
     const spatial=this.score?.speakers&&event.feedbackBus===undefined?createSpatialPanner(ctx,this.score.speakers,this.voicePlacement(event),event.pan,at,event.dur,1,this.score.room):undefined;
     const voiceDestination=spatial?spatial.input:destination;if(spatial){spatial.output.connect(destination);nodes.push(...spatial.nodes);}
-    const volumeScale=event.inputChannel?1/9:event.lyrics?(event.lyrics.vocoder?.5/9:.9/9):event.sample?1/9:.16/9;
+    const sampleVocoder=!!(event.sample&&event.modulation);
+    const volumeScale=event.inputChannel?1/9:event.lyrics?(event.lyrics.vocoder?.5/9:.9/9):event.sample?(sampleVocoder?.35/9:1/9):.16/9;
     const updates:((next:NoteEvent,now:number,age:number)=>void)[]=[(next,now,age)=>{updateAutomation(volume.gain,next.volume,now,age,volumeScale);if(spatial)spatial.update(this.voicePlacement(next),next.pan,now,age);else updateAutomation(pan.pan,next.pan,now,age);}];
     let source: AudioScheduledSourceNode;
     if(event.sample){
@@ -374,23 +375,30 @@ if(this.randomSource&&!this.queuedScore){
         buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);
       }
       const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
-      // playback rate: if pitch specified and not default 220Hz, scale relative to 220Hz (or 261.63Hz middle C)
       const baseFreq=220;
       const rate=event.sample&&!event.sampleExplicitFreq?1:(event.freq.start>20?event.freq.start/baseFreq:1);
       sampleSource.playbackRate.value=rate;
       const offset=age*rate;
       nodes.push(sampleSource);
+      // A sample can vocode a tuned carrier: s[...]:s220 feeds the break in as the modulator.
+      let sampleOut:AudioNode=sampleSource,sampleCarrier:OscillatorNode|undefined;
+      if(sampleVocoder&&event.modulation){
+        sampleCarrier=ctx.createOscillator();sampleCarrier.setPeriodicWave(lyricCarrier(ctx,event.modulatorWave||'s'));this.ramp(sampleCarrier.frequency,event.modulation,at,1);
+        const vocoder=lyricVocoder(ctx,sampleSource,sampleCarrier),blend=vocoderBlend(ctx,sampleSource,vocoder.output,event.vocoderMix??{start:9,end:9,duration:0},at);
+        nodes.push(sampleCarrier,...vocoder.nodes,...blend.nodes);sampleOut=blend.output;
+        updates.push((next,now,age)=>{blend.update(next.vocoderMix??{start:9,end:9,duration:0},now,age);if(next.modulation)updateAutomation(sampleCarrier!.frequency,next.modulation,now,age);});
+      }
       const proxy={
-        connect:sampleSource.connect.bind(sampleSource),
-        disconnect:sampleSource.disconnect.bind(sampleSource),
+        connect:sampleOut.connect.bind(sampleOut),
+        disconnect:sampleOut.disconnect.bind(sampleOut),
         onended:null as (()=>void)|null,
-        start:(when:number)=>{sampleSource.start(when,offset);},
-        stop:(when:number)=>{sampleSource.stop(when);}
+        start:(when:number)=>{sampleSource.start(when,offset);sampleCarrier?.start(when);},
+        stop:(when:number)=>{sampleSource.stop(when);sampleCarrier?.stop(when);}
       };
       sampleSource.onended=()=>proxy.onended?.();
       source=proxy as unknown as AudioScheduledSourceNode;
       updates.push((next,now,age)=>{
-        if(next.freq.start>20){
+        if(next.freq.start>20&&!sampleVocoder){
           const nextRate=next.freq.start/baseFreq;
           sampleSource.playbackRate.setValueAtTime(nextRate,now);
         }

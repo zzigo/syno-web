@@ -1,7 +1,8 @@
 # ONEIRIC OPEN FORM — full yaxu / clean-breaks
 # ~90% sampled breaks, vaporwave haze, irregular euclidean meters, just-intonation
-# pads whose root drifts each section (twisted harmony), one vocoder vapor voice.
-# Play once: Loop OFF. Sections flow one into the next; tails overlap.
+# pads whose root drifts each section (twisted harmony). Some breaks are VOCODED:
+# s[...]:s82.5 feeds the break into a tuned carrier (break = modulator) for a
+# pitched rhythmic drone. One sung vocoder voice too. Play once: Loop OFF.
 !b72
 uJMA o110
 @y = yaxu/clean-breaks
@@ -15,7 +16,7 @@ uJMA o110
 o146.667
 {
 (s[@y amen think apache king around riffin kool neworleans]'[7 12]'0.4v4h3>5p-0.4>0.4)3
-(s[@y sport rill swat hitormiss action hotline]'[3 8]'0.6v3p0.5>-0.5)3
+(s[@y sport rill swat hitormiss action hotline]:t110w5'[3 8]'0.6v2.5p0.5>-0.5)3
 (s[n1 3 6 10 13]'3.2v2e3558)2
 }r8d0.4
 ;bloom
@@ -23,14 +24,14 @@ o137.5
 {
 l[dream inside the machine]:s[n1 3 5 8]'n2r4w7v3
 (s[@y funkydrummer think amen boogiewoogie delight groove sneakin squib ripple mechanicalman]'[9 16]'0.35v4h3>6p-0.5>0.5)3
-(s[@y hungup newday movement eeloil useme fireeater]'[5 9]'0.7v3p-0.3>0.3)2
-(s[@y sesame mechanicalman neworleans hotline action hitormiss fireeater]'0.5v3.2h4>7p0.4>-0.4)2
+(s[@y hungup newday movement eeloil useme fireeater]:s82.5w5'[5 9]'0.7v2.5p-0.3>0.3)2
+(s[@y sesame mechanicalman neworleans hotline action hitormiss fireeater]:s110w4'0.5v2.5p0.4>-0.4)2
 (s[n2 5 9 12 16]'3.6v2e3558)2
 }r7d0.45
 ;dissolve
 o110
 {
 (s[@y think ~ ~ ~ amen ~ marymary ~]'1.5v3h1)2
-s[@y riffin ~ ~ sneakin ~ ~ squib]'3v3r9
+s[@y riffin ~ ~ sneakin ~ ~ squib]:s55w6'3v2.5r9
 t220v0>2.5>0'10e0
 }r9d0.5

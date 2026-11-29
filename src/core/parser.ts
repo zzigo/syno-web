@@ -719,7 +719,7 @@ class Reader {
         }
         if(noteHz===null)result.freq=this.value(440,undefined,[20,20000]);
       }
-      else if(op==='w'){if(!lyrics?.vocoder)this.error('w is a lyric vocoder blend: l[text]:s220w4.');result.wet=this.value(9,undefined,[0,9]);if(result.wet.sequence)this.error('Vocoder blend w takes one value or an interpolation.');}
+      else if(op==='w'){if(!lyrics?.vocoder&&!result.modulation)this.error('w is a vocoder blend: l[text]:s220w4 or s[...]:s220w4.');result.wet=this.value(9,undefined,[0,9]);if(result.wet.sequence)this.error('Vocoder blend w takes one value or an interpolation.');}
       else if (op === 'i') result.index=this.value(1,undefined,[0,20]);
       else if (op === 'v') {const volume=this.intensity();result.volume=volume.setting;if(volume.gate!==undefined){result.duration=volume.gate;result.durationValue=undefined;explicitDuration=true;}}
       else if(op==='p'&&/^\[\s*(?:(?:xyz|x|o)(?:[\s,])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p))){result.spatial=this.spatialValue();result.panExplicit=true;}
@@ -1415,7 +1415,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(filter&&[filter.start,filter.end].some(v=>v<0||v>9))fail(n,'Filter f must be 0–9.');
       const modulation = n.modulation && resolve(n.modulation, args, n);
       if((n.wave==='n'||n.wave==='i')&&modulation)fail(n,'FM with a noise carrier is not implemented. Use s, t, a or q.');
-      const wet=n.lyrics?.vocoder?resolve(n.wet??{value:9},args,n):undefined;if(wet&&[wet.start,wet.end].some(v=>v<0||v>9))fail(n,'Vocoder blend w must be 0–9.');
+      const wet=(n.lyrics?.vocoder||(n.sample&&n.modulation))?resolve(n.wet??{value:9},args,n):undefined;if(wet&&[wet.start,wet.end].some(v=>v<0||v>9))fail(n,'Vocoder blend w must be 0–9.');
       const index=resolve(n.index,args,n);if([index.start,index.end].some(value=>value<0||value>20))fail(n,'FM index i must be between 0 and 20.');
       if (modulation && [modulation.start,modulation.end].some(v=>v<.1||v>12000)) fail(n,'FM modulator frequency must be 0.1–12000 Hz.');
       const add = (time: number, node?: NoteEvent['node']) => {
