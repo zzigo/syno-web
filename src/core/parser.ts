@@ -98,7 +98,7 @@ class Reader {
     }if(this.peek()!==']')this.error('Close the sequence with ].');this.p++;if(!cells.length)this.error('A sequence cannot be empty.');return {cells};
   }
   value(fallback: number,onRandom?:(part:number)=>Value,bounds:[number,number]=[0,9]): Setting {
-    if(this.peek()==='['){const sequence=this.sequence();if(hasChords(sequence)&&bounds[1]!==20000)this.error('Chord lists belong to a tonal sound frequency.');return {value:fallback,sequence};}
+    if(this.peek()==='['){const sequence=this.sequence();if(hasChords(sequence)&&bounds[1]!==20000&&bounds[1]!==3)this.error('Chord lists belong to a tonal sound frequency or noise resonator.');return {value:fallback,sequence};}
     const random:([number,number]|undefined)[]=[];let part=0;const read = (): Value => {
       const index=part++;if(onRandom&&this.peek()==='?')return onRandom(index);if(this.peek()==='?'){const spec=this.randomSpec(bounds);if('choices'in spec)return {choices:spec.choices};random[index]=spec.range;return fallback;}
       if (this.peek() === '*') return this.parameterValue();
@@ -238,7 +238,7 @@ class Reader {
       } else {
         const delayed=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[a-z_][A-Za-z_]+)/);const offset=delayed?Number(delayed[0]):undefined;if(delayed)this.p+=delayed[0].length;
         const name = this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
-        if (name&&!/^[staq][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!this.text.slice(this.p).startsWith('l_[')&&!/^i[vpfhrde][\d.?]/.test(this.text.slice(this.p))) {
+        if (name&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!this.text.slice(this.p).startsWith('l_[')&&!/^i[vpfhrde][\d.?]/.test(this.text.slice(this.p))) {
           this.p += name.length;
           const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
           if (assignment) {
@@ -394,7 +394,7 @@ class Reader {
       index: { value: 1 }, volume: { value: wave==='i'?9:3 }, pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'?'off':'0253', reverb: {value:0} };
     while (this.p < this.text.length && !/\s|#|~|[)}]/.test(this.peek())) {
       const op = this.peek(); this.p++;
-      if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');result.freq={value:440,sequence:this.sequence()};}
+      if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
         const mod = this.peek();
         if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon: :s100, :t100, :a100 or :q100.');
@@ -616,7 +616,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const draw=sequenceDraw++;if(n.durationRange)result.randomTimeSource=source;
         const name=(call as Range&{name?:string})?.name;
         const rotation=futures.filter(f=>f.name===name).reduce((sum,f)=>sum+Math.min(f.count,Math.floor((elapsed+base+1e-9)/f.every))*f.shift,0);
-        if(n.freq.sequence&&['n','i'].includes(n.wave)&&hasChords(n.freq.sequence))fail(n,'Chord lists require a tonal oscillator: s, t, a, q or ?.');
+        if(n.freq.sequence&&n.wave==='i'&&hasChords(n.freq.sequence))fail(n,'Chord lists require a sound generator: s, t, a, q, n or ?.');
         const lists=fields.map(key=>({key,leaves:sequenceLeaves(n[key]!.sequence!,n.duration,sequenceMode==='spatial',rotation)}));
         const lengths=lists.map(l=>Math.round((l.leaves.at(-1)!.at+l.leaves.at(-1)!.dur)/n.duration));
         const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};const duration=boundaries[steps];
@@ -659,7 +659,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const freq = resolve(n.freq, args, n), volume = resolve(n.volume, args, n), pan = resolve(n.pan, args, n);
       if ([volume.start,volume.end,...(volume.points?.map(point=>point.value)||[])].some(value=>value<0||value>9)) fail(n, 'Volume endpoints must be between 0 and 9.');
       if ([pan.start, pan.end].some(v => v < -1 || v > 1)) fail(n, 'Pan must be between -1 and 1.');
-      if (n.wave === 'n'||n.wave==='i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:3) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000)) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':n.wave === 'n' ? 'Noise variants: n1 white, n2 pink, n3 brown.' : 'Frequency must be between 20 and 20000 Hz.');
+      if ((n.wave === 'n' && !n.chord) || n.wave === 'i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:3) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000)) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':(n.wave === 'n' && !n.chord) ? 'Noise variants: n1 white, n2 pink, n3 brown.' : 'Frequency must be between 20 and 20000 Hz.');
       const reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9))fail(n,'Reverb r and chopper h must be 0–9.');
       const delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
       const filter=n.filter&&resolve(n.filter,args,n);
@@ -672,10 +672,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const add = (time: number, node?: NoteEvent['node']) => {
         const duration=n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,result.events.length,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,result.events.length,cycle):n.duration;
         if (result.events.length >= MAX_EVENTS) fail(n, `Score exceeds the ${MAX_EVENTS}-event budget.`);
-        const ratio = node && !map && n.wave !== 'n'&&n.wave!=='i' ? 2 ** (((node.y + 1) * 12) / 12) : 1;
+        const ratio = node && !map && (n.wave !== 'n' || n.chord) && n.wave!=='i' ? 2 ** (((node.y + 1) * 12) / 12) : 1;
         const randomRange=n.freqRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
         const randomEndRange=n.freqEndRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
-        const e: NoteEvent = { ...range, id: result.events.length, t: time, dur: duration,...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
+        const e: NoteEvent = { ...range, id: result.events.length, t: time, dur: duration,...(n.chord?{chord:n.chord}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,

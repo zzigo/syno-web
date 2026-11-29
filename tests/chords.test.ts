@@ -42,6 +42,22 @@ test('exact requested modifier-first list, # accidentals and following comments 
  assert.equal(stripScoreComments('s[c c# db] # tail'),'s[c c# db] ');
  const named=score("se=(s220'1)\nse");assert.equal(named.events.length,1);
 });
+test('minor, diminished aliases, and slash chords with flats or alterations resolve cleanly',()=>{
+ const source="s[c c7/bb a7/g c#dim7/Bb c#dim7/g cm c- c-7 cm7 cd cdim cd7 c7d cdim7]";
+ const score=compile(source);
+ assert.deepEqual(score.diagnostics,[]);
+ assert.ok(score.events.length>0);
+});
+
+test('noise resonators n[c ...] compile into modal bandpass resonant chord events',()=>{
+ const source="ne1322[c c7/bb a7/g c#dim7/Bb c#dim7/g]v0.8r3";
+ const score=compile(source);
+ assert.deepEqual(score.diagnostics,[]);
+ assert.equal(score.events.length,32);
+ assert.ok(score.events.every(e=>e.wave==='n'&&e.chord!==undefined));
+ assert.ok(score.events.every(e=>e.freq.start>=20&&e.freq.start<=20000));
+});
+
 test('chord context protects lyrics, comments, highlighting tokens and editable number roles',()=>{
  const source="s[c c c#4 g7/f]v2 # chord comment\nl[hello # verse]'2";
  assert.equal(chordRanges(source).length,1);const tokens=chordTokens(source);

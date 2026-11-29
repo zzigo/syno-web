@@ -322,7 +322,17 @@ if(this.randomSource&&!this.queuedScore){
         last=(last+.02*white)/1.02; pink=.98*pink+.12*white;
         data[i]=event.freq.start===3 ? last*3.5 : event.freq.start===2 ? pink : white;
       }
-      const noise=ctx.createBufferSource(); noise.buffer=buffer; noise.loop=true; source=noise;
+      const noise=ctx.createBufferSource(); noise.buffer=buffer; noise.loop=true;
+      if(event.chord||event.freq.start>=20){
+        const resonator=ctx.createBiquadFilter();resonator.type='bandpass';
+        resonator.frequency.value=event.freq.start;resonator.Q.value=24;
+        noise.connect(resonator);
+        const proxy={connect:resonator.connect.bind(resonator),disconnect:resonator.disconnect.bind(resonator),start:(when:number)=>noise.start(when),stop:(when:number)=>noise.stop(when),onended:null as (()=>void)|null};
+        noise.onended=()=>proxy.onended?.();source=proxy as unknown as AudioScheduledSourceNode;
+        nodes.push(resonator,noise);
+      } else {
+        source=noise;
+      }
     } else {
       const osc=ctx.createOscillator(),morph=event.generatorMix===undefined?undefined:generatorWaves(ctx,event.generatorMix);if(morph)osc.setPeriodicWave(morph.carrier);else osc.type=({s:'sine',t:'triangle',a:'sawtooth',q:'square'} as const)[event.wave as 's'|'t'|'a'|'q'];
       this.ramp(osc.frequency,event.freq,at,1); source=osc;

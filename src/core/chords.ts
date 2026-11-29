@@ -2,11 +2,13 @@
 export interface Chord {name:string;root:number;bass:number;tones:number[];third?:number;collection?:boolean}
 const roots:Record<string,number>={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
 const pc=(n:number)=>(n%12+12)%12;
-function pitch(text:string){const m=text.match(/^([a-g])([#b]?)$/);if(!m)throw Error('Chord roots/basses use a–g, optionally # or b.');return pc(roots[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0));}
+function pitch(text:string){const m=text.trim().toLowerCase().match(/^([a-g])([#b]?)$/);if(!m)throw Error('Chord roots/basses use a–g, optionally # or b.');return pc(roots[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0));}
 export function parseChord(name:string):Chord {
  const parts=name.split('/');if(parts.length>2)throw Error('A chord has at most one /bass.');
- const match=parts[0].match(/^([a-g][#b]?)(.*)$/);if(!match)throw Error(`Unknown chord ${name}.`);
- const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2],intervals=[0,4,7],third:number|undefined=4;
+ const match=parts[0].match(/^([a-g][#b]?)(.*)$/i);if(!match)throw Error(`Unknown chord ${name}.`);
+ const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2].toLowerCase(),intervals=[0,4,7],third:number|undefined=4;
+ if(suffix.startsWith('-'))suffix='m'+suffix.slice(1);
+ if(['dim7','7dim','7d','d7'].includes(suffix))suffix='d7';else if(['dim','d'].includes(suffix))suffix='d';
  const sections=suffix.replace(/(?<!\.)([#b])(?=\d)/g,'.$1').split('.');suffix=sections.shift()!;
  if(suffix==='d'||suffix==='d7'){intervals=suffix==='d7'?[0,3,6,9]:[0,3,6];third=3;suffix='';}
  if(suffix.startsWith('m')){intervals=[0,3,7];third=3;suffix=suffix.slice(1);}
