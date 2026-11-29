@@ -1,19 +1,39 @@
 import {chordRanges} from './chords';
 import type {Ramp} from './types';
 export type SequenceMode='continuous'|'articulated'|'spatial';
-export interface Cell {chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];gap?:number}
-export interface Sequence {cells:Cell[]}
-export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children}));}
-export interface SeqLeaf {chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;at:number;dur:number;index:number}
+export interface SampleSpec {repo?:string;name:string;index?:number;url?:string}
+export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];layers?:Cell[][];gap?:number}
+export interface Sequence {cells:Cell[];layers?:Cell[][]}
+export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}
+export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.sample||c.children&&hasSamples({cells:c.children})||c.layers?.some(l=>hasSamples({cells:l})))||!!sequence?.layers?.some(l=>hasSamples({cells:l}));}
+export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;at:number;dur:number;index:number;layer?:number}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
  const leaves:SeqLeaf[]=[];let serial=0;
- const walk=(cells:Cell[],at:number,span:number,nested:boolean)=>{
+ const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
   const list=cells.flatMap(cell=>[...(spatial?Array.from({length:cell.gap??0},()=>({rest:true} as Cell)):[]),cell]);
   if(!list.length)throw Error('A sequence cannot be empty.');let time=at;const unit=nested?span/list.length:step;
   const rotated=list.map((_,i)=>list[((i-shift)%list.length+list.length)%list.length]);
-  for(const cell of rotated){if(cell.children)walk(cell.children,time,unit,true);else leaves.push({...cell,at:time,dur:unit,index:serial++});time+=unit;}
+  for(const cell of rotated){
+    if(cell.layers?.length&&cell.layers.length>1){
+      for(let li=0;li<cell.layers.length;li++)walkLayer(cell.layers[li],time,unit,true,li);
+    }else if(cell.children){
+      walkLayer(cell.children,time,unit,true,layerIdx);
+    }else{
+      leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
+    }
+    time+=unit;
+  }
   return time;
- };walk(sequence.cells,0,0,false);return leaves;
+ };
+ if(sequence.layers?.length&&sequence.layers.length>1){
+   const baseLength=sequence.cells.length||sequence.layers[0]?.length||1;
+   const totalSpan=baseLength*step;
+   for(let li=0;li<sequence.layers.length;li++)walkLayer(sequence.layers[li],0,totalSpan,true,li);
+ }else{
+   walkLayer(sequence.cells,0,0,false,0);
+ }
+ leaves.sort((a,b)=>a.at-b.at||a.index-b.index);
+ return leaves;
 }
 export function stepped(points:{time:number;value:number}[],duration:number):Ramp {return {start:points[0].value,end:points.at(-1)!.value,duration,points,step:true};}
 export const growthCounts=[1,2,4,8,12,24,32,48,64,128];

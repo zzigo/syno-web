@@ -10,6 +10,7 @@ export interface OutputBus extends Range {id:number;t:number;dur:number;tail:num
 export interface FeedbackCircuit extends Range { id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
 export interface NoteEvent extends Range {
+  sample?:import('./sequences').SampleSpec;
   chord?:import('./chords').Chord;
   restGates?:{key:number;chance:number}[];
   spatial?:import('./spatial').SpatialPan;
