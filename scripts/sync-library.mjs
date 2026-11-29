@@ -124,6 +124,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['L-compact.syn','L · compact','Three digits · generations / angle / taper'],
  ['pieces/Confluencias.syn','Confluencias','Six parts · 4:00 · 3–10 voices · play once'],
  ['pieces/Corte-cero.syn','Corte Cero','2:00 · 160 BPM · evolving feedback / sub pressure · play once'],
+ ['pieces/Oneiric-yaxu.syn','Oneiric · full yaxu breaks','2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once'],
  ['G-phyllotaxis.syn','Golden canopy','G · phyllotaxis'],
  ['A-apomixis.syn','Clonal drift','A · apomixis'],
  ['S-stolon.syn','Stolon','S · runners and ramets'],

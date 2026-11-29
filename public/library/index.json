@@ -598,6 +598,14 @@
     "seed": 3181
   },
   {
+    "name": "Oneiric · full yaxu breaks",
+    "detail": "2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once",
+    "file": "pieces/Oneiric-yaxu.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Pulse rows · drum-and-bass primer",
     "detail": "170 BPM / instrument rows / intro → groove → breaks → drops → outro",
     "file": "pieces/Pulse-rows.syn",
