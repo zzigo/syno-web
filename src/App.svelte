@@ -40,10 +40,17 @@
   function savedLibraryPin(){try{return localStorage.getItem('syno.lab.libraryPinned')==='true';}catch{return false;}}
   let libraryPinned=$state(savedLibraryPin());
   function toggleLibraryPin(){libraryPinned=!libraryPinned;library=true;try{localStorage.setItem('syno.lab.libraryPinned',String(libraryPinned));}catch{}}
-  let workspace:Workspace;let pods=$state<string[]>(['editor']),palette=$state(false),query=$state(''),library=$state(savedLibraryPin());
+  let workspace:Workspace;let pods=$state<string[]>(['editor']),palette=$state(false),query=$state(''),library=$state(savedLibraryPin()),librarySearch=$state('');
   let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
-  const studyGroups=[...new Set(presets.map(p=>p.category??'Synthesis'))].map(name=>({name,studies:presets.filter(p=>(p.category??'Synthesis')===name)}));
+  const rawStudyGroups=[...new Set(presets.map(p=>p.category??'Synthesis'))].map(name=>({name,studies:presets.filter(p=>(p.category??'Synthesis')===name)}));
+  function matchesQuery(text?:string){if(!librarySearch.trim())return true;const q=librarySearch.trim().toLowerCase();return text?.toLowerCase().includes(q)??false;}
+  const filteredLocalPatches=$derived(localPatches.filter(p=>matchesQuery(p.title)||matchesQuery(p.source)));
+  const filteredStudyGroups=$derived(rawStudyGroups.map(g=>({
+    name:g.name,
+    studies:g.studies.filter(p=>matchesQuery(p.name)||matchesQuery(p.detail)||matchesQuery(p.file)||matchesQuery(p.code))
+  })).filter(g=>g.studies.length>0||matchesQuery(g.name)));
+  const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length,0));
   const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'events' as PodId,label:'Event stream',key:'3',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'4',icon:Bot}];
   const commands=$derived([
     ...(['sc','sa','sx'] as const).map((mode,index)=>({name:`Sequence behavior: ${['continuous','articulated','spatial'][index]}`,key:'',run:()=>{replaceSource(setSequenceMessage(session.source,mode),session.title);focusEditor();}})),
@@ -191,7 +198,12 @@
       <CaptureControls/>
       <div class="scene-caption" aria-hidden="true"><span>FOLD / {session.visualization==='parameters'?'PARAMETERS · @XYZ':session.visualization==='spatial'?'SPEAKERS · '+(session.score.speakers?.length??0)+' OUTPUTS':session.visualization==='stocky'?'STOCKY · SCORE':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(session.score.generator||'SOUND').toUpperCase()}</span><span>{session.score.events.length} events · seed {session.seed}</span></div>
     </section>
-    {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div><details class="study-folder" open><summary>My patches · {localPatches.length}</summary>{#each localPatches as patch}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button>{/each}{#if !localPatches.length}<p class="local-library-empty">Save a patch here from the Share button.</p>{/if}</details>{#each studyGroups as group}<details class="study-folder"><summary>{group.name}</summary>{#each group.studies as preset}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>{/each}</details>{/each}</aside>{/if}
+    {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
+      <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder="Search 139+ studies…" bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
+      <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
+      {#each filteredStudyGroups as group}<details class="study-folder" open={!!librarySearch||undefined}><summary>{group.name} · {group.studies.length}</summary>{#each group.studies as preset}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>{/each}</details>{/each}
+      {#if librarySearch&&totalFilteredStudies===0}<p class="local-library-empty" style="margin-top:12px">No studies or patches match “{librarySearch}”.</p>{/if}
+    </aside>{/if}
   </main>
   <footer class="statusbar">
 <button class="context-command" class:available={!!session.contextCommand} disabled={!session.contextCommand} aria-label="Command under cursor · open Help" title={session.contextCommand?`${session.contextCommand.name} · ${session.contextCommand.token} · click / Ctrl+H to open Help`:"Move the cursor over a syNo command · Ctrl+H opens Help"} onclick={openContextHelp}><span>{session.contextCommand?.name??'syNo language'}</span></button>
@@ -207,4 +219,11 @@
 
 <PerformanceControls/><AudioRender/>
 {#if shareDialog}{#key shareDialog.patch}<SharePatch patch={shareDialog.patch} incoming={shareDialog.incoming} onclose={()=>shareDialog=undefined} onopen={openPatch} onsaved={()=>{refreshLocalLibrary();session.message='Saved in My patches';}}/>{/key}{/if}
-<style>.local-library-empty{font-size:10px;line-height:1.5;color:var(--dim);padding:0 12px 8px}</style>
+<style>
+  .local-library-empty{font-size:10px;line-height:1.5;color:var(--dim);padding:0 12px 8px}
+  .library-search-box{position:relative;display:flex;align-items:center;margin:4px 0 10px;padding:0 2px}
+  .library-search-box input{width:100%;min-width:0;background:#0d1613;color:#d5e7d3;border:1px solid #2d3e33;border-radius:3px;padding:6px 24px 6px 8px;font:11px var(--mono)}
+  .library-search-box input:focus{border-color:var(--lime);outline:none}
+  .clear-library-search{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#7e9388;padding:2px 6px;font-size:14px;line-height:1;cursor:pointer}
+  .clear-library-search:hover{color:#d5e7d3}
+</style>

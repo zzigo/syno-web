@@ -154,10 +154,13 @@ console.log(`Library: ${presets.length} executable .syn files synchronized.`);
 
 // One editable .syn source supplies both the library file and the searchable help desk.
 const helpPath='src/core/help-content.ts',helpSource=await readFile(helpPath,'utf8');
-const start=helpSource.indexOf('=')+1,end=helpSource.indexOf(';\nexport function');
-const help=JSON.parse(helpSource.slice(start,end));
-const primer=await readFile('library/Feedback-primer.syn','utf8');
-const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const section={title:'Feedback desk · minimal comment/uncomment cases',html:'<h3>Feedback desk · start with one line</h3><p>One editable source file, 16 small cases. Copy it to the Editor; comment the active line and uncomment the case you want. The library opens this desk with Loop off.</p><p><a href="/library/Feedback-primer.syn" download="Feedback-primer.syn">Get the single .syn file</a></p><pre>'+escape(primer)+'</pre>'};
-const index=help.findIndex(s=>s.title===section.title);if(index<0)help.push(section);else help[index]=section;
-await writeIfChanged(helpPath,helpSource.slice(0,start)+JSON.stringify(help,null,2)+helpSource.slice(end));
+const start=helpSource.indexOf('export const helpSections: HelpSection[] = ')+'export const helpSections: HelpSection[] = '.length;
+const end=helpSource.indexOf(';\n\nexport const helpChapters');
+if(start>0&&end>start){
+  const help=JSON.parse(helpSource.slice(start,end));
+  const primer=await readFile('library/Feedback-primer.syn','utf8');
+  const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const section={chapter:7,chapterTitle:'Filters, Effects, Buses & Feedback Circuits',title:'Feedback desk · minimal comment/uncomment cases',html:'<h3>Feedback desk · start with one line</h3><p>One editable source file, 16 small cases. Copy it to the Editor; comment the active line and uncomment the case you want. The library opens this desk with Loop off.</p><p><a href="/library/Feedback-primer.syn" download="Feedback-primer.syn">Get the single .syn file</a></p><pre>'+escape(primer)+'</pre>'};
+  const index=help.findIndex(s=>s.title===section.title);if(index<0)help.push(section);else help[index]=section;
+  await writeIfChanged(helpPath,helpSource.slice(0,start)+JSON.stringify(help,null,2)+helpSource.slice(end));
+}
