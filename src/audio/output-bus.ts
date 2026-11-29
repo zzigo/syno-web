@@ -7,7 +7,7 @@ import type {OutputBus,Ramp} from '../core/types';
 import {automateMapped,automate,updateAutomation} from './automation';
 import {chopCurve,chopPeriod,reverbMix,filterHz} from './effects';
 /** Every effect consumes the previous stage, preserving source order. */
-function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number)=>AudioBuffer){
+function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer){
  const input=ctx.createGain(),volume=ctx.createGain(),nodes:AudioNode[]=[input,volume];let tail:AudioNode=input;
  const clocks:ReturnType<typeof chopClock>[]=[];
  const updates:((value:Ramp,now:number,age:number)=>void)[]=[];const stops:AudioBufferSourceNode[]=[];
@@ -16,7 +16,7 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
   if(effect.kind==='reverb'){
    const dry=ctx.createGain(),wet=ctx.createGain(),sum=ctx.createGain(),reverb=ctx.createConvolver();nodes.push(dry,wet,sum,reverb);
    tail.connect(dry).connect(sum);tail.connect(reverb).connect(wet).connect(sum);
-   const update=(value:Ramp,now:number,age=0)=>{const peak=rampPeak(value);if(peak){const next=impulse(peak);if(reverb.buffer!==next)reverb.buffer=next;}automateMapped(dry.gain,value,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,value,v=>reverbMix(v).wet,now,age);};
+   const update=(value:Ramp,now:number,age=0)=>{const peak=rampPeak(value);if(peak){const next=impulse(peak,effect.roomSize);if(reverb.buffer!==next)reverb.buffer=next;}automateMapped(dry.gain,value,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,value,v=>reverbMix(v).wet,now,age);};
    update(ramp,at);updates.push(update);tail=sum;
   }else if(effect.kind==='volume'){
    const gain=ctx.createGain();nodes.push(gain);tail.connect(gain);tail=gain;
@@ -47,7 +47,7 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
 }
 
 /** Spatial buses preserve discrete lanes through effects; pan deliberately gathers a shared emitter. */
-export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number)=>AudioBuffer,speakers?:Speaker[],room?:Room){
+export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,speakers?:Speaker[],room?:Room){
  if(!speakers)return ordinaryBus(ctx,bus,at,destination,impulse);
  const n=speakers.length,input=ctx.createGain();input.channelCount=n;input.channelCountMode='explicit';input.channelInterpretation='discrete';
  const nodes:AudioNode[]=[input],parts:ReturnType<typeof ordinaryBus>[]=[],panners:ReturnType<typeof createSpatialPanner>[]=[];

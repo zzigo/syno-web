@@ -1,0 +1,18 @@
+# REVERB & ROOMSIZE · independent mix and acoustic decay time
+# r[amount] or r[mix, seconds] / r[mix seconds]
+# r3 = default proportional room (mix 3, decay 2.45s)
+# r1,12 = subtle wet mix (1), huge cathedral space (12 seconds RT60)
+# r8,0.4 = deep wet mix (8), tiny metal chamber (400 ms decay)
+# r9,16 = massive ambient tail (16 seconds)
+
+!t[Reverb roomsize desk]
+!b120
+uMIN oC3
+
+# Voice 1: short staccato triangle in a massive 12-second cathedral
+sparkle = ((t[n ?[1 3 5 7 8 10 12]]e0100'n8r1,12v2)8)
+
+# Voice 2: warm sine melody in a tight, wet room (0.6s)
+warmth = ((s[n 1 4 5 7]e0532'n2r7,0.6v3)2)
+
+sparkle ; warmth

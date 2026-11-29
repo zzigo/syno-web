@@ -1,6 +1,34 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "01 · Reverb & roomsize",
+    "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
+    "file": "effects/01-Reverb-roomsize.syn",
+    "code": "# REVERB & ROOMSIZE · independent mix and acoustic decay time\n# r[amount] or r[mix, seconds] / r[mix seconds]\n# r3 = default proportional room (mix 3, decay 2.45s)\n# r1,12 = subtle wet mix (1), huge cathedral space (12 seconds RT60)\n# r8,0.4 = deep wet mix (8), tiny metal chamber (400 ms decay)\n# r9,16 = massive ambient tail (16 seconds)\n\n!t[Reverb roomsize desk]\n!b120\nuMIN oC3\n\n# Voice 1: short staccato triangle in a massive 12-second cathedral\nsparkle = ((t[n ?[1 3 5 7 8 10 12]]e0100'n8r1,12v2)8)\n\n# Voice 2: warm sine melody in a tight, wet room (0.6s)\nwarmth = ((s[n 1 4 5 7]e0532'n2r7,0.6v3)2)\n\nsparkle ; warmth\n",
+    "category": "Effects"
+  },
+  {
+    "name": "02 · Tuning root note names",
+    "detail": "oC3 / oC4 / oA220 / oEb3 / oF#2 root definitions with uMIN / uMAJ / uDOR",
+    "file": "effects/02-Tuning-root-pitches.syn",
+    "code": "# TUNING ROOT PITCHES · musical note names for o\n# o accepts explicit note letters, accidentals and octave registers\n# oC3 = 130.81 Hz, oC4 = 261.63 Hz, oA4 = 440 Hz, oA220 = 220 Hz\n# oEb3 = 155.56 Hz, oF#2 = 92.50 Hz, oBb1 = 58.27 Hz\n\n!t[Tuning root note names]\n!b120\n\n# Section 1: C minor with C3 root\nuMIN oC3\nmotifC = (s[n 1 3 4 5 7 8]e0253'n4r3v3)\n\n# Section 2: F# Dorian with F#2 deep bass root\nuDOR oF#2\nmotifFsharp = (t[n 1 4 5 7 1]e0153'n4r4v3)\n\n# Section 3: A Major with concert pitch A4\nuMAJ oA4\nmotifA = (a[n 1 2 3 5 6 8]e0254'n8r2,6v2)\n\nmotifC ; motifFsharp ; motifA\n",
+    "category": "Effects"
+  },
+  {
+    "name": "03 · Strudel triangle study",
+    "detail": "Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay",
+    "file": "effects/03-Strudel-triangle-study.syn",
+    "code": "# STRUDEL PATTERN IN SYNO · declarative to synthetic 1-character\n# Original Strudel pattern:\n#   $: s(\"triangle*4\").decay(0.5).n(irand(12)).scale('C minor').room(1).roomsize(10)\n#\n# syNo equivalent:\n#   uMIN oC3\n#   (t[n ?[1:12]]e0500'0.5r1,10)4\n#\n# t = triangle wave\n# uMIN oC3 = C minor scale at C3 root (130.81 Hz)\n# [n ?[1:12]] = scale degrees 1 to 12 with automatic octave wrapping\n# e0500'0.5 = 500 ms gate with 0.5s decay\n# r1,10 = wet mix 1 with 10-second roomsize acoustic decay\n# ( ... )4 = 4 subdivisions per transport cycle\n\n!t[Strudel triangle study]\n!b120\nuMIN oC3\n\n# Random scale degree lead in 10-second reverb space\nlead = ((t[n ?[1:12]]e0500'n4r1,10v3)4)\n\n# Grounding sub-bass pulse\nbass = (s[n 1 ~ 1 5]e0254'n4v4r2)\n\nlead bass\n",
+    "category": "Effects"
+  },
+  {
+    "name": "04 · Bus room & delay",
+    "detail": "Shared output bus {} with 12s cathedral tail and 250ms stereo delay",
+    "file": "effects/04-Bus-room-and-delay.syn",
+    "code": "# BUS ROOM & DELAY · shared long acoustic chamber with rhythmic echo\n# An output bus {} gathers multiple voices into a shared processing chain.\n# r2,12 creates a 12-second reverberation tail with moderate wet mix (2).\n# d0.25 adds a 250 ms rhythmic delay line (eighth-note at 120 BPM).\n# f6 adds gentle high-frequency damping.\n\n!t[Bus room and delay]\n!b120\nuDOR oA220\n\n# Two contrasting polyphonic voices\ntenor = ((s[n 1 3 5 7]e0154'n4p-0.5v3)2)\nsoprano = ((t[n 8 10 12 10]e0254'n8p0.5v2)4)\n\n# Shared acoustic bus: 12-second cathedral tail + 250ms stereo echo\n{\n  tenor soprano\n}r2,12d0.25f6v3\n",
+    "category": "Effects"
+  },
+  {
     "name": "10 · Biomorphic growth in chords",
     "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
     "file": "chords/10-Biomorphic-growth.syn",

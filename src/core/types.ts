@@ -5,7 +5,7 @@ export interface Diagnostic extends Range { message: string }
 export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i';
 export interface Ramp { start: number; end: number; duration: number; exponential?:boolean;step?:boolean; points?:{time:number;value:number}[] }
 export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;capsule?:import('./apomixis').Capsule }
-export interface BusEffect {spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp}
+export interface BusEffect {spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number}
 export interface OutputBus extends Range {id:number;t:number;dur:number;tail:number;effects:BusEffect[];volume:Ramp;parent?:number}
 export interface FeedbackCircuit extends Range { id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
@@ -18,7 +18,7 @@ export interface NoteEvent extends Range {
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
-  wave: Wave; volume: Ramp; envelope: string; reverb: number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
+  wave: Wave; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
   vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}

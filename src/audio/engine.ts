@@ -87,7 +87,7 @@ export class AudioEngine {
   }
   get health(){const now=this.context?.currentTime??0;if(this.analyser&&now-this.meterAt>=.1&&typeof this.analyser.getFloatTimeDomainData==='function'){this.meterAt=now;this.analyser.getFloatTimeDomainData(this.meterData);this.meterPeak=0;for(const value of this.meterData){if(!Number.isFinite(value))this.badSamples++;else this.meterPeak=Math.max(this.meterPeak,Math.abs(value));}}
     return {state:this.context?.state??'idle',voices:this.voices.size,tails:this.tails.size,reverbs:[...this.sharedReverbs.values()].reduce((n,m)=>n+m.size,0),late:this.lateEvents,dropped:this.droppedVoices,peak:this.meterPeak,reduction:this.compressor?.reduction??0,invalid:this.badSamples,error:this.lastError};}
-  private reverbSend(amount:number,destination:AudioNode,end:number){let sends=this.sharedReverbs.get(destination);if(!sends){sends=new Map();this.sharedReverbs.set(destination,sends);}const key=`${this.score!.seed}:${amount}`;let send=sends.get(key);if(!send){const input=this.context!.createGain(),reverb=this.context!.createConvolver();reverb.buffer=this.impulse(this.score!.seed,amount);input.connect(reverb).connect(destination);send={input,nodes:[input,reverb],end};sends.set(key,send);}send.end=Math.max(send.end,end);return send.input;}
+  private reverbSend(amount:number,roomSize:number|undefined,destination:AudioNode,end:number){let sends=this.sharedReverbs.get(destination);if(!sends){sends=new Map();this.sharedReverbs.set(destination,sends);}const key=`${this.score!.seed}:${amount}:${roomSize??''}`;let send=sends.get(key);if(!send){const input=this.context!.createGain(),reverb=this.context!.createConvolver();reverb.buffer=this.impulse(this.score!.seed,amount,roomSize);input.connect(reverb).connect(destination);send={input,nodes:[input,reverb],end};sends.set(key,send);}send.end=Math.max(send.end,end);return send.input;}
   get inputReady(){return !!this.inputStream;}
   private ensureContext(){
     if (!this.context||this.context.state==='closed') {
@@ -112,7 +112,7 @@ export class AudioEngine {
     if(score.events.some(e=>e.inputChannel))throw Error('Live input cannot be rendered offline. Record the input first.');
     if(spatial&&!score.speakers)throw Error('Spatial output needs a !spk speaker layout.');
     const busTail=Math.max(0,...score.outputBuses.filter(b=>b.parent===undefined).map(b=>b.tail));
-    const tail=Math.max(0,...score.events.map(e=>reverbSeconds(e.reverb)+(e.delay?echoTail(rampPeak(e.delay)):0)),...score.feedback.map(c=>rampPeak(c.delay)*12));
+    const tail=Math.max(0,...score.events.map(e=>(e.roomSize??reverbSeconds(e.reverb))+(e.delay?echoTail(rampPeak(e.delay)):0)),...score.feedback.map(c=>rampPeak(c.delay)*12));
     const duration=score.duration+tail+busTail+.05,channels=spatial?score.speakers!.length:2,sampleRate=48000,frames=Math.ceil(duration*sampleRate);
     if(frames*channels*4>384*1024*1024)throw Error('Render exceeds the 384 MiB audio buffer limit. Render a shorter section.');
     const context=new OfflineAudioContext(channels,frames,sampleRate),renderer=new AudioEngine();
@@ -125,7 +125,7 @@ export class AudioEngine {
       await renderer.prepareLyrics(score);renderer.setTasks(score);
       for(const task of renderer.tasks){
         const output=(id:number|undefined):AudioNode=>id===undefined?renderer.graph!:renderer.outputInstances.get(`0:${id}`)!.input;
-        if('bus' in task)renderer.outputInstances.set(`0:${task.bus.id}`,createOutputBus(context,task.bus,task.t,output(task.bus.parent),amount=>renderer.impulse(score.seed,amount),score.speakers,score.room));
+        if('bus' in task)renderer.outputInstances.set(`0:${task.bus.id}`,createOutputBus(context,task.bus,task.t,output(task.bus.parent),(amount,roomSize)=>renderer.impulse(score.seed,amount,roomSize),score.speakers,score.room));
         else if('circuit' in task){let dest=output(task.circuit.outputBus);if(score.speakers){const p=createSpatialPanner(context,score.speakers,renderer.inputPlacement(task.circuit.outputBus),{start:0,end:0,duration:0},task.t,task.circuit.dur,1,score.room);p.output.connect(dest);renderer.spatialNodes.push(...p.nodes);dest=p.input;}renderer.circuitInstances.set(`0:${task.circuit.id}`,createFeedbackCircuit(context,task.circuit,task.t,dest));}
         else renderer.schedule(task.event,task.t,task.event.feedbackBus===undefined?output(task.event.outputBus):renderer.circuitInstances.get(`0:${task.event.feedbackBus}`)!.input);
       }
@@ -176,7 +176,7 @@ export class AudioEngine {
     if(!compatible){this.queuedScore=score;return false;}
     this.queuedScore=undefined;
     const now=this.context.currentTime;
-    for(const voice of this.voices){let next=score.events.find(e=>e.id===voice.event.id);if(!next)continue;if(next.freqRange||next.freqEndRange)next={...next,freq:frequencyRampForCycle(next,score.seed,voice.cycle)};if(next.panRandom)next={...next,pan:panForCycle(next.pan,next.panRandom,score.seed,next.id,voice.cycle,next.dur)};const age=now-voice.at+voice.age;if(age<0||age>=next.dur)continue;withAutomationSmoothing(Math.min(this.hotEditSeconds,next.dur-age),()=>voice.update(next!,now,age));voice.event={...next,wave:voice.event.wave};this.finishAt=Math.max(this.finishAt,voice.at+next.dur-voice.age+reverbSeconds(next.reverb)+(next.delay?echoTail(rampPeak(next.delay)):0));}
+    for(const voice of this.voices){let next=score.events.find(e=>e.id===voice.event.id);if(!next)continue;if(next.freqRange||next.freqEndRange)next={...next,freq:frequencyRampForCycle(next,score.seed,voice.cycle)};if(next.panRandom)next={...next,pan:panForCycle(next.pan,next.panRandom,score.seed,next.id,voice.cycle,next.dur)};const age=now-voice.at+voice.age;if(age<0||age>=next.dur)continue;withAutomationSmoothing(Math.min(this.hotEditSeconds,next.dur-age),()=>voice.update(next!,now,age));voice.event={...next,wave:voice.event.wave};this.finishAt=Math.max(this.finishAt,voice.at+next.dur-voice.age+(next.roomSize??reverbSeconds(next.reverb))+(next.delay?echoTail(rampPeak(next.delay)):0));}
     for(const [key,circuit] of this.circuitInstances){const next=score.feedback[Number(key.split(':')[1])];if(next)withAutomationSmoothing(Math.min(this.hotEditSeconds,Math.max(0,circuit.end-now)),()=>circuit.update(next,now));}
     for(const [key,bus] of this.outputInstances){const next=score.outputBuses[Number(key.split(':')[1])];if(next)withAutomationSmoothing(Math.min(this.hotEditSeconds,Math.max(0,bus.end-now)),()=>bus.update(next,now));this.finishAt=Math.max(this.finishAt,bus.end);}
     this.score=score;for(const window of this.windows)if(window.score===old)window.score=score;this.tasks=this.tasks.map(task=>'event' in task?{t:task.t,event:score.events.find(e=>e.id===task.event.id)!}:'circuit' in task?{t:task.t,circuit:score.feedback[task.circuit.id]}:{t:task.t,bus:score.outputBuses[task.bus.id]});return true;
@@ -260,7 +260,7 @@ if(this.randomSource&&!this.queuedScore){
       const output=(id:number|undefined)=>id===undefined?(this.graph??this.master)!:this.outputInstances.get(`${this.cycle}:${id}`)?.input;
       if('bus' in task){
         const destination=output(task.bus.parent);if(!destination)continue;
-        const bus=createOutputBus(this.context,task.bus,at,destination,amount=>this.impulse(this.score!.seed,amount),this.score.speakers,this.score.room);
+        const bus=createOutputBus(this.context,task.bus,at,destination,(amount,roomSize)=>this.impulse(this.score!.seed,amount,roomSize),this.score.speakers,this.score.room);
         this.outputInstances.set(`${this.cycle}:${task.bus.id}`,bus);this.finishAt=Math.max(this.finishAt,bus.end);
       }else if('circuit' in task){
         const destination=output(task.circuit.outputBus);if(!destination)continue;
@@ -271,9 +271,10 @@ if(this.randomSource&&!this.queuedScore){
   private ramp(param: AudioParam, ramp: Ramp, at: number, scale = 1) {
     automate(param,ramp,at,scale);
   }
-  private impulse(seed: number,amount:number) {
-    const key=`${seed}:${amount}`;if (this.impulses.has(key)) return this.impulses.get(key)!;
-    const ctx=this.context!, buffer=ctx.createBuffer(2,Math.ceil(ctx.sampleRate*reverbSeconds(amount)),ctx.sampleRate), random=rng(seed);
+  private impulse(seed: number,amount:number,roomSize?:number) {
+    const key=`${seed}:${amount}:${roomSize??''}`;if (this.impulses.has(key)) return this.impulses.get(key)!;
+    const duration=roomSize!==undefined?roomSize:reverbSeconds(amount);
+    const ctx=this.context!, buffer=ctx.createBuffer(2,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate), random=rng(seed);
     for (let c=0;c<2;c++) { const data=buffer.getChannelData(c); for(let i=0;i<data.length;i++) data[i]=(random()*2-1)*Math.exp(-6.91*i/data.length)*Math.min(1,(data.length-i)/(ctx.sampleRate*.01)); }
     if(this.impulses.size>=16)this.impulses.delete(this.impulses.keys().next().value!);
     this.impulses.set(key,buffer); return buffer;
@@ -289,7 +290,7 @@ if(this.randomSource&&!this.queuedScore){
     if(age)event={...event,...(event.spatial?{spatial:{...event.spatial,values:event.spatial.values.map(v=>sliceRamp(v,age))}}:{}),dur:event.dur-age,freq:sliceRamp(event.freq,age),pan:sliceRamp(event.pan,age),volume:sliceRamp(event.volume,age),index:sliceRamp(event.index,age),filter:event.filter&&sliceRamp(event.filter,age),delay:event.delay&&sliceRamp(event.delay,age),vocoderMix:event.vocoderMix&&sliceRamp(event.vocoderMix,age),modulation:event.modulation&&sliceRamp(event.modulation,age)};
     if (!this.offline && this.voices.size >= 256) { this.droppedVoices++; return; }
     const ctx=this.context!, end=at+event.dur, gain=ctx.createGain(), volume=ctx.createGain(), pan=ctx.createStereoPanner();
-    this.finishAt=Math.max(this.finishAt,end+reverbSeconds(event.reverb)+(event.delay?echoTail(rampPeak(event.delay)):0));
+    this.finishAt=Math.max(this.finishAt,end+(event.roomSize??reverbSeconds(event.reverb))+(event.delay?echoTail(rampPeak(event.delay)):0));
     const clocks:ReturnType<typeof chopClock>[]=[];
     const nodes: AudioNode[]=[gain,volume,pan];
     const spatial=this.score?.speakers&&event.feedbackBus===undefined?createSpatialPanner(ctx,this.score.speakers,this.voicePlacement(event),event.pan,at,event.dur,1,this.score.room):undefined;
@@ -369,14 +370,14 @@ if(this.randomSource&&!this.queuedScore){
     if(event.delay){const echo=createEcho(ctx,event.delay,at);tail.connect(echo.input);tail=echo.output;nodes.push(...echo.nodes);updates.push((next,now,age)=>echo.update(next.delay!,now,age));}
     tail.connect(pan);if(!spatial)this.ramp(pan.pan,event.pan,at,1);
     const mix=reverbMix(event.reverb),dry=ctx.createGain();if(event.reverbRamp)automateMapped(dry.gain,event.reverbRamp,v=>reverbMix(v).dry,at);else dry.gain.value=mix.dry;pan.connect(dry).connect(voiceDestination);nodes.push(dry);
-    if(event.reverb&&!event.reverbRamp){const wet=ctx.createGain();wet.gain.value=mix.wet;pan.connect(wet).connect(this.reverbSend(event.reverb,voiceDestination,end+reverbSeconds(event.reverb)));nodes.push(wet);}
+    if(event.reverb&&!event.reverbRamp){const wet=ctx.createGain();wet.gain.value=mix.wet;pan.connect(wet).connect(this.reverbSend(event.reverb,event.roomSize,voiceDestination,end+(event.roomSize??reverbSeconds(event.reverb))));nodes.push(wet);}
     else if(event.reverb) {
-      const reverb=ctx.createConvolver(),wet=ctx.createGain();reverb.buffer=this.impulse(this.score!.seed,event.reverb);
+      const reverb=ctx.createConvolver(),wet=ctx.createGain();reverb.buffer=this.impulse(this.score!.seed,event.reverb,event.roomSize);
       if(event.reverbRamp)automateMapped(wet.gain,event.reverbRamp,v=>reverbMix(v).wet,at);else wet.gain.value=mix.wet;pan.connect(reverb).connect(wet).connect(voiceDestination);nodes.push(reverb,wet);
       updates.push((next,now,age)=>{const r=next.reverbRamp??{start:next.reverb,end:next.reverb,duration:0};automateMapped(dry.gain,r,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,r,v=>reverbMix(v).wet,now,age);});
     }
     const voice={source,gain,nodes,event:original,at,age,cycle,instance:this.serial++,gateAt:(now:number)=>clocks.reduce((gain,clock)=>gain*clock.levelAt(now),1),update:(next:NoteEvent,now:number,age:number)=>{for(const apply of updates)apply(next,now,age);}};this.voices.add(voice);
-    source.onended=()=>{this.voices.delete(voice);if(this.offline)return;if(!this.running){nodes.forEach(n=>n.disconnect());return;}this.tails.add(nodes);if(this.offline)return;setTimeout(()=>{source.disconnect();nodes.forEach(n=>n.disconnect());this.tails.delete(nodes);},(reverbSeconds(voice.event.reverb)+(voice.event.delay?echoTail(rampPeak(voice.event.delay)):0))*1000);};
+    source.onended=()=>{this.voices.delete(voice);if(this.offline)return;if(!this.running){nodes.forEach(n=>n.disconnect());return;}this.tails.add(nodes);if(this.offline)return;setTimeout(()=>{source.disconnect();nodes.forEach(n=>n.disconnect());this.tails.delete(nodes);},((voice.event.roomSize??reverbSeconds(voice.event.reverb))+(voice.event.delay?echoTail(rampPeak(voice.event.delay)):0))*1000);};
     source.start(at);source.stop(end+.005);
   }
 }

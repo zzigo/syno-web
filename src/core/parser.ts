@@ -29,7 +29,7 @@ type Ast = Range & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string}
   | {kind:'title';text:string}
-  | { kind: 'sound'; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;delay?:Setting; filter?: Setting; chop?: Setting; offset: number }
+  | { kind: 'sound'; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; chop?: Setting; offset: number }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:number[]}&Range)[] }
   | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number}}
   | { kind: 'view'; mode: VisualMode }
@@ -41,6 +41,27 @@ type Ast = Range & (
   | { kind: 'control'; operator: string; value?: number }
 );
 class SyntaxIssue extends Error { constructor(public from: number, public to: number, message: string) { super(message); } }
+const pitchRoots: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+export function noteToHz(text: string): number | null {
+  const m = text.match(/^([a-gA-G])([#b]?)(-?\d+(?:\.\d+)?)?$/);
+  if (!m) return null;
+  const letter = m[1].toLowerCase();
+  const acc = m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0;
+  const numStr = m[3];
+  if (numStr !== undefined && numStr !== '') {
+    const num = Number(numStr);
+    if (num >= 20 && num <= 20000) return num;
+    if (num >= -2 && num <= 9) {
+      const semitone = pitchRoots[letter] + acc;
+      const midi = (num + 1) * 12 + semitone;
+      return 440 * 2 ** ((midi - 69) / 12);
+    }
+    return null;
+  }
+  const semitone = pitchRoots[letter] + acc;
+  const midi = (4 + 1) * 12 + semitone;
+  return 440 * 2 ** ((midi - 69) / 12);
+}
 class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;
   constructor(private text: string) {}
@@ -174,16 +195,40 @@ class Reader {
         let tuning:Tuning;try{tuning=parseTuning(this.text.slice(start,this.p));}catch(e){this.error(e instanceof Error?e.message:String(e));}nodes.push({kind:'config',tuning:tuning!,from,to:this.p});
       } else if(ch==='@'){
         this.p++;const map=this.text.slice(this.p,this.p+3);if(!/^[pofvrhdig_]{3}$/.test(map))this.error('XYZ map uses three targets: p/o/f/v/r/h/d/i/g/_.');this.p+=3;let walk:string|undefined;if(this.peek()==='/'){this.p++;walk=this.text.slice(this.p).match(/^[a-z]+/)?.[0];if(!walk||!['dfs','bfs','nnb','born'].includes(walk))this.error('Use dfs, bfs, nnb or born traversal.');this.p+=walk.length;}nodes.push({kind:'config',map,walk,from,to:this.p});
-      } else if(ch==='o'&&/[\d.*]/.test(this.text[this.p+1]??'')){
-        this.p++;const root=this.peek()==='*'?this.parameterValue():this.number()!;if(typeof root==='number'&&(root<20||root>12000))this.error('Root o is 20–12000 Hz.');nodes.push({kind:'config',root,from,to:this.p});
+      } else if(ch==='o'&&/[\d.*a-gA-G]/.test(this.text[this.p+1]??'')&&!this.text.slice(this.p).startsWith('off')){
+        this.p++;
+        let root: Argument | undefined;
+        if(this.peek()==='*'){root=this.parameterValue();}
+        else {
+          const noteMatch=this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
+          if(noteMatch){
+            const hz=noteToHz(noteMatch[1]);
+            if(hz!==null){this.p+=noteMatch[0].length;root=hz;}
+          }
+          if(root===undefined)root=this.number()!;
+        }
+        if(typeof root==='number'&&(root<20||root>12000))this.error('Root o is 20–12000 Hz.');nodes.push({kind:'config',root,from,to:this.p});
       } else if(ch==='{'){
         this.p++;const children=this.nodes('}',depth+1);if(this.peek()!=='}')this.error('Missing closing feedback brace.');this.p++;
         const effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[]=[];let hasReturn=false,requiresReturn=false;
         const circuit:Ast&{kind:'feedback'}={kind:'feedback',nodes:children,delay:{value:.012},gain:{value:.85},filter:{value:6.6},volume:{value:2},cross:.35,from,to:this.p};
-        const add=(kind:BusEffect['kind'],setting:Setting)=>{if(setting.sequence)this.error('Bus processors take scalar values or ramps.');effects.push({kind,value:typeof setting.value==='number'?setting.value:NaN,setting});};
+        const add=(kind:BusEffect['kind'],setting:Setting,roomSize?:number)=>{if(setting.sequence)this.error('Bus processors take scalar values or ramps.');effects.push({kind,value:typeof setting.value==='number'?setting.value:NaN,setting,roomSize});};
         while(this.p<this.text.length&&!/\s|#|[)}]/.test(this.peek())){
           const op=this.peek();this.p++;
-          if(op==='r'||op==='h')add(op==='r'?'reverb':'chop',this.value(1));
+          if(op==='r'){
+            let setting:Setting;let roomSize:number|undefined;
+            if(this.peek()==='['){
+              this.p++;setting=this.value(1);
+              if(this.peek()===','||/\s/.test(this.peek())){if(this.peek()===',')this.p++;while(/\s/.test(this.peek()))this.p++;roomSize=this.number()??undefined;}
+              if(this.peek()===']')this.p++;
+            }else{
+              setting=this.value(1);
+              if(this.peek()===','){this.p++;roomSize=this.number()??undefined;}
+            }
+            if(roomSize!==undefined&&(roomSize<0.05||roomSize>60))this.error('Reverb roomsize must be 0.05–60 seconds.');
+            add('reverb',setting,roomSize);
+          }
+          else if(op==='h')add('chop',this.value(1));
           else if(op==='p'){if(/^\[\s*(?:(?:xyz|x|o)(?:[\s,])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p)))effects.push({kind:'pan',value:0,spatialSetting:this.spatialValue()});else add('pan',this.value(0,undefined,[-1,1]));}
           else if(op==='d'){circuit.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);add('delay',circuit.delay);if(this.peek()===','){requiresReturn=true;this.p++;circuit.delayRight=this.value(.029,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);}}
           else if(op==='g'){hasReturn=true;circuit.gain=this.value(.85,undefined,[0,1.5]);if(this.peek()===','){this.p++;circuit.gainRight=this.value(.68,undefined,[0,1.5]);}}
@@ -215,11 +260,22 @@ class Reader {
         const group:Ast={kind:'loop',from,to:this.p,nodes:children,count:count??0,repeatRandom,period,mutation};
         const effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[]=[];let lifetime:number|undefined;
         while(this.peek()&&'vrhd'.includes(this.peek())){
-          const op=this.peek();this.p++;let setting:Setting;
+          const op=this.peek();this.p++;let setting:Setting;let roomSize:number|undefined;
           if(op==='v'){const volume=this.intensity();setting=volume.setting;if(volume.gate!==undefined)lifetime=volume.gate;}
+          else if(op==='r'){
+            if(this.peek()==='['){
+              this.p++;setting=this.value(1);
+              if(this.peek()===','||/\s/.test(this.peek())){if(this.peek()===',')this.p++;while(/\s/.test(this.peek()))this.p++;roomSize=this.number()??undefined;}
+              if(this.peek()===']')this.p++;
+            }else{
+              setting=this.value(1);
+              if(this.peek()===','){this.p++;roomSize=this.number()??undefined;}
+            }
+            if(roomSize!==undefined&&(roomSize<0.05||roomSize>60))this.error('Reverb roomsize must be 0.05–60 seconds.');
+          }
           else setting=this.value(op==='d'?.3:1,undefined,op==='d'?[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]:[0,9]);
           if(setting.sequence)this.error('Group processors take scalar values or ramps; put parameter lists inside the group.');
-          effects.push({kind:op==='v'?'volume':op==='r'?'reverb':op==='h'?'chop':'delay',value:typeof setting.value==='number'?setting.value:NaN,setting});
+          effects.push({kind:op==='v'?'volume':op==='r'?'reverb':op==='h'?'chop':'delay',value:typeof setting.value==='number'?setting.value:NaN,setting,roomSize});
           if(effects.length>8)this.error('At most eight processors after a group.');
         }
         if(this.peek()&&/[a-z:]/.test(this.peek()))this.error('After a group use v/r/h/d. Sound atoms and FM colon are not group processors.');
@@ -400,7 +456,15 @@ class Reader {
         if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon: :s100, :t100, :a100 or :q100.');
         if(result.modulation)this.error('Only one FM modulator per sound is supported in this prototype.');
         this.p++; result.modulatorWave=mod as Exclude<Wave,'n'|'i'>; result.modulation = this.value(100,undefined,[20,12000]);
-      } else if (op === 'o') result.freq=this.value(440,undefined,[20,20000]);
+      } else if (op === 'o') {
+        const noteMatch=this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
+        let noteHz: number | null = null;
+        if(noteMatch){
+          noteHz=noteToHz(noteMatch[1]);
+          if(noteHz!==null){this.p+=noteMatch[0].length;result.freq={value:noteHz,duration:0};}
+        }
+        if(noteHz===null)result.freq=this.value(440,undefined,[20,20000]);
+      }
       else if(op==='w'){if(!lyrics?.vocoder)this.error('w is a lyric vocoder blend: l[text]:s220w4.');result.wet=this.value(9,undefined,[0,9]);if(result.wet.sequence)this.error('Vocoder blend w takes one value or an interpolation.');}
       else if (op === 'i') result.index=this.value(1,undefined,[0,20]);
       else if (op === 'v') {const volume=this.intensity();result.volume=volume.setting;if(volume.gate!==undefined){result.duration=volume.gate;result.durationValue=undefined;explicitDuration=true;}}
@@ -419,7 +483,27 @@ class Reader {
         const digits = this.text.slice(this.p).match(/^\d{4}(?!\d)/)?.[0];
         if (!digits) this.error('Envelope requires four digits, e.g. e0253.');
         result.envelope = digits; this.p += 4;
-      } else if (op === 'r') result.reverb = this.value(1);
+      } else if (op === 'r') {
+        if (this.peek() === '[') {
+          this.p++;
+          result.reverb = this.value(1);
+          if (this.peek() === ',' || /\s/.test(this.peek())) {
+            if (this.peek() === ',') this.p++;
+            while (/\s/.test(this.peek())) this.p++;
+            const num = this.number();
+            if (num !== null) result.roomSize = num;
+          }
+          if (this.peek() === ']') this.p++;
+        } else {
+          result.reverb = this.value(1);
+          if (this.peek() === ',') {
+            this.p++;
+            const num = this.number();
+            if (num !== null) result.roomSize = num;
+          }
+        }
+        if (result.roomSize !== undefined && (result.roomSize < 0.05 || result.roomSize > 60)) this.error('Reverb roomsize must be 0.05–60 seconds.');
+      }
       else if (op === 'f') result.filter = this.value(9);
       else if(op==='d')result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
       else if (op === 'h') result.chop = this.value(1);
@@ -486,19 +570,19 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='config'){if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
-        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0)};const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{})};});
-        if(effects.some(e=>[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:v<0||v>9))))fail(n,'Bus v/r/h/f must be 0–9; p is -1–1; d is 0.001–9 seconds.');
+        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize};});
+        if(effects.some(e=>[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h/f must be 0–9; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
         if(result.outputBuses.reduce((sum,b)=>sum+b.effects.length,0)+n.effects.length>32)fail(n,'At most 32 shared output effects.');
         const volume=resolve(n.volume??{value:9},args,n);
         if([volume.start,volume.end,...(volume.points?.map(p=>p.value)||[])].some(v=>v<0||v>9))fail(n,'Bus output v must be 0–9.');
         const firstEvent=result.events.length,firstCircuit=result.feedback.length,id=result.outputBuses.length;
-        const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='reverb'?reverbSeconds((e.ramp?rampPeak(e.ramp):e.value)):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
+        const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
         const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
         effects.forEach((effect,i)=>{if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
         if(firstEvent===result.events.length)fail(n,'An output bus needs a sound or a circuit.');
         if(n.duration!==undefined&&result.events.slice(firstEvent).some(e=>e.t+(e.durationRange?.[1]??e.dur)>base+bus.dur)||bus.dur<end-base||bus.dur<=0||base+bus.dur>MAX_TIME_SECONDS)fail(n,'Output bus lifetime must cover its contents and fit within 86400 seconds.');
         let childTail=0;
-        for(const event of result.events.slice(firstEvent))if(event.feedbackBus===undefined&&event.outputBus===undefined){event.outputBus=id;childTail=Math.max(childTail,event.reverb?reverbSeconds(event.reverb):0);}
+        for(const event of result.events.slice(firstEvent))if(event.feedbackBus===undefined&&event.outputBus===undefined){event.outputBus=id;childTail=Math.max(childTail,event.roomSize??(event.reverb?reverbSeconds(event.reverb):0));}
         for(const c of result.feedback.slice(firstCircuit))if(c.outputBus===undefined)c.outputBus=id;
         for(const child of result.outputBuses.slice(id+1))if(child.parent===undefined){child.parent=id;childTail=Math.max(childTail,child.tail);}
         bus.tail+=childTail;
@@ -660,7 +744,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if ([volume.start,volume.end,...(volume.points?.map(point=>point.value)||[])].some(value=>value<0||value>9)) fail(n, 'Volume endpoints must be between 0 and 9.');
       if ([pan.start, pan.end].some(v => v < -1 || v > 1)) fail(n, 'Pan must be between -1 and 1.');
       if ((n.wave === 'n' && !n.chord) || n.wave === 'i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:3) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000)) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':(n.wave === 'n' && !n.chord) ? 'Noise variants: n1 white, n2 pink, n3 brown.' : 'Frequency must be between 20 and 20000 Hz.');
-      const reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9))fail(n,'Reverb r and chopper h must be 0–9.');
+      const reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9)||(n.roomSize!==undefined&&(n.roomSize<0.05||n.roomSize>60)))fail(n,'Reverb r and chopper h must be 0–9; roomsize is 0.05–60 seconds.');
       const delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
       const filter=n.filter&&resolve(n.filter,args,n);
       if(filter&&[filter.start,filter.end].some(v=>v<0||v>9))fail(n,'Filter f must be 0–9.');
@@ -679,7 +763,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
-          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter, chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}), modulation, modulatorWave:n.modulatorWave, index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
+          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter, chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave, index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
         if(node){
           const route=map??'pov',routedVolume=e.volume;
           for(let axis=0;axis<3;axis++){const coordinate=[node.x,node.y,node.z][axis],unit=(coordinate+1)/2,target=route[axis];

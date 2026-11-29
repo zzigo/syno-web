@@ -1,0 +1,26 @@
+# STRUDEL PATTERN IN SYNO · declarative to synthetic 1-character
+# Original Strudel pattern:
+#   $: s("triangle*4").decay(0.5).n(irand(12)).scale('C minor').room(1).roomsize(10)
+#
+# syNo equivalent:
+#   uMIN oC3
+#   (t[n ?[1:12]]e0500'0.5r1,10)4
+#
+# t = triangle wave
+# uMIN oC3 = C minor scale at C3 root (130.81 Hz)
+# [n ?[1:12]] = scale degrees 1 to 12 with automatic octave wrapping
+# e0500'0.5 = 500 ms gate with 0.5s decay
+# r1,10 = wet mix 1 with 10-second roomsize acoustic decay
+# ( ... )4 = 4 subdivisions per transport cycle
+
+!t[Strudel triangle study]
+!b120
+uMIN oC3
+
+# Random scale degree lead in 10-second reverb space
+lead = ((t[n ?[1:12]]e0500'n4r1,10v3)4)
+
+# Grounding sub-bass pulse
+bass = (s[n 1 ~ 1 5]e0254'n4v4r2)
+
+lead bass
