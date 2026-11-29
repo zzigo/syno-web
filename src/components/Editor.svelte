@@ -9,7 +9,7 @@
   import { history, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands';
   import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
   import { setDiagnostics } from '@codemirror/lint';
-  import { session,activateEditorFile, updateSource, play, stop, chooseVisualization,updateContext,requestEditorUpdate,togglePerformance } from '../state.svelte';
+  import { session,activateEditorFile, updateSource, play, stop, chooseVisualization,updateContext,requestEditorUpdate,togglePerformance,toggleLoop } from '../state.svelte';
   import {scoreColors as colors} from '../editor/syntax';
   import type { VisualMode } from '../core/visualization';
   import { ChevronDown } from '@lucide/svelte';
@@ -78,6 +78,7 @@
         {label:'N32',type:'variable',detail:'32 generations'},{label:'U0.08',type:'variable',detail:'mutation rate'},{label:'D1',type:'variable',detail:'growth spread'}]};}]}),
       EditorView.domEventHandlers({keydown:(event,view)=>commentKeydown(event,view)||soliKeydown(event,view)}),
       keymap.of([...scoreCommentKeys,...scoreSoliKeys,
+        {key:'Mod-l',run:()=>{toggleLoop();return true;}},
         {key:'Mod-e',run:()=>{togglePerformance();return true;}},
         {key:'Mod-Enter',run:()=>{void play();return true;}},
         
@@ -85,6 +86,7 @@
         {key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},
         
         {key:'Mod-Alt-Enter',run:()=>{selection();return true;}},
+        {key:'Mod-.',run:()=>{stop();return true;}},
         {key:'Escape',run:()=>{stop();return true;}},
         {key:'Alt-ArrowUp',run:()=>changeNumber(1)},{key:'Alt-ArrowDown',run:()=>changeNumber(-1)},
         {key:'Alt-Shift-ArrowUp',run:()=>changeNumber(1,true)},{key:'Alt-Shift-ArrowDown',run:()=>changeNumber(-1,true)},

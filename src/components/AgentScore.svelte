@@ -6,7 +6,7 @@
   import {history,defaultKeymap,historyKeymap} from '@codemirror/commands';
   import {setDiagnostics} from '@codemirror/lint';
   import {scoreColors} from '../editor/syntax';
-  import {session,play,stop,updateContext} from '../state.svelte';
+  import {session,play,stop,updateContext,toggleLoop} from '../state.svelte';
   import {compile} from '../core/parser';
   let {source,streaming=false,onedit=(_:string)=>{}}:{source:string;streaming?:boolean;onedit?:(source:string)=>void}=$props();
   let host:HTMLDivElement;let view:EditorView|undefined,syncing=false;
@@ -22,7 +22,7 @@
     view=new EditorView({parent:host,state:EditorState.create({doc:source,extensions:[scoreColors,history(),live,EditorView.lineWrapping,readOnly.of(EditorState.readOnly.of(streaming)),
       EditorView.contentAttributes.of({'aria-label':'Proposed score editor','spellcheck':'false'}),
       EditorView.domEventHandlers({keydown:(event,view)=>commentKeydown(event,view)||soliKeydown(event,view)}),
-      keymap.of([...scoreCommentKeys,...scoreSoliKeys,{key:'Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Enter',run:()=>{playAll();return true;}},{key:'Escape',run:()=>{stop();return true;}},{key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},...defaultKeymap,...historyKeymap]),
+      keymap.of([...scoreCommentKeys,...scoreSoliKeys,{key:'Mod-l',run:()=>{toggleLoop();return true;}},{key:'Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Alt-Enter',run:()=>{selection();return true;}},{key:'Mod-Enter',run:()=>{playAll();return true;}},{key:'Mod-.',run:()=>{stop();return true;}},{key:'Escape',run:()=>{stop();return true;}},{key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},...defaultKeymap,...historyKeymap]),
       EditorView.updateListener.of(update=>{if(update.docChanged&&!syncing)onedit(update.state.doc.toString());if((update.view.hasFocus||session.envelopeOwner==='agent'&&update.docChanged)&&(update.selectionSet||update.docChanged||update.focusChanged)){updateContext(update.state.doc.toString(),update.state.selection.main.head,'agent');}})
     ]})});
     return()=>{view?.destroy();view=undefined;};

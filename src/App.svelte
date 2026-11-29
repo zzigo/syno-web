@@ -11,7 +11,7 @@
   import EnvelopeMini from './components/EnvelopeMini.svelte';
   import AudioRender from './components/AudioRender.svelte';
   import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';
-  import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,navigateSection,toggleFollowTime,chooseVisualization } from './state.svelte';
+  import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleLoop,navigateSection,toggleFollowTime,chooseVisualization } from './state.svelte';
   import { presets,type StudyPreset } from './core/presets';import { sha256 } from './core/parser';import { download } from './core/export';
   import {scoreSections,sectionAtTime,sectionAtCursor,tempoAt} from './core/sections';
   import { focusEditor } from './editor/controller';
@@ -118,6 +118,7 @@
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
     {name:'Language & shortcuts',key:'',run:()=>workspace?.open('help')},
     {name:'Reset panel layout',key:'',run:()=>workspace?.reset()},
+    {name:'Toggle Loop',key:'⌘ L',run:toggleLoop},
     {name:'Record / stop video + audio',key:'Alt V',run:()=>window.dispatchEvent(new Event('syno:record'))},
     {name:'Render audio · stereo / spatial',key:'Alt R',run:()=>window.dispatchEvent(new Event('syno:audio-render'))},
     ...(['cube','parameters','spatial','phyllotaxis','lsystem','stocky'] as const).map((mode,index)=>({name:`Visual: ${['FOLD / room','parameter cube · @XYZ','room + growth + trajectories','phyllotaxis','L-system branches','Stocky temporal score'][index]}`,key:['!vc','!vp','!vs','!vf','!vl','!vt'][index],run:()=>chooseVisualization(mode)})),
@@ -150,6 +151,7 @@
     else if(mod&&['1','2','3','4'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();}
+    else if(mod&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();toggleLoop();}
   }
   const loopEnabled=$derived.by(()=>{const configured=session.loop;return session.playing?engine.loop:configured;});
   const headerScore=$derived(session.playing?(session.playbackScore??session.applied??session.score):session.score);
@@ -167,11 +169,12 @@
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&['BracketLeft','BracketRight'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();navigateSection(e.code==='BracketRight'?1:-1);return;}
       if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleFollowTime();return;}
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
+      if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleLoop();return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.code==='KeyE'||e.key.toLowerCase()==='e')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;togglePerformance();}return;}
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();session.wrapMode=(session.wrapMode+1)%3;return;}
       if(e.altKey&&!e.ctrlKey&&!e.metaKey&&['KeyR','KeyV','KeyP','KeyC','KeyG'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();const name=e.code==='KeyR'?'syno:audio-render':e.code==='KeyV'?(e.shiftKey?'syno:capture-settings':'syno:record'):e.code==='KeyP'?'syno:capture-image':e.code==='KeyC'?'syno:captions':'syno:guide';window.dispatchEvent(new Event(name));}
       else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['m','f'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')toggleInfo();else void toggleFullscreen();}
-      else if(e.key==='Escape'||(!((e.target as HTMLElement)?.closest?.('.cm-editor'))&&(e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))){
+      else if(((e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))||e.key==='Escape'){
         e.preventDefault();e.stopImmediatePropagation();stop();
         if(e.key==='Escape'){shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
       }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){e.preventDefault();e.stopImmediatePropagation();togglePalette();}
@@ -212,7 +215,7 @@
     </div>
     <div class="transport">
       <button class:running={session.playing} class="play-button" onclick={()=>{if(session.playing)stop();else void play();}} title="Play / apply: Cmd/Ctrl+Enter · Stop: Cmd/Ctrl+." aria-label={session.playing?'Stop playback':'Play score'}>{#if session.playing}<Square size={14} fill="currentColor"/>{:else}<Play size={15} fill="currentColor"/>{/if}</button>
-      <button class="icon-button" class:enabled={loopEnabled} aria-pressed={loopEnabled} onclick={()=>{session.loop=!loopEnabled;engine.loop=session.loop;}} title="Loop score" aria-label="Loop score"><Repeat2 size={17}/></button>
+      <button class="icon-button" class:enabled={loopEnabled} aria-pressed={loopEnabled} onclick={toggleLoop} title="Loop score (Cmd+L)" aria-label="Loop score"><Repeat2 size={17}/></button>
       <span class="timecode">{Math.floor(session.time/60).toString().padStart(2,'0')}:{(session.time%60).toFixed(1).padStart(4,'0')}</span>
       {#if headerTempo!==undefined}<span class="tempo-readout" title="Written tempo · !b" aria-label="Tempo">{headerTempo}<small>BPM</small></span>{/if}
       <div class="meter" title="Measured local audio level"><i style:width={`${session.level*100}%`}></i></div>

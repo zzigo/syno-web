@@ -82,6 +82,14 @@ export async function applyHotEdit(){
 }
 
 export function togglePerformance(){session.performanceMode=!session.performanceMode;session.message=session.performanceMode?"PLAY · Q/A … [/' control values from the cursor":'EDIT · text keyboard restored';if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:performance-toggle'));}
+export function toggleLoop(){
+  const next=!(session.playing?engine.loop:session.loop);
+  session.loop=next;engine.loop=next;
+  const file=session.editorFiles.find(f=>f.id===session.activeDocumentId);
+  if(file){file.loop=next;persistEditorFiles();}
+  session.message=next?'Loop on':'Loop off';
+  return next;
+}
 export function setUpdateMode(mode:UpdateMode){
  cancelEditorTimer();session.updateMode=mode;engine.cancelQueuedUpdate();session.pendingHotEdit=engine.pendingUpdate;
  try{localStorage.setItem(UPDATE_MODE_KEY,mode);}catch{}

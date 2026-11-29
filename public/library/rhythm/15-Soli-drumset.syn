@@ -1,5 +1,7 @@
 # RHYTHM 15 / Discriminated Drumset, Bass & Pads with SOLI.
-# Press Cmd+. (or Ctrl+.) on any line in the editor to toggle § (SOLI).
+# Press Cmd+' (or Ctrl+') on any line in the editor to toggle § (SOLI).
+# Press Cmd+/ to toggle # (MUTE). Press Cmd+. or Escape to STOP.
+# Press Cmd+L to toggle LOOP.
 # When any voice is marked with §, only § voices sound (soloing drum stems, bass, etc.).
 # Multiple lines can be marked § at the same time to create a custom mix group.
 !b124
