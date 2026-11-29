@@ -1,11 +1,11 @@
 <script lang="ts">
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
-  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan } from '@lucide/svelte';
+  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2 } from '@lucide/svelte';
   import FooterMore from './components/FooterMore.svelte';
   import SharePatch from './components/SharePatch.svelte';
   import {patchSnapshot,patchFromHash,embedOptions,type PatchSnapshot} from './core/shared-patch';
-  import {readLocalPatches,type LocalPatch,LOCAL_PATCHES_KEY} from './core/local-patches';
+  import {readLocalPatches,updateLocalPatch,deleteLocalPatch,type LocalPatch,LOCAL_PATCHES_KEY} from './core/local-patches';
   import CaptureControls from './components/CaptureControls.svelte';
   import PerformanceControls from './components/PerformanceControls.svelte';
   import EnvelopeMini from './components/EnvelopeMini.svelte';
@@ -23,9 +23,40 @@
   import {visualDrag as orbitDrag,stockyCamera} from './visuals/interaction.svelte';
   import {resetStocky,stockyZoomAt} from './visuals/stocky-input';
   let shareDialog=$state<{patch:PatchSnapshot;incoming:boolean}>();
+  let patchEditDialog=$state<{id:string;title:string;seed:number;loop:boolean}>();
   function localLibrary(){try{return readLocalPatches(localStorage);}catch{return [];}}
   let localPatches=$state<LocalPatch[]>(localLibrary());
   function refreshLocalLibrary(){localPatches=localLibrary();}
+  function removeLocalPatch(id:string,event?:MouseEvent){
+    event?.stopPropagation();
+    try{
+      if(deleteLocalPatch(localStorage,id)){
+        refreshLocalLibrary();
+        session.message='Patch deleted from My patches';
+      }
+    }catch(error){
+      session.message=error instanceof Error?error.message:String(error);
+    }
+  }
+  function startEditPatch(patch:LocalPatch,event?:MouseEvent){
+    event?.stopPropagation();
+    patchEditDialog={id:patch.id,title:patch.title,seed:patch.seed,loop:patch.loop};
+  }
+  function saveEditedPatch(){
+    if(!patchEditDialog)return;
+    try{
+      updateLocalPatch(localStorage,patchEditDialog.id,{
+        title:patchEditDialog.title.trim()||'Untitled patch',
+        seed:patchEditDialog.seed,
+        loop:patchEditDialog.loop
+      });
+      refreshLocalLibrary();
+      session.message='Patch updated in My patches';
+      patchEditDialog=undefined;
+    }catch(error){
+      session.message=error instanceof Error?error.message:String(error);
+    }
+  }
   function openShare(){try{shareDialog={patch:patchSnapshot({version:1,grammar:2,title:session.title,source:session.source,seed:session.seed,loop:session.loop}),incoming:false};}catch(error){session.message=error instanceof Error?error.message:String(error);}}
   function openPatch(patch:PatchSnapshot,event?:MouseEvent){stop();session.seed=patch.seed;session.loop=patch.loop;engine.loop=patch.loop;session.mutationPaused=false;session.mutationHistory=[];workspace?.openFile(patch.source,patch.title,patch.title.endsWith('.syn')?patch.title:patch.title+'.syn','local:'+patch.title+':'+patch.source,patch.seed,patch.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');session.message='Patch opened · press Play when ready';}
   const embed=embedOptions(location.href);
@@ -245,7 +276,7 @@
     </section>
     {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
       <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder="Search 139+ studies…" bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
-      <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
+      <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<div class="patch-row"><button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button><div class="patch-actions"><button class="patch-action-btn" onclick={(e)=>startEditPatch(patch,e)} title="Edit patch details" aria-label={`Edit ${patch.title}`}><Pencil size={12}/></button><button class="patch-action-btn delete" onclick={(e)=>removeLocalPatch(patch.id,e)} title="Delete patch" aria-label={`Delete ${patch.title}`}><Trash2 size={12}/></button></div></div>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
       {#each filteredStudyGroups as group}
         <details class="study-folder" open={!!librarySearch||undefined}>
           <summary>{group.name} · {group.studies.length + (group.subgroups?.reduce((acc, s) => acc + s.studies.length, 0) ?? 0)}</summary>
@@ -281,6 +312,32 @@
 
 <PerformanceControls/><AudioRender/>
 {#if shareDialog}{#key shareDialog.patch}<SharePatch patch={shareDialog.patch} incoming={shareDialog.incoming} onclose={()=>shareDialog=undefined} onopen={openPatch} onsaved={()=>{refreshLocalLibrary();session.message='Saved in My patches';}}/>{/key}{/if}
+{#if patchEditDialog}
+  <div class="palette-backdrop" role="presentation" onclick={(e)=>{if(e.target===e.currentTarget)patchEditDialog=undefined;}}>
+    <dialog open class="patch-edit-dialog" aria-modal="true" aria-label="Edit saved patch">
+      <header>
+        <h2>Edit patch in My patches</h2>
+        <button class="icon-button" onclick={()=>patchEditDialog=undefined} aria-label="Close edit dialog"><X size={16}/></button>
+      </header>
+      <label>
+        Title
+        <input aria-label="Patch title" maxlength="200" bind:value={patchEditDialog.title} onkeydown={(e)=>{if(e.key==='Enter')saveEditedPatch();}}/>
+      </label>
+      <label>
+        Seed
+        <input aria-label="Patch seed" type="number" bind:value={patchEditDialog.seed} min="0" step="1"/>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer">
+        <input type="checkbox" bind:checked={patchEditDialog.loop} style="width:auto;margin:0"/>
+        Loop enabled
+      </label>
+      <div class="patch-edit-actions">
+        <button class="text-button" onclick={()=>patchEditDialog=undefined}>Cancel</button>
+        <button class="primary" onclick={saveEditedPatch}>Save changes</button>
+      </div>
+    </dialog>
+  </div>
+{/if}
 <style>
   .local-library-empty{font-size:10px;line-height:1.5;color:var(--dim);padding:0 12px 8px}
   .library-search-box{position:relative;display:flex;align-items:center;margin:4px 0 10px;padding:0 2px}

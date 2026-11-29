@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {encodePatch,decodePatch,patchLink,patchFromHash,patchSnapshot,type PatchSnapshot} from '../src/core/shared-patch';
-import {saveLocalPatch,readLocalPatches,LOCAL_PATCHES_KEY} from '../src/core/local-patches';
+import {saveLocalPatch,readLocalPatches,updateLocalPatch,deleteLocalPatch,LOCAL_PATCHES_KEY} from '../src/core/local-patches';
 import {compile,eventData} from '../src/core/parser';
 const patch:PatchSnapshot={version:1,title:'Raíces · 🌱',source:"# música y crecimiento 🌱\n!b100 !sa\ns[165 220 ~ 330]v0.6e0254'n8\nt165:s41.25i1.2>3'1.2v0.4e0254'1.2",seed:4294967295,loop:false};
 const rawToken=(p:unknown)=>'1j.'+Buffer.from(JSON.stringify(p)).toString('base64url');
@@ -21,6 +21,11 @@ function memory(){const data=new Map<string,string>();return {getItem:(key:strin
 test('named local snapshots survive a new read, deduplicate identical copies and retain versions',()=>{
  const storage=memory(),a=saveLocalPatch(storage,patch);assert.equal(readLocalPatches(storage).length,1);assert.equal(saveLocalPatch(storage,patch).id,a.id);
  const b=saveLocalPatch(storage,{...patch,source:patch.source+'\ns440v1'});assert.notEqual(a.id,b.id);assert.equal(readLocalPatches(storage).length,2);assert.deepEqual(readLocalPatches(storage)[1],a);
+ const updated=updateLocalPatch(storage,a.id,{title:'Renamed patch',seed:777});
+ assert.equal(updated.title,'Renamed patch');assert.equal(updated.seed,777);assert.equal(readLocalPatches(storage)[1].title,'Renamed patch');
+ const deleted=deleteLocalPatch(storage,a.id);
+ assert.equal(deleted,true);assert.equal(readLocalPatches(storage).length,1);assert.equal(readLocalPatches(storage)[0].id,b.id);
+ assert.equal(deleteLocalPatch(storage,'non-existent'),false);
 });
 test('storage failures and corrupt libraries do not erase existing patches or claim a save',()=>{
  const full={getItem:()=>null,setItem:()=>{throw Error('Quota exceeded');}};assert.throws(()=>saveLocalPatch(full,patch),/Quota/);
