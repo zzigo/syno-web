@@ -1,5 +1,29 @@
 [
   {
+    "name": "01 · Diminished departure",
+    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
+    "file": "chords/vogler/01-Diminished-departure.syn",
+    "category": "Vogler"
+  },
+  {
+    "name": "02 · Omnibus comparison",
+    "detail": "Ordinary vs diminished links / identical registers / independent lines",
+    "file": "chords/vogler/02-Omnibus-comparison.syn",
+    "category": "Vogler"
+  },
+  {
+    "name": "03 · Alberti wheel",
+    "detail": "Same harmonic path / redistributed hands / d7",
+    "file": "chords/vogler/03-Alberti-wheel.syn",
+    "category": "Vogler"
+  },
+  {
+    "name": "04 · Three in one",
+    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
+    "file": "chords/vogler/04-Three-in-one.syn",
+    "category": "Vogler"
+  },
+  {
     "name": "08 · Suspended alterations",
     "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
     "file": "chords/08-Suspended-alterations.syn",

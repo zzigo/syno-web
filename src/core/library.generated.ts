@@ -1,10 +1,38 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "01 · Diminished departure",
+    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
+    "file": "chords/vogler/01-Diminished-departure.syn",
+    "code": "# VOGLER / diminished departure: an original SATB realization of the schema.\n# A short model beginning at the diminished link: C#dim7/Bb -> A7 ->\n# C#minor/G# -> C#dim7/G -> F#7. No automatic chord revoicing here.\n# Bass falls chromatically: Bb2 A2 Ab2 G2 F#2. Upper lines hold or rise.\n# The two diminished links replace dominant links in the ordinary omnibus.\n# Educational model, not a transcription of the supplied 1802 book.\n!t[Diminished departure]\n!b60 !sa\nu12 o55\nlowVogler=(s[n14 13 12 11 10]v0.8e1322p-0.3r2'n1)\ninnerVogler=(t[n23 23 24 26 26]v0.45e1322p0.2r2'n1)\nupperVogler=(s[n29 29 29 29 29]v0.4e1322p-0.1r2'n1)\nheldVogler=(s[n32 32 32 32 32]v0.35e1322p0.3r2'n1)\nlowVogler innerVogler upperVogler heldVogler\n# Bass/tenor/alto/soprano are independent: mute a row to hear its function.\n# Optional chord spelling of the same harmonic path (new d7 = fully diminished):\n# s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2\n",
+    "category": "Vogler"
+  },
+  {
+    "name": "02 · Omnibus comparison",
+    "detail": "Ordinary vs diminished links / identical registers / independent lines",
+    "file": "chords/vogler/02-Omnibus-comparison.syn",
+    "code": "# SAME four-voice registers: compare the ordinary omnibus and Vogler variant.\n# Original realization transposed from the established schematic comparison.\n# All steps have a descending chromatic bass; upper voices retain common tones.\n!t[Omnibus and diminished links]\n!b60 !sa\nu12 o55\n;ordinary\n# C7 -> Em/B -> C7/Bb -> A7 -> C#m/G# -> A7/G -> F#7\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 25 26]v0.4e1322p0.2r2'n2\ns[n26 27 28 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n;vogler\n# Replace C7/Bb and A7/G with C#dim7/Bb and C#dim7/G.\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 26 26]v0.4e1322p0.2r2'n2\ns[n26 27 29 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n# The soprano E4 stays; chromatic exchange passes through the inner voices.\n# Source comparison: Luke Dahn, Omnibus Explorations (after Telesco).\n",
+    "category": "Vogler"
+  },
+  {
+    "name": "03 · Alberti wheel",
+    "detail": "Same harmonic path / redistributed hands / d7",
+    "file": "chords/vogler/03-Alberti-wheel.syn",
+    "code": "# The same diminished-first model, now redistributed by syNo's two hands.\n# This is a chordal adaptation: Alberti does NOT preserve the SATB lines.\n!t[Alberti wheel]\n!b60\nse1322[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.75r3\n# d = diminished triad; d7 = fully diminished seventh (0 3 6 9).\n# m7b5 is half-diminished instead (0 3 6 10): they are not interchangeable.\n# Try the intact ordinary chain for comparison:\n# s[c c7 em/b c7/bb a7 c#m/g# a7/g f#7]v0.7r2\n# A darker FM adaptation, preserving the chord names:\n# t[c c#d7/bb a7 c#m/g# c#d7/g f#7]:s55i0.2>3>0.2v0.5r3\n",
+    "category": "Vogler"
+  },
+  {
+    "name": "04 · Three in one",
+    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
+    "file": "chords/vogler/04-Three-in-one.syn",
+    "code": "# TRINITARIAN HARMONY / original acoustic study, not a historical composition.\n# Three tones emerge from one harmonic source: 55 : 165 : 275 Hz = 1 : 3 : 5.\n# Reduced by octaves, this is A-C#-E: a just major triad.\n# Vogler 1802: three-tone unity (printed p.3); acoustic/register discussion pp.13-14.\n# The term 'trinitarian harmony' is attributed to Vogler by Peter Singer (1847).\n!t[Three in one]\n;emergence\ns55v0>0.8'1e0'12\n4s165v0>0.5'1e0'8\n8s275v0>0.4'1e0'4\n;fusion\n{s55v0.8e0'8 s165v0.5e0'8 s275v0.4e0'8}v0>1>0'8r2\n;unfolding\n# The same just pitch classes return as two Alberti hands.\nuJMA o55\ntriadVogler = [n 1 3 5]\nse1322[c triadVogler triadVogler]v0.8r2\n# This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.\n",
+    "category": "Vogler"
+  },
+  {
     "name": "08 · Suspended alterations",
     "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
     "file": "chords/08-Suspended-alterations.syn",
-    "code": "# Two supplied progressions, translated into syNo's compact chord spelling.\n# One 4/4 bar per chord; two complementary Alberti hands.\n!t[Suspended alterations]\n!b60\n;first\n# Csus2/E | Fmin11 | AbMaj9 | G7(#9,#5)\nse1322[c c.2/e fm11 ab7+9 g7.#9.#5]v0.9r3\n;second\n# E7(#9,#5) | FMaj7 | AbMaj9 | G7(#9,#5)\nse1322[c e7.#9.#5 f7+ ab7+9 g7.#9.#5]v0.9r3\n# .2 is sus2: C D G, with NO third; c2 is add2: C D E G.\n# /e sets the bass to E, even though E is outside the Csus2 chord.\n# 7+9 keeps the major seventh and adds the ninth. 9+ still raises the ninth.\n# .#9.#5 combines sharp ninth and augmented fifth over the dominant seventh.\n# Change the timbre/effects while keeping the harmonic identities:\n# t[c c.2/e fm11 ab7+9 g7.#9.#5]:s55i0.3v0.6r4\n",
+    "code": "# Two supplied progressions, translated into syNo's compact chord spelling.\n# One 4/4 bar per chord; two complementary Alberti hands.\n!t[Suspended alterations]\n!b60\n;first\n# Csus2/E | Fmin11 | AbMaj9 | G7(#9,#5)\nse1322[c c.2/e fm11 ab7+9 g7#9#5]v0.9r3\n;second\n# E7(#9,#5) | FMaj7 | AbMaj9 | G7(#9,#5)\nse1322[c e7#9#5 f7+ ab7+9 g7#9#5]v0.9r3\n# .2 is sus2: C D G, with NO third; c2 is add2: C D E G.\n# /e sets the bass to E, even though E is outside the Csus2 chord.\n# 7+9 keeps the major seventh and adds the ninth. 9+ still raises the ninth.\n# .#9.#5 combines sharp ninth and augmented fifth over the dominant seventh.\n# Change the timbre/effects while keeping the harmonic identities:\n# t[c c.2/e fm11 ab7+9 g7#9#5]:s55i0.3v0.6r4\n",
     "category": "Chords"
   },
   {

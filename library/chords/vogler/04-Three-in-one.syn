@@ -1,0 +1,18 @@
+# TRINITARIAN HARMONY / original acoustic study, not a historical composition.
+# Three tones emerge from one harmonic source: 55 : 165 : 275 Hz = 1 : 3 : 5.
+# Reduced by octaves, this is A-C#-E: a just major triad.
+# Vogler 1802: three-tone unity (printed p.3); acoustic/register discussion pp.13-14.
+# The term 'trinitarian harmony' is attributed to Vogler by Peter Singer (1847).
+!t[Three in one]
+;emergence
+s55v0>0.8'1e0'12
+4s165v0>0.5'1e0'8
+8s275v0>0.4'1e0'4
+;fusion
+{s55v0.8e0'8 s165v0.5e0'8 s275v0.4e0'8}v0>1>0'8r2
+;unfolding
+# The same just pitch classes return as two Alberti hands.
+uJMA o55
+triadVogler = [n 1 3 5]
+se1322[c triadVogler triadVogler]v0.8r2
+# This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.

@@ -4,13 +4,13 @@
 !b60
 ;first
 # Csus2/E | Fmin11 | AbMaj9 | G7(#9,#5)
-se1322[c c.2/e fm11 ab7+9 g7.#9.#5]v0.9r3
+se1322[c c.2/e fm11 ab7+9 g7#9#5]v0.9r3
 ;second
 # E7(#9,#5) | FMaj7 | AbMaj9 | G7(#9,#5)
-se1322[c e7.#9.#5 f7+ ab7+9 g7.#9.#5]v0.9r3
+se1322[c e7#9#5 f7+ ab7+9 g7#9#5]v0.9r3
 # .2 is sus2: C D G, with NO third; c2 is add2: C D E G.
 # /e sets the bass to E, even though E is outside the Csus2 chord.
 # 7+9 keeps the major seventh and adds the ninth. 9+ still raises the ninth.
 # .#9.#5 combines sharp ninth and augmented fifth over the dominant seventh.
 # Change the timbre/effects while keeping the harmonic identities:
-# t[c c.2/e fm11 ab7+9 g7.#9.#5]:s55i0.3v0.6r4
+# t[c c.2/e fm11 ab7+9 g7#9#5]:s55i0.3v0.6r4

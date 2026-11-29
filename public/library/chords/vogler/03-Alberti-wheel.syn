@@ -1,0 +1,11 @@
+# The same diminished-first model, now redistributed by syNo's two hands.
+# This is a chordal adaptation: Alberti does NOT preserve the SATB lines.
+!t[Alberti wheel]
+!b60
+se1322[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.75r3
+# d = diminished triad; d7 = fully diminished seventh (0 3 6 9).
+# m7b5 is half-diminished instead (0 3 6 10): they are not interchangeable.
+# Try the intact ordinary chain for comparison:
+# s[c c7 em/b c7/bb a7 c#m/g# a7/g f#7]v0.7r2
+# A darker FM adaptation, preserving the chord names:
+# t[c c#d7/bb a7 c#m/g# c#d7/g f#7]:s55i0.2>3>0.2v0.5r3

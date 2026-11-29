@@ -1,5 +1,9 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const entries=[
+ ['chords/vogler/01-Diminished-departure.syn','01 · Diminished departure','Four fixed voices / chromatic bass / diminished-first schema'],
+ ['chords/vogler/02-Omnibus-comparison.syn','02 · Omnibus comparison','Ordinary vs diminished links / identical registers / independent lines'],
+ ['chords/vogler/03-Alberti-wheel.syn','03 · Alberti wheel','Same harmonic path / redistributed hands / d7'],
+ ['chords/vogler/04-Three-in-one.syn','04 · Three in one','Trinitarian harmony / 1:3:5 / emerge, fuse, unfold'],
  ['chords/08-Suspended-alterations.syn','08 · Suspended alterations','Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5'],
  ['chords/07-Named-collections.syn','07 · Named collections','chordTym=[n ...] / active tuning / reusable harmony'],
  ['chords/macroharmony/01-Remembered-fields.syn','01 · Remembered fields','Same chords / different order / seven-note regions vs rapid circulation'],
@@ -132,7 +136,7 @@ const entries=[
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('chords/macroharmony/')?'Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('chords/vogler/')?'Vogler':file.startsWith('chords/macroharmony/')?'Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}

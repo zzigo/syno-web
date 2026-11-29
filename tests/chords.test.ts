@@ -91,3 +91,9 @@ test('supplied suspended/altered progressions retain each distinctive chord tone
  symbols.forEach((symbol,i)=>{const chord=parseChord(symbol),pcs=[...new Set(c.events.filter(e=>e.t>=i*4&&e.t<(i+1)*4).map(e=>midi(e.freq.start)%12))];assert.deepEqual(pcs.sort((a,b)=>a-b),[...new Set([...chord.tones,chord.bass])].sort((a,b)=>a-b),symbol);});
  for(const symbol of ['g7.#9.#9','c..2','g7.#3'])assert.throws(()=>parseChord(symbol));
 });
+
+test('alterations after a chord quality need no dots; root accidentals remain distinct',()=>{
+ for(const [short,long] of [['g7#9#5','g7.#9.#5'],['e7#9#5','e7.#9.#5'],['g7b9b5','g7.b9.b5']])assert.deepEqual(parseChord(short).tones,parseChord(long).tones);
+ assert.equal(parseChord('g#11').root,8);assert.equal(parseChord('g.#11').root,7);
+ assert.equal(score('s[c g7#9#5 e7#9#5 g7b9b5]').events.length,24);
+});

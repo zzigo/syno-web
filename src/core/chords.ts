@@ -7,7 +7,8 @@ export function parseChord(name:string):Chord {
  const parts=name.split('/');if(parts.length>2)throw Error('A chord has at most one /bass.');
  const match=parts[0].match(/^([a-g][#b]?)(.*)$/);if(!match)throw Error(`Unknown chord ${name}.`);
  const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2],intervals=[0,4,7],third:number|undefined=4;
- const sections=suffix.split('.');suffix=sections.shift()!;
+ const sections=suffix.replace(/(?<!\.)([#b])(?=\d)/g,'.$1').split('.');suffix=sections.shift()!;
+ if(suffix==='d'||suffix==='d7'){intervals=suffix==='d7'?[0,3,6,9]:[0,3,6];third=3;suffix='';}
  if(suffix.startsWith('m')){intervals=[0,3,7];third=3;suffix=suffix.slice(1);}
  const majorExtension=suffix.match(/^7\+(9|11|13)$/);
  if(majorExtension){const degree=Number(majorExtension[1]);intervals.push(11,14);if(degree>=11)intervals.push(17);if(degree>=13)intervals.push(21);}

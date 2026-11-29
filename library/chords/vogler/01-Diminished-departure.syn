@@ -1,0 +1,17 @@
+# VOGLER / diminished departure: an original SATB realization of the schema.
+# A short model beginning at the diminished link: C#dim7/Bb -> A7 ->
+# C#minor/G# -> C#dim7/G -> F#7. No automatic chord revoicing here.
+# Bass falls chromatically: Bb2 A2 Ab2 G2 F#2. Upper lines hold or rise.
+# The two diminished links replace dominant links in the ordinary omnibus.
+# Educational model, not a transcription of the supplied 1802 book.
+!t[Diminished departure]
+!b60 !sa
+u12 o55
+lowVogler=(s[n14 13 12 11 10]v0.8e1322p-0.3r2'n1)
+innerVogler=(t[n23 23 24 26 26]v0.45e1322p0.2r2'n1)
+upperVogler=(s[n29 29 29 29 29]v0.4e1322p-0.1r2'n1)
+heldVogler=(s[n32 32 32 32 32]v0.35e1322p0.3r2'n1)
+lowVogler innerVogler upperVogler heldVogler
+# Bass/tenor/alto/soprano are independent: mute a row to hear its function.
+# Optional chord spelling of the same harmonic path (new d7 = fully diminished):
+# s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2
