@@ -72,6 +72,18 @@
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "13 · Euclidean breaks",
+    "detail": "E(3, 8) tresillo on synthesized drumset / directional rhythm operators",
+    "file": "rhythm/13-Euclidean-breaks.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "14 · Strudel layers",
+    "detail": "Remote GitHub strudel.json repository samples / parallel polyphonic layer comma",
+    "file": "rhythm/14-Strudel-layers.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Arpeggiator",
     "detail": "!sa · one ADSR per step",
     "file": "sequences/Articulated.syn",

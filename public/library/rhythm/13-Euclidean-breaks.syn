@@ -1,0 +1,6 @@
+# RHYTHM 13 / Euclidean generator '[k, n] and directional contour transforms.
+# Super-operator s combines synthesized drumsets, layered sound and Euclidean meters:
+# E(3, 8) tresillo on bass drum & snare, paired with steady open hat pulse.
+!b120
+s[bd sd]'[3, 8]'0.5v6
+s[hh oh]'0.25v4

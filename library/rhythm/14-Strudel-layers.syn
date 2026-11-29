@@ -1,0 +1,5 @@
+# RHYTHM 14 / Strudel GitHub repositories and parallel layer comma separator.
+# Reads clean-breaks repository manifest (yaxu/clean-breaks) with layer polyphony.
+!b130
+s[yaxu/clean-breaks clean sport rill]'[5, 8]'0.4v5
+{s[bd, cp, (hh)4]'0.5v6}r2d0.18

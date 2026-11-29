@@ -54,3 +54,42 @@ export function setSequenceMessage(source:string,mode:'sc'|'sa'|'sx'){
  }
  return `!${mode}\n`+result;
 }
+
+/**
+ * Standard Bjorklund Euclidean rhythm generator: E(k, n) distributes k pulses over n steps as evenly as possible.
+ * Returns boolean array of length n, where true represents a trigger and false represents a rest.
+ * Optional rotation parameter offsets the pattern.
+ */
+export function euclideanPattern(k: number, n: number, rotation = 0): boolean[] {
+  if (n <= 0) return [];
+  if (k <= 0) return Array(n).fill(false);
+  if (k >= n) return Array(n).fill(true);
+
+  // Bjorklund algorithm
+  let pattern: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    pattern.push([i < k ? 1 : 0]);
+  }
+
+  let count0 = n - k;
+  let count1 = k;
+
+  while (count0 > 1 && count1 > 0) {
+    const min = Math.min(count0, count1);
+    for (let i = 0; i < min; i++) {
+      pattern[i] = pattern[i].concat(pattern[pattern.length - 1 - i]);
+    }
+    pattern.splice(pattern.length - min, min);
+    if (count1 <= count0) {
+      count0 -= count1;
+    } else {
+      const nextCount1 = count0;
+      count0 = count1 - count0;
+      count1 = nextCount1;
+    }
+  }
+
+  const flat = pattern.flat();
+  const rotated = flat.map((_, i) => flat[((i - rotation) % n + n) % n]);
+  return rotated.map(v => v === 1);
+}

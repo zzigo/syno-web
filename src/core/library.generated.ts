@@ -85,6 +85,20 @@ export const libraryStudies = [
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "13 · Euclidean breaks",
+    "detail": "E(3, 8) tresillo on synthesized drumset / directional rhythm operators",
+    "file": "rhythm/13-Euclidean-breaks.syn",
+    "code": "# RHYTHM 13 / Euclidean generator '[k, n] and directional contour transforms.\n# Super-operator s combines synthesized drumsets, layered sound and Euclidean meters:\n# E(3, 8) tresillo on bass drum & snare, paired with steady open hat pulse.\n!b120\ns[bd sd]'[3, 8]'0.5v6\ns[hh oh]'0.25v4\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "14 · Strudel layers",
+    "detail": "Remote GitHub strudel.json repository samples / parallel polyphonic layer comma",
+    "file": "rhythm/14-Strudel-layers.syn",
+    "code": "# RHYTHM 14 / Strudel GitHub repositories and parallel layer comma separator.\n# Reads clean-breaks repository manifest (yaxu/clean-breaks) with layer polyphony.\n!b130\ns[yaxu/clean-breaks clean sport rill]'[5, 8]'0.4v5\n{s[bd, cp, (hh)4]'0.5v6}r2d0.18\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Arpeggiator",
     "detail": "!sa · one ADSR per step",
     "file": "sequences/Articulated.syn",
