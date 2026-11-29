@@ -33,7 +33,7 @@ export const session = $state({
   envelopeOwner:'editor' as 'editor'|'agent',envelopeCursor:0,envelopeAgentSource:'',
   spatialOverlay:false,
   visualization: compile(initialSource).visualization,
-  playbackOwner:'editor' as 'editor'|'agent',
+  playbackOwner:'editor' as 'editor'|'agent'|'help',
   source: initialSource, seed: initialFile?.seed??3181, playing: false, time: 0, totalTime: 0, level: 0,
   dirty: false, hash: '', message: 'Ready to play', activeIds: [] as number[], visualEvents:[] as NoteEvent[],
   score: compile(initialSource), applied: undefined as CompiledScore | undefined,
@@ -63,7 +63,7 @@ export function replaceSource(source: string, title='Untitled score',name?:strin
   session.mutationVisual=undefined;session.mutationLastRejection='';session.title=title;session.fileName=name??(title==='Untitled score'?'score.syn':title.endsWith('.syn')?title:title+'.syn');session.selectedSection=-1;updateSource(source);session.codeRevision++;
 }
 export function stop() { cancelEditorTimer(); if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:stop-agents'));session.mutationVisual=undefined;session.pendingHotEdit=false;session.pendingSection=undefined;engine.stop();session.playing=false;session.time=0;session.totalTime=0;session.level=0;session.activeIds=[];session.visualEvents=[];session.message='Stopped'; }
-export async function play(source?: string, offset=0, scope:'line'|'selection'='selection', owner:'editor'|'agent'='editor') {
+export async function play(source?: string, offset=0, scope:'line'|'selection'='selection', owner:'editor'|'agent'|'help'='editor') {
   cancelEditorTimer();
   const full=compile(source ?? session.source,session.seed);let result=full;
   if(!source&&session.selectedSection>=0&&!full.diagnostics.length){try{result=sectionScore(full,session.selectedSection);}catch(error){session.message=String(error);return false;}}

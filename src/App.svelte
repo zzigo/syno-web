@@ -44,17 +44,55 @@
   let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
   const naturalCompare=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
-  const rawStudyGroups=[...new Set(presets.map(p=>p.category??'Synthesis'))].map(name=>({
-    name,
-    studies:presets.filter(p=>(p.category??'Synthesis')===name).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''))
-  }));
+  interface StudyGroupItem {
+    name: string;
+    studies: StudyPreset[];
+    subgroups?: { name: string; studies: StudyPreset[] }[];
+  }
+  const rawStudyGroups: StudyGroupItem[] = (() => {
+    const mainCategories = ['Synthesis', 'Growth', 'Chords', 'Arpeggiators & sequences', 'Feedback & buses', 'Buses & chains', 'Effects', 'Tunings', 'Randomness', 'Spatial output', 'Lyrics & voice', 'Autocode', 'Input', 'Visuals', 'Pieces'];
+    const groups: StudyGroupItem[] = [];
+
+    // First collect Chords with subfolders (Chords direct, Vogler, Macroharmony)
+    const chordStudies = presets.filter(p => p.category === 'Chords' || p.category?.startsWith('Chords / '));
+    if (chordStudies.length) {
+      const direct = chordStudies.filter(p => p.category === 'Chords').sort((a,b)=>naturalCompare(a.name,b.name));
+      const vogler = chordStudies.filter(p => p.category === 'Chords / Vogler').sort((a,b)=>naturalCompare(a.name,b.name));
+      const macro = chordStudies.filter(p => p.category === 'Chords / Macroharmony').sort((a,b)=>naturalCompare(a.name,b.name));
+      groups.push({
+        name: 'Chords',
+        studies: direct,
+        subgroups: [
+          ...(vogler.length ? [{ name: 'Vogler', studies: vogler }] : []),
+          ...(macro.length ? [{ name: 'Macroharmony', studies: macro }] : [])
+        ]
+      });
+    }
+
+    // Other categories
+    const otherCategories = [...new Set(presets.map(p => p.category ?? 'Synthesis'))].filter(c => c !== 'Chords' && !c.startsWith('Chords / '));
+    for (const name of otherCategories) {
+      const studies = presets.filter(p => (p.category ?? 'Synthesis') === name).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
+      groups.push({ name, studies });
+    }
+    return groups;
+  })();
+
   function matchesQuery(text?:string){if(!librarySearch.trim())return true;const q=librarySearch.trim().toLowerCase();return text?.toLowerCase().includes(q)??false;}
   const filteredLocalPatches=$derived(localPatches.filter(p=>matchesQuery(p.title)||matchesQuery(p.source)));
-  const filteredStudyGroups=$derived(rawStudyGroups.map(g=>({
-    name:g.name,
-    studies:g.studies.filter(p=>matchesQuery(p.name)||matchesQuery(p.detail)||matchesQuery(p.file)||matchesQuery(p.code))
-  })).filter(g=>g.studies.length>0||matchesQuery(g.name)));
-  const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length,0));
+  const filteredStudyGroups=$derived(rawStudyGroups.map(g=>{
+    const matchingStudies = g.studies.filter(p=>matchesQuery(p.name)||matchesQuery(p.detail)||matchesQuery(p.file)||matchesQuery(p.code));
+    const matchingSubgroups = g.subgroups?.map(sub => ({
+      name: sub.name,
+      studies: sub.studies.filter(p=>matchesQuery(p.name)||matchesQuery(p.detail)||matchesQuery(p.file)||matchesQuery(p.code))
+    })).filter(sub => sub.studies.length > 0 || matchesQuery(sub.name));
+    return {
+      name: g.name,
+      studies: matchingStudies,
+      subgroups: matchingSubgroups
+    };
+  }).filter(g=>g.studies.length>0||g.subgroups?.length||matchesQuery(g.name)));
+  const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length+(g.subgroups?.reduce((subAcc, s) => subAcc + s.studies.length, 0) ?? 0),0));
   const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'events' as PodId,label:'Event stream',key:'3',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'4',icon:Bot}];
   const commands=$derived([
     ...(['sc','sa','sx'] as const).map((mode,index)=>({name:`Sequence behavior: ${['continuous','articulated','spatial'][index]}`,key:'',run:()=>{replaceSource(setSequenceMessage(session.source,mode),session.title);focusEditor();}})),
@@ -205,7 +243,24 @@
     {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
       <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder="Search 139+ studies…" bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
       <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
-      {#each filteredStudyGroups as group}<details class="study-folder" open={!!librarySearch||undefined}><summary>{group.name} · {group.studies.length}</summary>{#each group.studies as preset}<button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>{/each}</details>{/each}
+      {#each filteredStudyGroups as group}
+        <details class="study-folder" open={!!librarySearch||undefined}>
+          <summary>{group.name} · {group.studies.length + (group.subgroups?.reduce((acc, s) => acc + s.studies.length, 0) ?? 0)}</summary>
+          {#each group.studies as preset}
+            <button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>
+          {/each}
+          {#if group.subgroups}
+            {#each group.subgroups as sub}
+              <details class="study-folder study-subfolder" open={!!librarySearch||undefined} style="margin-left: 10px;">
+                <summary>{sub.name} · {sub.studies.length}</summary>
+                {#each sub.studies as preset}
+                  <button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>
+                {/each}
+              </details>
+            {/each}
+          {/if}
+        </details>
+      {/each}
       {#if librarySearch&&totalFilteredStudies===0}<p class="local-library-empty" style="margin-top:12px">No studies or patches match “{librarySearch}”.</p>{/if}
     </aside>{/if}
   </main>

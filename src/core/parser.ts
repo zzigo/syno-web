@@ -966,10 +966,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         for(let slot=0;slot<times.length;slot++){
           const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
           let sample:import('./sequences').SampleSpec|undefined,sampleLeaf:import('./sequences').SeqLeaf|undefined;
+          let noteLeaf:import('./sequences').SeqLeaf|undefined;
           const copy={...n,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
           for(const {key,leaves} of lists){
             const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;
             if(leaf.rest){rest=true;break;}
+            if(key==='freq'||!noteLeaf)noteLeaf=leaf;
             if(leaf.sample){
               sample=leaf.sample;sampleLeaf=leaf;
               copy.sample=leaf.sample;copy.freq={value:440};
@@ -995,16 +997,22 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
             if(sample&&sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){
               const tokenRange={from:sampleLeaf.from,to:sampleLeaf.to};
-              event.from=tokenRange.from;
-              event.to=tokenRange.to;
+              event.from=call?call.from:tokenRange.from;
+              event.to=call?call.to:tokenRange.to;
               event.soundRange=tokenRange;
               event.traces=[...(control?[control]:[]),...(call?[{from:call.from,to:call.to}]:[]),tokenRange];
             }else if(chord&&chordLeaf?.from!==undefined&&chordLeaf?.to!==undefined){
               const tokenRange={from:chordLeaf.from,to:chordLeaf.to};
+              event.from=call?call.from:tokenRange.from;
+              event.to=call?call.to:tokenRange.to;
+              event.soundRange=tokenRange;
+              event.traces=[...(control?[control]:[]),...(call?[{from:call.from,to:call.to}]:[]),tokenRange];
+            }else if(!call&&noteLeaf?.from!==undefined&&noteLeaf?.to!==undefined){
+              const tokenRange={from:noteLeaf.from,to:noteLeaf.to};
               event.from=tokenRange.from;
               event.to=tokenRange.to;
               event.soundRange=tokenRange;
-              event.traces=[...(control?[control]:[]),...(call?[{from:call.from,to:call.to}]:[]),tokenRange];
+              event.traces=[...(control?[control]:[]),tokenRange];
             }else{
               event.soundRange={from:n.from,to:n.to};
             }
@@ -1060,7 +1068,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
         }
         if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!n.rhythmTransforms?.length){
-          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined}};
+          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
             if(values.some(v=>v===undefined))continue;const ramp=stepped(points,duration);if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
           }

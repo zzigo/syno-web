@@ -266,6 +266,60 @@
     "category": "Chords"
   },
   {
+    "name": "01 · Remembered fields",
+    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
+    "file": "chords/macroharmony/01-Remembered-fields.syn",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "02 · Six five six",
+    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
+    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "03 · Gaps and options",
+    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
+    "file": "chords/macroharmony/03-Gaps-and-options.syn",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "04 · One reservoir three bodies",
+    "detail": "Three timbral layers / one Dorian field / independent controls",
+    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "05 · Growing penumbra",
+    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
+    "file": "chords/macroharmony/05-Growing-penumbra.syn",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "01 · Diminished departure",
+    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
+    "file": "chords/vogler/01-Diminished-departure.syn",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "02 · Omnibus comparison",
+    "detail": "Ordinary vs diminished links / identical registers / independent lines",
+    "file": "chords/vogler/02-Omnibus-comparison.syn",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "03 · Alberti wheel",
+    "detail": "Same harmonic path / redistributed hands / d7",
+    "file": "chords/vogler/03-Alberti-wheel.syn",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "04 · Three in one",
+    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
+    "file": "chords/vogler/04-Three-in-one.syn",
+    "category": "Chords / Vogler"
+  },
+  {
     "name": "01 · Reverb & roomsize",
     "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
     "file": "effects/01-Reverb-roomsize.syn",
@@ -496,36 +550,6 @@
     "category": "Lyrics & voice",
     "loop": false,
     "seed": 3181
-  },
-  {
-    "name": "01 · Remembered fields",
-    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
-    "file": "chords/macroharmony/01-Remembered-fields.syn",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "02 · Six five six",
-    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
-    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "03 · Gaps and options",
-    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
-    "file": "chords/macroharmony/03-Gaps-and-options.syn",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "04 · One reservoir three bodies",
-    "detail": "Three timbral layers / one Dorian field / independent controls",
-    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "05 · Growing penumbra",
-    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
-    "file": "chords/macroharmony/05-Growing-penumbra.syn",
-    "category": "Macroharmony"
   },
   {
     "name": "After Studie I · spectral miniature",
@@ -876,29 +900,5 @@
     "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
     "file": "Stocky-ramps.syn",
     "category": "Visuals"
-  },
-  {
-    "name": "01 · Diminished departure",
-    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
-    "file": "chords/vogler/01-Diminished-departure.syn",
-    "category": "Vogler"
-  },
-  {
-    "name": "02 · Omnibus comparison",
-    "detail": "Ordinary vs diminished links / identical registers / independent lines",
-    "file": "chords/vogler/02-Omnibus-comparison.syn",
-    "category": "Vogler"
-  },
-  {
-    "name": "03 · Alberti wheel",
-    "detail": "Same harmonic path / redistributed hands / d7",
-    "file": "chords/vogler/03-Alberti-wheel.syn",
-    "category": "Vogler"
-  },
-  {
-    "name": "04 · Three in one",
-    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
-    "file": "chords/vogler/04-Three-in-one.syn",
-    "category": "Vogler"
   }
 ]

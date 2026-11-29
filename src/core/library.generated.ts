@@ -310,6 +310,69 @@ export const libraryStudies = [
     "category": "Chords"
   },
   {
+    "name": "01 · Remembered fields",
+    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
+    "file": "chords/macroharmony/01-Remembered-fields.syn",
+    "code": "# Original study after Tymoczko, A Geometry of Music, ch.5.1 (pp.154-155).\n# SAME chord inventory and counts; change only the order.\n# Grouped regions retain a seven-note field; alternating them mixes twelve faster.\n!t[Remembered fields]\n!b100\nu12 o220\nnorthRoot = [n 1 5 8]\nnorthFour = [n 6 10 1]\nnorthFive = [n 8 12 3]\nsouthRoot = [n 7 11 2]\nsouthFour = [n 12 4 7]\nsouthFive = [n 2 6 9]\n;grouped\nse1322[c northRoot northFour northFive northRoot northFour northFive southRoot southFour southFive southRoot southFour southFive]v0.8r2'n2\n;alternating\nse1322[c northRoot southRoot northFour southFour northFive southFive northRoot southRoot northFour southFour northFive southFive]v0.8r2'n2\n",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "02 · Six five six",
+    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
+    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
+    "code": "# Original field transition after ch.5.1: six whole-tone classes -> five -> six.\n# Inspired by the macroharmonic discussion of Voiles; not its melody or score.\n!t[Six five six]\n!b90\no220\ncloudLow = [n 1 3 5]\ncloudHigh = [n 2 4 6]\ncloud=(se1322[c cloudLow cloudHigh cloudLow cloudHigh]v0.7r3'n2)\n;whole\nu[0 200 400 600 800 1000 1200]\ncloud\n;pentatonic\nu[0 200 400 700 900 1200]\ncloud\n;wholeagain\nu[0 200 400 600 800 1000 1200]\ncloud\n# In a five-note tuning, n6 is the first degree one period higher.\n# The same definitions are reinterpreted at each use in the current tuning.\n",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "03 · Gaps and options",
+    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
+    "file": "chords/macroharmony/03-Gaps-and-options.syn",
+    "code": "# Original comparison after ch.5.2 (pp.156-158): small gaps and chordal options.\n# The reservoir changes; the performance pattern and timbre stay constant.\n!t[Gaps and options]\n!b100\no220\nfieldLow = [n 1 3 5]\nfieldHigh = [n 2 4 6]\nfield=(te1322[c fieldLow fieldHigh fieldLow fieldHigh]v0.65r2'n2)\n;diatonic\nuMAJ\nfield\n;wholetones\nu[0 200 400 600 800 1000 1200]\nfield\n;octatonic\nu[0 100 300 400 600 700 900 1000 1200]\nfield\n;hexatonic\nu[0 100 400 500 800 900 1200]\nfield\n# Diatonic/whole-tone/octatonic: adjacent gaps <= 2 semitones, including wrap.\n# This hexatonic field has 3-semitone gaps. It offers a different chord vocabulary.\n# These are generic degree collections, not forced major/minor chord labels.\n",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "04 · One reservoir three bodies",
+    "detail": "Three timbral layers / one Dorian field / independent controls",
+    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
+    "code": "# Original study: independent timbral voices share one macroharmonic reservoir.\n# Chord consistency and macroharmony are different constraints (ch.5.1/5.5).\n!t[One reservoir three bodies]\n!b80\nuDOR o220\nbodyLow = [n 1 3 5]\nbodyHigh = [n 2 4 6]\nbodyEdge = [n 5 7 2]\n# All seven Dorian positions circulate across three layers.\nse1322[c bodyLow bodyHigh bodyEdge bodyLow]v0.6p-0.5r2'n1\nte0254[c bodyHigh bodyEdge bodyLow bodyHigh]v0.35p0.5f3>7>3'n1\nae1354[c bodyEdge bodyLow bodyHigh bodyEdge]:s55i0.1>2>0.1v0.18p0r3'n1\n# Change uDOR to u31 or uJMA: keep the same positions, hear a new reservoir.\n",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "05 · Growing penumbra",
+    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
+    "file": "chords/macroharmony/05-Growing-penumbra.syn",
+    "code": "# Original study: growth changes the texture while the chord field stays legible.\n# Conceptual link: macroharmony is heard across time, not only as a vertical chord.\n!t[Growing penumbra]\n!b90\nuJMA o220\nseedWarm = [n 1 3 5]\nseedShade = [n 2 4 6]\nseedEdge = [n 5 7 2]\n;mother\nse1322[c seedWarm seedShade seedEdge]v0.7r3'n2\n;daughters\nA034@pof(te1322[c seedWarm seedShade seedEdge]v0.3r3'n2)\n;canopy\n{G034@pof(se1322[c seedEdge seedShade seedWarm]:s55i0.2>2v0.25'n2)}r4\n# Small N keeps the daughters audible beside the harmonic pattern.\n# Named collection tones retain the active tuning, including microtonal intervals.\n",
+    "category": "Chords / Macroharmony"
+  },
+  {
+    "name": "01 · Diminished departure",
+    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
+    "file": "chords/vogler/01-Diminished-departure.syn",
+    "code": "# VOGLER / diminished departure: an original SATB realization of the schema.\n# A short model beginning at the diminished link: C#dim7/Bb -> A7 ->\n# C#minor/G# -> C#dim7/G -> F#7. No automatic chord revoicing here.\n# Bass falls chromatically: Bb2 A2 Ab2 G2 F#2. Upper lines hold or rise.\n# The two diminished links replace dominant links in the ordinary omnibus.\n# Educational model, not a transcription of the supplied 1802 book.\n!t[Diminished departure]\n!b60 !sa\nu12 o55\nlowVogler=(s[n14 13 12 11 10]v0.8e1322p-0.3r2'n1)\ninnerVogler=(t[n23 23 24 26 26]v0.45e1322p0.2r2'n1)\nupperVogler=(s[n29 29 29 29 29]v0.4e1322p-0.1r2'n1)\nheldVogler=(s[n32 32 32 32 32]v0.35e1322p0.3r2'n1)\nlowVogler innerVogler upperVogler heldVogler\n# Bass/tenor/alto/soprano are independent: mute a row to hear its function.\n# Optional chord spelling of the same harmonic path (new d7 = fully diminished):\n# s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2\n",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "02 · Omnibus comparison",
+    "detail": "Ordinary vs diminished links / identical registers / independent lines",
+    "file": "chords/vogler/02-Omnibus-comparison.syn",
+    "code": "# SAME four-voice registers: compare the ordinary omnibus and Vogler variant.\n# Original realization transposed from the established schematic comparison.\n# All steps have a descending chromatic bass; upper voices retain common tones.\n!t[Omnibus and diminished links]\n!b60 !sa\nu12 o55\n;ordinary\n# C7 -> Em/B -> C7/Bb -> A7 -> C#m/G# -> A7/G -> F#7\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 25 26]v0.4e1322p0.2r2'n2\ns[n26 27 28 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n;vogler\n# Replace C7/Bb and A7/G with C#dim7/Bb and C#dim7/G.\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 26 26]v0.4e1322p0.2r2'n2\ns[n26 27 29 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n# The soprano E4 stays; chromatic exchange passes through the inner voices.\n# Source comparison: Luke Dahn, Omnibus Explorations (after Telesco).\n",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "03 · Alberti wheel",
+    "detail": "Same harmonic path / redistributed hands / d7",
+    "file": "chords/vogler/03-Alberti-wheel.syn",
+    "code": "# The same diminished-first model, now redistributed by syNo's two hands.\n# This is a chordal adaptation: Alberti does NOT preserve the SATB lines.\n!t[Alberti wheel]\n!b60\nse1322[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.75r3\n# d = diminished triad; d7 = fully diminished seventh (0 3 6 9).\n# m7b5 is half-diminished instead (0 3 6 10): they are not interchangeable.\n# Try the intact ordinary chain for comparison:\n# s[c c7 em/b c7/bb a7 c#m/g# a7/g f#7]v0.7r2\n# A darker FM adaptation, preserving the chord names:\n# t[c c#d7/bb a7 c#m/g# c#d7/g f#7]:s55i0.2>3>0.2v0.5r3\n",
+    "category": "Chords / Vogler"
+  },
+  {
+    "name": "04 · Three in one",
+    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
+    "file": "chords/vogler/04-Three-in-one.syn",
+    "code": "# TRINITARIAN HARMONY / original acoustic study, not a historical composition.\n# Three tones emerge from one harmonic source: 55 : 165 : 275 Hz = 1 : 3 : 5.\n# Reduced by octaves, this is A-C#-E: a just major triad.\n# Vogler 1802: three-tone unity (printed p.3); acoustic/register discussion pp.13-14.\n# The term 'trinitarian harmony' is attributed to Vogler by Peter Singer (1847).\n!t[Three in one]\n;emergence\ns55v0>0.8'1e0'12\n4s165v0>0.5'1e0'8\n8s275v0>0.4'1e0'4\n;fusion\n{s55v0.8e0'8 s165v0.5e0'8 s275v0.4e0'8}v0>1>0'8r2\n;unfolding\n# The same just pitch classes return as two Alberti hands.\nuJMA o55\ntriadVogler = [n 1 3 5]\nse1322[c triadVogler triadVogler]v0.8r2\n# This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.\n",
+    "category": "Chords / Vogler"
+  },
+  {
     "name": "01 · Reverb & roomsize",
     "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
     "file": "effects/01-Reverb-roomsize.syn",
@@ -577,41 +640,6 @@ export const libraryStudies = [
     "category": "Lyrics & voice",
     "loop": false,
     "seed": 3181
-  },
-  {
-    "name": "01 · Remembered fields",
-    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
-    "file": "chords/macroharmony/01-Remembered-fields.syn",
-    "code": "# Original study after Tymoczko, A Geometry of Music, ch.5.1 (pp.154-155).\n# SAME chord inventory and counts; change only the order.\n# Grouped regions retain a seven-note field; alternating them mixes twelve faster.\n!t[Remembered fields]\n!b100\nu12 o220\nnorthRoot = [n 1 5 8]\nnorthFour = [n 6 10 1]\nnorthFive = [n 8 12 3]\nsouthRoot = [n 7 11 2]\nsouthFour = [n 12 4 7]\nsouthFive = [n 2 6 9]\n;grouped\nse1322[c northRoot northFour northFive northRoot northFour northFive southRoot southFour southFive southRoot southFour southFive]v0.8r2'n2\n;alternating\nse1322[c northRoot southRoot northFour southFour northFive southFive northRoot southRoot northFour southFour northFive southFive]v0.8r2'n2\n",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "02 · Six five six",
-    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
-    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
-    "code": "# Original field transition after ch.5.1: six whole-tone classes -> five -> six.\n# Inspired by the macroharmonic discussion of Voiles; not its melody or score.\n!t[Six five six]\n!b90\no220\ncloudLow = [n 1 3 5]\ncloudHigh = [n 2 4 6]\ncloud=(se1322[c cloudLow cloudHigh cloudLow cloudHigh]v0.7r3'n2)\n;whole\nu[0 200 400 600 800 1000 1200]\ncloud\n;pentatonic\nu[0 200 400 700 900 1200]\ncloud\n;wholeagain\nu[0 200 400 600 800 1000 1200]\ncloud\n# In a five-note tuning, n6 is the first degree one period higher.\n# The same definitions are reinterpreted at each use in the current tuning.\n",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "03 · Gaps and options",
-    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
-    "file": "chords/macroharmony/03-Gaps-and-options.syn",
-    "code": "# Original comparison after ch.5.2 (pp.156-158): small gaps and chordal options.\n# The reservoir changes; the performance pattern and timbre stay constant.\n!t[Gaps and options]\n!b100\no220\nfieldLow = [n 1 3 5]\nfieldHigh = [n 2 4 6]\nfield=(te1322[c fieldLow fieldHigh fieldLow fieldHigh]v0.65r2'n2)\n;diatonic\nuMAJ\nfield\n;wholetones\nu[0 200 400 600 800 1000 1200]\nfield\n;octatonic\nu[0 100 300 400 600 700 900 1000 1200]\nfield\n;hexatonic\nu[0 100 400 500 800 900 1200]\nfield\n# Diatonic/whole-tone/octatonic: adjacent gaps <= 2 semitones, including wrap.\n# This hexatonic field has 3-semitone gaps. It offers a different chord vocabulary.\n# These are generic degree collections, not forced major/minor chord labels.\n",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "04 · One reservoir three bodies",
-    "detail": "Three timbral layers / one Dorian field / independent controls",
-    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
-    "code": "# Original study: independent timbral voices share one macroharmonic reservoir.\n# Chord consistency and macroharmony are different constraints (ch.5.1/5.5).\n!t[One reservoir three bodies]\n!b80\nuDOR o220\nbodyLow = [n 1 3 5]\nbodyHigh = [n 2 4 6]\nbodyEdge = [n 5 7 2]\n# All seven Dorian positions circulate across three layers.\nse1322[c bodyLow bodyHigh bodyEdge bodyLow]v0.6p-0.5r2'n1\nte0254[c bodyHigh bodyEdge bodyLow bodyHigh]v0.35p0.5f3>7>3'n1\nae1354[c bodyEdge bodyLow bodyHigh bodyEdge]:s55i0.1>2>0.1v0.18p0r3'n1\n# Change uDOR to u31 or uJMA: keep the same positions, hear a new reservoir.\n",
-    "category": "Macroharmony"
-  },
-  {
-    "name": "05 · Growing penumbra",
-    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
-    "file": "chords/macroharmony/05-Growing-penumbra.syn",
-    "code": "# Original study: growth changes the texture while the chord field stays legible.\n# Conceptual link: macroharmony is heard across time, not only as a vertical chord.\n!t[Growing penumbra]\n!b90\nuJMA o220\nseedWarm = [n 1 3 5]\nseedShade = [n 2 4 6]\nseedEdge = [n 5 7 2]\n;mother\nse1322[c seedWarm seedShade seedEdge]v0.7r3'n2\n;daughters\nA034@pof(te1322[c seedWarm seedShade seedEdge]v0.3r3'n2)\n;canopy\n{G034@pof(se1322[c seedEdge seedShade seedWarm]:s55i0.2>2v0.25'n2)}r4\n# Small N keeps the daughters audible beside the harmonic pattern.\n# Named collection tones retain the active tuning, including microtonal intervals.\n",
-    "category": "Macroharmony"
   },
   {
     "name": "After Studie I · spectral miniature",
@@ -1014,33 +1042,5 @@ export const libraryStudies = [
     "file": "Stocky-ramps.syn",
     "code": "# STOCKY / two rooms. Space is time; the lower plot composes ALL written v stages.\n# Pinch out strongly expands time; pinch in closes it. + / - also zoom.\n# 0, double-click or the bottom 1:1 control fits the whole score.\n# Drag / horizontal scroll pans time; F follows the current zoomed window.\n# Detach FOLD with its corner arrow or its tab context menu, then Ctrl+F fullscreen.\n!t[Ramp rooms]\n!vt\nintro=({s220v3'10e0 s330v2'10e0}v0>9>0'10)\nchorus=({s440v3'10e0 s660v2'10e0}v0>9'10)\nintro\n;\nchorus\n# Names come from the calls. No ;intro / ;chorus repetition is necessary.\n",
     "category": "Visuals"
-  },
-  {
-    "name": "01 · Diminished departure",
-    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
-    "file": "chords/vogler/01-Diminished-departure.syn",
-    "code": "# VOGLER / diminished departure: an original SATB realization of the schema.\n# A short model beginning at the diminished link: C#dim7/Bb -> A7 ->\n# C#minor/G# -> C#dim7/G -> F#7. No automatic chord revoicing here.\n# Bass falls chromatically: Bb2 A2 Ab2 G2 F#2. Upper lines hold or rise.\n# The two diminished links replace dominant links in the ordinary omnibus.\n# Educational model, not a transcription of the supplied 1802 book.\n!t[Diminished departure]\n!b60 !sa\nu12 o55\nlowVogler=(s[n14 13 12 11 10]v0.8e1322p-0.3r2'n1)\ninnerVogler=(t[n23 23 24 26 26]v0.45e1322p0.2r2'n1)\nupperVogler=(s[n29 29 29 29 29]v0.4e1322p-0.1r2'n1)\nheldVogler=(s[n32 32 32 32 32]v0.35e1322p0.3r2'n1)\nlowVogler innerVogler upperVogler heldVogler\n# Bass/tenor/alto/soprano are independent: mute a row to hear its function.\n# Optional chord spelling of the same harmonic path (new d7 = fully diminished):\n# s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2\n",
-    "category": "Vogler"
-  },
-  {
-    "name": "02 · Omnibus comparison",
-    "detail": "Ordinary vs diminished links / identical registers / independent lines",
-    "file": "chords/vogler/02-Omnibus-comparison.syn",
-    "code": "# SAME four-voice registers: compare the ordinary omnibus and Vogler variant.\n# Original realization transposed from the established schematic comparison.\n# All steps have a descending chromatic bass; upper voices retain common tones.\n!t[Omnibus and diminished links]\n!b60 !sa\nu12 o55\n;ordinary\n# C7 -> Em/B -> C7/Bb -> A7 -> C#m/G# -> A7/G -> F#7\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 25 26]v0.4e1322p0.2r2'n2\ns[n26 27 28 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n;vogler\n# Replace C7/Bb and A7/G with C#dim7/Bb and C#dim7/G.\ns[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2\nt[n23 23 23 23 24 26 26]v0.4e1322p0.2r2'n2\ns[n26 27 29 29 29 29 29]v0.4e1322p-0.1r2'n2\ns[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2\n# The soprano E4 stays; chromatic exchange passes through the inner voices.\n# Source comparison: Luke Dahn, Omnibus Explorations (after Telesco).\n",
-    "category": "Vogler"
-  },
-  {
-    "name": "03 · Alberti wheel",
-    "detail": "Same harmonic path / redistributed hands / d7",
-    "file": "chords/vogler/03-Alberti-wheel.syn",
-    "code": "# The same diminished-first model, now redistributed by syNo's two hands.\n# This is a chordal adaptation: Alberti does NOT preserve the SATB lines.\n!t[Alberti wheel]\n!b60\nse1322[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.75r3\n# d = diminished triad; d7 = fully diminished seventh (0 3 6 9).\n# m7b5 is half-diminished instead (0 3 6 10): they are not interchangeable.\n# Try the intact ordinary chain for comparison:\n# s[c c7 em/b c7/bb a7 c#m/g# a7/g f#7]v0.7r2\n# A darker FM adaptation, preserving the chord names:\n# t[c c#d7/bb a7 c#m/g# c#d7/g f#7]:s55i0.2>3>0.2v0.5r3\n",
-    "category": "Vogler"
-  },
-  {
-    "name": "04 · Three in one",
-    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
-    "file": "chords/vogler/04-Three-in-one.syn",
-    "code": "# TRINITARIAN HARMONY / original acoustic study, not a historical composition.\n# Three tones emerge from one harmonic source: 55 : 165 : 275 Hz = 1 : 3 : 5.\n# Reduced by octaves, this is A-C#-E: a just major triad.\n# Vogler 1802: three-tone unity (printed p.3); acoustic/register discussion pp.13-14.\n# The term 'trinitarian harmony' is attributed to Vogler by Peter Singer (1847).\n!t[Three in one]\n;emergence\ns55v0>0.8'1e0'12\n4s165v0>0.5'1e0'8\n8s275v0>0.4'1e0'4\n;fusion\n{s55v0.8e0'8 s165v0.5e0'8 s275v0.4e0'8}v0>1>0'8r2\n;unfolding\n# The same just pitch classes return as two Alberti hands.\nuJMA o55\ntriadVogler = [n 1 3 5]\nse1322[c triadVogler triadVogler]v0.8r2\n# This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.\n",
-    "category": "Vogler"
   }
 ];

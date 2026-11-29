@@ -31,7 +31,7 @@
      session.message=res.diagnostics[0]?.message||'No sounding events in example.';
      return;
    }
-   const started=await play(code,0,'selection','editor');
+   const started=await play(code,0,'selection','help');
    if(started){
      playingExampleId=id;
      session.message='Playing example';
@@ -43,6 +43,55 @@
    if(!session.playing){
      playingExampleId=null;
    }
+ });
+
+ let lastActivePre: HTMLElement | null = null;
+ let lastActiveRaw = '';
+ let lastActiveBtn: HTMLButtonElement | null = null;
+
+ $effect(()=>{
+   const isHelpPlaying = session.playing && playingExampleId && session.playbackOwner==='help';
+   if(!isHelpPlaying || !root){
+     if(lastActivePre && lastActiveRaw){
+       lastActivePre.innerHTML = highlightScoreHtml(lastActiveRaw, []);
+     }
+     if(lastActiveBtn){
+       lastActiveBtn.classList.remove('playing');
+       lastActiveBtn.textContent = '▶';
+       lastActiveBtn.title = 'Play example';
+       lastActiveBtn.setAttribute('aria-label', 'Play example');
+     }
+     lastActivePre = null;
+     lastActiveRaw = '';
+     lastActiveBtn = null;
+     return;
+   }
+
+   const block = root.querySelector<HTMLElement>(`[data-example-id="${playingExampleId}"]`);
+   if(!block) return;
+   const pre = block.querySelector<HTMLElement>('pre.syno-code-block');
+   const btn = block.querySelector<HTMLButtonElement>('.syno-example-play');
+   if(!pre) return;
+
+   if(btn && !btn.classList.contains('playing')){
+     btn.classList.add('playing');
+     btn.textContent = '■';
+     btn.title = 'Stop example';
+     btn.setAttribute('aria-label', 'Stop example');
+   }
+
+   const encoded = block.dataset.exampleCode;
+   if(!encoded) return;
+   const raw = cleanCode(decodeURIComponent(encoded)).trim();
+   lastActivePre = pre;
+   lastActiveRaw = raw;
+   lastActiveBtn = btn;
+
+   const ids = session.activeIds;
+   const applied = session.applied;
+   const ranges = applied ? applied.events.filter(e=>ids.includes(e.id)).flatMap(e=>e.traces) : [];
+   const unique = [...new Map(ranges.map(r=>[`${r.from}:${r.to}`,r])).values()];
+   pre.innerHTML = highlightScoreHtml(raw, unique);
  });
 
  onDestroy(()=>{
@@ -185,7 +234,7 @@
  :global(button.syno-example-play){
    position:absolute;
    left:8px;
-   top:15px;
+   top:16.5px;
    width:20px;
    height:20px;
    padding:0;
@@ -211,10 +260,17 @@
  }
  :global(button.syno-example-play.playing){
    color:var(--coral,#eeae96);
-   background:transparent;
+   background:transparent !important;
+   box-shadow:none !important;
  }
  :global(button.syno-example-play.playing:hover){
    color:#ffc5b3;
-   background:transparent;
+   background:transparent !important;
+   box-shadow:none !important;
+   transform:scale(1.1);
+ }
+ :global(button.syno-example-play:focus-visible){
+   outline:none;
+   background:transparent !important;
  }
 </style>
