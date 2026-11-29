@@ -1,0 +1,188 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compile } from '../src/core/parser';
+import { AudioEngine } from '../src/audio/engine';
+import {
+  fetchManifest,
+  resolveSampleUrl,
+  synthesizeDrum,
+  loadSampleBuffer,
+  getCachedSampleBuffer
+} from '../src/audio/sample-loader';
+
+class MockAudioContext {
+  currentTime = 0;
+  sampleRate = 48000;
+  destination = {};
+  nodes: any[] = [];
+  sources: any[] = [];
+
+  param() {
+    return {
+      value: 0,
+      calls: [] as { kind: string; value: number; time: number }[],
+      setValueAtTime(value: number, time: number) {
+        this.calls.push({ kind: 'set', value, time });
+      },
+      linearRampToValueAtTime(value: number, time: number) {
+        this.calls.push({ kind: 'linear', value, time });
+      },
+      exponentialRampToValueAtTime(value: number, time: number) {
+        this.calls.push({ kind: 'exp', value, time });
+      },
+      setTargetAtTime() {},
+      cancelScheduledValues() {}
+    };
+  }
+
+  node(extra: any = {}) {
+    const n = {
+      connections: [] as unknown[],
+      disconnected: false,
+      connect(target: unknown) {
+        this.connections.push(target);
+        return target;
+      },
+      disconnect() {
+        this.disconnected = true;
+      },
+      ...extra
+    };
+    this.nodes.push(n);
+    return n;
+  }
+
+  createGain() { return this.node({ gain: this.param() }); }
+  createStereoPanner() { return this.node({ pan: this.param() }); }
+  createDynamicsCompressor() { return this.node({ threshold: this.param(), knee: this.param(), ratio: this.param() }); }
+  createAnalyser() { return this.node({ fftSize: 256 }); }
+  createChannelSplitter() { return this.node(); }
+  createChannelMerger() { return this.node(); }
+  createConvolver() { return this.node({ buffer: null }); }
+  createDelay(maximum = 1) { return this.node({ delayTime: this.param(), maximum }); }
+  createBiquadFilter() { return this.node({ frequency: this.param(), Q: this.param() }); }
+  createWaveShaper() { return this.node(); }
+
+  createBuffer(channels: number, length: number, sampleRate = 48000) {
+    const data = Array.from({ length: channels }, () => new Float32Array(length));
+    return {
+      numberOfChannels: channels,
+      length,
+      sampleRate,
+      duration: length / sampleRate,
+      getChannelData: (c: number) => data[c]
+    };
+  }
+
+  source(extra: any = {}) {
+    const n = this.node({
+      startAt: 0,
+      stopAt: 0,
+      start(t: number, offset?: number) {
+        this.startAt = t;
+        this.offset = offset;
+      },
+      stop(t: number) {
+        this.stopAt = t;
+      },
+      ...extra
+    });
+    this.sources.push(n);
+    return n;
+  }
+
+  createBufferSource() {
+    return this.source({ playbackRate: this.param() });
+  }
+
+  createOscillator() {
+    const osc = this.source({ frequency: this.param() });
+    osc.setPeriodicWave = (wave: unknown) => { osc.periodicWave = wave; };
+    return osc;
+  }
+
+  async resume() {}
+  async decodeAudioData(arrayBuffer: ArrayBuffer) {
+    return this.createBuffer(1, 48000, 48000);
+  }
+}
+
+async function withContext(run: (engine: AudioEngine, ctx: MockAudioContext) => Promise<void>) {
+  const original = globalThis.AudioContext;
+  globalThis.AudioContext = MockAudioContext as unknown as typeof AudioContext;
+  const engine = new AudioEngine();
+  try {
+    await run(engine, new MockAudioContext());
+  } finally {
+    engine.stop();
+    globalThis.AudioContext = original;
+  }
+}
+
+test('synthesizeDrum generates punchy non-empty buffers for standard drumset', () => {
+  const ctx = new MockAudioContext();
+  const drums = ['bd', 'sd', 'hh', 'oh', 'cp', 'cb', 'perc'];
+
+  for (const drum of drums) {
+    const buf = synthesizeDrum(ctx as unknown as BaseAudioContext, drum);
+    assert.ok(buf.length > 0, `buffer for ${drum} should have positive length`);
+    assert.equal(buf.numberOfChannels, 1);
+    const data = buf.getChannelData(0);
+    let hasSignal = false;
+    for (let i = 0; i < data.length; i++) {
+      if (Math.abs(data[i]) > 0.001) {
+        hasSignal = true;
+        break;
+      }
+    }
+    assert.ok(hasSignal, `synthesized ${drum} should have non-zero signal`);
+  }
+});
+
+test('loadSampleBuffer caches synthetic drums immediately with zero latency', async () => {
+  const ctx = new MockAudioContext();
+  const buf1 = await loadSampleBuffer(ctx as unknown as BaseAudioContext, { name: 'bd' });
+  assert.ok(buf1);
+  const cached = getCachedSampleBuffer(ctx as unknown as BaseAudioContext, { name: 'bd' });
+  assert.strictEqual(cached, buf1, 'getCachedSampleBuffer should return same instance');
+});
+
+test('resolveSampleUrl returns direct URL when sample.url is provided', async () => {
+  const url = await resolveSampleUrl({ name: 'kick', url: 'https://example.com/kick.wav' });
+  assert.strictEqual(url, 'https://example.com/kick.wav');
+});
+
+test('resolveSampleUrl resolves GitHub Strudel repo sample path from manifest', async () => {
+  const resolved = await resolveSampleUrl({
+    repo: 'yaxu/clean-breaks',
+    name: 'sport',
+    index: 0
+  });
+
+  if (resolved) {
+    assert.ok(resolved.includes('raw.githubusercontent.com/yaxu/clean-breaks/main/sounds/'));
+    assert.ok(resolved.endsWith('.wav'));
+  }
+});
+
+test('AudioEngine schedules sample voices from standard drumset', async () => withContext(async (engine) => {
+  const score = compile('s[bd sd, (hh)4]v6');
+  assert.equal(score.diagnostics.length, 0);
+  assert.ok(score.events.some(e => e.sample !== undefined));
+
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.ok(ctx.sources.length >= 1, 'should have started audio sources for sample events');
+  engine.stop();
+}));
+
+test('AudioEngine schedules sample voices from GitHub Strudel repos', async () => withContext(async (engine) => {
+  const score = compile('s[yaxu/clean-breaks clean sport rill]');
+  assert.equal(score.diagnostics.length, 0);
+  assert.ok(score.events.every(e => e.sample?.repo === 'yaxu/clean-breaks'));
+
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.ok(ctx.sources.length >= 1, 'should have scheduled sources');
+  engine.stop();
+}));

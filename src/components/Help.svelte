@@ -3,6 +3,7 @@
  import {session,play,stop} from '../state.svelte';
  import {compile} from '../core/parser';
  import {searchHelp,helpSections,helpChapters,type HelpChapter} from '../core/help-content';
+ import {highlightScoreHtml} from '../editor/syntax';
  let query=$state(''),focused=$state('');let root:HTMLDivElement;
  let openChapters=$state<Record<number,boolean>>({});
  let playingExampleId=$state<string|null>(null);
@@ -56,13 +57,14 @@
    return html.replace(/<pre>([\s\S]*?)<\/pre>/g,(_match,codeContent)=>{
      const id=`${sectionTitle}:${blockIndex++}`;
      const raw=cleanCode(codeContent).trim();
+     const highlighted=highlightScoreHtml(raw);
      const test=compile(raw);
      const canPlay=test.events.length>0&&!test.diagnostics.length;
      if(!canPlay){
-       return `<pre class="syno-code-block">${codeContent}</pre>`;
+       return `<pre class="syno-code-block">${highlighted}</pre>`;
      }
      const isPlaying=session.playing&&playingExampleId===id;
-     return `<div class="syno-example-block" data-example-id="${id}" data-example-code="${encodeURIComponent(codeContent)}"><button type="button" class="syno-example-play ${isPlaying?'playing':''}" data-play-example="${id}" title="${isPlaying?'Stop example':'Play example'}" aria-label="${isPlaying?'Stop example':'Play example'}">${isPlaying?'■':'▶'}</button><pre class="syno-code-block">${codeContent}</pre></div>`;
+     return `<div class="syno-example-block" data-example-id="${id}" data-example-code="${encodeURIComponent(codeContent)}"><button type="button" class="syno-example-play ${isPlaying?'playing':''}" data-play-example="${id}" title="${isPlaying?'Stop example':'Play example'}" aria-label="${isPlaying?'Stop example':'Play example'}">${isPlaying?'■':'▶'}</button><pre class="syno-code-block">${highlighted}</pre></div>`;
    });
  }
 
@@ -209,10 +211,10 @@
  }
  :global(button.syno-example-play.playing){
    color:var(--coral,#eeae96);
-   background:#eeae9622;
+   background:transparent;
  }
  :global(button.syno-example-play.playing:hover){
    color:#ffc5b3;
-   background:#eeae9633;
+   background:transparent;
  }
 </style>

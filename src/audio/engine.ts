@@ -1,3 +1,4 @@
+import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer} from './sample-loader';
 import {probabilisticSilence} from '../core/silence';
 import {createSpatialPanner,connectStereoMonitor} from './spatial';
 import {sectionScore} from '../core/sections';
@@ -122,7 +123,10 @@ export class AudioEngine {
     if(spatial){renderer.graph.channelCount=channels;renderer.graph.channelCountMode='explicit';renderer.graph.channelInterpretation='discrete';renderer.graph.connect(renderer.master).connect(context.destination);}
     else {renderer.connectGraph(score);const limiter=context.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=12;const ceiling=context.createWaveShaper(),curve=new Float32Array(8193);for(let i=0;i<curve.length;i++)curve[i]=Math.max(-.95,Math.min(.95,i/(curve.length-1)*2-1));ceiling.curve=curve;renderer.master.connect(limiter).connect(ceiling).connect(context.destination);}
     try{
-      await renderer.prepareLyrics(score);renderer.setTasks(score);
+      await renderer.prepareLyrics(score);
+      const samples=score.events.flatMap(e=>e.sample?[e.sample]:[]);
+      if(samples.length)await preloadScoreSamples(context,samples);
+      renderer.setTasks(score);
       for(const task of renderer.tasks){
         const output=(id:number|undefined):AudioNode=>id===undefined?renderer.graph!:renderer.outputInstances.get(`0:${id}`)!.input;
         if('bus' in task)renderer.outputInstances.set(`0:${task.bus.id}`,createOutputBus(context,task.bus,task.t,output(task.bus.parent),(amount,roomSize)=>renderer.impulse(score.seed,amount,roomSize),score.speakers,score.room));
@@ -139,7 +143,11 @@ export class AudioEngine {
     this.ensureContext();if(!this.context)throw Error('Audio context unavailable.');
     await this.context.resume();
     if(requestVersion!==this.startVersion)return false;
-    try{await this.prepareLyrics(score);}catch(error){if(requestVersion!==this.startVersion)return false;throw error;}
+    try{
+      await this.prepareLyrics(score);
+      const samples=score.events.flatMap(e=>e.sample?[e.sample]:[]);
+      if(samples.length)await preloadScoreSamples(this.context,samples);
+    }catch(error){if(requestVersion!==this.startVersion)return false;throw error;}
     if(requestVersion!==this.startVersion)return false;
     if(score.events.some(e=>e.inputChannel)){
       if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone input requires HTTPS and browser audio capture support.');
@@ -295,10 +303,39 @@ if(this.randomSource&&!this.queuedScore){
     const nodes: AudioNode[]=[gain,volume,pan];
     const spatial=this.score?.speakers&&event.feedbackBus===undefined?createSpatialPanner(ctx,this.score.speakers,this.voicePlacement(event),event.pan,at,event.dur,1,this.score.room):undefined;
     const voiceDestination=spatial?spatial.input:destination;if(spatial){spatial.output.connect(destination);nodes.push(...spatial.nodes);}
-    const volumeScale=event.inputChannel?1/9:event.lyrics?(event.lyrics.vocoder?.5/9:.9/9):.16/9;
+    const volumeScale=event.inputChannel?1/9:event.lyrics?(event.lyrics.vocoder?.5/9:.9/9):event.sample?1/9:.16/9;
     const updates:((next:NoteEvent,now:number,age:number)=>void)[]=[(next,now,age)=>{updateAutomation(volume.gain,next.volume,now,age,volumeScale);if(spatial)spatial.update(this.voicePlacement(next),next.pan,now,age);else updateAutomation(pan.pan,next.pan,now,age);}];
     let source: AudioScheduledSourceNode;
-    if(event.lyrics){
+    if(event.sample){
+      let buffer=getCachedSampleBuffer(ctx,event.sample);
+      if(!buffer){
+        // trigger async load if not ready
+        loadSampleBuffer(ctx,event.sample).catch(()=>{});
+        buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);
+      }
+      const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
+      // playback rate: if pitch specified and not default 220Hz, scale relative to 220Hz (or 261.63Hz middle C)
+      const baseFreq=220;
+      const rate=event.freq.start>20?event.freq.start/baseFreq:1;
+      sampleSource.playbackRate.value=rate;
+      const offset=age*rate;
+      nodes.push(sampleSource);
+      const proxy={
+        connect:sampleSource.connect.bind(sampleSource),
+        disconnect:sampleSource.disconnect.bind(sampleSource),
+        onended:null as (()=>void)|null,
+        start:(when:number)=>{sampleSource.start(when,offset);},
+        stop:(when:number)=>{sampleSource.stop(when);}
+      };
+      sampleSource.onended=()=>proxy.onended?.();
+      source=proxy as unknown as AudioScheduledSourceNode;
+      updates.push((next,now,age)=>{
+        if(next.freq.start>20){
+          const nextRate=next.freq.start/baseFreq;
+          sampleSource.playbackRate.setValueAtTime(nextRate,now);
+        }
+      });
+    }else if(event.lyrics){
       const buffer=this.lyricBuffers.get(event.lyrics.text);if(!buffer)return;
       const speech=ctx.createBufferSource();speech.buffer=buffer;
       const from=event.lyrics.from??0,to=event.lyrics.to??1,rate=buffer.duration*(to-from)/original.dur,offset=buffer.duration*from+age*rate;
