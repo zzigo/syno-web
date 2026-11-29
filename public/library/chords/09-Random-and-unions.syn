@@ -1,0 +1,24 @@
+# RANDOM CHORDS & CHORD UNIONS / ?/? and ?+?
+# ? chooses a random root and quality: '', m, .2, 4, 6, 7, 7+, m7, m11, 7+9, d, d7.
+# /? chooses an independent random bass; /eb fixes the bass under random harmony.
+# + combines one to four chords or collections into a single expanded voicing.
+# Each loop draws fresh seeded choices; compilation remains deterministic.
+!t[Random chords and unions]
+!b90
+
+;random_basses
+# Each chord cell draws a random chord over a random bass:
+se1322[c ?/? ?/? ?/? ?/?]v0.9r3
+
+;random_unions
+# ?+? sums two random chords into a rich composite collection:
+se1322[c ?+? ?+?/? ?+? ?+?]v0.85r3
+
+;fixed_and_random
+# Combine fixed harmony with random extensions:
+se1322[c c+g/e dm7+?/? f7++g am+?]v0.9r3
+
+;named_and_random
+# Microtonal or modal collections combine seamlessly with random harmony:
+myChord = [n 1 3 5 7]
+u31 o220 se1322[c myChord+?/? myChord+g]v0.8r3

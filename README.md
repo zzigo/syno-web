@@ -266,6 +266,17 @@ The appendix below is generated from `src/core/help-content.ts`. It preserves de
 
 <!-- SYNO_HELP_START -->
 <details>
+<summary>Random chords · ?/? · ?+? · chord unions</summary>
+
+<h3>Stochastic harmony and composite collections</h3><pre>s[c ?/? ?/? ?/? ?/?]v0.9r3
+s[c ?+? ?+?/? ?+? ?+?]v0.85r3
+se1322[c c+g/e dm7+?/? f7++g am+?]v0.9r3
+warmChord = [n 1 3 5 7]
+u31 o220 se1322[c warmChord+?/? warmChord+g]v0.8r3</pre><p>? inside [c ...] selects a random root from the 12 chromatic tones and a quality from a curated vocabulary (major, minor, sus2, sus4, add6, 7, 7+, m7, m11, 7+9, diminished, diminished 7). /? draws an independent random bass; ?/eb pairs a random chord with a fixed bass; c/? pairs a fixed chord with a random bass.</p><p>+ combines 1–4 chords or collections within a single time cell into a unified macroharmonic voicing (collection: true). ?+? adds two random chords; c+g creates a polytonal C+G major collection; c+g/eb applies an explicit lowest bass to the union. Named collections (e.g. warmChord=[n 1 3 5]) combine with literal or random chords.</p><p>Selections are fully seeded and deterministic for a given seed and loop cycle. When ? or /? is present, the runtime refreshes the chord stream at each loop cycle. See Chords → 09 · Random chords and unions.</p>
+
+</details>
+
+<details>
 <summary>Vogler · diminished links · three-tone unity</summary>
 
 <h3>Four pedagogical studies</h3><pre>s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2

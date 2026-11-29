@@ -1,5 +1,11 @@
 [
   {
+    "name": "09 · Random chords and unions",
+    "detail": "?/? random chord and bass / ?+? chord union / c+g/e composite collections",
+    "file": "chords/09-Random-and-unions.syn",
+    "category": "Chords"
+  },
+  {
     "name": "01 · Diminished departure",
     "detail": "Four fixed voices / chromatic bass / diminished-first schema",
     "file": "chords/vogler/01-Diminished-departure.syn",
@@ -251,6 +257,14 @@
     "name": "Soft machines · lyric song",
     "detail": "2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions",
     "file": "pieces/Soft-machines.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Cancion integrada · song architecture",
+    "detail": "120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers",
+    "file": "pieces/Cancion-integrada.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181

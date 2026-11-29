@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
-const entries=[
- ['chords/vogler/01-Diminished-departure.syn','01 · Diminished departure','Four fixed voices / chromatic bass / diminished-first schema'],
+ const entries=[
+  ['chords/09-Random-and-unions.syn','09 · Random chords and unions','?/? random chord and bass / ?+? chord union / c+g/e composite collections'],
+  ['chords/vogler/01-Diminished-departure.syn','01 · Diminished departure','Four fixed voices / chromatic bass / diminished-first schema'],
  ['chords/vogler/02-Omnibus-comparison.syn','02 · Omnibus comparison','Ordinary vs diminished links / identical registers / independent lines'],
  ['chords/vogler/03-Alberti-wheel.syn','03 · Alberti wheel','Same harmonic path / redistributed hands / d7'],
  ['chords/vogler/04-Three-in-one.syn','04 · Three in one','Trinitarian harmony / 1:3:5 / emerge, fuse, unfold'],
@@ -38,6 +39,7 @@ const entries=[
  ['pieces/After-Studie-I.syn','After Studie I · spectral miniature','Original procedural study / pure sine spectra / 42 s / not a score reconstruction'],
  ['pieces/After-Studie-II.syn','After Studie II · tape apparatus','Five-tone mixtures / hear only the chamber tail / original schedule'],
  ['pieces/Soft-machines.syn','Soft machines · lyric song','2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions'],
+ ['pieces/Cancion-integrada.syn','Cancion integrada · song architecture','120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers'],
  ['lyrics/04-Cinema.syn','Cinema · yellow lyric subtitles','l_ / synchronized verse cues / raw-to-vocoder w blend'],
  ['buses/01-Output-desk.syn','Output desk · named functions','Eight minimal chains / comment-uncomment / explicit feedback'],
  ['buses/02-Parallel-machines.syn','Parallel machines · nested chains','Three instruments / independent branches / shared output mix'],

@@ -39,7 +39,8 @@ export interface ChordVoicing {left:number[];right:number[]}
 /** Distinct tones first; only root/fifth may be repeated between hands. */
 export function voiceChord(chord:Chord,previous?:ChordVoicing):ChordVoicing {
  const {root,bass,tones,third}=chord,fifth=tones.find(t=>t!==root&&t!==third&&pc(t-root)>=6&&pc(t-root)<=8);
- const selected=tones.length>6?[...tones.slice(0,5),tones.at(-1)!]:tones;
+ const available=chord.collection&&bass!==tones[0]?[bass,...tones.filter(t=>t!==bass)]:tones;
+ const selected=available.length>6?[...available.slice(0,5),available.at(-1)!]:available;
  const leftPC=chord.collection?selected.slice(0,Math.min(3,Math.max(2,Math.floor(selected.length/2)))):[...new Set([bass,...(third===undefined?[]:[third]),fifth??root])];
  const remaining=(chord.collection?selected:tones).filter(t=>!leftPC.includes(t));let rightPC=remaining.length>3?[remaining[0],remaining[1],remaining.at(-1)!]:[...remaining];
  for(const tone of (chord.collection?[root,fifth]:[root,fifth,...tones])){if(rightPC.length>=(chord.collection?2:3))break;if(tone!==undefined&&tone!==third&&!rightPC.includes(tone))rightPC.push(tone);}
