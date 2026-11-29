@@ -963,15 +963,37 @@ G234@fov (s165v1e0254'0.5)</pre><p>!room or !r takes X width, Y height and Z dep
 </details>
 
 <details>
-<summary>Visual modes · !vc !vp !vs !vf !vl !vt</summary>
+<summary>Visual modes · !vc !vp !vs !vf !vl !vt !vh</summary>
 
-<h3>Visual modes · !vc !vp !vs !vf !vl !vt</h3><pre>!vc  # FOLD; shares room geometry when a room/layout exists
+<h3>Visual modes · !vc !vp !vs !vf !vl !vt !vh</h3><pre>!vc  # FOLD; shares room geometry when a room/layout exists
 !vp  # parameter cube: custom @XYZ maps
 !vs  # physical room, growth, speakers and trajectories
 !vf  # phyllotaxis points
 !vl  # L-system branches and venation
 !vt  # temporal frequency/intensity score
 !stocky  # alias for !vt; legacy !st also reads</pre><p>!vp now names Parameters. Older Library phyllotaxis examples have moved to !vf. !vd is reserved for two simultaneous cubes and is not implemented. SP toggles the speaker overlay on other supported views; !vs keeps the physical room contour visible. Visual messages do not alter audio; !room and speaker declarations do.</p>
+
+</details>
+
+<details>
+<summary>Hydra · h[] visual material · $ signals · !vh</summary>
+
+<h3>Hydra · h[] visual material · $ signals · !vh</h3><pre>!vh
+!b120 !sa
+kick=(s[55 ~ ~ ~]v4e0094'n16)
+h[osc(30 .05 $b).kaleid($o*6+2).modulate(src(fold) $x*.3).out()]
+kick
+;drop
+h[voronoi(8 $kick.o*2).diff(src(fold)).out(o1) render(o1)]
+kick</pre><p>h[...] is visual matter written beside the sound, like a stop on an organ of light. Its text keeps the surface of Hydra (Olivia Jack's live-coding video synth): a source (osc, noise, voronoi, shape, gradient, solid, src, prev), transforms joined by dots, and out(o0–o3) or render(). syNo reads it as data: every name comes from Hydra's own catalogue, values are numbers, [arrays] with .fast() .smooth() .ease() .offset() .fit(), outputs, or $signals with + − × ÷. Nothing is run as JavaScript, so shared links and embeds stay safe. Spaces and commas both separate arguments; a space before a minus that touches its digit starts a new argument: osc(30 -0.1). # and // comment inside h[].</p><p>!vh enters Hydra in FOLD and behind the editors when the score holds h[] material; without h[], the view stays on FOLD. h[] belongs at score level. An h[] after ;name is a cue: that scene replaces the previous one when the section is heard. Editing h[] never changes the musical identity or the audio, and it applies while you type, independently of U. Alt arrows nudge numbers inside h[]. src(fold) brings the FOLD growth canvas into Hydra; detach the FOLD pod (↗) and press ⛶ to send it to a second screen.</p><h4>Signals · the clock as heard</h4><p>Hydra never keeps its own time: its time is the score time arriving at the speakers (output latency compensated), and its bpm is the written !b tempo. One character is a primitive; two or more letters name a score expression.</p><dl><dt>$o</dt><dd>onset pulse of every voice: Σ v·e^(−Δt/τ), τ from each note’s release</dd><dt>$a</dt><dd>anticipation: rises 0→1 during the 0.5 s before the next written onset</dd><dt>$x</dt><dd>sounding centre X · pan</dd><dt>$y</dt><dd>sounding centre Y · pitch</dd><dt>$z</dt><dd>sounding centre Z · intensity</dd><dt>$p</dt><dd>pitch of the latest onset, 20 Hz → 0, 12 kHz → 1</dd><dt>$w</dt><dd>timbre of the latest onset · s 0 · t .25 · a .5 · q .75 · noise/input 1</dd><dt>$g</dt><dd>sounding density, gate × volume</dd><dt>$n</dt><dd>sounding voices / 48</dd><dt>$c</dt><dd>cycle phase</dd><dt>$b</dt><dd>beat phase from !b</dd><dt>$s</dt><dd>current section index</dd><dt>$t</dt><dd>score seconds</dd><dt>$v</dt><dd>measured output level (RMS)</dd><dt>$f0…$f7</dt><dd>measured spectrum bands, low to high</dd><dt>$kick $kick.o $kick.a</dt><dd>gate, onsets and anticipation of the named expression kick=(...)</dd></dl><p class="muted">Notated signals ($o $a $x $y $z $p $w $g $n $c $b $s $t, $name) are derived from the written events and repeat identically. Measured signals ($v $f0–$f7) come from the output analyser and include reverb, feedback and tails. Hydra is loaded only when !vh shows h[] material. Camera, video and screen inputs are not enabled. Hydra-synth is AGPL-3.0; see THIRD_PARTY_NOTICES.</p>
+
+</details>
+
+<details>
+<summary>Monitor colour · !mon</summary>
+
+<h3>Monitor colour · !mon</h3><pre>!mon
+s110v6'2</pre><p>Output is neutral by default: what you hear is what Render and capture write. !mon, at score level, crossfades the speaker monitor to a coloured path: presence shelf at 3.2 kHz +2.5 dB, low shelf at 90 Hz +1.5 dB, tanh drive and +3 dB makeup. Loud peaks can exceed 0 dBFS and clip at the interface; lower the master if needed. Offline render, recordings and the meters always take the neutral signal. Delete !mon to return to neutral on the next applied edit.</p>
 
 </details>
 

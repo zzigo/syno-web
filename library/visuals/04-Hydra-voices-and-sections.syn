@@ -1,0 +1,17 @@
+# HYDRA · VOICES AND SECTIONS
+# $name reads a named expression: $kick = its sounding gate, $kick.o = its onsets,
+# $kick.a = its anticipation. $b = beat phase from !b. $f0…$f7 = measured spectrum.
+# An h[] after ;name is a visual cue: the scene changes when that section is heard.
+!vh
+!t[Two rooms of light]
+!b124 !sa
+kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094'n16)
+pad=(t[220 275 330 412.5]v1.2e3358'n2r5)
+;dark
+h[voronoi(6 .3 $kick.o*.8).thresh(.5).mult(osc(40 .1 $b)).out()]
+(kick
+pad)2
+;bright
+h[osc(30 .02 1).modulate(voronoi(4 $f1*4) $kick.o*.5).hue($b).saturate($pad*3).out(o1) render(o1)]
+(kick
+pad)2

@@ -896,6 +896,30 @@
     "category": "Tunings"
   },
   {
+    "name": "Hydra · anticipation",
+    "detail": "$a breathes in before each written onset / $o at the attack",
+    "file": "visuals/02-Hydra-anticipation.syn",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · first light",
+    "detail": "h[] material / !vh / $o onset pulse / live visual edits",
+    "file": "visuals/01-Hydra-first-light.syn",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · over the growth",
+    "detail": "src(fold) / $x $y $z sounding centre / detach FOLD for a second screen",
+    "file": "visuals/03-Hydra-over-the-growth.syn",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · voices and sections",
+    "detail": "$kick.o / $pad / $b beat / $f spectrum / ;section visual cues",
+    "file": "visuals/04-Hydra-voices-and-sections.syn",
+    "category": "Visuals"
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",

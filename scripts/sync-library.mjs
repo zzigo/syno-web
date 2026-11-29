@@ -139,6 +139,10 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Feedback-two-bands.syn','No-input · two bands','Independent returns · drive · cross-coupled delays'],
  ['Feedback-output-bus.syn','Feedback · output reverb','Outer braces · shared post-chain processing'],
  ['Sound-solids.syn','Sound solids','Sphere · pyramid · ramp · cube · Perlin noise'],
+ ['visuals/01-Hydra-first-light.syn','Hydra · first light','h[] material / !vh / $o onset pulse / live visual edits'],
+ ['visuals/02-Hydra-anticipation.syn','Hydra · anticipation','$a breathes in before each written onset / $o at the attack'],
+ ['visuals/03-Hydra-over-the-growth.syn','Hydra · over the growth','src(fold) / $x $y $z sounding centre / detach FOLD for a second screen'],
+ ['visuals/04-Hydra-voices-and-sections.syn','Hydra · voices and sections','$kick.o / $pad / $b beat / $f spectrum / ;section visual cues'],
  ['Mutable-timbre.syn','Mutable timbre','Seeded choice per node · ?[s a]'],
  ['Random-sweeps.syn','Random sweeps',"??>? · random pitch endpoints / pan / gate · chopper"],
  ['Random-time.syn','Random time',"s? pitch · '? duration · new phrase span per loop"],
@@ -146,7 +150,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRK]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}

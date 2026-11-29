@@ -1,0 +1,7 @@
+# HYDRA · OVER THE GROWTH
+# src(fold) is the FOLD growth canvas itself: Hydra post-processes the organism.
+# $x $y $z are the weighted centre of everything sounding (pan / pitch / intensity),
+# so the image leans where the sound is. Detach FOLD (↗) and press ⛶ for a second screen.
+!vh
+h[src(fold).modulate(noise(3 .2) $z*.2+.05).scrollX($x*.3).kaleid($y*3+3).blend(o0 .6).out()]
+G234 (s220v1e0254'0.25p?r3)

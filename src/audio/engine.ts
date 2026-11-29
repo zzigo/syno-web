@@ -41,6 +41,27 @@ export class AudioEngine {
   queueUpdate(score:CompiledScore){if(JSON.stringify([this.score?.speakers,this.score?.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Press Play to apply a changed speaker layout.';return false;}if(!this.running||score.diagnostics.length)return false;if(!this.lyricsReady(score)){this.lastError='Press Play to prepare changed lyrics.';return false;}this.queuedScore=this.liveScore(score);return true;}
   cancelQueuedUpdate(){this.queuedScore=undefined;}
   private analyser?: AnalyserNode;private compressor?:DynamicsCompressorNode;
+  private monitorPaths?:{neutral:GainNode;colour?:GainNode};monitorColour=false;
+  /** !mon: crossfade between the neutral output and the coloured monitor path. */
+  setMonitor(on:boolean){this.monitorColour=on;const paths=this.monitorPaths,ctx=this.context;if(!paths||!ctx)return;const now=ctx.currentTime,colour=on&&!!paths.colour;
+    for(const [gain,value] of [[paths.neutral,colour?0:1],[paths.colour,colour?1:0]] as [GainNode|undefined,number][]){if(!gain)continue;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(value,now,.03);}}
+  private applyMonitor(score:CompiledScore){this.setMonitor(!!score.monitor);}
+  /** Visual sync: onsets as scheduled (≈120 ms ahead), with written intensity, release and identity. */
+  onsetLog:{at:number;id:number;name?:string;vel:number;tau:number;freq:number;wave:string}[]=[];
+  /** Context seconds between scheduling a sample and hearing it. */
+  get outputDelay(){const c=this.context;if(!c||this.offline)return 0;try{const ts=c.getOutputTimestamp?.();if(ts&&ts.contextTime!==undefined&&ts.performanceTime){const heard=ts.contextTime+(performance.now()-ts.performanceTime)/1000;return Math.max(0,Math.min(.5,c.currentTime-heard));}}catch{}return Math.max(0,Math.min(.5,(c.outputLatency||0)+(c.baseLatency||0)));}
+  /** Context time that is reaching the speakers now. */
+  get audibleContextTime(){return (this.context?.currentTime??0)-this.outputDelay;}
+  get audibleTime(){return this.running?Math.max(0,this.audibleContextTime-this.startedAt):0;}
+  get audibleCycleTime(){if(!this.running)return 0;const now=this.audibleContextTime,window=this.windowAt(now)??this.windows[0];return window?Math.max(0,Math.min(now-window.at,window.score.period??window.score.duration)):0;}
+  /** Written onsets ahead of a context time, across the current and next loop window (rest probabilities ignored). */
+  upcomingOnsets(now:number,horizon=1){const out:{at:number;name?:string}[]=[];if(!this.running)return out;const current=this.windowAt(now)??this.windows[0];if(!current)return out;
+    const windows=this.windows.filter(w=>w.at+(w.score.period??w.score.duration)>now-1e-9);if(this.loop&&!this.windows.some(w=>w.at>current.at))windows.push({at:current.at+(current.score.period??current.score.duration),cycle:current.cycle+1,score:current.score});
+    for(const w of windows)for(const e of w.score.events){const at=w.at+e.t;if(at>now&&at<=now+horizon)out.push({at,name:e.voiceName});}return out;}
+  private spectrumBytes=new Uint8Array(128);
+  /** Measured spectrum, log-spaced bands 0–1. */
+  spectrum(bands=8){const result=new Array<number>(bands).fill(0);if(!this.analyser||!this.running)return result;const data=this.spectrumBytes.length===this.analyser.frequencyBinCount?this.spectrumBytes:(this.spectrumBytes=new Uint8Array(this.analyser.frequencyBinCount));this.analyser.getByteFrequencyData(data);
+    for(let band=0;band<bands;band++){const lo=Math.floor(2**(band/bands*Math.log2(data.length))),hi=Math.max(lo+1,Math.floor(2**((band+1)/bands*Math.log2(data.length))));let sum=0;for(let i=lo;i<hi&&i<data.length;i++)sum+=data[i];result[band]=sum/(hi-lo)/255;}return result;}
   private sharedReverbs=new Map<AudioNode,Map<string,{input:GainNode;nodes:AudioNode[];end:number}>>();
   lateEvents=0;lastError='';private meterAt=-1;private meterPeak=0;private badSamples=0;private meterData=new Float32Array(256);
   private timer?: ReturnType<typeof setInterval>;
@@ -97,9 +118,9 @@ export class AudioEngine {
       limiter.threshold.value = -12; limiter.knee.value = 12; limiter.ratio.value = 12;
       this.analyser = this.context.createAnalyser(); this.analyser.fftSize = 256;
       const ceiling=this.context.createWaveShaper(),curve=new Float32Array(8193);for(let i=0;i<curve.length;i++)curve[i]=Math.max(-.95,Math.min(.95,i/(curve.length-1)*2-1));ceiling.curve=curve;
-      // Performance exciter/maximizer for physical speaker/headphone monitoring:
-      // Adds gentle presence/sparkle (high-shelf @3200Hz +2.5dB), warm low punch (low-shelf @90Hz +1.5dB),
-      // soft saturation drive and makeup gain (+3dB), leaving recording / destination untouched.
+      // Optional monitor colour, declared in the score with !mon (default: neutral output).
+      // Presence high-shelf @3200Hz +2.5dB, low-shelf @90Hz +1.5dB, tanh drive and +3dB makeup.
+      // Peaks can exceed 0 dBFS. Offline render, capture and the analyser always take the neutral signal.
       let monitorOut: AudioNode = ceiling;
       if (typeof window !== 'undefined' && typeof this.context.createBiquadFilter === 'function' && !this.offline && (this.context as any).constructor?.name === 'AudioContext') {
         try {
@@ -134,7 +155,9 @@ export class AudioEngine {
         } catch {}
       }
       this.master.connect(limiter).connect(ceiling).connect(this.analyser);
-      monitorOut.connect(this.context.destination);
+      const neutral=this.context.createGain();ceiling.connect(neutral).connect(this.context.destination);
+      let colour:GainNode|undefined;if(monitorOut!==ceiling){colour=this.context.createGain();colour.gain.value=0;monitorOut.connect(colour).connect(this.context.destination);}
+      this.monitorPaths={neutral,colour};this.setMonitor(this.monitorColour);
     }
   }
   private groupedEmitter(id:number|undefined){let limit=32;while(id!==undefined&&limit-->0){const bus=this.score?.outputBuses[id];if(!bus)break;if(bus.effects.some(e=>e.kind==='pan'))return true;id=bus.parent;}return false;}
@@ -199,7 +222,7 @@ export class AudioEngine {
     this.setTasks(score);
     this.failure='';this.lastError='';this.lateEvents=0;this.badSamples=0;this.meterAt=-1;this.randomSource=score.randomTimeSource;this.sourceOffset=0;if(this.randomSource){const raw=compile(this.randomSource,score.seed);this.sourceOffset=score.events[0].from-(raw.events.find(e=>e.id===score.events[0].id)?.from??0);}this.serial=0;this.score = score; this.index = 0; this.cycle = 0;this.nonLoopCycle=0; this.droppedVoices = 0;
     this.startedAt = this.context.currentTime + .06;this.cycleAt=this.startedAt;this.windows=[{at:this.startedAt,cycle:0,score}];this.finishAt=this.startedAt+score.duration;
-    this.master!.gain.setValueAtTime(this.volume, this.context.currentTime);
+    this.master!.gain.setValueAtTime(this.volume, this.context.currentTime);this.applyMonitor(score);this.onsetLog=[];
     this.running = true;
     if(this.loop&&score.period){
       const cycles=Math.ceil(score.duration/score.period);
@@ -224,7 +247,7 @@ export class AudioEngine {
     for(const voice of this.voices){let next=score.events.find(e=>e.id===voice.event.id);if(!next)continue;if(next.freqRange||next.freqEndRange)next={...next,freq:frequencyRampForCycle(next,score.seed,voice.cycle)};if(next.panRandom)next={...next,pan:panForCycle(next.pan,next.panRandom,score.seed,next.id,voice.cycle,next.dur)};const age=now-voice.at+voice.age;if(age<0||age>=next.dur)continue;withAutomationSmoothing(Math.min(this.hotEditSeconds,next.dur-age),()=>voice.update(next!,now,age));voice.event={...next,wave:voice.event.wave};this.finishAt=Math.max(this.finishAt,voice.at+next.dur-voice.age+(next.roomSize??reverbSeconds(next.reverb))+(next.delay?echoTail(rampPeak(next.delay)):0));}
     for(const [key,circuit] of this.circuitInstances){const next=score.feedback[Number(key.split(':')[1])];if(next)withAutomationSmoothing(Math.min(this.hotEditSeconds,Math.max(0,circuit.end-now)),()=>circuit.update(next,now));}
     for(const [key,bus] of this.outputInstances){const next=score.outputBuses[Number(key.split(':')[1])];if(next)withAutomationSmoothing(Math.min(this.hotEditSeconds,Math.max(0,bus.end-now)),()=>bus.update(next,now));this.finishAt=Math.max(this.finishAt,bus.end);}
-    this.score=score;for(const window of this.windows)if(window.score===old)window.score=score;this.tasks=this.tasks.map(task=>'event' in task?{t:task.t,event:score.events.find(e=>e.id===task.event.id)!}:'circuit' in task?{t:task.t,circuit:score.feedback[task.circuit.id]}:{t:task.t,bus:score.outputBuses[task.bus.id]});return true;
+    this.score=score;this.applyMonitor(score);for(const window of this.windows)if(window.score===old)window.score=score;this.tasks=this.tasks.map(task=>'event' in task?{t:task.t,event:score.events.find(e=>e.id===task.event.id)!}:'circuit' in task?{t:task.t,circuit:score.feedback[task.circuit.id]}:{t:task.t,bus:score.outputBuses[task.bus.id]});return true;
   }
   /** Structural live edit: renew the graph at a fresh phrase boundary, retaining the session clock. */
   async writeUpdate(score:CompiledScore){
@@ -244,11 +267,11 @@ export class AudioEngine {
     this.queuedScore=undefined;this.editCommits=[];this.randomSource=score.randomTimeSource;this.sourceOffset=0;
     if(this.randomSource){const raw=compile(this.randomSource,score.seed);this.sourceOffset=score.events[0].from-(raw.events.find(e=>e.id===score.events[0].id)?.from??0);}
     this.score=score;this.cycle++;this.nonLoopCycle=this.cycle;this.cycleAt=at;this.index=0;this.setTasks(score);this.windows=[{at,cycle:this.cycle,score}];this.finishAt=at+score.duration;
-    this.lastEditMode='write';this.editRevision++;this.tick();return true;
+    this.lastEditMode='write';this.editRevision++;this.applyMonitor(score);this.tick();return true;
   }
   setVolume(value: number) { this.volume = value; this.master?.gain.setTargetAtTime(value,this.context!.currentTime,.015); }
   stop() {
-    this.startVersion++;this.speech.cancel();this.queuedScore=undefined;this.editCommits=[];
+    this.startVersion++;this.speech.cancel();this.queuedScore=undefined;this.editCommits=[];this.onsetLog=[];
     if (this.timer) clearInterval(this.timer); this.timer = undefined;
     this.running = false;
     if(this.context&&this.master){this.master.gain.cancelScheduledValues(this.context.currentTime);this.master.gain.setValueAtTime(0,this.context.currentTime);}
@@ -271,7 +294,7 @@ export class AudioEngine {
     for(const [destination,sends] of this.sharedReverbs){for(const [key,send] of sends)if(this.context.currentTime>send.end+.05){send.nodes.forEach(n=>n.disconnect());sends.delete(key);}if(!sends.size)this.sharedReverbs.delete(destination);}
     for(const [key,circuit] of this.circuitInstances)if(this.context.currentTime>circuit.end+.05){circuit.dispose();this.circuitInstances.delete(key);}
     for(const [key,bus] of this.outputInstances)if(this.context.currentTime>bus.end+.05){bus.dispose();this.outputInstances.delete(key);}
-    if(this.windows.length>1){const now=this.context.currentTime;while(this.windows.length>1&&this.windows[1].at<=now)this.windows.shift();}
+    if(this.windows.length>1){const now=this.context.currentTime-.5;while(this.windows.length>1&&this.windows[1].at<=now)this.windows.shift();}
     while(this.editCommits.length&&this.context.currentTime>=this.editCommits[0]){this.editCommits.shift();this.editRevision++;}
     const horizon = this.context.currentTime + .12;
     let budget = 4096;
@@ -279,7 +302,7 @@ export class AudioEngine {
       if(!this.loop&&this.cycle>this.nonLoopCycle){if(this.context.currentTime>=this.finishAt)this.stop();break;}
       if(this.index===0&&this.cycle>0&&this.cycleAt>horizon)break;
       if(this.queuedScore&&this.index===0&&this.cycle>0&&this.loop&&(!this.queuedScore.events.some(e=>e.inputChannel)||this.inputReady)){
-        this.score=this.queuedScore;this.queuedScore=undefined;this.randomSource=this.score.randomTimeSource;this.sourceOffset=0;this.setTasks(this.score);this.windows=this.windows.filter(w=>w.at!==this.cycleAt);this.windows.push({at:this.cycleAt,cycle:this.cycle,score:this.score});this.editCommits.push(this.cycleAt);this.lastEditMode='loop';
+        this.score=this.queuedScore;this.queuedScore=undefined;this.applyMonitor(this.score);this.randomSource=this.score.randomTimeSource;this.sourceOffset=0;this.setTasks(this.score);this.windows=this.windows.filter(w=>w.at!==this.cycleAt);this.windows.push({at:this.cycleAt,cycle:this.cycle,score:this.score});this.editCommits.push(this.cycleAt);this.lastEditMode='loop';
       }
       if (this.index >= this.tasks.length) {
         if (!this.loop) {
@@ -450,6 +473,8 @@ if(this.randomSource&&!this.queuedScore){
       if(event.reverbRamp)automateMapped(wet.gain,event.reverbRamp,v=>reverbMix(v).wet,at);else wet.gain.value=mix.wet;pan.connect(reverb).connect(wet).connect(voiceDestination);nodes.push(reverb,wet);
       updates.push((next,now,age)=>{const r=next.reverbRamp??{start:next.reverb,end:next.reverb,duration:0};automateMapped(dry.gain,r,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,r,v=>reverbMix(v).wet,now,age);});
     }
+    if(!age&&!this.offline){const release=original.envelope==='off'?original.dur*.4:(()=>{const p=adsrPoints(original.envelope,original.dur);return p[4].time-p[3].time+p[1].time;})();
+      this.onsetLog.push({at,id:original.id,name:original.voiceName,vel:Math.min(1,Math.max(...[original.volume.start,original.volume.end,...(original.volume.points?.map(q=>q.value)??[])])/9),tau:Math.max(.06,Math.min(.8,release)),freq:original.freq.start,wave:original.wave});if(this.onsetLog.length>256)this.onsetLog.splice(0,this.onsetLog.length-256);}
     const voice={source,gain,nodes,event:original,at,age,cycle,instance:this.serial++,gateAt:(now:number)=>clocks.reduce((gain,clock)=>gain*clock.levelAt(now),1),update:(next:NoteEvent,now:number,age:number)=>{for(const apply of updates)apply(next,now,age);}};this.voices.add(voice);
     source.onended=()=>{this.voices.delete(voice);if(this.offline)return;if(!this.running){nodes.forEach(n=>n.disconnect());return;}this.tails.add(nodes);if(this.offline)return;setTimeout(()=>{source.disconnect();nodes.forEach(n=>n.disconnect());this.tails.delete(nodes);},((voice.event.roomSize??reverbSeconds(voice.event.reverb))+(voice.event.delay?echoTail(rampPeak(voice.event.delay)):0))*1000);};
     source.start(at);source.stop(end+.005);

@@ -1,0 +1,49 @@
+import {evaluateHydraExpr,type HydraArg,type HydraCall,type HydraProgram} from '../core/hydra';
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- hydra-synth ships without types. */
+type Synth=Record<string,any>;
+/**
+ * Runs inside /hydra.html, a same-origin frame with its own CSP: Hydra's WebGL layer (regl) compiles
+ * its draw commands with Function, which the main application's CSP forbids. Score text is never
+ * evaluated here either: h[] arrives as data and is rebuilt from whitelisted synth methods.
+ */
+export interface HydraRenderer {apply(program:HydraProgram):string;frame(time:number,dtMs:number,bpm:number):void;dispose():void}
+async function start(fold:HTMLCanvasElement,read:(name:string)=>number):Promise<HydraRenderer>{
+  const {default:Hydra}=await import('hydra-synth');
+  const canvas=document.createElement('canvas');document.body.append(canvas);
+  const size=()=>{const ratio=Math.min(devicePixelRatio||1,2)*(innerWidth<700?.5:.75);return [Math.max(2,Math.round(innerWidth*ratio)),Math.max(2,Math.round(innerHeight*ratio))];};
+  let [width,height]=size();canvas.width=width;canvas.height=height;
+  const hydra:any=new Hydra({canvas,width,height,autoLoop:false,makeGlobal:false,detectAudio:false,enableStreamCapture:false}),synth:Synth=hydra.synth;
+  synth.s0.init({src:fold,dynamic:true});let key='';
+  const resize=(w:number,h:number)=>{width=w;height=h;canvas.width=w;canvas.height=h;hydra.width=w;hydra.height=h;synth.width=w;synth.height=h;hydra.o.forEach((o:any)=>o.resize(w,h));hydra.s.forEach((s:any)=>s.resize(w,h));hydra.regl._refresh();};
+  return {
+    apply(program){
+      const next=JSON.stringify(program.statements);if(next===key)return '';key=next;
+      // Upload the FOLD canvas to the GPU only when the material reads it.
+      synth.s0.dynamic=next.includes('"name":"fold"');
+      const value=(arg:HydraArg):unknown=>{switch(arg.k){
+        case 'num':return arg.v;
+        case 'sig':case 'bin':case 'neg':return ()=>evaluateHydraExpr(arg,read);
+        case 'arr':{let array:any=[...arg.values];for(const method of arg.methods)array=array[method.name](...method.args);return array;}
+        case 'chain':return chain(arg.calls);
+        case 'ref':return arg.name==='fold'?synth.s0:synth[arg.name];}};
+      const chain=(calls:HydraCall[])=>{let result=synth[calls[0].name](...calls[0].args.map(value));for(const call of calls.slice(1))result=result[call.name](...call.args.map(value));return result;};
+      try{
+        const written=new Set<string>();let render:string|undefined|null=null;synth.speed=1;
+        for(const statement of program.statements){
+          if(statement.k==='chain'){chain(statement.calls).out(synth[statement.out]);written.add(statement.out);}
+          else if(statement.k==='render')render=statement.out;else synth.speed=statement.value;
+        }
+        for(const out of ['o0','o1','o2','o3'])if(!written.has(out))synth.solid(0,0,0,0).out(synth[out]);
+        synth.render(render===null?synth.o0:render===undefined?undefined:synth[render]);return '';
+      }catch(error){return 'Hydra: '+(error instanceof Error?error.message:String(error));}
+    },
+    frame(time,dtMs,bpm){
+      const [w,h]=size();if(w!==width||h!==height)resize(w,h);
+      // Hydra advances time by dt·speed inside tick(); start from the target so the frame lands exactly on the score clock.
+      const speed=synth.speed??1;synth.bpm=bpm;synth.time=(time-dtMs/1000)*speed;hydra.tick(dtMs);
+    },
+    dispose(){try{hydra.regl.destroy();}catch{}canvas.remove();}
+  };
+}
+(window as unknown as {synoHydra:{start:typeof start}}).synoHydra={start};

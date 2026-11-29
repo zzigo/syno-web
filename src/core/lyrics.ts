@@ -1,9 +1,11 @@
 import {chordRanges} from './chords';
 import type {NoteEvent} from './types';
+import {hydraRanges} from './hydra';
 /** Lyric payloads and piece titles are literal text, never numeric notation or comments. */
 export function lyricRanges(source:string){
- const ranges:{from:number;to:number;text:string}[]=[],chords=chordRanges(source);
+ const ranges:{from:number;to:number;text:string;kind?:'hydra'}[]=[],chords=chordRanges(source),hydra=hydraRanges(source);
  for(let at=0;at<source.length;at++){
+  const visual=hydra.find(r=>r.from===at);if(visual){ranges.push({...visual,kind:'hydra'});at=visual.to-1;continue;}
   const chord=chords.find(r=>r.from===at);if(chord){at=chord.to-1;continue;}
   if(source[at]==='#'){const end=source.indexOf('\n',at);at=end<0?source.length:end;continue;}
   const prefix=source.slice(at).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];

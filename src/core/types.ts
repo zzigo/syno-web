@@ -20,11 +20,12 @@ export interface NoteEvent extends Range {
   inputChannel?:number;sequence?:{mode:'continuous'|'articulated'|'spatial';step:number;length:number;slot?:number;name?:string};gateLevel?:number;panRandom?:PanRandom;soundRange?:Range;
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
+  voiceName?:string;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
   wave: Wave; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
   vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}
-export interface CompiledScore { speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
+export interface CompiledScore { hydra?:import('./hydra').HydraCue[]; monitor?:boolean; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
 export type PodId = 'editor' | 'fold' | 'events' | 'agents' | 'help';

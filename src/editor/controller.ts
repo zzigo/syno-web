@@ -12,7 +12,7 @@ export function focusEditor(){activeEditor?.focus();}
 export function changeNumber(direction: number, fine = false) {
   const view=activeEditor;if(!view)return false;
   const cursor=view.state.selection.main.head,line=view.state.doc.lineAt(cursor);
-  if(lyricRanges(view.state.doc.toString()).some(r=>cursor>=r.from&&cursor<r.to))return false;
+  if(lyricRanges(view.state.doc.toString()).some(r=>r.kind!=='hydra'&&cursor>=r.from&&cursor<r.to))return false;
   const tuning=cycleTuning(view.state.doc.toString(),cursor,direction)??cycleSpeakers(view.state.doc.toString(),cursor,direction);
   if(tuning){view.dispatch({changes:{from:tuning.from,to:tuning.to,insert:tuning.text},selection:{anchor:tuning.caret}});return true;}
   const matches=[...line.text.matchAll(/-?(?:\d+(?:\.\d*)?|\.\d+)/g)];

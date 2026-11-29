@@ -14,6 +14,7 @@ import {echoTail,reverbSeconds,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS} from '../aud
 import {intensityContour,parameterContour,fitRampDuration,rampPeak,MAX_TIME_SECONDS} from './curves';
 import {deriveLSystem,type RewriteRule} from './lsystem';
 import type { VisualMode } from './visualization';
+import {hydraRanges,parseHydra,HydraError,type HydraProgram} from './hydra';
 import { createGenerator } from '../vendor/fold-generators.js';
 import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, NoteEvent, Ramp, Range, Wave } from './types';
 
@@ -79,8 +80,9 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'title';text:string}
   | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:number[]}&Range)[] }
-  | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number}}
+  | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean}
   | { kind: 'view'; mode: VisualMode }
+  | { kind: 'hydra'; program: HydraProgram }
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:import('./mutation').MutationRegion }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
@@ -396,8 +398,9 @@ class Reader {
         else if(command==='i'){if(depth)this.error('Input gain declarations belong at score level.');const channel=this.number(false)??1;if(!Number.isInteger(channel)||channel<1||channel>8)this.error('Input channels are 1–8.');if(this.peek()!=='=')this.error('Use !i1=(0.9) for input trim.');this.p++;const paren=this.peek()==='(';if(paren)this.p++;const gain=this.number()!;if(paren){if(this.peek()!==')')this.error('Close input trim with ).');this.p++;}if(gain<0||gain>1)this.error('Input trim is 0–1.');nodes.push({kind:'config',input:{channel,gain},from,to:this.p});}
         else if(command==='b'){const bpm=this.number()!;if(!(bpm>=1&&bpm<=999))this.error('Tempo !b must be 1–999 BPM.');this.tempo=bpm;this.tempoExplicit=true;nodes.push({kind:'config',bpm,from,to:this.p});}
         else if(command==='f'){if(depth)this.error('Schedule future at score level.');const every=this.time();if(!(every>0))this.error('Future interval must be positive.');if(this.peek()!==':')this.error('Use !f6:48 name 1 (interval:count, target, shift).');this.p++;const count=this.number()!;if(!Number.isInteger(count)||count<1||count>128)this.error('Future count must be 1–128.');while(/[ \t]/.test(this.peek()))this.p++;const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Future needs a named expression.');this.p+=name!.length;while(/[ \t]/.test(this.peek()))this.p++;const shift=this.number()!;if(!Number.isInteger(shift))this.error('Future shift is an integer.');nodes.push({kind:'config',future:{name:name!,every,count,shift},from,to:this.p});}
-        else if(['vc','vp','vf','vl','vs','vt','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':'stocky',from,to:this.p});}
-        else this.error('Unknown message. Use !sc, !sa, !sx, !b, !f or !vc/!vp/!vl.');
+        else if(command==='mon'){if(depth)this.error('Monitor colour !mon belongs at score level.');nodes.push({kind:'config',monitor:true,from,to:this.p});}
+        else if(['vc','vp','vf','vl','vs','vt','vh','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vh'?'hydra':command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':'stocky',from,to:this.p});}
+        else this.error('Unknown message. Use !sc, !sa, !sx, !b, !f, !mon or !vc/!vp/!vl/!vh.');
       } else if(ch==='u'&&/[\[A-Z0-9]/.test(this.text[this.p+1]??'')){
         this.p++;const start=this.p;if(this.peek()==='['){const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the tuning list with ].');this.p=end+1;if(this.peek()===':'){this.p++;this.number();if(this.peek()!=='/')this.error('A period is a ratio n/d.');this.p++;this.number();}}
         else {const token=this.text.slice(this.p).match(/^(?:[A-Z]{3}|\d+)/)?.[0];if(!token)this.error('Use u12, uJMA or u[...].');this.p+=token!.length;}
@@ -466,6 +469,11 @@ class Reader {
         else nodes.push({kind:'bus',nodes:hasReturn?[circuit]:children,effects,duration:!hasReturn?circuit.duration:undefined,from,to:this.p});
       } else if(ch==='L'){
         nodes.push(this.lsystem());
+      } else if(ch==='h'&&this.text[this.p+1]==='['){
+        if(depth)this.error('h[] Hydra material belongs at score level; place it after a ; section to cue it in time.');
+        const range=hydraRanges(this.text.slice(this.p))[0];if(!range||range.from!==0||this.text[this.p+range.to-1]!==']')this.error('Close the Hydra material with ].');
+        let program:HydraProgram;try{program=parseHydra(range.text,this.p+2);}catch(error){if(error instanceof HydraError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
+        this.p+=range.to;nodes.push({kind:'hydra',program:program!,from,to:this.p});
       } else if (ch === '(') {
         const groupBodyFrom=++this.p; const children = this.nodes(')', depth + 1);
         if (this.peek() !== ')') this.error('Missing closing parenthesis.');
@@ -899,7 +907,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (--workBudget < 0) fail(call || nodes[0] || {from:0,to:1}, 'Score exceeds the expansion budget.');
     if (depth > 16) fail(call || nodes[0] || {from:0,to:1}, 'Recursive definition exceeds 16 calls.');
     let finish = base;
-    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','control','speakers','speakerPreset','room'].includes(node.kind))segment.push(node);}flush();}
+    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','control','speakers','speakerPreset','room'].includes(node.kind))segment.push(node);}flush();}
     for (let n of nodes) {
       const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
@@ -909,7 +917,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='section'){base=finish+n.wait;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
       if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli));continue;}
       if(n.kind==='rest'){const first=result.events.length;const key=restDraw++,stop=emit(n.nodes,base,args,call,depth+1,isSoli);for(const e of result.events.slice(first))e.restGates=[...(e.restGates??[]),{key,chance:n.chance}];finish=Math.max(finish,stop);continue;}
-      if(n.kind==='config'){if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
+      if(n.kind==='config'){if(n.monitor)result.monitor=true;if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
         const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize};});
@@ -997,6 +1005,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,cursor,branchEnd);continue;
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
+      if(n.kind==='hydra'){(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
       if (n.kind === 'definition') { defs.set(n.name, {...n, soli: isSoli}); continue; }
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; }
@@ -1017,8 +1026,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
         const callSoli = isSoli || !!def!.soli;
+        const firstNamed=result.events.length;
         try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,{...n,soli:callSoli},depth+1,callSoli));}
-        finally{({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}continue;
+        finally{({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
+        for(const event of result.events.slice(firstNamed))event.voiceName??=n.name;continue;
       }
       if (n.kind === 'loop') {
         if(n.mutation){result.mutations??=[];if(!result.mutations.some(r=>r.from===n.mutation!.from&&r.to===n.mutation!.to))result.mutations.push(n.mutation);}
@@ -1463,13 +1474,19 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
 
     if (reader.p < source.length) throw new SyntaxIssue(reader.p, reader.p + 1, 'Unexpected closing parenthesis.');
     for(const n of ast)if(n.kind==='config'&&n.future){if(!ast.some(a=>a.kind==='definition'&&a.name===n.future!.name))fail(n,'Future target must be a named expression.');futures.push(n.future);}
-    const scoreEnd=emit(ast, 0);if(result.events.some(e=>e.feedbackBus!==undefined&&e.spatial))fail(result.events.find(e=>e.feedbackBus!==undefined&&e.spatial)!,'Place spatial p on an outer bus around the feedback circuit, not on its internal excitation.');if(usedGrowthModes.size>1)result.generator='mixed';
+    const scoreEnd=emit(ast, 0);
+    for(const cue of result.hydra??[]){
+      const visit=(value:unknown):void=>{if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach(visit);return;}const node=value as {k?:string;name?:string;from?:number;to?:number};
+        if(node.k==='sig'&&node.name!.length>1&&!/^f[0-7]$/.test(node.name!)){const name=node.name!.replace(/\.[oa]$/,'');if(!defs.has(name))fail({from:node.from!,to:node.to!},`$${name} needs a named expression ${name}=(...) in the score.`);}
+        for(const child of Object.values(node))visit(child);};
+      visit(cue.program.statements);
+    }if(result.events.some(e=>e.feedbackBus!==undefined&&e.spatial))fail(result.events.find(e=>e.feedbackBus!==undefined&&e.spatial)!,'Place spatial p on an outer bus around the feedback circuit, not on its internal excitation.');if(usedGrowthModes.size>1)result.generator='mixed';
     if(result.events.some(e=>e.soli)){
       result.events=result.events.filter(e=>e.soli);
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
-      if(ast.filter(n=>!['view','config','control','definition','speakers','speakerPreset','room','title'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','config','control','definition','speakers','speakerPreset','room','title'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
@@ -1492,7 +1509,7 @@ export async function sha256(text: string): Promise<string> {
 }
 export function eventData(score: CompiledScore) {
   const busData=(index:number):unknown=>{const {id,from,to,parent,...bus}=score.outputBuses[index];return {...bus,...(parent!==undefined?{parent:busData(parent)}:{})};};
-  return score.events.map(({id,from,to,traces,node,gateLevel,soundRange,growthInstance,axisMap,axisHolds,lSegment,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,soli,...musical})=>{
+  return score.events.map(({id,voiceName,from,to,traces,node,gateLevel,soundRange,growthInstance,axisMap,axisHolds,lSegment,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,soli,...musical})=>{
     let feedback;
     if(feedbackBus!==undefined){const {id,from,to,outputBus,...c}=score.feedback[feedbackBus];feedback={...c,...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};}
     return {...musical,...(score.room?{room:score.room}:{}),...(score.speakerLayout?{speakerLayout:score.speakerLayout}:{}),...(score.speakers?{speakers:score.speakers}:{}),...(score.period!==undefined?{period:score.period}:{}),...(feedback?{feedback}:{}),...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};

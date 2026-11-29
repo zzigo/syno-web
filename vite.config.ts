@@ -19,6 +19,11 @@ export default defineConfig({
         return {code:code.replaceAll('https://orf.zztt.org/api','/api/ai').replace(/\bORF\b/g,'Model gateway'),map:null};
       }
     },
+    {
+      // h[] is data: replace Hydra's JavaScript evaluator so no score text can run as code (and CSP needs no unsafe-eval).
+      name:'hydra-without-eval',enforce:'pre',
+      resolveId(source,importer){if(importer&&/hydra-synth[\\/]src[\\/]lib[\\/]/.test(importer)&&source==='./sandbox.js'||importer&&/hydra-synth[\\/]src[\\/]/.test(importer)&&source==='./lib/sandbox.js')return fileURLToPath(new URL('./src/vendor/hydra-sandbox.js',import.meta.url));}
+    },
     svelte()
   ],
   resolve:{alias:{
@@ -30,6 +35,8 @@ export default defineConfig({
       rewrite:path=>path.replace(/^\/api\/ai/,'/api'),
       configure:proxy=>proxy.on('proxyReq',request=>request.removeHeader('origin'))}
   }},
+  // Hydra stays out of dependency pre-bundling so the no-eval sandbox replacement also applies in dev.
+  optimizeDeps:{exclude:['hydra-synth'],include:['hydra-synth > regl','hydra-synth > raf-loop','hydra-synth > meyda']},
   worker:{format:'es'},
-  build:{sourcemap:false,rollupOptions:{maxParallelFileOps:16,input:{main:fileURLToPath(new URL('./index.html',import.meta.url)),embed:fileURLToPath(new URL('./embed.html',import.meta.url))}}}
+  build:{sourcemap:false,rollupOptions:{maxParallelFileOps:16,input:{main:fileURLToPath(new URL('./index.html',import.meta.url)),embed:fileURLToPath(new URL('./embed.html',import.meta.url)),hydra:fileURLToPath(new URL('./hydra.html',import.meta.url))}}}
 });

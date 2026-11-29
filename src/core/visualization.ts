@@ -1,11 +1,11 @@
 import {lyricRanges} from './lyrics';
 import type { NoteEvent, Range } from './types';
-export type VisualMode = 'cube' | 'phyllotaxis' | 'lsystem' | 'stocky' | 'spatial' | 'parameters';
-export const VIEW_MESSAGES = { cube: '!vc', phyllotaxis: '!vf', lsystem:'!vl',stocky:'!vt',spatial:'!vs',parameters:'!vp' } as const;
+export type VisualMode = 'cube' | 'phyllotaxis' | 'lsystem' | 'stocky' | 'spatial' | 'parameters' | 'hydra';
+export const VIEW_MESSAGES = { cube: '!vc', phyllotaxis: '!vf', lsystem:'!vl',stocky:'!vt',spatial:'!vs',parameters:'!vp',hydra:'!vh' } as const;
 export function setViewMessage(source: string, mode: VisualMode, messages: Range[]): string {
   const command=VIEW_MESSAGES[mode];
   if(!messages.length){
-    messages=[...source.matchAll(/^[ \t]*(!(?:v[pclsft]|st(?:ocky)?))(?=\s|#|$)/gm)].map(match=>({from:match.index!+match[0].indexOf(match[1]),to:match.index!+match[0].indexOf(match[1])+match[1].length}));
+    messages=[...source.matchAll(/^[ \t]*(!(?:v[pclsfth]|st(?:ocky)?))(?=\s|#|$)/gm)].map(match=>({from:match.index!+match[0].indexOf(match[1]),to:match.index!+match[0].indexOf(match[1])+match[1].length}));
     if(!messages.length)return `${command}\n${source}`;
   }
   let text=source;
@@ -13,7 +13,8 @@ export function setViewMessage(source: string, mode: VisualMode, messages: Range
   for(let i=ordered.length-1;i>=0;i--){const range=ordered[i];text=text.slice(0,range.from)+(i===0?command:'')+text.slice(range.to);}
   return text;
 }
-export function musicalCanonical(canonical:string){let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!(?:v[pclsft]|st(?:ocky)?)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+canonical.slice(range.from,range.to);at=range.to;}text=(text+strip(canonical.slice(at))).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
+/** Visual messages and h[] material never change musical identity: editing them keeps the audio running. */
+export function musicalCanonical(canonical:string){let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!(?:v[pclsfth]|st(?:ocky)?)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+(range.kind==='hydra'?' ':canonical.slice(range.from,range.to));at=range.to;}text=(text+strip(canonical.slice(at))).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
 export interface VisualPoint { event:NoteEvent; id:string; parent:string|null; x:number; y:number; z:number; progress:number }
 const GOLDEN=Math.PI*(3-Math.sqrt(5));
 export function layoutEvents(events:NoteEvent[],mode:VisualMode):VisualPoint[]{

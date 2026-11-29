@@ -1,0 +1,9 @@
+# HYDRA · FIRST LIGHT
+# h[...] is visual material: Hydra chains read as data, never run as code.
+# !vh shows it in FOLD and behind the editors. Delete !vh and the music is unchanged.
+# $o = onset pulse: every note strikes the image and decays with its own release.
+# Edit numbers inside h[] while playing (Alt arrows work): visuals change live, audio keeps running.
+!vh
+!b120 !sa
+h[osc(18 .04 1.4).kaleid(5).scale($o*.7+1).color(.8 .4 $o+.3).out()]
+s[220 330 ~ 440 330 ~ 275 ~]v3e0254'n8r2

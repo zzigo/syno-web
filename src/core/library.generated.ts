@@ -1037,6 +1037,34 @@ export const libraryStudies = [
     "category": "Tunings"
   },
   {
+    "name": "Hydra · anticipation",
+    "detail": "$a breathes in before each written onset / $o at the attack",
+    "file": "visuals/02-Hydra-anticipation.syn",
+    "code": "# HYDRA · ANTICIPATION\n# The written future is known: $a rises from 0 to 1 during the half second\n# BEFORE each written onset, then $o takes over at the attack.\n# The image breathes in, the sound breathes out. Sparse onsets make it visible.\n!vh\n!b60 !sa\nh[shape(4 $a*.4+.1 .02).rotate($a*.8).diff(osc(6 .1 1).mult(shape(64 $o*.8 .3))).out()]\ns[110 ~ ~ 165 ~ ~ ~ 220]v4e0258'n4r4\n",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · first light",
+    "detail": "h[] material / !vh / $o onset pulse / live visual edits",
+    "file": "visuals/01-Hydra-first-light.syn",
+    "code": "# HYDRA · FIRST LIGHT\n# h[...] is visual material: Hydra chains read as data, never run as code.\n# !vh shows it in FOLD and behind the editors. Delete !vh and the music is unchanged.\n# $o = onset pulse: every note strikes the image and decays with its own release.\n# Edit numbers inside h[] while playing (Alt arrows work): visuals change live, audio keeps running.\n!vh\n!b120 !sa\nh[osc(18 .04 1.4).kaleid(5).scale($o*.7+1).color(.8 .4 $o+.3).out()]\ns[220 330 ~ 440 330 ~ 275 ~]v3e0254'n8r2\n",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · over the growth",
+    "detail": "src(fold) / $x $y $z sounding centre / detach FOLD for a second screen",
+    "file": "visuals/03-Hydra-over-the-growth.syn",
+    "code": "# HYDRA · OVER THE GROWTH\n# src(fold) is the FOLD growth canvas itself: Hydra post-processes the organism.\n# $x $y $z are the weighted centre of everything sounding (pan / pitch / intensity),\n# so the image leans where the sound is. Detach FOLD (↗) and press ⛶ for a second screen.\n!vh\nh[src(fold).modulate(noise(3 .2) $z*.2+.05).scrollX($x*.3).kaleid($y*3+3).blend(o0 .6).out()]\nG234 (s220v1e0254'0.25p?r3)\n",
+    "category": "Visuals"
+  },
+  {
+    "name": "Hydra · voices and sections",
+    "detail": "$kick.o / $pad / $b beat / $f spectrum / ;section visual cues",
+    "file": "visuals/04-Hydra-voices-and-sections.syn",
+    "code": "# HYDRA · VOICES AND SECTIONS\n# $name reads a named expression: $kick = its sounding gate, $kick.o = its onsets,\n# $kick.a = its anticipation. $b = beat phase from !b. $f0…$f7 = measured spectrum.\n# An h[] after ;name is a visual cue: the scene changes when that section is heard.\n!vh\n!t[Two rooms of light]\n!b124 !sa\nkick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094'n16)\npad=(t[220 275 330 412.5]v1.2e3358'n2r5)\n;dark\nh[voronoi(6 .3 $kick.o*.8).thresh(.5).mult(osc(40 .1 $b)).out()]\n(kick\npad)2\n;bright\nh[osc(30 .02 1).modulate(voronoi(4 $f1*4) $kick.o*.5).hue($b).saturate($pad*3).out(o1) render(o1)]\n(kick\npad)2\n",
+    "category": "Visuals"
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",

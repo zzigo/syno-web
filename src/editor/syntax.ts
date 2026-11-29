@@ -134,6 +134,17 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const articSpans = unbracketedArticTokens(source);
   const customSpans = [...seqSpans, ...articSpans];
 
+  // h[] material: Hydra functions, $signals and numbers inside a literal visual range.
+  for (const range of literals) {
+    if (range.kind !== 'hydra' || range.to <= fromOffset || range.from >= toOffset) continue;
+    const body = source.slice(range.from, range.to);
+    for (const m of body.matchAll(/^h\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*/g)) {
+      const at = range.from + m.index!, token = m[0];
+      if (at + token.length <= fromOffset || at >= toOffset) continue;
+      const cls = token === 'h[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
+      spans.push({ from: Math.max(fromOffset, at), to: Math.min(toOffset, at + token.length), cls: `syno-${cls}` });
+    }
+  }
   for (const span of customSpans) {
     if (span.to > fromOffset && span.from < toOffset) {
       spans.push({
@@ -144,7 +155,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     }
   }
 
-  const regex = /§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\[)|!v[pclsft]|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\d+(?:\.\d+){0,2}|[A-Z]{3})|\b[a-z_][A-Za-z_]+(?=[ \t]*=)|\*\d*|[A-Z]|[staqn](?=[\d*?\[])|[vpefrihdgxbqkow]|-?(?:\d+(?:\.\d*)?|\.\d+)|[?\[\]:;<>'*^=(),{}+/\-]/gm;
+  const regex = /§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\[)|!v[pclsfth]|!mon|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\d+(?:\.\d+){0,2}|[A-Z]{3})|\b[a-z_][A-Za-z_]+(?=[ \t]*=)|\*\d*|[A-Z]|[staqn](?=[\d*?\[])|[vpefrihdgxbqkow]|-?(?:\d+(?:\.\d*)?|\.\d+)|[?\[\]:;<>'*^=(),{}+/\-]/gm;
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
