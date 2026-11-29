@@ -1,7 +1,7 @@
 import {chordRanges} from './chords';
 import {lyricRanges} from './lyrics';
 /** Lexical number roles for notation colour and editable mutation targets. 0BSD. */
-export interface NumberRole {from:number;to:number;kind:'pitch'|'frequency'|'value';text:string}
+export interface NumberRole {from:number;to:number;kind:'pitch'|'frequency'|'value'|'timeshift';text:string}
 export function numberRoles(source:string):NumberRole[]{
  const literals=[...lyricRanges(source),...chordRanges(source)];
  const result:NumberRole[]=[],stack:('pitch'|'frequency'|'value')[]=[];let role:'frequency'|'value'='value',time=false;
@@ -13,7 +13,9 @@ export function numberRoles(source:string):NumberRole[]{
   if(c==="'"){role='value';time=true;i++;continue;}
   if(c==='*'){const reference=source.slice(i+1).match(/^\d+/);i+=1+(reference?.[0].length??0);continue;}
   const number=source.slice(i).match(/^(?:[+]+|[-]+)?(?:\d+(?:\.\d*)?|\.\d+)/);
-  if(number){result.push({from:i,to:i+number[0].length,kind:stack.at(-1)??role,text:number[0]});i+=number[0].length;continue;}
+  if(number){const end=i+number[0].length,nxt=source[end]??'',after=source[end+1]??'',prev=i>0?source[i-1]:'';
+   const shift=!stack.length&&(nxt==='('||(/[a-z_]/.test(nxt)&&/[A-Za-z_]/.test(after)&&(i===0||/[\s(]/.test(prev))));
+   result.push({from:i,to:end,kind:shift?'timeshift':(stack.at(-1)??role),text:number[0]});i=end;continue;}
   if(stack.at(-1)==='pitch'&&c==='n'){i++;continue;}
   const name=source.slice(i).match(/^[a-z_][A-Za-z_]+/);if(name){i+=name[0].length;role='value';time=false;continue;}
   if('staqo'.includes(c)&&/[\d?[*.]/.test(source[i+1]??'')){role='frequency';time=false;}

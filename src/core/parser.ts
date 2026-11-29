@@ -130,6 +130,26 @@ class Reader {
     }
   }
   number(required = true): number | undefined {
+    if (this.peek() === '@' && /^[a-zA-Z0-9_-]/.test(this.text[this.p + 1] ?? '')) {
+      const rest = this.text.slice(this.p + 1);
+      let name = '', target: string | undefined;
+      for (const key of this.aliases.keys()) {
+        const alias = key.startsWith('@') ? key.slice(1) : key;
+        if (alias.length > name.length && rest.startsWith(alias)) {
+          name = alias; target = this.aliases.get(key);
+        }
+      }
+      if (name && target !== undefined && /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(target.trim())) {
+        this.p += 1 + name.length; return Number(target.trim());
+      }
+      if (required) {
+        const written = rest.match(/^[a-zA-Z0-9_-]+/)?.[0] ?? '';
+        this.error(!name
+          ? 'Unknown variable @' + written + '; define it with @' + written + ' = 0.13.'
+          : 'Variable @' + name + ' holds "' + target + '", not a number.');
+      }
+      return undefined;
+    }
     const m = this.text.slice(this.p).match(/^-?(?:\d+(?:\.\d*)?|\.\d+)/);
     if (!m) { if (required) this.error('Expected a number.'); return undefined; }
     this.p += m[0].length;

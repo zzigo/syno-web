@@ -155,14 +155,17 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     }
   }
 
-  const regex = /§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\[)|!v[pclsfth]|!mon|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\d+(?:\.\d+){0,2}|[A-Z]{3})|\b[a-z_][A-Za-z_]+(?=[ \t]*=)|\*\d*|[A-Z]|[staqn](?=[\d*?\[])|[vpefrihdgxbqkow]|-?(?:\d+(?:\.\d*)?|\.\d+)|[?\[\]:;<>'*^=(),{}+/\-]/gm;
+  const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
+    .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
+  const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
+  const regex = new RegExp(`§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!v[pclsfth]|!mon|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
     const s = m[0], at = fromOffset + m.index!;
     if (literals.some(r => at >= r.from && at < r.to) || customSpans.some(r => at >= r.from && at < r.to)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = role && role.kind !== 'value' ? role.kind : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = role && role.kind !== 'value' ? role.kind : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   return spans.sort((a, b) => a.from - b.from || a.to - b.to);
