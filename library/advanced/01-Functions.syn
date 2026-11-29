@@ -1,0 +1,12 @@
+# FUNCTIONS — reusable time tables (MUSIC V GEN), recovered in syNo
+# A named function name=[time:value ...] is a normalized shape, independent of any
+# duration or magnitude. Apply it to a continuous parameter as param<magnitude>[name]:
+# the shape scales to the magnitude and stretches to the event's gate. One table,
+# many parameters, many events — define once, reuse everywhere.
+amp=[0:0 5:1 70:.35 350:.22 511:0]
+swell=[0:0 1:1 2:0]
+bite=[0:0 70:.1 230:1 400:.1 511:0]
+!b84
+s165v4[amp]'3
+t220:s330i8[bite]v4[amp]'3
+a110v3[swell]f9[bite]'4r4

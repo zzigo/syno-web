@@ -1,6 +1,29 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "After Fracture · cascade FM study",
+    "detail": "GEN envelopes + ratio-set FM / two-op approximation / play once",
+    "file": "advanced/03-After-Fracture.syn",
+    "code": "# AFTER FRACTURE — in the spirit of the M5Live three-oscillator cascade FM study.\n# syNo carries one FM modulator per voice, so this is a two-operator approximation\n# with the ORIGINAL GEN envelopes (F2 amp, F3 outer index, F4 inner index) and\n# ratio set {1, 1.414, 2.003, 2.718, 4.236}. NOT a literal reconstruction of the\n# PLF score: the inner cascade is suggested on the filter of the frx variant.\n# Play once: Loop OFF.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nouter=[0:0 1:1 50:.75 200:.12 511:0]\ninner=[0:0 70:.1 230:1 400:.1 511:0]\n!b96\n# fr: carrier : modulator, index from outer, amplitude from amp\nfr=s*:s*i*[outer]v*[amp]p*'*\n# frx: a brighter variant whose filter traces the inner table\nfrx=s*:s*i*[outer]v*[amp]f*[inner]p*'*\n;shards\n0fr110,155.6,9,4,-0.6,2.6\n0.3fr220,311,7,3.5,0.4,2.1\n0.55fr165,440.9,12,3,0.2,2.8\n0.9fr330,660,6,2.5,-0.3,2.2\n1.3fr138.6,277,10,4,0.5,2.4\n;cascade\n0frx110,220.3,8,3.5,6,-0.5,3.2\n0.4frx247,494,11,3,7,0.3,2.6\n0.8frx330,466.9,9,2.8,5,0.5,2.4\n1.2frx185,523,13,3.2,8,-0.2,3\n1.7frx92.5,246.9,7,4,6,0.1,3.4\n;dissolve\n0fr110,155.6,5,3,-0.4,4\n0.6fr220,297.9,8,2.4,0.4,3.6\n1.3fr73.3,197.1,6,2,0,5\n",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Functions · reusable GEN time tables",
+    "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
+    "file": "advanced/01-Functions.syn",
+    "code": "# FUNCTIONS — reusable time tables (MUSIC V GEN), recovered in syNo\n# A named function name=[time:value ...] is a normalized shape, independent of any\n# duration or magnitude. Apply it to a continuous parameter as param<magnitude>[name]:\n# the shape scales to the magnitude and stretches to the event's gate. One table,\n# many parameters, many events — define once, reuse everywhere.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nswell=[0:0 1:1 2:0]\nbite=[0:0 70:.1 230:1 400:.1 511:0]\n!b84\ns165v4[amp]'3\nt220:s330i8[bite]v4[amp]'3\na110v3[swell]f9[bite]'4r4\n",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "Sample vocoder · break drives a carrier",
+    "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
+    "file": "advanced/02-Sample-vocoder.syn",
+    "code": "# SAMPLE VOCODER — a break drives a tuned carrier\n# s[...]:s220 feeds the sampled break in as the vocoder modulator; the carrier\n# (s/t/a/q at the given Hz) is the voiced bank. The break keeps its natural rate,\n# so you hear its rhythm on a pitched drone. w0..9 blends dry break to fully\n# vocoded (default 9). Works on synth drums offline; point it at a GitHub repo too.\n!b88\n@y = yaxu/clean-breaks\ns[@y amen think funkydrummer apache]:s110w7'[5 8]'0.5v3r5\ns[bd ~ sd ~ bd sd ~ hh]:t82.5w6'0.5v3r4\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "01 · A pulse",
     "detail": "Four identical pitches · hear note durations",
     "file": "rhythm/01-Pulse.syn",

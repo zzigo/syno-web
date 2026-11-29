@@ -1,5 +1,25 @@
 [
   {
+    "name": "After Fracture · cascade FM study",
+    "detail": "GEN envelopes + ratio-set FM / two-op approximation / play once",
+    "file": "advanced/03-After-Fracture.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Functions · reusable GEN time tables",
+    "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
+    "file": "advanced/01-Functions.syn",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "Sample vocoder · break drives a carrier",
+    "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
+    "file": "advanced/02-Sample-vocoder.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "01 · A pulse",
     "detail": "Four identical pitches · hear note durations",
     "file": "rhythm/01-Pulse.syn",

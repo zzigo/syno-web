@@ -68,7 +68,7 @@ export interface RhythmTransform {
 }
 type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
-interface Setting {followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
+interface Setting {func?:string;followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
 interface SpatialSetting {mode:'xyz'|'outputs';values:Setting[];route?:number[]}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
@@ -86,7 +86,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:import('./mutation').MutationRegion }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[] }
   | { kind: 'call'; name: string; args: number[];offset?:number }
   | { kind: 'control'; operator: string; value?: number }
 );
@@ -343,7 +343,11 @@ class Reader {
       try{duration=parameterContour(values.map(()=>1),times,reverse,exponential).duration;}catch(error){this.error(error instanceof Error?error.message:String(error));}
       result.end=values.at(-1);result.duration=duration!;result.followGate=times.every(t=>t===undefined);result.contour={values,times,control:true,reverse,bounds};if(exponential)result.exponential=true;
     }
+    this.functionApply(result);
     if(random.some(Boolean))result.random=random;return result;
+  }
+  functionApply(result:Setting){
+    if(this.peek()==='['&&/[a-z_]/.test(this.text[this.p+1]??'')){const close=this.text.indexOf(']',this.p);if(close>this.p){const name=this.text.slice(this.p+1,close).trim();if(/^[a-z_][A-Za-z_0-9]*$/.test(name)){this.p=close+1;result.func=name;result.followGate=true;}}}
   }
   nodes(end = '', depth = 0): Ast[] {
     if (depth > 16) this.error('Maximum nesting depth is 16.');
@@ -528,7 +532,7 @@ class Reader {
             if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');
             this.p+=assignment[0].length;this.spaces(); const before = this.parameter; this.parameter = 0;
             let children: Ast[];let collection:Sequence|undefined;
-            if(this.peek()==='['){if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
+            if(this.peek()==='['){const gclose=this.text.indexOf(']',this.p);if(gclose>this.p&&/^\[[^\]]*\d\s*:\s*-?[\d.]/.test(this.text.slice(this.p,gclose+1))){if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');this.p++;const pts:{t:number;v:number}[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;const t=this.number()!;while(/\s/.test(this.peek()))this.p++;if(this.peek()!==':')this.error('A function point is time:value, e.g. amp=[0:0 5:1 511:0].');this.p++;while(/\s/.test(this.peek()))this.p++;const v=this.number()!;pts.push({t,v});if(pts.length>64)this.error('A function has at most 64 points.');}if(this.peek()!==']')this.error('Close the function with ].');this.p++;if(pts.length<2)this.error('A function needs at least two time:value points.');if(pts.some((q,i)=>i&&q.t<pts[i-1].t))this.error('Function times must be non-decreasing.');if(pts.at(-1)!.t<=pts[0].t)this.error('A function must span a positive time range.');nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,points:pts});this.spaces();continue;}if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
             else
             if (this.peek() === '(') { this.p++; children = this.nodes(')', depth + 1); if (this.peek() !== ')') this.error('Missing definition parenthesis.'); this.p++; }
             else if (this.peek() === '"') {
@@ -630,7 +634,7 @@ class Reader {
       if(values.length>=16)this.error('Intensity contours support at most 16 values.');
       directions.push(this.peek());this.p++;values.push(read());times.push(time());
     }
-    if(values.length===1)return {setting:{value:values[0]},gate:times[0]};
+    if(values.length===1){const setting:Setting={value:values[0]};this.functionApply(setting);if(setting.func)return {setting};return {setting,gate:times[0]};}
     if(directions.includes('<')){
       if(values.length!==2)this.error('Use > between multipoint intensity values; < is supported for two-value ramps.');
       [values[0],values[1]]=[values[1],values[0]];
@@ -883,6 +887,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   let growthMode:string|null=null;const usedGrowthModes=new Set<string>();
   let workBudget = 20000,growthInstance=0;
   const inputGains:Record<number,number>={};
+  const functions=new Map<string,{t:number;v:number}[]>();
   let sequenceMode:SequenceMode='continuous',tuning:Tuning|undefined,root=110,map:string|undefined,walk='born';
   let apomicticScopeDepth=0,restDraw=0,repeatDraw=0;
   let parameterDraw=0,sequenceDraw=0,inheritedGate:number|undefined;
@@ -890,6 +895,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   const fail = (n: Range, message: string): never => { throw new SyntaxIssue(n.from, n.to, message); };
   const resolve = (s: Setting, args: number[], n: Range): Ramp => {
     const get = (v: Value) => {if(typeof v==='number')return v;if('parameter'in v)return args[v.parameter];result.randomTimeSource=source;return v.choices[Math.min(v.choices.length-1,Math.floor(durationForCycle([0,v.choices.length],result.seed,2000000+parameterDraw++,cycle)))];};
+    if(s.func){const fn=functions.get(s.func);if(!fn)fail(n,`Unknown function '${s.func}'. Define it first, e.g. ${s.func}=[0:0 1:1 2:0].`);const mag=get(s.value);if(!Number.isFinite(mag))fail(n,'A function needs a numeric magnitude, e.g. v4['+s.func+'].');const base=fn![0].t,span=fn!.at(-1)!.t-base;const points=fn!.map(q=>({time:q.t-base,value:(q.v as number)*(mag as number)}));return {start:points[0].value,end:points.at(-1)!.value,duration:span,points};}
     if(s.contour){try{const c=s.contour,values=c.values.map((v,i)=>{const range=c.ranges?.[i]??s.random?.[i];if(range){result.randomTimeSource=source;const id=1000000+parameterDraw++;return c.logarithmic?frequencyForCycle(range,result.seed,id,cycle):durationForCycle(range,result.seed,id,cycle);}return get(v);});if(c.bounds&&values.some(v=>v<c.bounds![0]||v>c.bounds![1]))fail(n,'A contour waypoint is outside the parameter range.');return c.control?parameterContour(values,c.times,c.reverse,s.exponential):intensityContour(values,c.times);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}}
     let start = get(s.value), end = s.end === undefined ? start : get(s.end);if(s.random){result.randomTimeSource=source;const id=1000000+parameterDraw++;if(s.random[0])start=durationForCycle(s.random[0],result.seed,id,cycle);end=s.end===undefined?start:s.random[1]?durationForCycle(s.random[1],result.seed^0xabc,id,cycle):end;}
     if (!Number.isFinite(start) || !Number.isFinite(end)) fail(n, 'Missing function argument.');
@@ -1022,6 +1028,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if (n.kind === 'call') {
         const def = defs.get(n.name); if (!def) fail(n, `Unknown variable '${n.name}'.`);
         if(def!.collection)fail(n,'A pitch collection is played inside a chord list: s[c '+n.name+'].');
+        if(def!.points)fail(n,n.name+' is a function; apply it to a parameter, e.g. v4['+n.name+'].');
         if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
@@ -1441,7 +1448,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(node&&tuning&&!n.chord&&n.wave!=='n'&&n.wave!=='i'){e.freq={...e.freq,start:quantizeHz(e.freq.start,tuning,root),end:quantizeHz(e.freq.end,tuning,root),...(e.freq.points?{points:e.freq.points.map(p=>({...p,value:quantizeHz(p.value,tuning!,root)}))}:{})};}
         if(node&&n.chord){const allowed=[...new Set([...n.chord.tones,n.chord.bass])];const snap=(hz:number)=>{const midi=69+12*Math.log2(hz/440),notes=allowed.flatMap(t=>Array.from({length:10},(_,octave)=>12*(octave+1)+t));const note=notes.reduce((best,note)=>Math.abs(note-midi)<Math.abs(best-midi)?note:best);return 440*2**((note-69)/12);};e.freq={...e.freq,start:snap(e.freq.start),end:snap(e.freq.end),points:e.freq.points?.map(p=>({...p,value:snap(p.value)}))};}
         if(node?.capsule&&e.modulation){const start=e.freq.start/freq.start,end=e.freq.end/freq.end;e.modulation={...e.modulation,start:Math.min(12000,e.modulation.start*start),end:Math.min(12000,e.modulation.end*end),points:e.modulation.points?.map(p=>({...p,value:Math.min(12000,p.value*start)}))};}
-        const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet].some(s=>s?.contour?.control);
+        const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet].some(s=>s?.contour?.control||s?.func);
         const fit=(r:Ramp,s:Setting|undefined):Ramp=>(n.gateExplicit||hasControlPath)&&s?.followGate?{...r,duration,...(r.points?{points:r.points.map(p=>({...p,time:r.duration?p.time*duration/r.duration:0}))}:{})}:r;
         e.freq=fit(e.freq,n.freq);e.volume=fit(e.volume,n.volume);e.pan=fit(e.pan,n.pan);e.index=fit(e.index,n.index);
         if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);
@@ -1466,6 +1473,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   };
   try {
     const reader = new Reader(normalizeScoreSeparators(source)); const ast = reader.nodes();
+  for(const node of ast)if(node.kind==='definition'&&node.points)functions.set(node.name,node.points);
   const rooms=ast.filter((n):n is Ast&{kind:'room'}=>n.kind==='room');if(rooms.length>1)fail(rooms[1],'Declare one room per score.');if(rooms.length)result.room=rooms[0].room;
   const presetNodes=ast.filter((n):n is Ast&{kind:'speakerPreset'}=>n.kind==='speakerPreset');
   const layoutNodes=ast.filter((n):n is Ast&{kind:'speakers'}=>n.kind==='speakers');

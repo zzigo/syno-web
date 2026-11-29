@@ -1,0 +1,9 @@
+# SAMPLE VOCODER — a break drives a tuned carrier
+# s[...]:s220 feeds the sampled break in as the vocoder modulator; the carrier
+# (s/t/a/q at the given Hz) is the voiced bank. The break keeps its natural rate,
+# so you hear its rhythm on a pitched drone. w0..9 blends dry break to fully
+# vocoded (default 9). Works on synth drums offline; point it at a GitHub repo too.
+!b88
+@y = yaxu/clean-breaks
+s[@y amen think funkydrummer apache]:s110w7'[5 8]'0.5v3r5
+s[bd ~ sd ~ bd sd ~ hh]:t82.5w6'0.5v3r4
