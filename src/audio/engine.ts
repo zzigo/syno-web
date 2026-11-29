@@ -353,7 +353,7 @@ if(this.randomSource&&!this.queuedScore){
       const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
       // playback rate: if pitch specified and not default 220Hz, scale relative to 220Hz (or 261.63Hz middle C)
       const baseFreq=220;
-      const rate=event.freq.start>20?event.freq.start/baseFreq:1;
+      const rate=event.sample&&!event.sampleExplicitFreq?1:(event.freq.start>20?event.freq.start/baseFreq:1);
       sampleSource.playbackRate.value=rate;
       const offset=age*rate;
       nodes.push(sampleSource);

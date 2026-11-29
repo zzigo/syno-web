@@ -1,7 +1,7 @@
-import {chordRanges,chordTokens} from '../core/chords';
+import {chordRanges,chordTokens,parseChord} from '../core/chords';
 import {lyricRanges} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
-import {STANDARD_DRUMS} from '../core/parser';
+import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
 import type {Range} from '@codemirror/state';
 import {EditorView,Decoration,ViewPlugin,type DecorationSet} from '@codemirror/view';
 
@@ -11,8 +11,8 @@ export interface SyntaxSpan {
   cls: string;
 }
 
-export function sampleTokens(source: string): {from: number; to: number}[] {
-  const tokens: {from: number; to: number}[] = [];
+export function sequenceTokens(source: string): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [];
   let depth = 0, start = -1;
   for (let i = 0; i < source.length; i++) {
     if (source[i] === '#') {
@@ -34,51 +34,124 @@ export function sampleTokens(source: string): {from: number; to: number}[] {
       depth--;
       if (depth === 0 && start >= 0) {
         const body = source.slice(start + 1, i);
-        if (!/^\s*c(?=[\s,\]])/.test(body)) {
-          for (const m of body.matchAll(/[^\s,\[\]()]+/g)) {
-            const t = m[0];
-            const base = t.split(':')[0].toLowerCase();
-            if (STANDARD_DRUMS.has(base) || /^[A-Za-z0-9_-]+:\d+$/.test(t) || t.startsWith('@')) {
-              tokens.push({ from: start + 1 + m.index!, to: start + 1 + m.index! + t.length });
+        let hasRepo = false;
+        for (const m of body.matchAll(/[^\s,\[\]()]+/g)) {
+          if (/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(m[0])) {
+            hasRepo = true;
+            break;
+          }
+        }
+        for (const m of body.matchAll(/[^\s,\[\]()]+/g)) {
+          const raw = m[0];
+          const tokenAt = start + 1 + m.index!;
+          if (/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(raw) || /^https?:\/\//.test(raw)) {
+            let isChord = false;
+            try { parseChord(raw); isChord = true; } catch {}
+            spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: isChord ? 'syno-pitch' : 'syno-repo' });
+            continue;
+          }
+          if (raw.startsWith('@')) {
+            spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-name' });
+            continue;
+          }
+          if (raw === '~') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
+            continue;
+          }
+          const { base, modsList } = extractLocalCellModifiers(raw);
+          const baseAt = tokenAt;
+          const sweepMatch = base.match(/^(.+?)([><])(.+)$/);
+          if (sweepMatch) {
+            const p1 = sweepMatch[1], arrow = sweepMatch[2], p2 = sweepMatch[3];
+            let c1 = 'syno-frequency', c2 = 'syno-frequency';
+            try { parseChord(p1); c1 = 'syno-pitch'; } catch {}
+            try { parseChord(p2); c2 = 'syno-pitch'; } catch {}
+            spans.push({ from: baseAt, to: baseAt + p1.length, cls: c1 });
+            spans.push({ from: baseAt + p1.length, to: baseAt + p1.length + arrow.length, cls: 'syno-punctuation' });
+            spans.push({ from: baseAt + p1.length + arrow.length, to: baseAt + base.length, cls: c2 });
+          } else {
+            let isChord = false;
+            try { parseChord(base); isChord = true; } catch {}
+            if (isChord) {
+              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-pitch' });
+            } else if (hasRepo || STANDARD_DRUMS.has(base.split(':')[0].toLowerCase()) || base.includes(':')) {
+              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
+            } else if (/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(base)) {
+              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-frequency' });
+            } else {
+              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
             }
+          }
+          for (const item of modsList) {
+            const modFrom = tokenAt + item.offset;
+            const valFrom = modFrom + 1;
+            spans.push({ from: modFrom, to: valFrom, cls: item.mod === 'v' ? 'syno-intensity' : 'syno-modifier' });
+            spans.push({ from: valFrom, to: tokenAt + raw.length, cls: 'syno-number' });
           }
         }
         start = -1;
       }
     }
   }
-  return tokens;
+  return spans;
+}
+
+export function unbracketedArticTokens(source: string): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [];
+  const regex = /'([a-zA-Z]+(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?)/g;
+  for (const m of source.matchAll(regex)) {
+    const raw = m[1];
+    const wordMatch = raw.match(/^(pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
+    if (wordMatch) {
+      const fullWord = wordMatch[0];
+      const wordFrom = m.index! + 1;
+      if (fullWord.toLowerCase().startsWith('strum')) {
+        const numPartMatch = fullWord.slice(5).match(/^(?:\s*(?:\d+(?:\.\d*)?|\.\d+))/);
+        if (numPartMatch) {
+          const numStr = numPartMatch[0];
+          const numOffset = fullWord.length - numStr.length;
+          spans.push({ from: wordFrom, to: wordFrom + 5, cls: 'syno-modifier' });
+          spans.push({ from: wordFrom + numOffset, to: wordFrom + fullWord.length, cls: 'syno-number' });
+        } else {
+          spans.push({ from: wordFrom, to: wordFrom + fullWord.length, cls: 'syno-modifier' });
+        }
+      } else {
+        spans.push({ from: wordFrom, to: wordFrom + fullWord.length, cls: 'syno-modifier' });
+      }
+    }
+  }
+  return spans;
+}
+
+export function sampleTokens(source: string): {from: number; to: number}[] {
+  return sequenceTokens(source).filter(s => s.cls === 'syno-atom');
 }
 
 export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.length): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
-  const literals = lyricRanges(source), roles = numberRoles(source), chords = chordRanges(source), samples = sampleTokens(source);
-  for (const token of chordTokens(source)) {
-    if (token.to > fromOffset && token.from < toOffset) {
+  const literals = lyricRanges(source), roles = numberRoles(source);
+  const seqSpans = sequenceTokens(source);
+  const articSpans = unbracketedArticTokens(source);
+  const customSpans = [...seqSpans, ...articSpans];
+
+  for (const span of customSpans) {
+    if (span.to > fromOffset && span.from < toOffset) {
       spans.push({
-        from: Math.max(fromOffset, token.from),
-        to: Math.min(toOffset, token.to),
-        cls: token.selector ? 'syno-modifier' : token.reference ? 'syno-name' : 'syno-pitch'
+        from: Math.max(fromOffset, span.from),
+        to: Math.min(toOffset, span.to),
+        cls: span.cls
       });
     }
   }
-  for (const token of samples) {
-    if (token.to > fromOffset && token.from < toOffset) {
-      spans.push({
-        from: Math.max(fromOffset, token.from),
-        to: Math.min(toOffset, token.to),
-        cls: 'syno-atom'
-      });
-    }
-  }
+
   const regex = /§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\[)|!v[pclsft]|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\d+(?:\.\d+){0,2}|[A-Z]{3})|\b[a-z_][A-Za-z_]+(?=[ \t]*=)|\*\d*|[A-Z]|[staqn](?=[\d*?\[])|[vpefrihdgxbqkow]|-?(?:\d+(?:\.\d*)?|\.\d+)|[?\[\]:;<>'*^=(),{}+/\-]/gm;
   const slice = source.slice(fromOffset, toOffset);
-  const text = slice.split('').map((c, i) => (chords.some(r => fromOffset + i >= r.from && fromOffset + i < r.to) || samples.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
+  const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
     const s = m[0], at = fromOffset + m.index!;
-    if (literals.some(r => at >= r.from && at < r.to) || chords.some(r => at >= r.from && at < r.to) || samples.some(r => at >= r.from && at < r.to)) continue;
+    if (literals.some(r => at >= r.from && at < r.to) || customSpans.some(r => at >= r.from && at < r.to)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = role && role.kind !== 'value' ? role.kind : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : /^[vpefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = role && role.kind !== 'value' ? role.kind : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   return spans.sort((a, b) => a.from - b.from || a.to - b.to);

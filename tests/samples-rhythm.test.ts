@@ -136,3 +136,58 @@ test('rhythmic generators: single-number pulse divider and binary trigger masks'
   // Step span is 4 / 6 = 0.6666s
   assert.deepEqual(mask.events.map(e => Number(e.t.toFixed(2))), [0, 1.33, 2, 3.33]);
 });
+
+test('local cell modifiers, note glissandi and unbracketed chord articulations', () => {
+  // Local delay on specific chord
+  const localD = compile("!b60 s[c f g cd.3]'block");
+  assert.deepEqual(localD.diagnostics, []);
+  // 4 chords in block articulation
+  assert.ok(localD.events.length >= 12);
+  const lastChordEvents = localD.events.filter(e => e.t >= 6);
+  assert.ok(lastChordEvents.length > 0);
+  assert.ok(lastChordEvents.every(e => e.delay && e.delay.start === 0.3));
+
+  // Glissando between note letters
+  const gliss = compile("s[c>g]'0.5");
+  assert.deepEqual(gliss.diagnostics, []);
+  assert.ok(Math.abs(gliss.events[0].freq.start - 261.63) < 0.1);
+  assert.ok(Math.abs(gliss.events[0].freq.end - 392.00) < 0.1);
+
+  // Unbracketed articulations: 'strum.02, 'pad, 'up, 'down
+  const unStrum = compile("s[c f g c]'strum.03'1.2");
+  assert.deepEqual(unStrum.diagnostics, []);
+  assert.ok(Math.abs(unStrum.duration - 3.6) < 1e-6);
+
+  const unPad = compile("s[c f g c]'pad'2v4");
+  assert.deepEqual(unPad.diagnostics, []);
+  assert.ok(Math.abs(unPad.duration - 6) < 1e-6);
+});
+
+test('syntax spans classify github repositories, sample names, local modifiers and articulations', async () => {
+  const { syntaxSpans } = await import('../src/editor/syntax');
+  const code = "s[yaxu/clean-breaks kool sport rill]'[5, 8]'0.4v5";
+  const spans = syntaxSpans(code);
+
+  const repoSpan = spans.find(s => s.cls === 'syno-repo');
+  assert.ok(repoSpan, 'Should find syno-repo span');
+  assert.equal(code.slice(repoSpan.from, repoSpan.to), 'yaxu/clean-breaks');
+
+  const koolSpan = spans.find(s => code.slice(s.from, s.to) === 'kool');
+  assert.ok(koolSpan, 'Should find kool sample span');
+  assert.equal(koolSpan.cls, 'syno-atom');
+
+  const localCode = "s[c f g cd.3]'strum.02'2v4";
+  const localSpans = syntaxSpans(localCode);
+
+  const cSpan = localSpans.find(s => s.from === 8 && s.to === 9);
+  assert.ok(cSpan && cSpan.cls === 'syno-pitch', 'c in cd.3 is syno-pitch');
+
+  const dSpan = localSpans.find(s => s.from === 9 && s.to === 10);
+  assert.ok(dSpan && dSpan.cls === 'syno-modifier', 'd in cd.3 is syno-modifier');
+
+  const dot3Span = localSpans.find(s => s.from === 10 && s.to === 12);
+  assert.ok(dot3Span && dot3Span.cls === 'syno-number', '.3 in cd.3 is syno-number');
+
+  const strumSpan = localSpans.find(s => localCode.slice(s.from, s.to) === 'strum');
+  assert.ok(strumSpan && strumSpan.cls === 'syno-modifier', 'strum is syno-modifier');
+});

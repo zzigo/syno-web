@@ -17,6 +17,47 @@ import type { VisualMode } from './visualization';
 import { createGenerator } from '../vendor/fold-generators.js';
 import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, NoteEvent, Ramp, Range, Wave } from './types';
 
+export interface LocalModifiers {
+  delay?: number;
+  reverb?: number;
+  filter?: number;
+  volume?: number;
+  pan?: number;
+  chop?: number;
+}
+
+export function extractLocalCellModifiers(raw: string): { base: string; modifiers: LocalModifiers; modsList: { mod: string; val: number; offset: number }[] } {
+  let s = raw;
+  const modifiers: LocalModifiers = {};
+  const modsList: { mod: string; val: number; offset: number }[] = [];
+  while (true) {
+    const m = s.match(/([vrfphd])(-?(?:\d+(?:\.\d*)?|\.\d+))$/);
+    if (!m) break;
+    const mod = m[1];
+    const valStr = m[2];
+    const prefix = s.slice(0, m.index);
+    if (!prefix) break;
+    if (mod === 'd' && valStr === '7' && /^[a-gA-G][#b]?$/.test(prefix)) {
+      break;
+    }
+    if (!valStr.includes('.') && /^[a-gA-G][#b]?$/.test(prefix)) {
+      let isChord = false;
+      try { parseChord(s); isChord = true; } catch {}
+      if (isChord) break;
+    }
+    const val = Number(valStr);
+    if (mod === 'd') modifiers.delay = val;
+    else if (mod === 'r') modifiers.reverb = val;
+    else if (mod === 'f') modifiers.filter = val;
+    else if (mod === 'v') modifiers.volume = val;
+    else if (mod === 'p') modifiers.pan = val;
+    else if (mod === 'h') modifiers.chop = val;
+    modsList.unshift({ mod, val, offset: m.index! });
+    s = prefix;
+  }
+  return { base: s, modifiers, modsList };
+}
+
 export interface RhythmTransform {
   kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask';
   euclid?: { k: number; n: number; rotation?: number };
@@ -150,11 +191,13 @@ class Reader {
         cell={sample:{url:str,name}};
       }
       else if(chordMode&&this.peek()!=='~'){
-        const token=this.text.slice(this.p).match(/^[^\s,\]\[]+/)?.[0];
-        if(!token)this.error('Expected a chord or rest in [c ...].');
-        try{cell=token.includes('?')||/\+(?=[a-z_?])/.test(token)?{chordExpression:parseChordExpression(token)}:{chord:parseChord(token)};}
-        catch(error){if(/^[a-z_][A-Za-z_]+$/.test(token))cell={chordRef:token};else this.error(error instanceof Error?error.message:String(error));}
-        this.p+=token.length;
+        const tokenMatch=this.text.slice(this.p).match(/^[^\s,\]\[()]+/);
+        if(!tokenMatch)this.error('Expected a chord or rest in [c ...].');
+        const rawToken = tokenMatch[0];
+        const { base, modifiers } = extractLocalCellModifiers(rawToken);
+        try{cell=base.includes('?')||/\+(?=[a-z_?])/.test(base)?{chordExpression:parseChordExpression(base),...modifiers}:{chord:parseChord(base),...modifiers};}
+        catch(error){if(/^[a-z_][A-Za-z_]+$/.test(base))cell={chordRef:base,...modifiers};else this.error(error instanceof Error?error.message:String(error));}
+        this.p+=rawToken.length;
       }
       else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:pitchMode};}
       else if(this.peek()==='~'){this.p++;cell={rest:true};}
@@ -181,29 +224,6 @@ class Reader {
           activeRepo=target;
           continue;
         }
-        else if(this.sampleDefs.has(token.split(':')[0])||this.aliases.has(token.split(':')[0])){
-          this.p+=token.length;const [sName,sIdx]=token.split(':');
-          const target=this.aliases.get(sName);const urls=this.sampleDefs.get(sName);
-          const idx=sIdx!==undefined?Number(sIdx):undefined;
-          if(urls&&urls.length>0){
-            const url=urls[idx!==undefined?idx%urls.length:0];
-            if(/^https?:\/\//.test(url))cell={sample:{url,name:sName,...(idx!==undefined?{index:idx}:{})}};
-            else if(url.includes('/'))cell={sample:{repo:url,name:sName,...(idx!==undefined?{index:idx}:{})}};
-            else cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})}};
-          }else if(target&&target.includes('/')){
-            cell={sample:{repo:target,name:sName,...(idx!==undefined?{index:idx}:{})}};
-          }else{
-            cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})}};
-          }
-        }
-        else if(STANDARD_DRUMS.has(token.split(':')[0])){
-          this.p+=token.length;const [sName,sIdx]=token.split(':');
-          cell={sample:{repo:activeRepo,name:sName,...(sIdx!==undefined?{index:Number(sIdx)}:{})}};
-        }
-        else if(token.includes(':')&&/^[A-Za-z0-9_-]+:\d+$/.test(token)){
-          this.p+=token.length;const [sName,sIdx]=token.split(':');
-          cell={sample:{repo:activeRepo,name:sName,index:Number(sIdx)}};
-        }
         else if(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(token)){
           let chordParsed:import('./chords').Chord|undefined;
           try{chordParsed=parseChord(token);}catch{}
@@ -215,38 +235,78 @@ class Reader {
           }
         }
         else {
-          const sweepMatch=token.match(/^([+-]?(?:n)?\d+(?:\.\d+)?)([><])([+-]?(?:n)?\d+(?:\.\d+)?)$/);
-          if(sweepMatch){
-            const parseVal=(str:string)=>{
-              let deg=false,oct=0;
-              let s=str;
-              if(s.startsWith('n')){deg=true;s=s.slice(1);}
-              const signs=s.match(/^[+-]+/)?.[0];
-              if(signs){oct=signs.length*(signs[0]==='-'?-1:1);s=s.slice(signs.length);if(s.startsWith('n')){deg=true;s=s.slice(1);}}
-              const val=Number(s);
-              if(!deg&&frequencyMode&&Number.isInteger(val)&&val>=1&&val<=12)return {val:val-1,deg:true,oct};
-              return {val,deg,oct};
-            };
-            const p1=parseVal(sweepMatch[1]),p2=parseVal(sweepMatch[2]==='<'?sweepMatch[1]:sweepMatch[3]),pStart=sweepMatch[2]==='<'?parseVal(sweepMatch[3]):p1;
-            this.p+=token.length;
-            cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct,end:p2.val,endDegree:p2.deg,endOctave:p2.oct};
-          } else {
-            let degree=false;if(this.peek()==='n'){this.p++;degree=true;}
-            const num=this.number(false);
-            if(num!==undefined){
-              if(!degree&&frequencyMode&&Number.isInteger(num)&&num>=1&&num<=12){
-                cell={value:num-1,degree:true};
-              }else{
-                cell={value:num,degree};
-              }
+          const { base, modifiers } = extractLocalCellModifiers(token);
+          if(this.sampleDefs.has(base.split(':')[0])||this.aliases.has(base.split(':')[0])){
+            this.p+=token.length;const [sName,sIdx]=base.split(':');
+            const target=this.aliases.get(sName);const urls=this.sampleDefs.get(sName);
+            const idx=sIdx!==undefined?Number(sIdx):undefined;
+            if(urls&&urls.length>0){
+              const url=urls[idx!==undefined?idx%urls.length:0];
+              if(/^https?:\/\//.test(url))cell={sample:{url,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+              else if(url.includes('/'))cell={sample:{repo:url,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+              else cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+            }else if(target&&target.includes('/')){
+              cell={sample:{repo:target,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+            }else{
+              cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
             }
-            else {
-              let chordParsed:import('./chords').Chord|undefined;
-              try{chordParsed=parseChord(token);}catch{}
-              if(chordParsed){
-                this.p+=token.length;cell={chord:chordParsed};
-              }else{
-                this.p+=token.length;cell={sample:{repo:activeRepo,name:token}};
+          }
+          else if(STANDARD_DRUMS.has(base.split(':')[0])){
+            this.p+=token.length;const [sName,sIdx]=base.split(':');
+            cell={sample:{repo:activeRepo,name:sName,...(sIdx!==undefined?{index:Number(sIdx)}:{})},...modifiers};
+          }
+          else if(base.includes(':')&&/^[A-Za-z0-9_-]+:\d+$/.test(base)){
+            this.p+=token.length;const [sName,sIdx]=base.split(':');
+            cell={sample:{repo:activeRepo,name:sName,index:Number(sIdx)},...modifiers};
+          }
+          else {
+            const sweepMatch=base.match(/^([+-]?(?:n)?\d+(?:\.\d+)?|[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)([><])([+-]?(?:n)?\d+(?:\.\d+)?|[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)$/);
+            if(sweepMatch){
+              const parseVal=(str:string)=>{
+                const noteHzVal = noteToHz(str);
+                if (noteHzVal !== null && !/^[+-]?(?:n)?\d+$/.test(str)) {
+                  return { val: noteHzVal, deg: false, oct: 0 };
+                }
+                let deg=false,oct=0;
+                let s=str;
+                if(s.startsWith('n')){deg=true;s=s.slice(1);}
+                const signs=s.match(/^[+-]+/)?.[0];
+                if(signs){oct=signs.length*(signs[0]==='-'?-1:1);s=s.slice(signs.length);if(s.startsWith('n')){deg=true;s=s.slice(1);}}
+                const val=Number(s);
+                if(!deg&&frequencyMode&&Number.isInteger(val)&&val>=1&&val<=12)return {val:val-1,deg:true,oct};
+                return {val,deg,oct};
+              };
+              const p1=parseVal(sweepMatch[1]),p2=parseVal(sweepMatch[2]==='<'?sweepMatch[1]:sweepMatch[3]),pStart=sweepMatch[2]==='<'?parseVal(sweepMatch[3]):p1;
+              this.p+=token.length;
+              cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct,end:p2.val,endDegree:p2.deg,endOctave:p2.oct,...modifiers};
+            } else {
+              let isNum = false;
+              let numVal: number | undefined;
+              let deg = false;
+              let baseRemaining = base;
+              if (baseRemaining.startsWith('n') && /^n\d/.test(baseRemaining)) {
+                deg = true;
+                baseRemaining = baseRemaining.slice(1);
+              }
+              if (/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(baseRemaining)) {
+                isNum = true;
+                numVal = Number(baseRemaining);
+              }
+              if (isNum && numVal !== undefined) {
+                this.p += token.length;
+                if(!deg&&frequencyMode&&Number.isInteger(numVal)&&numVal>=1&&numVal<=12){
+                  cell={value:numVal-1,degree:true,...modifiers};
+                }else{
+                  cell={value:numVal,degree:deg,...modifiers};
+                }
+              } else {
+                let chordParsed:import('./chords').Chord|undefined;
+                try{chordParsed=parseChord(base);}catch{}
+                if(chordParsed){
+                  this.p+=token.length;cell={chord:chordParsed,...modifiers};
+                }else{
+                  this.p+=token.length;cell={sample:{repo:activeRepo,name:base},...modifiers};
+                }
               }
             }
           }
@@ -728,6 +788,30 @@ class Reader {
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
+        const wordMatch = this.text.slice(this.p).match(/^(pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
+        if (wordMatch) {
+          const fullWord = wordMatch[0];
+          this.p += fullWord.length;
+          const lower = fullWord.toLowerCase();
+          if (lower.startsWith('pad') || lower.startsWith('block')) {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: lower.startsWith('pad') ? 'pad' : 'block' } }];
+          } else if (lower.startsWith('alberti')) {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'alberti' } }];
+          } else if (lower.startsWith('strum')) {
+            const numPart = fullWord.slice(5).trim();
+            const delay = numPart ? Number(numPart) : 0.02;
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'strum', delay } }];
+          } else if (lower === 'up') {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'up' }, { kind: 'chordArtic', chordArtic: { style: 'up' } }];
+          } else if (lower === 'down') {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'down' }, { kind: 'chordArtic', chordArtic: { style: 'down' } }];
+          } else if (lower.startsWith('rev')) {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'reverse' }];
+          } else if (lower.startsWith('pal')) {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'palindrome' }];
+          }
+          continue;
+        }
         result.durationPath=undefined;result.durationValue=undefined;
         if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
         else if(this.peek()==='?'){
@@ -1084,9 +1168,16 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;
             if(leaf.rest){rest=true;break;}
             if(key==='freq'||!noteLeaf)noteLeaf=leaf;
+            if(leaf.delay!==undefined) copy.delay = { value: leaf.delay };
+            if(leaf.reverb!==undefined) copy.reverb = { value: leaf.reverb };
+            if(leaf.filter!==undefined) copy.filter = { value: leaf.filter };
+            if(leaf.volume!==undefined) copy.volume = { value: leaf.volume };
+            if(leaf.pan!==undefined) copy.pan = { value: leaf.pan };
+            if(leaf.chop!==undefined) copy.chop = { value: leaf.chop };
             if(leaf.sample){
               sample=leaf.sample;sampleLeaf=leaf;
-              copy.sample=leaf.sample;copy.freq={value:440};
+              copy.sample=leaf.sample;copy.freq={value:220};
+              (copy as any).sampleExplicitFreq = leaf.value !== undefined || leaf.degree;
               continue;
             }
             if(leaf.chord||leaf.chordRef||leaf.chordExpression){chordLeaf=leaf;if(key!=='freq')fail(n,'Chord lists belong to the frequency of a tonal sound.');try{if(leaf.chordExpression){if(hasRandomChord(leaf.chordExpression))result.randomTimeSource=source;const repeat=Math.floor((rawTime+1e-9)/span),cacheKey=leaf.index+':'+repeat;chord=chordCache.get(cacheKey);if(!chord){chord=resolveChordExpression(leaf.chordExpression,result.seed,draw*16384+repeat*128+leaf.index,cycle,resolveReference);chordCache.set(cacheKey,chord);}}else chord=leaf.chord??resolveReference(leaf.chordRef!);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}continue;}let value=leaf.parameter===undefined?leaf.value!:args[leaf.parameter]-(leaf.degree?1:0);if(leaf.parameter!==undefined&&(!Number.isFinite(value)||leaf.degree&&(!Number.isInteger(value)||value<0)))fail(n,'Sequence arguments require a finite value, or a positive integer pitch/table position.');if(leaf.random){result.randomTimeSource=source;const defaults:[number,number]=key==='freq'?(leaf.degree?[1,(tuning??parseTuning('12')).cents.length]:[55,1760]):key==='pan'?[-1,1]:key==='index'?[0,20]:[0,9],bounds:[number,number]=leaf.randomBounds?[leaf.randomOpen?.[0]?defaults[0]:leaf.randomBounds[0],leaf.randomOpen?.[1]?defaults[1]:leaf.randomBounds[1]]:defaults,choices=leaf.randomChoices,values=choices??bounds;
@@ -1167,6 +1258,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           for(const event of result.events.slice(start)){
             event.soli = isSoli;
+            event.sampleExplicitFreq = (copy as any).sampleExplicitFreq;
             event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
             if(sample&&sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){
               const tokenRange={from:sampleLeaf.from,to:sampleLeaf.to};
@@ -1287,7 +1379,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!n.rhythmTransforms?.length){
           const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
-            if(values.some(v=>v===undefined))continue;const ramp=stepped(points,duration);if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
+            if(values.some(v=>v===undefined))continue;
+            if(events.length===1&&(events[0][key] as Ramp|undefined)?.end!==undefined&&(events[0][key] as Ramp|undefined)?.end!==(events[0][key] as Ramp|undefined)?.start){
+              (merged as unknown as Record<string,unknown>)[key]=events[0][key];
+            } else {
+              const ramp=stepped(points,duration);if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
+            }
           }
           if(events[0].t>start||events.some((e,i)=>i&&e.t>events[i-1].t+events[i-1].dur+1e-9)){const points=[{time:0,value:0}];for(const e of events){points.push({time:e.t-start,value:e.volume.start},{time:e.t-start+e.dur,value:0});}merged.volume=stepped(points,duration);}
           if(n.gateExplicit)for(const key of ['freq','pan','volume','filter','delay','index','modulation','chop','reverb'] as const){if(!n[key]?.followGate)continue;const field=key==='chop'?'chopRamp':key==='reverb'?'reverbRamp':key,ramp=merged[field] as Ramp|undefined;if(ramp)(merged as unknown as Record<string,unknown>)[field]={...ramp,duration,...(ramp.points?{points:ramp.points.map(p=>({...p,time:ramp.duration?p.time*duration/ramp.duration:0}))}:{})};}

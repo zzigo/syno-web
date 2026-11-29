@@ -12,6 +12,7 @@ export interface PanRandom {start?:[number,number];end?:[number,number];sweep:bo
 export interface NoteEvent extends Range {
   soli?: boolean;
   sample?:import('./sequences').SampleSpec;
+  sampleExplicitFreq?: boolean;
   chord?:import('./chords').Chord;
   restGates?:{key:number;chance:number}[];
   spatial?:import('./spatial').SpatialPan;

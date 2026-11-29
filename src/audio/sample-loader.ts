@@ -74,12 +74,19 @@ export async function resolveSampleUrl(sample: SampleSpec): Promise<string | nul
     }
 
     if (!relativePath) return null;
-    return relativePath.startsWith('http://') || relativePath.startsWith('https://')
+    const full = relativePath.startsWith('http://') || relativePath.startsWith('https://')
       ? relativePath
       : `${base.replace(/\/$/, '')}/${relativePath.replace(/^\//, '')}`;
+    return encodeURI(full);
   }
 
   return null;
+}
+
+export function sampleCacheKey(sample: SampleSpec): string {
+  if (sample.url) return sample.url;
+  if (sample.repo) return `${sample.repo}:${sample.name}:${sample.index ?? 0}`;
+  return `synth:${sample.name}`;
 }
 
 /**
@@ -220,14 +227,14 @@ export async function loadSampleBuffer(
   ctx: BaseAudioContext,
   sample: SampleSpec
 ): Promise<AudioBuffer | null> {
+  const key = sampleCacheKey(sample);
+  const cachedByKey = bufferCache.get(key);
+  if (cachedByKey) return cachedByKey;
+
   // Check if it's a drum token without repo or URL
   if (!sample.repo && !sample.url) {
-    const synthKey = `synth:${sample.name}`;
-    let buf = bufferCache.get(synthKey);
-    if (!buf) {
-      buf = synthesizeDrum(ctx, sample.name);
-      bufferCache.set(synthKey, buf);
-    }
+    const buf = synthesizeDrum(ctx, sample.name);
+    bufferCache.set(key, buf);
     return buf;
   }
 
@@ -235,16 +242,25 @@ export async function loadSampleBuffer(
   const url = await resolveSampleUrl(sample);
   if (!url) {
     // If resolution fails, fallback to synthesized drum if it matches drum names
-    return synthesizeDrum(ctx, sample.name);
+    const fallback = synthesizeDrum(ctx, sample.name);
+    bufferCache.set(key, fallback);
+    return fallback;
   }
 
-  // Check buffer cache
+  // Check buffer cache by url
   const cached = bufferCache.get(url);
-  if (cached) return cached;
+  if (cached) {
+    bufferCache.set(key, cached);
+    return cached;
+  }
 
   // In flight deduplication
   const inFlight = inFlightPromises.get(url);
-  if (inFlight) return inFlight;
+  if (inFlight) {
+    const buf = await inFlight;
+    if (buf) bufferCache.set(key, buf);
+    return buf;
+  }
 
   const promise = (async () => {
     try {
@@ -253,11 +269,13 @@ export async function loadSampleBuffer(
       const arrayBuffer = await res.arrayBuffer();
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
       bufferCache.set(url, audioBuffer);
+      bufferCache.set(key, audioBuffer);
       return audioBuffer;
     } catch {
       // Fallback to synthesized drum if available, or empty buffer
       const fallback = synthesizeDrum(ctx, sample.name);
       bufferCache.set(url, fallback);
+      bufferCache.set(key, fallback);
       return fallback;
     } finally {
       inFlightPromises.delete(url);
@@ -275,18 +293,17 @@ export function getCachedSampleBuffer(
   ctx: BaseAudioContext,
   sample: SampleSpec
 ): AudioBuffer | undefined {
-  if (!sample.repo && !sample.url) {
-    const synthKey = `synth:${sample.name}`;
-    let buf = bufferCache.get(synthKey);
-    if (!buf) {
-      buf = synthesizeDrum(ctx, sample.name);
-      bufferCache.set(synthKey, buf);
-    }
-    return buf;
+  const key = sampleCacheKey(sample);
+  let buf = bufferCache.get(key);
+  if (!buf && sample.url) {
+    buf = bufferCache.get(sample.url);
+    if (buf) bufferCache.set(key, buf);
   }
-  // If we have a URL, check url cache
-  if (sample.url) return bufferCache.get(sample.url);
-  return undefined;
+  if (!buf && !sample.repo && !sample.url) {
+    buf = synthesizeDrum(ctx, sample.name);
+    bufferCache.set(key, buf);
+  }
+  return buf;
 }
 
 /**
