@@ -5,7 +5,7 @@ import {chopClock} from './chop-clock';
 import {createEcho} from './delay';
 import type {OutputBus,Ramp} from '../core/types';
 import {automateMapped,automate,updateAutomation} from './automation';
-import {chopCurve,chopPeriod,reverbMix,filterHz} from './effects';
+import {chopCurve,chopPeriod,reverbMix,filterFreq,VOWEL_FORMANTS} from './effects';
 /** Every effect consumes the previous stage, preserving source order. */
 function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer){
  const input=ctx.createGain(),volume=ctx.createGain(),nodes:AudioNode[]=[input,volume];let tail:AudioNode=input;
@@ -24,9 +24,15 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
   }else if(effect.kind==='pan'){
    const pan=ctx.createStereoPanner();nodes.push(pan);tail.connect(pan);tail=pan;
    automate(pan.pan,ramp,at);updates.push((value,now,age)=>updateAutomation(pan.pan,value,now,age));
+  }else if(effect.kind==='filter'&&effect.vowels?.length){
+   const steps=effect.vowels,stepDur=(bus.dur||steps.length)/steps.length,sum=ctx.createGain();nodes.push(sum);
+   const bands=[0,1,2].map(k=>{const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=8;const g=ctx.createGain();g.gain.value=[1,.55,.3][k];tail.connect(bp);bp.connect(g).connect(sum);nodes.push(bp,g);return bp;});
+   steps.forEach((v,i)=>{const F=VOWEL_FORMANTS[v]??VOWEL_FORMANTS.a;bands.forEach((bp,k)=>bp.frequency.setValueAtTime(Math.min(ctx.sampleRate*.45,F[k]),at+i*stepDur));});
+   tail=sum;updates.push(()=>{});
   }else if(effect.kind==='filter'){
-   const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.707;nodes.push(filter);tail.connect(filter);tail=filter;
-   automateMapped(filter.frequency,ramp,v=>filterHz(v,ctx.sampleRate),at);updates.push((value,now,age)=>automateMapped(filter.frequency,value,v=>filterHz(v,ctx.sampleRate),now,age));
+   const filter=ctx.createBiquadFilter();filter.type=effect.filterType??'lowpass';filter.Q.value=effect.filterType==='bandpass'?(effect.filterQ??2):.707;nodes.push(filter);tail.connect(filter);tail=filter;
+   const map=(v:number)=>filterFreq(v,ctx.sampleRate);
+   automateMapped(filter.frequency,ramp,map,at);updates.push((value,now,age)=>automateMapped(filter.frequency,value,map,now,age));
   }else if(effect.kind==='delay'){
    const echo=createEcho(ctx,ramp,at);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
   }else{

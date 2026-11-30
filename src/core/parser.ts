@@ -558,12 +558,26 @@ class Reader {
           else if(op==='b'){requiresReturn=true;const left=this.value(220,undefined,[40,8000]);let right=left;if(this.peek()===','){this.p++;right=this.value(880,undefined,[40,8000]);}circuit.band=[left,right];}
           else if(op==='q'){requiresReturn=true;const left=this.value(.25,undefined,[.01,1]);let right=left;if(this.peek()===','){this.p++;right=this.value(.2,undefined,[.01,1]);}circuit.rq=[left,right];}
           else if(op==='k'){requiresReturn=true;circuit.drive=this.value(2.5,undefined,[0,10]);}
-          else if(op==='f'){circuit.filter=this.value(6.6);circuit.filterExplicit=true;add('filter',circuit.filter);}
+          else if(op==='f'){
+            let ftype:'lowpass'|'highpass'|'bandpass'='lowpass';
+            if(this.peek()==='h'){this.p++;ftype='highpass';}
+            else if(this.peek()==='b'){this.p++;ftype='bandpass';}
+            if(ftype==='lowpass'&&this.peek()==='['&&this.isVowelList()){
+              effects.push({kind:'filter',value:0,vowels:this.vowelList()});circuit.filterExplicit=true;
+            }else{
+              const setting=this.value(6.6,undefined,[0,20000]);let filterQ:number|undefined;
+              if(ftype==='bandpass'&&this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Bandpass Q must be between 0 and 36.');filterQ=q;}
+              if(setting.sequence)setting.followGate=true;  // a sequenced bus cutoff steps across the bus gate
+              circuit.filter=setting;circuit.filterExplicit=true;
+              effects.push({kind:'filter',value:typeof setting.value==='number'?setting.value:NaN,setting,...(ftype!=='lowpass'?{filterType:ftype}:{}),...(filterQ?{filterQ}:{})});
+            }
+          }
           else if(op==='v'){const v=this.intensity();circuit.volume=v.setting;if(v.gate!==undefined)circuit.duration=v.gate;add('volume',v.setting);}
           else if(op==='x'){requiresReturn=true;circuit.crossSetting=this.value(.35,undefined,[0,1]);}else if(op==="'")circuit.duration=this.time();else this.error(`Unknown bus/circuit control '${op}'. Use v/p/f/h/d/r; g explicitly enables feedback.`);
         }
         circuit.to=this.p;
         if(requiresReturn&&!hasReturn)this.error('Feedback controls b/q/k/x and paired delays require an explicit return g.');
+        if(hasReturn&&effects.some(e=>e.kind==='filter'&&(e.vowels||e.setting?.sequence||e.filterType)))this.error('A feedback filter takes a scalar 0–9; sequence, Hz and vowel filters apply to plain {…} buses.');
         if(hasReturn)for(let i=effects.length-1;i>=0;i--)if(['delay','filter','volume'].includes(effects[i].kind))effects.splice(i,1);
         if(effects.length>8)this.error('At most eight effects per output bus.');
         if(hasReturn&&!effects.length)nodes.push(circuit);
@@ -1038,8 +1052,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='config'){if(n.monitor)result.monitor=true;if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
-        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize};});
-        if(effects.some(e=>[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h/f must be 0–9; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
+        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
+          if(e.kind==='filter'&&e.setting?.sequence){const cells=e.setting.sequence.cells;if(cells.some(c=>c.children||c.random||c.rest||c.chord||c.chordRef||c.chordExpression||c.parameter!==undefined||typeof c.value!=='number'))fail(n,'A bus filter sequence is a flat list of cutoff values, e.g. f[400 800 1600].');const vals=cells.map(c=>c.value as number);const points=vals.map((v,i)=>({time:vals.length>1?i/vals.length:0,value:v}));points.push({time:1,value:vals.at(-1)!});return {kind:'filter',value:vals[0],ramp:stepped(points,1),...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};}
+          const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize,...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};});
+        if(effects.some(e=>e.vowels?false:[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:e.kind==='filter'?v<0||v>20000:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h must be 0–9; f is 0–9 or 20–20000 Hz; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
         if(result.outputBuses.reduce((sum,b)=>sum+b.effects.length,0)+n.effects.length>32)fail(n,'At most 32 shared output effects.');
         const volume=resolve(n.volume??{value:9},args,n);
         if([volume.start,volume.end,...(volume.points?.map(p=>p.value)||[])].some(v=>v<0||v>9))fail(n,'Bus output v must be 0–9.');

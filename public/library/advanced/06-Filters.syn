@@ -18,3 +18,12 @@ a220fb1200,6'3v6p-0.3
 a140f[a e i o u]'4v6p0.3
 ;<vowels on noise>
 n2f[u o a o u]'4v5
+;<bus filter over several voices>
+{s300
+s450
+s600
+s900}f[300 600 1200 300]'4v5
+;<one vowel colour over a whole chord>
+{a220
+a277
+a330}f[a o u]'4v5

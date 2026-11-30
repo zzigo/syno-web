@@ -42,3 +42,12 @@ o 400/800/2600, u 320/700/2500. The bank is wet (no dry path); the vowel list
 only accepts a e i o u, and `fh`/`fb` do not take vowels.
 
 See library/advanced/06-Filters.syn.
+
+## On a bus
+
+The whole family works on a plain `{…}` bus, so one filter colours several
+voices at once: `{s300 s450 s600}f[300 600 1200 300]` sweeps all three through
+the same Hz staircase across the bus gate, and `{a220 a277 a330}f[a o u]`
+stamps one vowel contour over a chord. `fh`/`fb` and the `,Q` work there too.
+A feedback circuit (`{…}g…`) keeps a scalar 0..9 filter; sequence, Hz and vowel
+filters apply only to plain buses.

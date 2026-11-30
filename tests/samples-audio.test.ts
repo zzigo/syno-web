@@ -216,3 +216,12 @@ test('convolution inserts a convolver node carrying the impulse-response buffer'
   assert.equal(ctx.nodes.filter(n => 'buffer' in n && n.buffer && n.buffer !== null).length, 1, 'one convolver with an IR buffer');
   engine.stop();
 }));
+
+test('a bus vowel filter builds a three-bandpass formant bank', async () => withContext(async (engine) => {
+  const score = compile("{s400\ns600\ns800}f[a e i u]");
+  assert.equal(score.diagnostics.length, 0);
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.equal(ctx.nodes.filter(n => (n as any).type === 'bandpass').length, 3, 'one formant bank on the bus');
+  engine.stop();
+}));

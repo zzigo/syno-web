@@ -21,7 +21,7 @@ test('named function buses preserve processor order, span-following pan/filter, 
  assert.deepEqual(bus.effects.map(e=>e.kind),['pan','filter','chop','reverb','pan','volume']);assert.equal(bus.dur,8);assert.equal(bus.effects[0].ramp?.duration,8);assert.equal(bus.effects[1].ramp?.duration,8);
  const timed=compile("{s220'8}p1>-1'4f8>2'6");assert.deepEqual(timed.diagnostics,[]);assert.equal(timed.outputBuses[0].effects[0].ramp?.duration,4);assert.equal(timed.outputBuses[0].effects[1].ramp?.duration,6);
  const repeated=compile("{{s220'1}f3r4}f7p-1");assert.deepEqual(repeated.diagnostics,[]);assert.equal(repeated.outputBuses[1].parent,0);assert.equal(repeated.events[0].outputBus,1);
- for(const suffix of ['p-2','p0>2','f10','f2>-1','p[0 1]'])assert.ok(compile('{s220}'+suffix).diagnostics.length,suffix);
+ for(const suffix of ['p-2','p0>2','f30000','f2>-1','p[0 1]'])assert.ok(compile('{s220}'+suffix).diagnostics.length,suffix);
 });
 
 test('an explicitly timed bus processor supplies missing gates but respects written gates and repeat clocks',()=>{

@@ -11,7 +11,7 @@ test('braces route multiple excitations into one shared circuit with independent
  assert.notDeepEqual(eventData(s),eventData(compile("{ n1v0.03'0.02e0 1s220v1'0.1 }d0.012g0.8f6.6x0.35v2'16")));
 });
 test('feedback validates nesting, lifetime, endpoints, silent circuits and channel coupling',()=>{
- for(const source of ["{}'10","{n1}g2","{n1}d0","{n1}x2","{n1}f10","{n1}v10","{n1'2}'1","{{n1}g0.9}g0.9","{n1"]){const s=compile(source);assert.ok(s.diagnostics.length,source);assert.equal(s.events.length,0);assert.equal(s.feedback.length,0);}
+ for(const source of ["{}'10","{n1}g2","{n1}d0","{n1}x2","{n1}f30000","{n1}v10","{n1'2}'1","{{n1}g0.9}g0.9","{n1"]){const s=compile(source);assert.ok(s.diagnostics.length,source);assert.equal(s.events.length,0);assert.equal(s.feedback.length,0);}
  assert.deepEqual(compile("{n1'0.1}g0.5>1.2'4d0.01>0.02'4v0>2>0'8").diagnostics,[]);
 });
 test('periodic recurrence preserves tails and encodes its period in musical data',()=>{
