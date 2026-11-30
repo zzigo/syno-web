@@ -1,0 +1,13 @@
+# HYDRA EXTERNAL SOURCES — s0..s3 bring the outside world in.
+#   s0.initCam()          the webcam (the browser asks permission on first use)
+#   s1.initScreen()       a screen / window share
+#   s2.initImage("url")   an image      s3.initVideo("url")  a video
+# Feed any of them to src(sN) and treat it like a Hydra source.
+# The FOLD growth canvas stays available as src(fold), independent of s0..s3.
+# !vh enters Hydra; the camera reacts to the sounding onset $o.
+!vh
+!b96
+h[s0.initCam()
+  src(s0).color(-1,1).modulate(osc(6,0.1).rotate($o),0.02).out()]
+# a quiet pulse so $o has something to follow
+s[c c f g c]'1v4r3

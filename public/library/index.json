@@ -954,6 +954,12 @@
     "category": "Visuals"
   },
   {
+    "name": "Hydra · camera and the world",
+    "detail": "s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate",
+    "file": "visuals/07-Hydra-camera.syn",
+    "category": "Visuals"
+  },
+  {
     "name": "Hydra · first light",
     "detail": "h[] material / !vh / $o onset pulse / live visual edits",
     "file": "visuals/01-Hydra-first-light.syn",

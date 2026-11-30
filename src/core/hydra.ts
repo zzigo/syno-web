@@ -20,6 +20,7 @@ export type HydraArg =
 export interface HydraCall {name:string;args:HydraArg[];from:number;to:number}
 export type HydraStatement =
   | {k:'chain';calls:HydraCall[];out:string;from:number;to:number}
+  | {k:'source';id:string;method:'initCam'|'initScreen'|'initImage'|'initVideo';arg?:string}
   | {k:'render';out?:string}
   | {k:'speed';value:number};
 export interface HydraProgram {statements:HydraStatement[];signals:string[];text:string}
@@ -40,6 +41,9 @@ export const HYDRA_SIGNALS:Record<string,string>={
   f:'measured spectrum band $f0 (low) … $f7 (high)'
 };
 export const HYDRA_REFS=new Set(['o0','o1','o2','o3','fold']);
+// External sources s0–s3: camera, screen, image or video, fed to src(sN). fold is a separate internal source.
+export const HYDRA_SOURCES=new Set(['s0','s1','s2','s3']);
+const SOURCE_INITS=new Set(['initCam','initScreen','initImage','initVideo']);
 const ARRAY_METHODS=new Set(['fast','smooth','ease','offset','fit']);
 export class HydraError extends Error{constructor(public from:number,public to:number,message:string){super(message);}}
 
@@ -112,8 +116,8 @@ export function parseHydra(text:string,offset=0):HydraProgram{
   function argument():HydraArg{
     const token=tokens[p];
     if(isOp('['))return array();
-    if(token?.t==='id'&&HYDRA_REFS.has(token.v)){p++;return {k:'ref',name:token.v};}
-    if(token?.t==='id'&&/^[os]\d+$/.test(token.v))fail(token,`Unknown buffer ${token.v}. Outputs are o0–o3; the FOLD growth canvas is fold.`);
+    if(token?.t==='id'&&(HYDRA_REFS.has(token.v)||HYDRA_SOURCES.has(token.v))){p++;return {k:'ref',name:token.v};}
+    if(token?.t==='id'&&/^[os]\d+$/.test(token.v))fail(token,`Unknown buffer ${token.v}. Outputs are o0–o3, external sources s0–s3, and the FOLD growth canvas is fold.`);
     if(token?.t==='id'){return {k:'chain',calls:chain()};}
     return expr();
   }
@@ -127,7 +131,7 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     else if(name!=='prev')fail(tokens[p],`Hydra calls need parentheses: ${name}().`);
     const result={name,args,from:token!.from,to:tokens[p-1].to};
     if(name==='out'){if(args.length>1||args[0]&&args[0].k!=='ref'||args[0]?.k==='ref'&&args[0].name==='fold')fail(token,'out() takes one output: o0, o1, o2 or o3.');return result;}
-    if(name==='src'){if(args.length!==1||args[0].k!=='ref'&&args[0].k!=='chain')fail(token,'src() takes o0–o3 or fold (the FOLD growth canvas).');return result;}
+    if(name==='src'){if(args.length!==1||args[0].k!=='ref'&&args[0].k!=='chain')fail(token,'src() takes o0–o3, an external source s0–s3, or fold (the FOLD growth canvas).');return result;}
     const [kindName,floats]=entry!,texture=kindName==='combine'||kindName==='combineCoord';
     if(texture&&(!args[0]||args[0].k!=='chain'&&args[0].k!=='ref'))fail(token,`${name}() first takes a texture: a chain, o0–o3 or src(fold).`);
     args.slice(texture?1:0).forEach(arg=>{if(arg.k==='chain'||arg.k==='ref')fail(token,`${name}() takes a texture only as its first argument.`);});
@@ -140,6 +144,15 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     const token=tokens[p];
     if(token.t==='id'&&token.v==='render'){p++;expect('(');let out:string|undefined;if(tokens[p]?.t==='id'){const ref=tokens[p++];if(!/^o[0-3]$/.test(ref.v))fail(ref,'render() shows o0–o3, or all four without an argument.');out=ref.v;}expect(')');statements.push({k:'render',...(out?{out}:{})});continue;}
     if(token.t==='id'&&(token.v==='speed'||token.v==='bpm')&&isOp('=',tokens[p+1])){if(token.v==='bpm')fail(token,'Hydra follows the written syNo tempo !b; bpm= is not used.');p+=2;const e=expr();if(e.k!=='num'||e.v<0||e.v>16)fail(tokens[p-1],'speed= takes a number from 0 to 16.');statements.push({k:'speed',value:(e as {v:number}).v});continue;}
+    if(token.t==='id'&&HYDRA_SOURCES.has(token.v)&&isOp('.',tokens[p+1])){
+      const id=token.v;p+=2;const m=tokens[p];
+      if(m?.t!=='id'||!SOURCE_INITS.has(m.v))fail(m,`An external source takes .initCam(), .initScreen(), .initImage("url") or .initVideo("url"), not '${m?.v??''}'.`);
+      const method=m.v as 'initCam'|'initScreen'|'initImage'|'initVideo';p++;expect('(');
+      let arg:string|undefined;
+      if(method==='initImage'||method==='initVideo'){const a=tokens[p];if(a?.t!=='id'||!/^https?:\/\//.test(a.v))fail(a,`${method} needs a URL in quotes, e.g. ${method}("https://host/file").`);arg=a.v;p++;}
+      else if(tokens[p]&&!isOp(')')){const a=tokens[p];if(a?.t!=='num')fail(a,`${method}() takes no argument${method==='initCam'?' or a camera index':''}.`);arg=a.v;p++;}
+      expect(')');statements.push({k:'source',id,method,...(arg!==undefined?{arg}:{})});continue;
+    }
     const from=token.from,calls=chain(),last=calls.at(-1)!;
     let out='o0';if(last.name==='out'){calls.pop();const ref=last.args[0];if(ref?.k==='ref')out=ref.name;}
     if(!calls.length)fail(token,'out() needs a chain before it.');

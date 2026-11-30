@@ -11,7 +11,9 @@ export class HydraLayer {
   readonly frameElement:HTMLIFrameElement;private renderer?:HydraRenderer;private starting=false;private disposed=false;failure='';
   constructor(host:HTMLElement,private fold:HTMLCanvasElement){
     const frame=host.ownerDocument.createElement('iframe');frame.className='hydra-canvas';frame.src='/hydra.html';frame.title='Hydra visual layer';
-    frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.setAttribute('allowtransparency','true');this.frameElement=frame;host.prepend(frame);
+    frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.setAttribute('allowtransparency','true');
+    frame.setAttribute('allow','camera; microphone; display-capture');  // Hydra external sources s0.initCam()/initScreen() ask the browser for permission
+    this.frameElement=frame;host.prepend(frame);
   }
   get document(){return this.frameElement.ownerDocument;}
   apply(program:HydraProgram){

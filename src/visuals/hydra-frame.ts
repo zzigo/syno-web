@@ -13,26 +13,30 @@ async function start(fold:HTMLCanvasElement,read:(name:string)=>number):Promise<
   const canvas=document.createElement('canvas');document.body.append(canvas);
   const size=()=>{const ratio=Math.min(devicePixelRatio||1,2)*(innerWidth<700?.5:.75);return [Math.max(2,Math.round(innerWidth*ratio)),Math.max(2,Math.round(innerHeight*ratio))];};
   let [width,height]=size();canvas.width=width;canvas.height=height;
-  const hydra:any=new Hydra({canvas,width,height,autoLoop:false,makeGlobal:false,detectAudio:false,enableStreamCapture:false}),synth:Synth=hydra.synth;
-  synth.s0.init({src:fold,dynamic:true});let key='';
+  // numSources 5: s0–s3 stay free for the score's external sources (camera/screen/image/video); s4 carries the FOLD canvas.
+  const hydra:any=new Hydra({canvas,width,height,numSources:5,autoLoop:false,makeGlobal:false,detectAudio:false,enableStreamCapture:false}),synth:Synth=hydra.synth;
+  synth.s4.init({src:fold,dynamic:true});let key='';const sourceKeys:Record<string,string>={};
   const resize=(w:number,h:number)=>{width=w;height=h;canvas.width=w;canvas.height=h;hydra.width=w;hydra.height=h;synth.width=w;synth.height=h;hydra.o.forEach((o:any)=>o.resize(w,h));hydra.s.forEach((s:any)=>s.resize(w,h));hydra.regl._refresh();};
   return {
     apply(program){
       const next=JSON.stringify(program.statements);if(next===key)return '';key=next;
       // Upload the FOLD canvas to the GPU only when the material reads it.
-      synth.s0.dynamic=next.includes('"name":"fold"');
+      synth.s4.dynamic=next.includes('"name":"fold"');
+      // Initialise external sources (camera/screen/image/video) only when their statement changes, so an
+      // unrelated edit never re-prompts for the camera. initCam/initScreen ask the browser for permission.
+      for(const statement of program.statements)if(statement.k==='source'){const sk=JSON.stringify(statement);if(sourceKeys[statement.id]!==sk){sourceKeys[statement.id]=sk;try{const src=synth[statement.id];if(statement.method==='initImage'||statement.method==='initVideo')src[statement.method](statement.arg);else src[statement.method](statement.arg!==undefined?Number(statement.arg):undefined);}catch{/* permission denied or unsupported */}}}
       const value=(arg:HydraArg):unknown=>{switch(arg.k){
         case 'num':return arg.v;
         case 'sig':case 'bin':case 'neg':return ()=>evaluateHydraExpr(arg,read);
         case 'arr':{let array:any=[...arg.values];for(const method of arg.methods)array=array[method.name](...method.args);return array;}
         case 'chain':return chain(arg.calls);
-        case 'ref':return arg.name==='fold'?synth.s0:synth[arg.name];}};
+        case 'ref':return arg.name==='fold'?synth.s4:synth[arg.name];}};
       const chain=(calls:HydraCall[])=>{let result=synth[calls[0].name](...calls[0].args.map(value));for(const call of calls.slice(1))result=result[call.name](...call.args.map(value));return result;};
       try{
         const written=new Set<string>();let render:string|undefined|null=null;synth.speed=1;
         for(const statement of program.statements){
           if(statement.k==='chain'){chain(statement.calls).out(synth[statement.out]);written.add(statement.out);}
-          else if(statement.k==='render')render=statement.out;else synth.speed=statement.value;
+          else if(statement.k==='render')render=statement.out;else if(statement.k==='speed')synth.speed=statement.value;
         }
         for(const out of ['o0','o1','o2','o3'])if(!written.has(out))synth.solid(0,0,0,0).out(synth[out]);
         synth.render(render===null?synth.o0:render===undefined?undefined:synth[render]);return '';

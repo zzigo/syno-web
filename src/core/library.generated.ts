@@ -1103,6 +1103,13 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "Hydra · camera and the world",
+    "detail": "s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate",
+    "file": "visuals/07-Hydra-camera.syn",
+    "code": "# HYDRA EXTERNAL SOURCES — s0..s3 bring the outside world in.\n#   s0.initCam()          the webcam (the browser asks permission on first use)\n#   s1.initScreen()       a screen / window share\n#   s2.initImage(\"url\")   an image      s3.initVideo(\"url\")  a video\n# Feed any of them to src(sN) and treat it like a Hydra source.\n# The FOLD growth canvas stays available as src(fold), independent of s0..s3.\n# !vh enters Hydra; the camera reacts to the sounding onset $o.\n!vh\n!b96\nh[s0.initCam()\n  src(s0).color(-1,1).modulate(osc(6,0.1).rotate($o),0.02).out()]\n# a quiet pulse so $o has something to follow\ns[c c f g c]'1v4r3\n",
+    "category": "Visuals"
+  },
+  {
     "name": "Hydra · first light",
     "detail": "h[] material / !vh / $o onset pulse / live visual edits",
     "file": "visuals/01-Hydra-first-light.syn",

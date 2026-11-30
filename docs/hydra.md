@@ -41,3 +41,31 @@ Regenerate `src/core/hydra-functions.ts` from `hydra-synth/src/glsl/glsl-functio
 ## Not yet
 
 Camera/video/screen sources (`initCam`), arrow functions, `update=` hooks, Hydra in offline video render (capture records the live canvas only), PLAY faders on `h[]` numbers.
+
+## External sources (camera, screen, image, video)
+
+Hydra's four external sources `s0`–`s3` bring the outside world in, exactly as
+in Hydra:
+
+```
+s0.initCam()              the webcam
+s1.initScreen()           a screen or window share
+s2.initImage("https://…") an image
+s3.initVideo("https://…") a video
+```
+
+Initialise a source, then sample it with `src(sN)` and chain transforms as
+usual:
+
+```
+h[s0.initCam() src(s0).color(-1,1).modulate(osc(6,.1),.02).out()]
+```
+
+`initCam` / `initScreen` ask the browser for permission the first time the
+material runs; the Hydra frame carries the `camera; display-capture`
+permissions. A source is re-initialised only when its own statement changes, so
+editing the rest of the chain never re-prompts. The FOLD growth canvas is a
+separate internal source and stays available as `src(fold)`, independent of
+`s0`–`s3`. `initImage` / `initVideo` load cross-origin media, which the frame's
+CSP currently allows only from same-origin — host the asset alongside the app,
+or expect the browser to block a remote URL until its host is added.

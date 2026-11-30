@@ -152,6 +152,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['visuals/04-Hydra-voices-and-sections.syn','Hydra · voices and sections','$kick.o / $pad / $b beat / $f spectrum / ;section visual cues'],
  ['visuals/05-Growth-linear-stem.syn','Hydra + syNo · growth, linear stem','G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births'],
  ['visuals/06-Growth-apomixis-pulse.syn','Hydra + syNo · apomixis pulse','A clonal voices SOUND / $o births / $g density / $y pitch lean'],
+ ['visuals/07-Hydra-camera.syn','Hydra · camera and the world','s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate'],
  ['Mutable-timbre.syn','Mutable timbre','Seeded choice per node · ?[s a]'],
  ['Random-sweeps.syn','Random sweeps',"??>? · random pitch endpoints / pan / gate · chopper"],
  ['Random-time.syn','Random time',"s? pitch · '? duration · new phrase span per loop"],

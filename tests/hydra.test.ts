@@ -79,3 +79,17 @@ test('Visuals Library Hydra studies compile with cues and enter !vh',()=>{
   assert.ok(studies.length>=4);
   for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.equal(score.visualization,'hydra',study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,'Visuals');}
 });
+
+test('external sources s0–s3 init a camera, screen, image or video and feed src()',()=>{
+  const p=parseHydra('s0.initCam() src(s0).color(-1,1).out()');
+  assert.deepEqual(p.statements[0],{k:'source',id:'s0',method:'initCam'});
+  assert.equal(p.statements[1].k,'chain');
+  assert.equal(parseHydra('s2.initImage("https://host/x.jpg") src(s2).out()').statements[0].arg,'https://host/x.jpg');
+  // src() accepts an external source now
+  assert.deepEqual(parseHydra('src(s1).out()').statements[0].calls[0].args[0],{k:'ref',name:'s1'});
+});
+
+test('an external source rejects an unknown init and initImage demands a URL',()=>{
+  assert.throws(()=>parseHydra('s0.spin() src(s0).out()'),/initCam/);
+  assert.throws(()=>parseHydra('s2.initImage(5) src(s2).out()'),/URL/);
+});
