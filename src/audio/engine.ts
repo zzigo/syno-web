@@ -18,6 +18,16 @@ import {filterHz,filterFreq,VOWEL_FORMANTS,chopPeriod,chopCurve,echoTail,reverbS
 import { rng } from '../vendor/fold-generators.js';
 import type { CompiledScore, NoteEvent, Ramp } from '../core/types';
 
+// A negative scrub speed plays the file backwards. Web Audio has no negative
+// playbackRate, so we play a reversed copy of the buffer (cached per source).
+const reversedCache=new WeakMap<AudioBuffer,AudioBuffer>();
+function reversedBuffer(ctx:BaseAudioContext,buffer:AudioBuffer):AudioBuffer{
+  const cached=reversedCache.get(buffer);if(cached)return cached;
+  const rev=ctx.createBuffer(buffer.numberOfChannels,buffer.length,buffer.sampleRate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){const src=buffer.getChannelData(ch),dst=rev.getChannelData(ch),n=src.length;for(let i=0;i<n;i++)dst[i]=src[n-1-i];}
+  reversedCache.set(buffer,rev);return rev;
+}
+
 export class AudioEngine {
   private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();
   onVoiceStatus?:(message:string)=>void;
@@ -383,7 +393,7 @@ if(this.randomSource&&!this.queuedScore){
         const out=ctx.createGain();nodes.push(out);const live:AudioBufferSourceNode[]=[];
         const proxy={
           connect:out.connect.bind(out),disconnect:out.disconnect.bind(out),onended:null as (()=>void)|null,
-          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();src.buffer=buffer;src.playbackRate.value=st.speed??1;src.connect(out);const off=Math.min(Math.max(0,st.pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
+          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const speed=st.speed??1,reverse=speed<0;let buf=buffer;if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;src.playbackRate.value=Math.abs(speed)||1;src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
           stop:(when:number)=>{for(const s of live)try{s.stop(when);}catch{}}
         };
         source=proxy as unknown as AudioScheduledSourceNode;

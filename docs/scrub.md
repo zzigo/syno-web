@@ -16,10 +16,10 @@ Scrub steps:
 | `p`     | play from position p (0..1)               | `p`                |
 | `(p)N`  | repeat position p, N times                | `p!N`              |
 | `p'd`   | hold position p for d seconds (`'n4`/`'b1` musical) | `p@d`     |
-| `p:s`   | play from p at speed s (0..16)            | `<p:s>`            |
+| `p:s`   | play from p at speed s (-16..16)          | `<p:s>`            |
 | `~`     | a silent slot                             | `~`                |
 
-Groups accumulate every attribute: `(0.8'3:1.5)2` is "from 0.8, hold 3 s,
+A negative speed plays that slice in reverse (`.6:-.3` reads backward from 0.6); the engine plays a cached reversed copy of the file. Groups accumulate every attribute: `(0.8'3:1.5)2` is "from 0.8, hold 3 s,
 speed 1.5, twice". A position may be a variable: `@p` with `@p = 0.33`.
 
 ## Timing

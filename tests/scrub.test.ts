@@ -30,10 +30,17 @@ test('github:owner/repo Strudel shorthand loads the repo by name',()=>{
 
 test('scrub positions and speeds are validated',()=>{
   assert.match(compile("s[yaxu/clean-breaks amen[1.5]]'2").diagnostics[0].message,/position is 0..1/);
-  assert.match(compile("s[yaxu/clean-breaks amen[0.5:99]]'2").diagnostics[0].message,/speed must be between 0 and 16/);
+  assert.match(compile("s[yaxu/clean-breaks amen[0.5:99]]'2").diagnostics[0].message,/-16..16/);
 });
 
 test('a scrub position can be a variable',()=>{
   const scrub=compile("@p = 0.33\ns[yaxu/clean-breaks amen[@p 0.7]]'2").events[0].sample!.scrub!;
   assert.deepEqual(scrub,[{pos:0.33},{pos:0.7}]);
+});
+
+test('a negative scrub speed is allowed (reverse) and mirrors the position',()=>{
+  const scrub=compile("s[switchangel/pad swpad:0[.6:-.3]]'2").events[0].sample!.scrub!;
+  assert.deepEqual(scrub,[{pos:0.6,speed:-0.3}]);
+  assert.match(compile("s[yaxu/clean-breaks amen[0.5:0]]'2").diagnostics[0].message,/not 0/);
+  assert.match(compile("s[yaxu/clean-breaks amen[0.5:-20]]'2").diagnostics[0].message,/-16..16/);
 });

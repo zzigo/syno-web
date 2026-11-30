@@ -218,7 +218,7 @@ class Reader {
       if(pos<0||pos>1)this.error('A scrub position is 0..1 (fraction of the file).');
       const step:import('./sequences').ScrubStep={pos};
       if(this.peek()==="'"){this.p++;step.hold=this.time();if(!(step.hold>0))this.error('A scrub hold time must be positive.');}
-      if(this.peek()===':'){this.p++;const sp=this.number();if(sp===undefined||sp<=0||sp>16)this.error('A scrub speed must be between 0 and 16.');step.speed=sp;}
+      if(this.peek()===':'){this.p++;const sp=this.number();if(sp===undefined||sp===0||sp< -16||sp>16)this.error('A scrub speed is -16..16 (negative reverses playback), not 0.');step.speed=sp;}
       return step;
     };
     while(this.peek()&&this.peek()!==']'){

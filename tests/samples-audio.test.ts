@@ -225,3 +225,12 @@ test('a bus vowel filter builds a three-bandpass formant bank', async () => with
   assert.equal(ctx.nodes.filter(n => (n as any).type === 'bandpass').length, 3, 'one formant bank on the bus');
   engine.stop();
 }));
+
+test('a reverse scrub step still schedules a sub-source', async () => withContext(async (engine) => {
+  const score = compile("s[yaxu/clean-breaks amen[0.2:1 0.6:-0.5]]'3");
+  assert.equal(score.diagnostics.length, 0);
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.equal(ctx.sources.filter(n => 'playbackRate' in n).length, 2, 'forward + reverse step both play');
+  engine.stop();
+}));
