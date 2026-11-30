@@ -1,0 +1,20 @@
+# FILTERS — the f family. One concept, three types, plus a vowel bank.
+#   f   low-pass (as before)      fh  high-pass        fb  band-pass
+# A value below 20 is the 0..9 perceptual scale (f0 dark .. f9 open); 20 and
+# above is literal Hz. Inside [ ] the values are discrete cutoff steps across
+# the gate, so you sequence the filter like any other parameter.
+#   s100f[400 800 1600 3200]   a rising low-pass staircase
+#   s100fb1200,6               a narrow band-pass at 1.2 kHz (Q 6)
+# f[a e i o u] is a vowel/formant filter: three bandpasses at the vowel's
+# formants, stamping the vowel onto ANY source (tone, saw, noise, sample).
+!b96
+;<low-pass staircase>
+a110f[300 600 1200 2400 4800]'4v6
+;<high-pass sweep, perceptual>
+n2fh2>8'4v5
+;<narrow band-pass>
+a220fb1200,6'3v6p-0.3
+;<talking saw — vowels>
+a140f[a e i o u]'4v6p0.3
+;<vowels on noise>
+n2f[u o a o u]'4v5

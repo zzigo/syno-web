@@ -14,7 +14,7 @@ import {createOutputBus} from './output-bus';
 import {sliceRamp,rampPeak} from '../core/curves';
 import {automateMapped,updateAutomation,automate,withAutomationSmoothing} from './automation';
 import {createFeedbackCircuit} from './feedback';
-import {filterHz,chopPeriod,chopCurve,echoTail,reverbSeconds,reverbMix} from './effects';
+import {filterHz,filterFreq,VOWEL_FORMANTS,chopPeriod,chopCurve,echoTail,reverbSeconds,reverbMix} from './effects';
 import { rng } from '../vendor/fold-generators.js';
 import type { CompiledScore, NoteEvent, Ramp } from '../core/types';
 
@@ -240,7 +240,7 @@ export class AudioEngine {
     if(!this.lyricsReady(score)){this.lastError='Press Play to prepare changed lyrics.';return false;}
     if(score.events.some(e=>e.inputChannel)&&!this.inputStream){this.queuedScore=score;this.lastError='Press Play to enable microphone input.';return false;}
     const old=this.score;if(JSON.stringify([old.speakers,old.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Speaker layout changed; press Play to rebuild spatial routing.';return false;}if(this.editCommits.length||old.randomTimeSource||score.randomTimeSource){this.queuedScore=score;return false;}
-    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&!!e.modulation===!!p.modulation&&(e.subModulators?.length??0)===(p.subModulators?.length??0)&&JSON.stringify(e.conv)===JSON.stringify(p.conv)&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
+    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&e.filterType===p.filterType&&JSON.stringify(e.vowels)===JSON.stringify(p.vowels)&&!!e.modulation===!!p.modulation&&(e.subModulators?.length??0)===(p.subModulators?.length??0)&&JSON.stringify(e.conv)===JSON.stringify(p.conv)&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
     if(!compatible){this.queuedScore=score;return false;}
     this.queuedScore=undefined;
     const now=this.context.currentTime;
@@ -479,11 +479,19 @@ if(this.randomSource&&!this.queuedScore){
     if(event.conv){const ir=getCachedSampleBuffer(ctx,event.conv);if(ir&&ir.length>1){const conv=ctx.createConvolver();conv.normalize=true;conv.buffer=ir;source.connect(conv);conv.connect(gain);nodes.push(conv);}else source.connect(gain);}
     else source.connect(gain);
     gain.connect(volume);let tail: AudioNode=volume;
-    if(event.filter) {
-      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.707;
-      if(event.filter.points)automateMapped(filter.frequency,event.filter,v=>filterHz(v,ctx.sampleRate),at);else automate(filter.frequency,{start:filterHz(event.filter.start,ctx.sampleRate),end:filterHz(event.filter.end,ctx.sampleRate),duration:event.filter.duration,exponential:true},at);
+    if(event.vowels?.length) {
+      // Vowel/formant filter: three parallel bandpasses stepping through the vowels across the gate.
+      const steps=event.vowels,stepDur=event.dur/steps.length,sum=ctx.createGain();
+      const bands=[0,1,2].map(k=>{const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=8;const g=ctx.createGain();g.gain.value=[1,.55,.3][k];tail.connect(bp);bp.connect(g).connect(sum);nodes.push(bp,g);return bp;});
+      steps.forEach((v,i)=>{const F=VOWEL_FORMANTS[v]??VOWEL_FORMANTS.a;bands.forEach((bp,k)=>bp.frequency.setValueAtTime(Math.min(ctx.sampleRate*.45,F[k]),at+i*stepDur));});
+      tail=sum;nodes.push(sum);
+    }
+    else if(event.filter) {
+      const filter=ctx.createBiquadFilter();filter.type=event.filterType??'lowpass';filter.Q.value=event.filterType==='bandpass'?(event.filterQ??2):.707;
+      const map=(v:number)=>filterFreq(v,ctx.sampleRate);
+      if(event.filter.points)automateMapped(filter.frequency,event.filter,map,at);else automate(filter.frequency,{start:map(event.filter.start),end:map(event.filter.end),duration:event.filter.duration,exponential:true},at);
       tail.connect(filter);tail=filter;nodes.push(filter);
-      updates.push((next,now,age)=>automateMapped(filter.frequency,next.filter!,v=>filterHz(v,ctx.sampleRate),now,age));
+      updates.push((next,now,age)=>automateMapped(filter.frequency,next.filter!,map,now,age));
     }
     if(event.chop!==undefined){
       const chopper=ctx.createGain(),gate=ctx.createBufferSource();

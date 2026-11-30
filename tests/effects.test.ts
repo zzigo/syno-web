@@ -14,7 +14,7 @@ test('filter sweep, volume contour, pan and reverb compose independently',()=>{
 test('chopper preserves fractional v1 controls and validates ranges',()=>{
  const s=compile("n1v0>0.1>0'10p-1>1'4h0.1r1\n1n1v0>0.1>0'10p1>-1'4h0.1r1\n4n2v0>0.1>0'10p-1>1'4h0.2r1\n5n3v0>0.1>0'10p1>-1'4h0.2r1");
  assert.deepEqual(s.diagnostics,[]);assert.equal(s.duration,15);assert.equal(s.events[0].chop,.1);
- for(const text of ['n1h-1','n1h10','n1f-1','n1f2>10','n1r10','n8','n5'])assert.ok(compile(text).diagnostics.length,text);
+ for(const text of ['n1h-1','n1h10','n1f-1','n1f2>30000','n1r10','n8','n5'])assert.ok(compile(text).diagnostics.length,text);
  assert.ok(compile('n1f0h0').events.length);assert.equal(chopPeriod(0),.1);assert.equal(chopPeriod(9),.9);
 });
 test('perceptual cutoff and native chopper signal stay bounded',()=>{

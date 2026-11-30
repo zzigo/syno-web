@@ -78,7 +78,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:number[]}&Range)[] }
   | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean}
   | { kind: 'view'; mode: VisualMode }
@@ -164,6 +164,27 @@ class Reader {
   randomSpec(defaults:[number,number],legal:[number,number]=defaults):RandomSpec {
     this.p++;if(this.peek()!=='[')return {range:defaults};this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the random bracket with ].');const body=this.text.slice(this.p,end);this.p=end+1;
     try{return randomBracket(body,defaults,legal);}catch(error){this.error(error instanceof Error?error.message:String(error));}
+  }
+  isVowelList():boolean{
+    const m=this.text.slice(this.p).match(/^\[([^\]]*)\]/);
+    if(!m)return false;
+    const inner=m[1].trim();
+    return inner.length>0&&/^[aeiou][aeiou\s,]*$/.test(inner);
+  }
+  vowelList():string[]{
+    this.p++; // consume [
+    const vowels:string[]=[];
+    while(this.peek()&&this.peek()!==']'){
+      while(/[\s,]/.test(this.peek())&&this.peek())this.p++;
+      if(this.peek()===']'||!this.peek())break;
+      const v=this.peek();
+      if(!'aeiou'.includes(v))this.error('A vowel filter takes only a, e, i, o, u.');
+      this.p++;vowels.push(v);
+      if(vowels.length>64)this.error('At most 64 vowel steps.');
+    }
+    if(this.peek()!==']')this.error('Close the vowel filter with ].');this.p++;
+    if(!vowels.length)this.error('A vowel filter needs at least one vowel.');
+    return vowels;
   }
   convIR():import('./sequences').SampleSpec{
     this.p++; // consume [
@@ -937,7 +958,18 @@ class Reader {
         }
         if (result.roomSize !== undefined && (result.roomSize < 0.05 || result.roomSize > 60)) this.error('Reverb roomsize must be 0.05–60 seconds.');
       }
-      else if (op === 'f') result.filter = this.value(9);
+      else if (op === 'f') {
+        let ftype:'lowpass'|'highpass'|'bandpass'='lowpass';
+        if(this.peek()==='h'){this.p++;ftype='highpass';}
+        else if(this.peek()==='b'){this.p++;ftype='bandpass';}
+        if(ftype==='lowpass'&&this.peek()==='['&&this.isVowelList()){
+          result.vowels=this.vowelList();
+        }else{
+          result.filter=this.value(9,undefined,[0,20000]);  // <20 = 0..9 perceptual, >=20 = Hz
+          result.filterType=ftype;
+          if(ftype==='bandpass'&&this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Bandpass Q must be between 0 and 36.');result.filterQ=q;}
+        }
+      }
       else if(op==='d')result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
       else if (op === 'h') result.chop = this.value(1);
       else this.error(`Unknown modifier '${op}'.`);
@@ -1499,7 +1531,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9)||(n.roomSize!==undefined&&(n.roomSize<0.05||n.roomSize>60)))fail(n,'Reverb r and chopper h must be 0–9; roomsize is 0.05–60 seconds.');
       const delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
       const filter=n.filter&&resolve(n.filter,args,n);
-      if(filter&&[filter.start,filter.end].some(v=>v<0||v>9))fail(n,'Filter f must be 0–9.');
+      if(filter&&[filter.start,filter.end,...(filter.points?.map(p=>p.value)??[])].some(v=>v<0||v>20000))fail(n,'Filter value must be 0–9 (perceptual) or 20–20000 (Hz).');
       const modulation = n.modulation && resolve(n.modulation, args, n);
       const subModulators = n.subModulators?.map(s=>({wave:s.wave,freq:resolve(s.freq,args,n),index:resolve(s.index,args,n)}));
       if((n.wave==='n'||n.wave==='i')&&modulation)fail(n,'FM with a noise carrier is not implemented. Use s, t, a or q.');
@@ -1516,7 +1548,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
-          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter, chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(n.conv?{conv:n.conv}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
+          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(n.conv?{conv:n.conv}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
         if(node){
           const route=map??'pov',routedVolume=e.volume;
           for(let axis=0;axis<3;axis++){const coordinate=[node.x,node.y,node.z][axis],unit=(coordinate+1)/2,target=route[axis];

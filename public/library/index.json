@@ -16,6 +16,14 @@
     "seed": 3181
   },
   {
+    "name": "Filters · f / fh / fb + vowels",
+    "detail": "low/high/band-pass, 0..9 or Hz, sequenceable / f[a e i o u] formant filter",
+    "file": "advanced/06-Filters.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Functions · reusable GEN time tables",
     "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
     "file": "advanced/01-Functions.syn",

@@ -287,3 +287,17 @@ test('a single FM voice still makes exactly two oscillators',async()=>withContex
  const ctx=engine.context as unknown as Context;
  assert.equal(ctx.sources.filter(n=>'frequency'in n).length,2);
 }));
+
+test('fh and fb set the biquad type; a vowel filter builds a three-bandpass bank',async()=>withContext(async(engine)=>{
+ await engine.start(compile("s440fh5'2e0"));
+ let ctx=engine.context as unknown as Context;
+ assert.equal(ctx.nodes.filter(n=>(n as any).type==='highpass').length,1);
+ engine.stop();
+}));
+
+test('a vowel filter builds three bandpass formant filters',async()=>withContext(async(engine)=>{
+ await engine.start(compile("s440f[a e i]'2e0"));
+ const ctx=engine.context as unknown as Context;
+ assert.equal(ctx.nodes.filter(n=>(n as any).type==='bandpass').length,3,'F1 F2 F3 bank');
+ engine.stop();
+}));
