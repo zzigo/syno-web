@@ -551,6 +551,15 @@ export const libraryStudies = [
     "category": "Growth"
   },
   {
+    "name": "Boids · Reynolds flock",
+    "detail": "B · separation / alignment / cohesion in the FOLD cube · compact and full long form",
+    "file": "B-boids-flock.syn",
+    "code": "# BOIDS — Craig Reynolds' flocking (1987) as a syNo growth generator.\n# A seeded swarm steers by three urges, bounded in the FOLD cube; each agent\n# becomes a voice at its evolved position (x pan, y pitch, z intensity).\n#\n# Short form  B<quantity><separation><alignment><cohesion>  — 1–4 digits 0–9,\n#   default-data rule fills missing digits (so B1 and bare B are valid):\n#   quantity 9 = 90 agents (digit x 10, floored at 10)\n#   separation / alignment / cohesion = the three steering weights\n# Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])\n#   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,\n#   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,\n#   tw seek-centre, ow wall-avoid, ww wander.\n#\n# Loop OFF: one flock, read once.\n!b96\n;<loose scatter — strong separation, no cohesion>\nB9930 s165v3e0254'0.2\n;<tight murmuration — no separation, strong cohesion>\nB9019 s220v3e0254'0.2\n;<balanced flock, short compact and classic long form>\nB(48,5,4,5,6,7) s110v3e0254'0.25\n;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>\nB(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3\n",
+    "category": "Growth",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Clonal drift",
     "detail": "A · apomixis",
     "file": "A-apomixis.syn",

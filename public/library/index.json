@@ -474,6 +474,14 @@
     "category": "Growth"
   },
   {
+    "name": "Boids · Reynolds flock",
+    "detail": "B · separation / alignment / cohesion in the FOLD cube · compact and full long form",
+    "file": "B-boids-flock.syn",
+    "category": "Growth",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Clonal drift",
     "detail": "A · apomixis",
     "file": "A-apomixis.syn",

@@ -88,7 +88,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
   | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[] }
   | { kind: 'call'; name: string; args: number[];offset?:number }
-  | { kind: 'control'; operator: string; value?: number }
+  | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
 class SyntaxIssue extends Error { constructor(public from: number, public to: number, message: string) { super(message); } }
 const pitchRoots: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
@@ -623,8 +623,36 @@ class Reader {
         if(this.peek()&&/[a-z:]/.test(this.peek()))this.error('After a group use v/r/h/d. Sound atoms and FM colon are not group processors.');
         nodes.push(effects.length?{kind:'bus',nodes:[group],effects,duration:lifetime,from,to:this.p}:group);
       } else if (/[A-Z]/.test(ch)) {
-        if (!'GASHRKNUD'.includes(ch)) this.error(`Operator ${ch} is not implemented in this prototype. Open the language guide for supported syntax.`);
+        if (!'GASHRKBNUD'.includes(ch)) this.error(`Operator ${ch} is not implemented in this prototype. Open the language guide for supported syntax.`);
         this.p++;
+        if(ch==='B'){
+          // Compact 1–4 digits: B<quantity><separation><alignment><cohesion>. Missing digits take defaults
+          // (B1 = 10 agents with default steering; bare B = all defaults, global count).
+          const packed=this.text.slice(this.p).match(/^\d{1,4}(?![\d.])/)?.[0];
+          if(packed){this.p+=packed.length;const d=packed.split('').map(Number);
+            const boids={sep:d[1]!==undefined?d[1]/9:.5,ali:d[2]!==undefined?d[2]/9:.5,coh:d[3]!==undefined?d[3]/9:.5,perception:.5,vmax:.5};
+            nodes.push({kind:'control',operator:'B',from,to:this.p,boids},{kind:'control',operator:'N',value:Math.max(10,d[0]*10),from,to:this.p});
+            this.spaces();continue;}
+          if(this.peek()==='('){this.p++;
+            // B(count, sep, ali, coh [, perception [, maxSpeed]] [, <tag><0-9> ...]) — full Reynolds set as named tags.
+            const pos:number[]=[];const named:Record<string,number>={};const tagRe=/^(sw|aw|cw|sr|ar|cr|pr|fv|vx|vn|fx|dg|tw|ow|ww)(\d(?:\.\d+)?)/;
+            for(;;){while(this.peek()===' '||this.peek()==='\t')this.p++;const m=this.text.slice(this.p).match(tagRe);
+              if(m){named[m[1]]=Number(m[2]);this.p+=m[0].length;}else{const num=this.number(false);if(num===undefined)break;pos.push(num);}
+              while(this.peek()===' '||this.peek()==='\t')this.p++;if(this.peek()===',')this.p++;else break;}
+            if(this.peek()!==')')this.error('Close boids arguments with ).');this.p++;
+            if(!pos.length)this.error('Boids long form needs a count: B(32, …). Steering/kinematics are 2-letter tags, e.g. B(48, sw5, aw4, cw5, vx6, dg2).');
+            const [cnt,s,a,c,per,vm]=pos;
+            if(!Number.isInteger(cnt)||cnt<1||cnt>128)this.error('Boids count is 1–128 agents.');
+            for(const [label,v] of [['separation',s],['alignment',a],['cohesion',c],['perception',per],['maxSpeed',vm]] as const)if(v!==undefined&&(v<0||v>9))this.error(`Boids ${label} is 0–9.`);
+            for(const [k,v] of Object.entries(named))if(v<0||v>9)this.error(`Boids ${k} is 0–9.`);
+            const boids:{sep:number;ali:number;coh:number;perception:number;vmax:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number}={sep:(named.sw??s??4.5)/9,ali:(named.aw??a??4.5)/9,coh:(named.cw??c??4.5)/9,perception:(named.pr??per??4.5)/9,vmax:(named.vx??vm??4.5)/9};
+            if(named.sr!==undefined)boids.sepR=named.sr/9;if(named.ar!==undefined)boids.aliR=named.ar/9;if(named.cr!==undefined)boids.cohR=named.cr/9;
+            if(named.fv!==undefined)boids.fov=named.fv/9;if(named.vn!==undefined)boids.vmin=named.vn/9;if(named.fx!==undefined)boids.force=named.fx/9;
+            if(named.dg!==undefined)boids.drag=named.dg/9;if(named.tw!==undefined)boids.target=named.tw/9;if(named.ow!==undefined)boids.obstacle=named.ow/9;if(named.ww!==undefined)boids.wander=named.ww/9;
+            nodes.push({kind:'control',operator:'B',from,to:this.p,boids},{kind:'control',operator:'N',value:cnt,from,to:this.p});
+            this.spaces();continue;}
+          nodes.push({kind:'control',operator:'B',from,to:this.p,boids:{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}});this.spaces();continue;
+        }
         if('GASHRK'.includes(ch)){
               const packed=this.text.slice(this.p).match(/^\d{3}(?![\d.])/)?.[0];
           if(packed){this.p+=3;const c=compactGrowth(packed);nodes.push({kind:'control',operator:ch,from,to:this.p},{kind:'control',operator:'N',value:c.count,from,to:this.p},{kind:'control',operator:'U',value:c.mutation,from,to:this.p},{kind:'control',operator:'D',value:c.spread,from,to:this.p});this.spaces();continue;}
@@ -1001,7 +1029,7 @@ class Reader {
   }
 }
 
-const modes: Record<string, string> = { G: 'phyllotaxis', A: 'apomixis', S: 'stolon', H: 'apical', R: 'tropism', K: 'colonisation' };
+const modes: Record<string, string> = { G: 'phyllotaxis', A: 'apomixis', S: 'stolon', H: 'apical', R: 'tropism', K: 'colonisation', B: 'boids' };
 export const MAX_EVENTS = 2048;
 export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
@@ -1010,6 +1038,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   if (source.length > 64000) return { ...result, diagnostics: [{ from: 0, to: source.length, message: 'Score exceeds 64,000 characters.' }] };
   const defs = new Map<string, Ast & {kind:'definition'}>();
   let count = 24, mu = .08, spread = 1, control: Range | undefined;
+  let boids: {sep:number;ali:number;coh:number;perception:number;vmax:number}|undefined;
   let growthMode:string|null=null;const usedGrowthModes=new Set<string>();
   let workBudget = 20000,growthInstance=0;
   const inputGains:Record<number,number>={};
@@ -1142,7 +1171,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='hydra'){(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
       if (n.kind === 'definition') { defs.set(n.name, {...n, soli: isSoli}); continue; }
       if (n.kind === 'control') {
-        if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; }
+        if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; if(n.operator==='B')boids=n.boids??{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}; }
         else if (n.operator === 'N') {
           if (n.value === undefined || !Number.isInteger(n.value) || n.value < 1 || n.value > 128) fail(n, 'N requires 1–128 generations.');
           count = n.value!;
@@ -1159,11 +1188,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(def!.points)fail(n,n.name+' is a function; apply it to a parameter, e.g. v4['+n.name+'].');
         if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
-        const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
+        const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const callSoli = isSoli || !!def!.soli;
         const firstNamed=result.events.length;
         try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,{...n,soli:callSoli},depth+1,callSoli));}
-        finally{({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
+        finally{({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         for(const event of result.events.slice(firstNamed))event.voiceName??=n.name;continue;
       }
       if (n.kind === 'loop') {
@@ -1175,11 +1204,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const firstScopedEvent=result.events.length;
         const apomicticScope=apomicticScopeDepth===0&&n.scoped&&!n.mutation&&n.nodes[0]?.kind==='control'&&n.nodes[0].operator==='A';
         let loopEnd = base;
-        const previous={count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk};
+        const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const previousGate=inheritedGate;if(repeats>1)inheritedGate=undefined;
         if(apomicticScope)apomicticScopeDepth++;
         try{for (let i = 0; i < repeats; i++) loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli);}
-        finally{if(apomicticScope)apomicticScopeDepth--;inheritedGate=previousGate;if(n.scoped)({count,mu,spread,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
+        finally{if(apomicticScope)apomicticScopeDepth--;inheritedGate=previousGate;if(n.scoped)({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         if(apomicticScope){const motif=result.events.slice(firstScopedEvent);alignApomicticMotif(motif,motif[0]?.growthInstance);loopEnd=Math.max(loopEnd,...motif.map(e=>e.t+e.dur));}
         finish = Math.max(finish, loopEnd); continue;
       }
@@ -1589,7 +1618,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.wave==='i'&&growthMode)fail(n,'Keep input channels beside growth voices, in a separate expression.');
       if (growthMode) {
         const instance=growthInstance++,firstGrowthEvent=result.events.length;
-        const generator = createGenerator(growthMode, { mu, spread, cap: 512, seeds: 2 }, result.seed);
+        const generator = createGenerator(growthMode, growthMode==='boids'?{ agents: count, ...boids!, cap: 512 }:{ mu, spread, cap: 512, seeds: 2 }, result.seed);
         const born:{node:NonNullable<NoteEvent['node']>;generation:number}[]=[];
         for(let i=0;i<count;i++){const step=generator.step();for(const node of step.born)born.push({node:{...node},generation:i});}
         const ordered=traverseNodes(born.map(n=>n.node),walk);

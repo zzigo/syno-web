@@ -146,13 +146,78 @@ function colonisation(r, p) {
   } };
 }
 
+// 7 · Boids / flocking (Reynolds 1987): a seeded swarm steers by separation, alignment and cohesion,
+// bounded in the FOLD cube. Each step advances the whole flock one tick and emits one agent as a node,
+// so a flock of N agents sonifies as N voices spread in time at their evolved positions.
+function boids(r, p) {
+  const b = base(r, p);
+  const N = Math.max(1, Math.min(128, Math.round(p.agents || 24)));
+  const sep = p.sep ?? .5, ali = p.ali ?? .5, coh = p.coh ?? .5;
+  const baseR = .18 + .4 * (p.perception ?? .5);
+  const sepR = p.sepR != null ? .06 + .5 * p.sepR : baseR, aliR = p.aliR != null ? .06 + .5 * p.aliR : baseR * 1.6, cohR = p.cohR != null ? .06 + .5 * p.cohR : baseR * 2;
+  const maxSpeed = .02 + .06 * (p.vmax ?? .5);
+  const minSpeed = p.vmin != null ? maxSpeed * p.vmin : 0, maxForce = p.force != null ? .01 + .09 * p.force : maxSpeed * .5;
+  const drag = p.drag != null ? .12 * p.drag : 0, seek = p.target ?? 0, avoid = p.obstacle ?? 0, wander = p.wander ?? 0;
+  const cosFov = p.fov != null ? Math.cos((36 + 324 * p.fov) / 2 * Math.PI / 180) : -1;  // 0 → 36°, 1 → 360° (all neighbours)
+  const mag = (x, y, z) => Math.hypot(x, y, z);
+  const flock = Array.from({ length: N }, () => {
+    const a = { x: r() * 2 - 1, y: r() * 2 - 1, z: r() * 2 - 1, vx: (r() * 2 - 1) * maxSpeed, vy: (r() * 2 - 1) * maxSpeed, vz: (r() * 2 - 1) * maxSpeed };
+    return a;
+  });
+  let emitted = 0;
+  const advance = () => {
+    const vel = flock.map(a => ({ vx: a.vx, vy: a.vy, vz: a.vz }));
+    for (let i = 0; i < N; i++) {
+      const a = flock[i];
+      let sx = 0, sy = 0, sz = 0, ax = 0, ay = 0, az = 0, cx = 0, cy = 0, cz = 0, ns = 0, na = 0, nc = 0;
+      for (let j = 0; j < N; j++) {
+        if (i === j) continue;
+        const o = flock[j], dx = a.x - o.x, dy = a.y - o.y, dz = a.z - o.z, d = mag(dx, dy, dz) || 1e-6;
+        if (cosFov > -1) { const sp = mag(a.vx, a.vy, a.vz); if (sp > 1e-6 && (-dx * a.vx - dy * a.vy - dz * a.vz) / (d * sp) < cosFov) continue; }  // field of view
+        if (d < sepR) { sx += dx / d / d; sy += dy / d / d; sz += dz / d / d; ns++; }
+        if (d < aliR) { ax += o.vx; ay += o.vy; az += o.vz; na++; }
+        if (d < cohR) { cx += o.x; cy += o.y; cz += o.z; nc++; }
+      }
+      let fx = 0, fy = 0, fz = 0;
+      if (ns) { fx += sep * sx; fy += sep * sy; fz += sep * sz; }
+      if (na) { fx += ali * (ax / na - a.vx); fy += ali * (ay / na - a.vy); fz += ali * (az / na - a.vz); }
+      if (nc) { fx += coh * (cx / nc - a.x); fy += coh * (cy / nc - a.y); fz += coh * (cz / nc - a.z); }
+      if (seek) { fx += seek * -a.x * .4; fy += seek * -a.y * .4; fz += seek * -a.z * .4; }  // target/seek toward origin
+      if (avoid) { const m = .7; if (a.x > m) fx -= avoid * (a.x - m) * 3; else if (a.x < -m) fx -= avoid * (a.x + m) * 3; if (a.y > m) fy -= avoid * (a.y - m) * 3; else if (a.y < -m) fy -= avoid * (a.y + m) * 3; if (a.z > m) fz -= avoid * (a.z - m) * 3; else if (a.z < -m) fz -= avoid * (a.z + m) * 3; }  // obstacle/edge avoidance
+      if (wander) { fx += wander * (r() * 2 - 1) * maxForce; fy += wander * (r() * 2 - 1) * maxForce; fz += wander * (r() * 2 - 1) * maxForce; }  // seeded turbulence
+      const fm = mag(fx, fy, fz); if (fm > maxForce) { const k = maxForce / fm; fx *= k; fy *= k; fz *= k; }
+      const nv = vel[i]; nv.vx += fx; nv.vy += fy; nv.vz += fz;
+      if (drag) { nv.vx *= 1 - drag; nv.vy *= 1 - drag; nv.vz *= 1 - drag; }
+      const sm = mag(nv.vx, nv.vy, nv.vz);
+      if (sm > maxSpeed) { const k = maxSpeed / sm; nv.vx *= k; nv.vy *= k; nv.vz *= k; }
+      else if (minSpeed > 0 && sm > 1e-6 && sm < minSpeed) { const k = minSpeed / sm; nv.vx *= k; nv.vy *= k; nv.vz *= k; }
+    }
+    for (let i = 0; i < N; i++) {
+      const a = flock[i], v = vel[i];
+      a.vx = v.vx; a.vy = v.vy; a.vz = v.vz;
+      a.x += a.vx; a.y += a.vy; a.z += a.vz;
+      // FOLD cube constraint: reflect at the walls.
+      if (a.x > 1) { a.x = 1; a.vx = -a.vx; } else if (a.x < -1) { a.x = -1; a.vx = -a.vx; }
+      if (a.y > 1) { a.y = 1; a.vy = -a.vy; } else if (a.y < -1) { a.y = -1; a.vy = -a.vy; }
+      if (a.z > 1) { a.z = 1; a.vz = -a.vz; } else if (a.z < -1) { a.z = -1; a.vz = -a.vz; }
+    }
+  };
+  return { ...b, name: 'boids', step() {
+    b.tick(); const born = [];
+    advance();
+    if (emitted < N) { const a = flock[emitted++]; born.push(b.make({ x: a.x, y: a.y, z: a.z, kind: 'boid' }, null)); }
+    return { born, died: [] };
+  } };
+}
+
 export const GENERATORS = Object.freeze({
   apomixis: { make: apomixis, label: 'APOMIXIS · clonal lineage', help: 'Clonal seed without recombination; somatic mutation μ, dormancy, dispersal by fifths and octaves.' },
   phyllotaxis: { make: phyllotaxis, label: 'PHYLLOTAXIS · golden angle', help: 'Stem = pitch. Each new organ turns 137.5° in the timbre plane: a golden Klangfarbenmelodie.' },
   stolon: { make: stolon, label: 'STOLON · rhizome', help: 'Runners travel the timbre plane at fixed pitch with inertia; ramets send short shoots upward.' },
   apical: { make: apical, label: 'APICAL DOMINANCE', help: 'Apices climb; lateral buds stay dormant inside the dominance radius until the apex dies.' },
   tropism: { make: tropism, label: 'TROPISM · light', help: 'Tips grow toward a moving light in the cube (pitch and timbre attractor).' },
-  colonisation: { make: colonisation, label: 'SPACE COLONISATION', help: 'Runions et al. 2007: auxin markers pull the nearest tips; reached markers vanish.' }
+  colonisation: { make: colonisation, label: 'SPACE COLONISATION', help: 'Runions et al. 2007: auxin markers pull the nearest tips; reached markers vanish.' },
+  boids: { make: boids, label: 'BOIDS · flocking', help: 'Reynolds 1987: a swarm steers by separation, alignment and cohesion, bounded in the FOLD cube.' }
 });
 export const DEFAULTS = Object.freeze({ seeds: 3, mu: .08, fertility: .45, dispersal: .08, life: 48, cap: 600, spread: 1, inertia: .8, internodeTimbre: .18, dominance: .35, markers: 220, influence: .45, kill: .08, perStep: 6 });
 export function createGenerator(name, params = {}, seed = 1931) { const g = GENERATORS[name] || GENERATORS.apomixis; return g.make(rng(seed), { ...DEFAULTS, ...params }); }

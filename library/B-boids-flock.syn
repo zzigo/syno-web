@@ -1,0 +1,23 @@
+# BOIDS — Craig Reynolds' flocking (1987) as a syNo growth generator.
+# A seeded swarm steers by three urges, bounded in the FOLD cube; each agent
+# becomes a voice at its evolved position (x pan, y pitch, z intensity).
+#
+# Short form  B<quantity><separation><alignment><cohesion>  — 1–4 digits 0–9,
+#   default-data rule fills missing digits (so B1 and bare B are valid):
+#   quantity 9 = 90 agents (digit x 10, floored at 10)
+#   separation / alignment / cohesion = the three steering weights
+# Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])
+#   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,
+#   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,
+#   tw seek-centre, ow wall-avoid, ww wander.
+#
+# Loop OFF: one flock, read once.
+!b96
+;<loose scatter — strong separation, no cohesion>
+B9930 s165v3e0254'0.2
+;<tight murmuration — no separation, strong cohesion>
+B9019 s220v3e0254'0.2
+;<balanced flock, short compact and classic long form>
+B(48,5,4,5,6,7) s110v3e0254'0.25
+;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>
+B(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3
