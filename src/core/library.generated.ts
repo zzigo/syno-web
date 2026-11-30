@@ -10,6 +10,15 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Convolution · the colon mirror",
+    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
+    "file": "advanced/05-Convolution.syn",
+    "code": "# CONVOLUTION — the mirror of the colon. Where s440:s100 is FM and\n# s[break]:s82.5 is the vocoder, s440:[repo ir] convolves the voice with a\n# SAMPLE used as impulse response. The : reads by type: a tonal atom on the\n# right is FM/vocoder; a bracketed sample on the right is convolution.\n#   s440'2:[yaxu/clean-breaks amen]   a tone stamped by the amen spectrum\n#   s[kick]:[switchangel/pad swpad]   a kick smeared through a pad (reverb-like)\n# The IR streams from strudel.json like any sample (github:owner/repo too);\n# convolution output is normalized. Convolution and FM can coexist on one\n# voice. Samples load on first play. Loop OFF.\n@br = yaxu/clean-breaks\n@pad = switchangel/pad\n!b96\n;<tone through a break>\ns220'3:[@br amen]v6p-0.3\n;<break through a pad>\ns[@br think]:[@pad swpad:0]'4v5p0.2\n;<FM convolved>\ns110:s277i5'3:[@br sport]v5\n",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Functions · reusable GEN time tables",
     "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
     "file": "advanced/01-Functions.syn",

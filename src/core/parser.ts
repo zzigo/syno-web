@@ -78,7 +78,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:number[]}&Range)[] }
   | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean}
   | { kind: 'view'; mode: VisualMode }
@@ -164,6 +164,28 @@ class Reader {
   randomSpec(defaults:[number,number],legal:[number,number]=defaults):RandomSpec {
     this.p++;if(this.peek()!=='[')return {range:defaults};this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the random bracket with ].');const body=this.text.slice(this.p,end);this.p=end+1;
     try{return randomBracket(body,defaults,legal);}catch(error){this.error(error instanceof Error?error.message:String(error));}
+  }
+  convIR():import('./sequences').SampleSpec{
+    this.p++; // consume [
+    const inner:string[]=[];
+    while(this.peek()&&this.peek()!==']'){
+      while(/[\s,]/.test(this.peek())&&this.peek())this.p++;
+      if(this.peek()===']'||!this.peek())break;
+      const m=this.text.slice(this.p).match(/^[^\s,\]]+/);if(!m)break;inner.push(m[0]);this.p+=m[0].length;
+    }
+    if(this.peek()!==']')this.error('Close the impulse response with ].');this.p++;
+    if(!inner.length)this.error('A convolution needs an impulse response: :[repo ir] or :[ir].');
+    let repo:string|undefined,nameTok:string|undefined;
+    for(const tok of inner){
+      if(/^github:/.test(tok))repo=tok.slice(7);
+      else if(/^@[A-Za-z0-9_-]+$/.test(tok)){const a=this.aliases.get(tok)??this.aliases.get(tok.slice(1));if(a)repo=a.replace(/^github:/,'');}
+      else if(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(tok))repo=tok;
+      else nameTok=tok;
+    }
+    if(!nameTok)this.error('Name the impulse-response sample: :[repo ir].');
+    const hasIdx=/^[A-Za-z0-9_-]+:\d+$/.test(nameTok!);
+    const name=hasIdx?nameTok!.split(':')[0]:nameTok!;
+    return {name,...(repo?{repo}:{}),...(hasIdx?{index:Number(nameTok!.split(':')[1])}:{})};
   }
   scrubList():import('./sequences').ScrubStep[]{
     this.p++; // consume [
@@ -765,8 +787,9 @@ class Reader {
       const op = this.peek(); this.p++;
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
+        if(this.peek()==='['){if(result.conv)this.error('One impulse response per sound.');result.conv=this.convIR();continue;}
         const mod = this.peek();
-        if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon: :s100, :t100, :a100 or :q100.');
+        if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon, or :[repo ir] for convolution.');
         this.p++; const modFreq=this.value(100,undefined,[20,12000]);
         if(!result.modulation){ result.modulatorWave=mod as Exclude<Wave,'n'|'i'>; result.modulation=modFreq; fmDepth=1; }
         else if(hasSamples(result.freq.sequence)||lyrics?.vocoder){ this.error('A sampled or lyric carrier takes one : voice; cascade FM is for tonal sounds.'); }
@@ -1493,7 +1516,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
-          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter, chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
+          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter, chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(n.conv?{conv:n.conv}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
         if(node){
           const route=map??'pov',routedVolume=e.volume;
           for(let axis=0;axis<3;axis++){const coordinate=[node.x,node.y,node.z][axis],unit=(coordinate+1)/2,target=route[axis];

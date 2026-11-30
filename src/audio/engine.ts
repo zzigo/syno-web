@@ -184,7 +184,7 @@ export class AudioEngine {
     else {renderer.connectGraph(score);const limiter=context.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=12;const ceiling=context.createWaveShaper(),curve=new Float32Array(8193);for(let i=0;i<curve.length;i++)curve[i]=Math.max(-.95,Math.min(.95,i/(curve.length-1)*2-1));ceiling.curve=curve;renderer.master.connect(limiter).connect(ceiling).connect(context.destination);}
     try{
       await renderer.prepareLyrics(score);
-      const samples=score.events.flatMap(e=>e.sample?[e.sample]:[]);
+      const samples=score.events.flatMap(e=>[...(e.sample?[e.sample]:[]),...(e.conv?[e.conv]:[])]);
       if(samples.length)await preloadScoreSamples(context,samples);
       renderer.setTasks(score);
       for(const task of renderer.tasks){
@@ -205,7 +205,7 @@ export class AudioEngine {
     if(requestVersion!==this.startVersion)return false;
     try{
       await this.prepareLyrics(score);
-      const samples=score.events.flatMap(e=>e.sample?[e.sample]:[]);
+      const samples=score.events.flatMap(e=>[...(e.sample?[e.sample]:[]),...(e.conv?[e.conv]:[])]);
       if(samples.length)await preloadScoreSamples(this.context,samples);
     }catch(error){if(requestVersion!==this.startVersion)return false;throw error;}
     if(requestVersion!==this.startVersion)return false;
@@ -240,7 +240,7 @@ export class AudioEngine {
     if(!this.lyricsReady(score)){this.lastError='Press Play to prepare changed lyrics.';return false;}
     if(score.events.some(e=>e.inputChannel)&&!this.inputStream){this.queuedScore=score;this.lastError='Press Play to enable microphone input.';return false;}
     const old=this.score;if(JSON.stringify([old.speakers,old.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Speaker layout changed; press Play to rebuild spatial routing.';return false;}if(this.editCommits.length||old.randomTimeSource||score.randomTimeSource){this.queuedScore=score;return false;}
-    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&!!e.modulation===!!p.modulation&&(e.subModulators?.length??0)===(p.subModulators?.length??0)&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
+    const compatible=score.events.length===old.events.length&&score.feedback.length===old.feedback.length&&score.outputBuses.length===old.outputBuses.length&&score.duration===old.duration&&score.period===old.period&&score.events.every((e,i)=>{const p=old.events[i];return JSON.stringify(e.lyrics)===JSON.stringify(p.lyrics)&&e.t===p.t&&e.dur===p.dur&&e.wave===p.wave&&e.generatorMix===p.generatorMix&&e.inputChannel===p.inputChannel&&e.envelope===p.envelope&&e.modulatorWave===p.modulatorWave&&JSON.stringify(e.waveOptions)===JSON.stringify(p.waveOptions)&&e.reverb===p.reverb&&!!e.delay===!!p.delay&&!!e.filter===!!p.filter&&!!e.modulation===!!p.modulation&&(e.subModulators?.length??0)===(p.subModulators?.length??0)&&JSON.stringify(e.conv)===JSON.stringify(p.conv)&&(e.chop===undefined)===(p.chop===undefined)&&!(e.wave==='n'&&e.freq.start!==p.freq.start);})&&score.feedback.every((e,i)=>e.dur===old.feedback[i].dur&&!!e.band===!!old.feedback[i].band)&&score.outputBuses.every((e,i)=>e.dur===old.outputBuses[i].dur&&e.effects.length===old.outputBuses[i].effects.length&&e.effects.every((f,j)=>f.kind===old.outputBuses[i].effects[j].kind&&(f.kind!=='reverb'||JSON.stringify(f)===JSON.stringify(old.outputBuses[i].effects[j]))));
     if(!compatible){this.queuedScore=score;return false;}
     this.queuedScore=undefined;
     const now=this.context.currentTime;
@@ -476,7 +476,9 @@ if(this.randomSource&&!this.queuedScore){
     }
     const envelope=adsrPoints(event.envelope,event.dur);gain.gain.setValueAtTime(envelope[0].value,at);if(event.envelope!=='off')for(const point of envelope.slice(1))gain.gain.linearRampToValueAtTime(point.value,at+point.time);
     this.ramp(volume.gain,event.volume,at,volumeScale);
-    source.connect(gain).connect(volume);let tail: AudioNode=volume;
+    if(event.conv){const ir=getCachedSampleBuffer(ctx,event.conv);if(ir&&ir.length>1){const conv=ctx.createConvolver();conv.normalize=true;conv.buffer=ir;source.connect(conv);conv.connect(gain);nodes.push(conv);}else source.connect(gain);}
+    else source.connect(gain);
+    gain.connect(volume);let tail: AudioNode=volume;
     if(event.filter) {
       const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.Q.value=.707;
       if(event.filter.points)automateMapped(filter.frequency,event.filter,v=>filterHz(v,ctx.sampleRate),at);else automate(filter.frequency,{start:filterHz(event.filter.start,ctx.sampleRate),end:filterHz(event.filter.end,ctx.sampleRate),duration:event.filter.duration,exponential:true},at);

@@ -8,6 +8,14 @@
     "seed": 3181
   },
   {
+    "name": "Convolution · the colon mirror",
+    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
+    "file": "advanced/05-Convolution.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Functions · reusable GEN time tables",
     "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
     "file": "advanced/01-Functions.syn",

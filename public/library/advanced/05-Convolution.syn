@@ -1,0 +1,18 @@
+# CONVOLUTION — the mirror of the colon. Where s440:s100 is FM and
+# s[break]:s82.5 is the vocoder, s440:[repo ir] convolves the voice with a
+# SAMPLE used as impulse response. The : reads by type: a tonal atom on the
+# right is FM/vocoder; a bracketed sample on the right is convolution.
+#   s440'2:[yaxu/clean-breaks amen]   a tone stamped by the amen spectrum
+#   s[kick]:[switchangel/pad swpad]   a kick smeared through a pad (reverb-like)
+# The IR streams from strudel.json like any sample (github:owner/repo too);
+# convolution output is normalized. Convolution and FM can coexist on one
+# voice. Samples load on first play. Loop OFF.
+@br = yaxu/clean-breaks
+@pad = switchangel/pad
+!b96
+;<tone through a break>
+s220'3:[@br amen]v6p-0.3
+;<break through a pad>
+s[@br think]:[@pad swpad:0]'4v5p0.2
+;<FM convolved>
+s110:s277i5'3:[@br sport]v5

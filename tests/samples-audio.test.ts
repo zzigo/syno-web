@@ -206,3 +206,13 @@ test('a scrub rest schedules no sub-source for that slot', async () => withConte
   assert.equal(ctx.sources.filter(n => 'playbackRate' in n).length, 2, 'two positions, the ~ is silent');
   engine.stop();
 }));
+
+test('convolution inserts a convolver node carrying the impulse-response buffer', async () => withContext(async (engine) => {
+  const score = compile("s440'2:[bd]");   // bd synthesizes a drum buffer, usable as a short IR
+  assert.equal(score.diagnostics.length, 0);
+  assert.deepEqual(score.events[0].conv, {name:'bd'});
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.equal(ctx.nodes.filter(n => 'buffer' in n && n.buffer && n.buffer !== null).length, 1, 'one convolver with an IR buffer');
+  engine.stop();
+}));
