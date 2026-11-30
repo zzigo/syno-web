@@ -374,8 +374,21 @@ if(this.randomSource&&!this.queuedScore){
         loadSampleBuffer(ctx,event.sample).catch(()=>{});
         buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);
       }
-      const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
       const baseFreq=220;
+      if(event.sample.scrub?.length){
+        // Tape-loop scrub: play the file from each written position for its slice of the gate, at its own speed.
+        const steps=event.sample.scrub,bufDur=buffer.duration||0.05,gate=event.dur;
+        const autoN=steps.filter(s=>s.hold===undefined).length,held=steps.reduce((a,s)=>a+(s.hold??0),0);
+        const autoDur=autoN>0?Math.max(0.01,(gate-held)/autoN):0;
+        const out=ctx.createGain();nodes.push(out);const live:AudioBufferSourceNode[]=[];
+        const proxy={
+          connect:out.connect.bind(out),disconnect:out.disconnect.bind(out),onended:null as (()=>void)|null,
+          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();src.buffer=buffer;src.playbackRate.value=st.speed??1;src.connect(out);const off=Math.min(Math.max(0,st.pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
+          stop:(when:number)=>{for(const s of live)try{s.stop(when);}catch{}}
+        };
+        source=proxy as unknown as AudioScheduledSourceNode;
+      }else{
+      const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
       const rate=event.sample&&!event.sampleExplicitFreq?1:(event.freq.start>20?event.freq.start/baseFreq:1);
       sampleSource.playbackRate.value=rate;
       const offset=age*rate;
@@ -403,6 +416,7 @@ if(this.randomSource&&!this.queuedScore){
           sampleSource.playbackRate.setValueAtTime(nextRate,now);
         }
       });
+      }
     }else if(event.lyrics){
       const buffer=this.lyricBuffers.get(event.lyrics.text);if(!buffer)return;
       const speech=ctx.createBufferSource();speech.buffer=buffer;

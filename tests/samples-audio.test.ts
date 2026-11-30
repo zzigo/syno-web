@@ -186,3 +186,23 @@ test('AudioEngine schedules sample voices from GitHub Strudel repos', async () =
   assert.ok(ctx.sources.length >= 1, 'should have scheduled sources');
   engine.stop();
 }));
+
+test('a scrub pattern schedules one buffer sub-source per non-rest position', async () => withContext(async (engine) => {
+  const score = compile("s[yaxu/clean-breaks amen[(0.1)2 .25'3 (0.7)2 0.8:1.5]]'4");
+  assert.equal(score.diagnostics.length, 0);
+  assert.equal(score.events[0].sample!.scrub!.length, 6);
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  // six non-rest positions -> six sub-sources (all from one event)
+  assert.equal(ctx.sources.filter(n => 'playbackRate' in n).length, 6, 'one sub-source per position');
+  engine.stop();
+}));
+
+test('a scrub rest schedules no sub-source for that slot', async () => withContext(async (engine) => {
+  const score = compile("s[yaxu/clean-breaks amen[0.1 ~ 0.5]]'2");
+  assert.equal(score.diagnostics.length, 0);
+  await engine.start(score);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.equal(ctx.sources.filter(n => 'playbackRate' in n).length, 2, 'two positions, the ~ is silent');
+  engine.stop();
+}));

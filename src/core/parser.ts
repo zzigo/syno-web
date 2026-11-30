@@ -165,6 +165,35 @@ class Reader {
     this.p++;if(this.peek()!=='[')return {range:defaults};this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the random bracket with ].');const body=this.text.slice(this.p,end);this.p=end+1;
     try{return randomBracket(body,defaults,legal);}catch(error){this.error(error instanceof Error?error.message:String(error));}
   }
+  scrubList():import('./sequences').ScrubStep[]{
+    this.p++; // consume [
+    const steps:import('./sequences').ScrubStep[]=[];
+    const readStep=():import('./sequences').ScrubStep|undefined=>{
+      if(this.peek()==='~'){this.p++;return {pos:0,rest:true};}
+      if(!/[-.\d@]/.test(this.peek()))return undefined;
+      const pos=this.number(false);if(pos===undefined)return undefined;
+      if(pos<0||pos>1)this.error('A scrub position is 0..1 (fraction of the file).');
+      const step:import('./sequences').ScrubStep={pos};
+      if(this.peek()==="'"){this.p++;step.hold=this.time();if(!(step.hold>0))this.error('A scrub hold time must be positive.');}
+      if(this.peek()===':'){this.p++;const sp=this.number();if(sp===undefined||sp<=0||sp>16)this.error('A scrub speed must be between 0 and 16.');step.speed=sp;}
+      return step;
+    };
+    while(this.peek()&&this.peek()!==']'){
+      while(/[\s,]/.test(this.peek())&&this.peek())this.p++;
+      if(this.peek()===']'||!this.peek())break;
+      if(this.peek()==='('){
+        this.p++;const group:import('./sequences').ScrubStep[]=[];
+        while(this.peek()&&this.peek()!==')'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===')')break;const s=readStep();if(!s)this.error('A scrub group holds positions, e.g. (0.1)2 or (0.8\'3:1.5)2.');group.push(s);}
+        if(this.peek()!==')')this.error('Close the scrub group with ).');this.p++;
+        const n=this.number(false)??1;if(!Number.isInteger(n)||n<1||n>64)this.error('A scrub repeat count is an integer 1..64.');
+        for(let i=0;i<n;i++)for(const s of group)steps.push({...s});
+      }else{const s=readStep();if(!s)this.error('A scrub step is a position 0..1, a ( group, or ~ rest.');steps.push(s);}
+      if(steps.length>128)this.error('At most 128 scrub steps.');
+    }
+    if(this.peek()!==']')this.error('Close the scrub pattern with ].');this.p++;
+    if(!steps.length)this.error('A scrub pattern needs at least one position.');
+    return steps;
+  }
   time(tempo=this.tempo){
     const unit=this.peek();if(unit==='b'||unit==='n')this.p++;
     let value=this.number()!;if(this.peek()==='/'){this.p++;const denominator=this.number()!;if(!(denominator>0))this.error('Time denominator must be positive.');value/=denominator;}
@@ -244,6 +273,10 @@ class Reader {
           this.p+=token.length;const target=this.aliases.get(token)||this.aliases.get(token.slice(1));
           if(!target)this.error('Unknown alias '+token+'; define it with '+token+' = repo/path.');
           activeRepo=target;
+          continue;
+        }
+        else if(/^github:[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(token)){
+          this.p+=token.length;activeRepo=token.slice(7);   // Strudel-style github:owner/repo shorthand
           continue;
         }
         else if(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(token)){
@@ -334,6 +367,7 @@ class Reader {
           }
         }
       }
+      if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
       cell.gap=gap;cell.from=cellFrom;cell.to=this.p;
       cells.push(cell);if(cells.length>128)this.error('At most 128 cells per sequence layer.');if(this.peek()!==closeChar&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
     }

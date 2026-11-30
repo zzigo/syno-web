@@ -1,7 +1,7 @@
 [
   {
-    "name": "After Fracture · cascade FM study",
-    "detail": "GEN envelopes + ratio-set FM / two-op approximation / play once",
+    "name": "After Fracture · three-operator cascade FM",
+    "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
     "category": "Advanced processing",
     "loop": false,
@@ -18,6 +18,14 @@
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
     "category": "Advanced processing"
+  },
+  {
+    "name": "Scrub · read a sample like a tape loop",
+    "detail": "position list after a sample / hold, speed, repeat / github:owner/repo shorthand",
+    "file": "advanced/04-Scrub-tape.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "01 · A pulse",

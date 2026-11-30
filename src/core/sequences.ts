@@ -1,7 +1,8 @@
 import {chordRanges} from './chords';
 import type {Ramp} from './types';
 export type SequenceMode='continuous'|'articulated'|'spatial';
-export interface SampleSpec {repo?:string;name:string;index?:number;url?:string}
+export interface ScrubStep {pos:number;hold?:number;speed?:number;rest?:boolean}
+export interface SampleSpec {repo?:string;name:string;index?:number;url?:string;scrub?:ScrubStep[]}
 export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number}
 export interface Sequence {cells:Cell[];layers?:Cell[][]}
 export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}

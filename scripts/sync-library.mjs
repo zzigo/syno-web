@@ -127,7 +127,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['pieces/Oneiric-yaxu.syn','Oneiric · full yaxu breaks','2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once'],
  ['advanced/01-Functions.syn','Functions · reusable GEN time tables','name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered'],
  ['advanced/02-Sample-vocoder.syn','Sample vocoder · break drives a carrier','s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone'],
- ['advanced/03-After-Fracture.syn','After Fracture · cascade FM study','GEN envelopes + ratio-set FM / two-op approximation / play once'],
+ ['advanced/03-After-Fracture.syn','After Fracture · three-operator cascade FM','carrier:mod:sub nested FM / GEN envelopes on both indices / play once'],
+ ['advanced/04-Scrub-tape.syn','Scrub · read a sample like a tape loop','position list after a sample / hold, speed, repeat / github:owner/repo shorthand'],
  ['G-phyllotaxis.syn','Golden canopy','G · phyllotaxis'],
  ['A-apomixis.syn','Clonal drift','A · apomixis'],
  ['S-stolon.syn','Stolon','S · runners and ramets'],
@@ -160,7 +161,7 @@ const categoryFor=file=>file.startsWith('advanced/')?'Advanced processing':file.
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
-for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='advanced/03-After-Fracture.syn')?{loop:file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
+for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn')?{loop:file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
 const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 presets.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');

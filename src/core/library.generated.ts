@@ -1,8 +1,8 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
-    "name": "After Fracture · cascade FM study",
-    "detail": "GEN envelopes + ratio-set FM / two-op approximation / play once",
+    "name": "After Fracture · three-operator cascade FM",
+    "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
     "code": "# AFTER FRACTURE — a three-operator cascade FM study in the spirit of the\n# M5Live / MUSIC V piece. syNo now carries nested FM: s*:s*:s* is\n# carrier <- modulator <- sub-modulator, each colon one deeper operator.\n# The ORIGINAL GEN envelopes drive it (F2 amp, F3 outer index, F4 inner\n# index); frequencies follow the ratio set {1, 1.414, 2.003, 2.718, 4.236}.\n# NOT a literal reconstruction of the PLF score — the gesture and the three\n# nested envelopes are the faithful part. Play once: Loop OFF.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nouter=[0:0 1:1 50:.75 200:.12 511:0]\ninner=[0:0 70:.1 230:1 400:.1 511:0]\n!b96\n# fr: carrier : outer-modulator (index from outer) : inner-sub-modulator\n# (index from inner), amplitude from amp.\n# args: carrier, mod1Hz, outerMag, mod2Hz, innerMag, ampMag, pan, gate\nfr=s*:s*i*[outer]:s*i*[inner]v*[amp]p*'*\n;shards\n0fr110,155.6,9,220.3,4,3,-0.6,2.6\n0.3fr220,311,7,440.7,3.5,2.6,0.4,2.1\n0.55fr165,330.4,12,466.9,3,2.4,0.2,2.8\n0.9fr330,660,6,897.5,2.5,2.2,-0.3,2.2\n1.3fr138.6,277,10,377,4,2.8,0.5,2.4\n;cascade\n0fr110,220.3,8,298.9,6,3,-0.5,3.2\n0.4fr247,494,11,671.6,7,2.6,0.3,2.6\n0.8fr330,466.9,9,897.5,5,2.4,0.5,2.4\n1.2fr185,523,13,785,8,3,-0.2,3\n1.7fr92.5,246.9,7,251.4,6,3.4,0.1,3.4\n;dissolve\n0fr110,155.6,5,299,3,3,-0.4,4\n0.6fr220,297.9,8,598,2.4,3.6,0.4,3.6\n1.3fr73.3,197.1,6,199.3,2,4,0,5\n",
     "category": "Advanced processing",
@@ -22,6 +22,15 @@ export const libraryStudies = [
     "file": "advanced/02-Sample-vocoder.syn",
     "code": "# SAMPLE VOCODER — a break drives a tuned carrier\n# s[...]:s220 feeds the sampled break in as the vocoder modulator; the carrier\n# (s/t/a/q at the given Hz) is the voiced bank. The break keeps its natural rate,\n# so you hear its rhythm on a pitched drone. w0..9 blends dry break to fully\n# vocoded (default 9). Works on synth drums offline; point it at a GitHub repo too.\n!b88\n@y = yaxu/clean-breaks\ns[@y amen think funkydrummer apache]:s110w7'[5 8]'0.5v3r5\ns[bd ~ sd ~ bd sd ~ hh]:t82.5w6'0.5v3r4\n",
     "category": "Advanced processing"
+  },
+  {
+    "name": "Scrub · read a sample like a tape loop",
+    "detail": "position list after a sample / hold, speed, repeat / github:owner/repo shorthand",
+    "file": "advanced/04-Scrub-tape.syn",
+    "code": "# SCRUB — read a sample like a tape loop. A position 0..1 picks where in the\n# file to play from; the scrub list after a sample reuses the sequence grammar:\n#   [(0.1)2 .25'3 (0.7)2 0.8:1.5]\n#   (p)N   repeat position p, N times      (Strudel p!N)\n#   p'd    hold position p for d seconds    (Strudel p@d)\n#   p:s    play from p at speed s           (Strudel <p:s>)\n#   ~      a silent slot\n# Accumulable: (0.8'3:1.5)2 = from 0.8, 3 s, speed 1.5, twice.\n# github:owner/repo is accepted (Strudel shorthand); bare owner/repo too.\n# Samples stream from GitHub strudel.json; first play loads them. Loop OFF.\n@pad = switchangel/pad\n!b96\n;<scrub the pad>\ns[@pad swpad:0[(0.1)2 .25'3 (0.7)2 0.8:1.5]]'8v5\n;<slow sweep>\ns[@pad swpad:1[(0.05'4)1 0.6:0.5 0.85:2]]'8v4p-0.3\n;<reversed feel>\ns[@pad swpad:2[0.9 ~ 0.7 ~ 0.5 ~ 0.3:1.5]]'8v4p0.3\n",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "01 · A pulse",

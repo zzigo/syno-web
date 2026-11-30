@@ -19,6 +19,7 @@ const inFlightPromises = new Map<string, Promise<AudioBuffer | null>>();
  * Supports GitHub user/repo, defaulting to raw.githubusercontent.com/.../main/strudel.json (with master fallback).
  */
 export async function fetchManifest(repo: string): Promise<StrudelManifest | null> {
+  repo = repo.replace(/^github:/, '');           // Strudel-style github:owner/repo shorthand
   const cached = manifestCache.get(repo);
   if (cached) return cached;
 
