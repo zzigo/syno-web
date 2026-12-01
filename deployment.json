@@ -8,5 +8,22 @@
   "audience": "anonymous-review",
   "reviewSupplement": "https://notation-review-27.pages.dev/",
   "orf": "existing server-side gateway, hidden behind /api/ai",
-  "personalLaboratory": "https://syno-lab-zztt.pages.dev/"
+  "personalLaboratory": "https://syno-lab-zztt.pages.dev/",
+  "identifiedVps": {
+    "url": "https://syno.zztt.org/",
+    "host": "Hetzner vps2 (46.225.154.68)",
+    "provider": "Caddy static files",
+    "directory": "/opt/syno/dist",
+    "caddySite": "/etc/caddy/syno.Caddyfile (imported from /etc/caddy/Caddyfile)",
+    "apiProxy": "/api/ai/* -> https://notation-review-27.pages.dev (reuses the anonymous Pages function and its gateway anonymisation)",
+    "dns": "syno.zztt.org A 46.225.154.68, Cloudflare proxied",
+    "deployedAt": "2026-12-01",
+    "verified": [
+      "index 200",
+      "per-path CSP (/, /hydra.html, /embed.html)",
+      "hashed assets and library JSON 200",
+      "/api/ai/v1/models 200 through the Pages function",
+      "SPA fallback 200"
+    ]
+  }
 }

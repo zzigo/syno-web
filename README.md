@@ -259,6 +259,17 @@ npx wrangler pages deploy dist --project-name=notation-review-27 --branch=main
 
 Use your own authenticated Cloudflare session. Credentials are not stored in this repository. Verify the production asset against the local build, then update `deployment.json`. GitHub CI checks changes; it does not automatically deploy or change the anonymous review site.
 
+The identified mirror is a static Caddy site on the Hetzner VPS at `https://syno.zztt.org/` (files in `/opt/syno/dist`; site file `/etc/caddy/syno.Caddyfile`). `/api/ai/*` is reverse-proxied to the anonymous Pages function, so the gateway anonymisation is unchanged. The Caddy site reproduces `public/_headers` as real response headers, with `handle` exceptions for `/hydra.html` (allows `unsafe-eval` for regl) and `/embed.html` (allows framing). Deploy from the repo root:
+
+```sh
+npm run check && npm test && npm run build
+rsync -a --delete dist/ root@46.225.154.68:/opt/syno/dist/
+ssh root@46.225.154.68 'caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && systemctl reload caddy'
+curl -sI https://syno.zztt.org/ | head
+```
+
+The DNS record `syno.zztt.org` (A → 46.225.154.68) must be DNS-only for the very first certificate issuance, then can be proxied; Caddy renews it through the same HTTP-01 flow. This VPS host is the identified mirror: do not link to it from the anonymous supplement, and keep `syno.zztt.org` out of the review bundle and metadata.
+
 ## Licensing and provenance
 
 New syNo instrument code: [0BSD](LICENSE). Reused generators, gateway SDK, runtimes, encoders and historical score-derived material retain their original terms: read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The historical Studie II translation is not relicensed as new 0BSD score data. The private repository does not imply permission to publish third-party historical score material independently. The `library/pieces/1977-Stria/` folder is a research reconstruction of John Chowning's *Stria* (1977) after Kevin Dahan's public Csound realisation; the musical work and the reconstruction remain their authors' and no recording is redistributed. Read [its provenance note](library/pieces/1977-Stria/PROVENANCE.md) and [technical report](library/pieces/1977-Stria/RECONSTRUCTION.md) before republishing.
