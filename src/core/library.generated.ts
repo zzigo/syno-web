@@ -58,10 +58,31 @@ export const libraryStudies = [
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "01 · Talea isorhythm",
+    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & '5n modulor",
+    "file": "rhythm/talea/01-Talea-isorhythm.syn",
+    "code": "# TALEA · ISORHYTHM / color sequence decoupled from rhythmic talea / seed 3181\n# x hit, X accent, x. staccato, . rest, _ tie, ? random, )N repeat, 'N weight, '5n modulor.\n!b120 !sa\ns[(b)3 c)2 a'3)3 d)3 e)2 c'5]'[(x x .)4 x . X _ [x .]]'5nv3e0253\nt[n3 c g e b]'[x . X _ x [x x] . _]'4v2e0242\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "02 · Rests and accents",
     "detail": "A four-beat cell · ~ is silence · aligned intensity accents",
     "file": "rhythm/02-Rests.syn",
     "code": "# RHYTHM 02 / eight eighths = four beats. ~ consumes one step.\n# Remove one ~ or replace it with n4, keeping the eight positions.\n!b120 !sa\nuDOR o110\nt[n1 ~ 5 3 ~ 1 7 ~]v[2 0 1 1 0 2 1 0]e0254'n8\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "02 · Voice talea",
+    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'.1n with seeded carrier & pan sweep",
+    "file": "rhythm/talea/02-Voice-talea.syn",
+    "code": "# TALEA · VOICE & SYLLABLES / lyric syllables sliced by an isorhythmic talea / seed 3181\n# Syllables cycle across talea hits; WSOLA stretches each hit without pitch-shifting.\n!b120\nl_[hello world]'[(x . . . [x .])10]'2\n;4 l_[hello world]:s?[100:200]w4'[(x [x .])10]'.1nd.3p-1>1\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "03 · Clefs, drum FX & cyclic talea",
+    "detail": "[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / 'n3 triplet",
+    "file": "rhythm/talea/03-Clefs-drums-and-isorhythm.syn",
+    "code": "# CLEFS, DRUM FX & CYCLIC TALEA / [n ...] [n4 ...] [m ...] / pad chords / ? random\n# Clefs switch pitch grammar inside [...]: chords (c/d dm c7), MIDI (m60 62), notes (n c4 d4 / n4 c d / nd5).\n# Chords with Talea play intact ('pad default). Drumset accepts dotted sn.d.3 or compact hhp-1d.3.\n!b120 !sa\ns[100 200 300]'[(x [x . .])2]v2.2e0142p-0.35\ns[c/d f g]'[x . X _]v1.1r3p0.25\ns[bd sn.d.3 hh.p-1 hhp0.8d0.15]'[X x. ? [x ?]]v3.2\nt[c/d dm m60 62 nd5]'n3v1.4f5r2\n",
     "category": "Arpeggiators & sequences"
   },
   {
@@ -177,11 +198,60 @@ export const libraryStudies = [
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "Rhythm · Euclid & masks",
+    "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
+    "file": "Rhythm-euclid-masks.syn",
+    "code": "# RHYTHM · EUCLID & MASKS / Bjorklund distributions and binary gates / seed 3181\n# '[k, n] Euclidean pulses, '[16] regular grid, '[1 0 1 1 0 1] binary mask.\n!b124 !sa\ns[bd cb sd]'[5, 8]'2v4\ns[hh oh]'[16]'2v2\ns[cp]'[1 0 1 1 0 1]'2v3\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Spatial score",
     "detail": "!sx · spaces as silent steps",
     "file": "sequences/Spatial.syn",
     "code": "# Extra spaces are silent slots. Source spacing is musically significant in !sx.\n!b120 !sx\nupper=(s[440   550 660    880]v2e0254'n8p-0.6)\nlower=(t[110  165    220 165]v1.5e0254'n8p0.6)\nupper lower\n",
     "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "09 · Development (stages)",
+    "detail": "Ontogenetic growth with !&dpsk and free &[directive](...)",
+    "file": "autocode/09-Development-stages.syn",
+    "code": "# Development (stages) · DeepSeek BYOA & free & scope\n# Open Agents -> Behavior: Development (stages) + enter API key or !api=sk-...\n# &(...) liberates agentic growth beyond biological growth letters.\n!b112 !sa !&dpsk\nbite=[0:0 0.08:1 0.5:0.35 1:0]\n&[evolve through cascade FM, talea, feedback and macroform](\ns[n c3 g3 d4]'[(x . x . X . _ .)]'n8:s55i4[bite]v0.45p-0.25r2\n0.5t146.83:s73.42i1.8v0.25e0254'1.5p0.35\n)\n",
+    "category": "Autocode"
+  },
+  {
+    "name": "10 · Formal macroform (;&)",
+    "detail": "Agentic formal branching via ;&[directive] and living ;&",
+    "file": "autocode/10-Formal-macroform.syn",
+    "code": "# Formal macroform · ;& and ;&[directive]\n# Agentic formal boundaries evolve longitudinal sections beyond one fixed loop.\n# Set Behavior -> Accumulate or Development; Play starts formal branching automatically.\n!b108 !sa !&dpsk\n;seed\ns[165 220 247.5 330]v0.45e0254'n4p-0.3r2\nt[82.5 110]v0.35e0254'n2p0.3\n;&[branch into a contrasting metallic FM and sparse feedback bridge]\n;&\n",
+    "category": "Autocode"
+  },
+  {
+    "name": "11 · Parametric & time (&)",
+    "detail": "In-place agentic loci on time '& and parameters f& p& i&",
+    "file": "autocode/11-Parametric-time-agent.syn",
+    "code": "# Parametric & temporal & loci · '& f& p& i&\n# & operates directly on duration/talea, frequency, filter, pan and FM index.\n# Default fallback values sound immediately while the agent replaces each locus in place.\n!b116 !sa !&dpsk\ns[n a3 c4 e4 g4]'&[polyrhythmic 7/8 talea]v0.45f&[slow vowel formant filter]p&[wide stereo pendulum]r3\na110:s55i&[metallic FM envelope]v0.3e0254'4p0.1\n",
+    "category": "Autocode"
+  },
+  {
+    "name": "12 · Lyrics & seed directive",
+    "detail": "Inline l_[seed words &[instruction]] lyric realization with vocoder",
+    "file": "autocode/12-Lyrics-seed-directive.syn",
+    "code": "# Lyrics + inline &[directive] fine-tuning\n# l_[seed words &[natural language instruction]] speaks initial seed words immediately,\n# then sends the instruction + seed words to the model to realize the full verse.\n!b104 !sc !&dpsk\nl_[shine force life &[write a lyric about the sun with these three first seed-words]]:s[n4 c e g b]w5v0.8'4r3p0\ns[n c2 g2 e3]v0.25f3>6'4e0254'4p-0.4\n",
+    "category": "Autocode"
+  },
+  {
+    "name": "13 · Hydra audiovisual (&)",
+    "detail": "Co-evolving !vh h&[directive][...] shader + free musical scope",
+    "file": "autocode/13-Hydra-audiovisual-agent.syn",
+    "code": "# Audiovisual co-evolution · !vh + h&[directive][hydra] + &(...)\n# Both musical voices and Hydra shaders evolve together as pure syNo data.\n!b106 !sa !vh !&dpsk\nh&[slow amber spectral feedback trails modulated by onsets][osc(8,0.08,0.6).modulate(noise(3,0.1),$o*0.35).color(1,0.75,0.35).out()]\n&[keep high spatial clarity and sparse FM percussion](\ns[220 330 440]'[(x . X .)]'n4:s110i2.2v0.4p-0.4>0.4r3\n)\n",
+    "category": "Autocode"
+  },
+  {
+    "name": "14 · Dynamic section &N'T[...]",
+    "detail": "Per-section &3[prompt] and &2'5[prompt] regimes saved in the patch",
+    "file": "autocode/14-Section-dynamic-agents.syn",
+    "code": "# Dynamic section agents · &<expressions>'<interval>[prompt]\n# Each ;section carries its own agentic regime saved directly in the .syn patch:\n#   &3[...]     -> compose 3 expressions inside this section\n#   &2'5[...]   -> compose up to 2 expressions, stepping every 5 seconds\n!b112 !sa !&dpsk\n;seccion1\ns100v1.8e0254'2\n;seccion2\n?400'?v1.4 &3[add drums and pads to previous event]\n;seccion3\nt[200 300 450]'n4v1.2r3 &2'5[add metallic FM counterpoint and sub bass]\n",
+    "category": "Autocode"
   },
   {
     "name": "A& · apomixis",
@@ -353,6 +423,13 @@ export const libraryStudies = [
     "category": "Chords"
   },
   {
+    "name": "Chords · Articulations & local FX",
+    "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
+    "file": "Chords-articulations.syn",
+    "code": "# CHORDS · ARTICULATIONS & LOCAL FX / pad, strum, local modifiers, glissando / seed 3181\n# 'pad/'block, 'up/'down/'alberti, 'strum.02; local cd.3 delay; sequence glissando 200<300.\n!b96 !sa\ns[c f g cd.3r4]'strum.02'4v3\nt[am f c g]'pad'4v1.5\na[100 200<300 250>150]'0.5v2\n",
+    "category": "Chords"
+  },
+  {
     "name": "Chords · harmonic growth",
     "detail": "Growth inside a changing chord field / FM / shared return",
     "file": "chords/06-Growth.syn",
@@ -428,6 +505,34 @@ export const libraryStudies = [
     "file": "chords/vogler/04-Three-in-one.syn",
     "code": "# TRINITARIAN HARMONY / original acoustic study, not a historical composition.\n# Three tones emerge from one harmonic source: 55 : 165 : 275 Hz = 1 : 3 : 5.\n# Reduced by octaves, this is A-C#-E: a just major triad.\n# Vogler 1802: three-tone unity (printed p.3); acoustic/register discussion pp.13-14.\n# The term 'trinitarian harmony' is attributed to Vogler by Peter Singer (1847).\n!t[Three in one]\n;emergence\ns55v0>0.8'1e0'12\n4s165v0>0.5'1e0'8\n8s275v0>0.4'1e0'4\n;fusion\n{s55v0.8e0'8 s165v0.5e0'8 s275v0.4e0'8}v0>1>0'8r2\n;unfolding\n# The same just pitch classes return as two Alberti hands.\nuJMA o55\ntriadVogler = [n 1 3 5]\nse1322[c triadVogler triadVogler]v0.8r2\n# This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.\n",
     "category": "Chords / Vogler"
+  },
+  {
+    "name": "01 · Talea & drums",
+    "detail": "?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)",
+    "file": "conditional-randomness/01-Talea-and-drums.syn",
+    "code": "# CONDITIONAL RANDOMNESS · 01 TALEA & DRUMS / ?[...] sometimes / ?4[...] sometimesBy\n# ?[o-1] drops hi-hats an octave (0.5x speed) 50% of the time; ?4[...] triggers 40% per hit.\n# Watch each ?[...] block glow in the editor only on the steps where it fires!\n!b124 !sa\ns[(hh)8]'n8?[o-1]?2[p-0.7d0.12]v1.7p0.25\ns[bd sn.d.2 hh cb]'[(x [x. ?])2]?4[d0.24p-0.75]?2[o*1.5r5]v3.2\nt[n2 d d a g]'[X . x _]?3[o+1a f1100]v1.8e0142\n",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "02 · Discrete notes",
+    "detail": "[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests",
+    "file": "conditional-randomness/02-Discrete-notes.syn",
+    "code": "# CONDITIONAL RANDOMNESS · 02 DISCRETE NOTES / [n4 ...] [n ...] [m ...] + 'n3 triplets\n# Independent per-note probability chains: timbre swap, octave leaps, staccato (.) and rests (~).\n!b116 !sa\ns[n4 c d f g a +c]'n8?3[o+1a f1800r4]?2[.]v1.6p-0.25e0142\nt[m 60 62 65 67 69]'n3?4[o-1d0.34p0.65]?2[~]v1.35r3e0132\na[n d2 a2 c3 f2]'n2?3[o+1f900h3]v1.1f450r2\n",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "03 · Harmonic chords",
+    "detail": "Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)",
+    "file": "conditional-randomness/03-Harmonic-chords.syn",
+    "code": "# CONDITIONAL RANDOMNESS · 03 HARMONIC CHORDS / intact pad Talea + cycle-level (…)?4[...]\n# Simultaneous chord voices share one roll so harmonies transpose and filter as an intact block.\n# Wrapping a progression in (…)?4[...] applies one shared decision per full cycle (someCyclesBy).\n!b96\ns[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6,9]?3[f[a o u]]v1.15p-0.15\n(t[cm9 ab7+ fm9 g7+9]'pad'2v0.85r4p0.2)?4[o-1fh380h4]\ns[n2 d f bb eb]'n1?3[o+1d0.5]v1.1e0264\n",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "04 · Experimental electronics",
+    "detail": "Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps",
+    "file": "conditional-randomness/04-Experimental-electronics.syn",
+    "code": "# CONDITIONAL RANDOMNESS · 04 EXPERIMENTAL ELECTRONICS / FM fracture, vocoder & waveguide\n# Chained ?N[...] blocks mutate FM topology, cross-vocode drums (:a110w8), inject 14ms comb delays,\n# and transpose a nonlinear Karplus feedback waveguide ({...}d0.013g0.95) by +1 octave on 50% of loops.\n!b132 !sa\na[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.45\ns[bd sn cb hh]'n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3\n({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1.05'1.8)?[o+1]\n",
+    "category": "Conditional randomness"
   },
   {
     "name": "01 · Reverb & roomsize",
@@ -554,7 +659,7 @@ export const libraryStudies = [
     "name": "Boids · Reynolds flock",
     "detail": "B · separation / alignment / cohesion in the FOLD cube · compact and full long form",
     "file": "B-boids-flock.syn",
-    "code": "# BOIDS — Craig Reynolds' flocking (1987) as a syNo growth generator.\n# A seeded swarm steers by three urges, bounded in the FOLD cube; each agent\n# becomes a voice at its evolved position (x pan, y pitch, z intensity).\n#\n# Short form  B<quantity><separation><alignment><cohesion>  — 1–4 digits 0–9,\n#   default-data rule fills missing digits (so B1 and bare B are valid):\n#   quantity 9 = 90 agents (digit x 10, floored at 10)\n#   separation / alignment / cohesion = the three steering weights\n# Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])\n#   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,\n#   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,\n#   tw seek-centre, ow wall-avoid, ww wander.\n#\n# Loop OFF: one flock, read once.\n!b96\n;<loose scatter — strong separation, no cohesion>\nB9930 s165v3e0254'0.2\n;<tight murmuration — no separation, strong cohesion>\nB9019 s220v3e0254'0.2\n;<balanced flock, short compact and classic long form>\nB(48,5,4,5,6,7) s110v3e0254'0.25\n;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>\nB(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3\n",
+    "code": "# BOIDS — Craig Reynolds' flocking (1987) as a syNo growth generator.\n# A seeded swarm steers by three urges, bounded in the FOLD cube; each agent\n# becomes a voice at its evolved position (x pan, y pitch, z intensity).\n#\n# Short form  B<quantity><separation><alignment><cohesion>[<speed>]  — 1–5 digits 0–9,\n#   default-data rule fills missing digits (so B1 and bare B are valid):\n#   quantity 9 = 90 agents (digit x 10, floored at 10)\n#   separation / alignment / cohesion = the three steering weights\n#   speed = 0 (or omitted) static snapshot; 1–9 dynamic XYZ trajectory mapped via @xyz\n# Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])\n#   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,\n#   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,\n#   tw seek-centre, ow wall-avoid, ww wander, sp dynamic trajectory speed (0–9).\n#\n# Loop OFF: one flock, read once.\n!b96\n;<loose scatter — strong separation, no cohesion>\nB9930 s165v3e0254'0.2\n;<tight murmuration — no separation, strong cohesion>\nB9019 s220v3e0254'0.2\n;<balanced flock, short compact and classic long form>\nB(48,5,4,5,6,7) s110v3e0254'0.25\n;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>\nB(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3\n;<dynamic trajectory — 5th digit speed 6 into @pof>\nB45456@pof s110v2e0254'0.6\n",
     "category": "Growth",
     "loop": false,
     "seed": 3181
@@ -616,10 +721,52 @@ export const libraryStudies = [
     "category": "Growth"
   },
   {
+    "name": "L · Correlated morphology",
+    "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
+    "file": "L-correlated-morphology.syn",
+    "code": "# L · CORRELATED MORPHOLOGY / order, depth, coordinates and deterministic seed / seed 3181\n# Correlates global growth order, local branch depth and seeded micro-variation.\n!vl\norgan=s*:s55i*v*p*f*e0252'*\nL335:F F>F[+F][-F]F @F=organ$order[130:520],$depth[0.5:7],$len[0.4:1.8],$x[-0.9:0.9],$rand[3:8],$len[.05:.25]\n",
+    "category": "Growth"
+  },
+  {
+    "name": "L · FM complexity",
+    "detail": "Cumulative $path & $depth drive FM modulation",
+    "file": "L-fm-complexity.syn",
+    "code": "# L · FM COMPLEXITY / cumulative path and depth drive FM modulation / seed 3181\n# Deeper branches increase FM index; cumulative path distance shifts modulator frequency.\n!vl\nfmbranch=s*:s*i*v*p*e0253'*\nL334:F F>F[+F][-F] @F=fmbranch$y[110:440],$path[41:330],$depth[0.5:10],$len[0.4:2],$x[-0.85:0.85],$len[.08:.3]\n",
+    "category": "Growth"
+  },
+  {
     "name": "L · Leaf",
     "detail": "Bilateral veins · spine and tips · noise / complex timbres · 55°",
     "file": "L-leaf.syn",
     "code": "# L · LEAF / bilateral venation / seed 3181\n# F lengthens a vein; X is a growing tip, bound here to a different timbre.\n# An unbound X is a silent nonterminal in bracketed grammars.\n# The spine and paired veins fork in space AND time; /55 sets the turn angle.\n!vl\nvein=(\n n3v0>0.35>0'0.65f1.8>4'0.65e0r3'0.65\n t82.5:s27.5i0.4>3'0.65v0>0.4>0'0.65e0r3'0.65\n)\ntip=(\n n1v0>0.12>0'0.9f7>3'0.9h0.1>1'0.9e0r4'0.9\n a330:s110i1>7'0.9v0>0.22>0'0.9e0r4'0.9\n)\nL3:X/55 X>F[+X][-X]FX F>FF @F=vein @X=tip\n",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Multi-species",
+    "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
+    "file": "L-multi-species.syn",
+    "code": "# L · MULTI-SPECIES / trunk, branch and leaf with morphogenetic bindings / seed 3181\n# Three botanical species share parameterized templates modulated by their geometry.\n!vl\ntrunk=s110:s27.5i*v*p*e0243'*\nbranch=t*:s82.5i*v*p*e0242'*\nleaf=n2v0>*>0f*p*e0'*\nL445:F F>F[+B]F[-B]F B>B[+C][-C] C>C @F=trunk$depth[1:4],$len[1:2.4],$x[-0.5:0.5],$len[.1:.22] @B=branch$y[220:660],$depth[0.5:5],$len[0.4:1.4],$x[-0.8:0.8],$len[.06:.16] @C=leaf$len[0.2:0.8],$depth[4:9],$x[-1:1],$len[.03:.08]\n",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Rhythmic contraction",
+    "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
+    "file": "L-rhythmic-contraction.syn",
+    "code": "# L · RHYTHMIC CONTRACTION / geometric taper drives temporal contraction / seed 3181\n# Taper 0.55 shrinks both branch length and event duration toward the tips.\n!vl\nbark=n2v0>*>0f*p*e0'*\nL322:F F>F[+F]F[-F]F @F=bark$len[0.2:1.2],$depth[2:9],$x[-0.9:0.9],$len[.04:.32]\n",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Spatial differentiation",
+    "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
+    "file": "L-spatial-differentiation.syn",
+    "code": "# L · SPATIAL DIFFERENTIATION / canopy coordinates shape stereo field and pitch / seed 3181\n# Horizontal position pans left-to-right; height raises pitch; heading modulates timbre.\n!vl\ncanopy=t*:s82.5i*p*v*r*e0242'*\nL345:F F>F[+F][-F]F @F=canopy$y[165:990],$heading[0.5:6],$x[-1:1],$len[0.3:1.8],$path[1:5],$len[.07:.24]\n",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Spectral branching",
+    "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
+    "file": "L-spectral-branching.syn",
+    "code": "# L · SPECTRAL BRANCHING / morphogenetic frequency and filter / seed 3181\n# Depth drives carrier frequency and filter; length scales amplitude and gate.\n!vl\ncell=s*:s55i*v*p*f*e0'*\nL335:F F>F[+F][-F]F @F=cell$depth[110:1320],$depth[1:9],$len[0.4:2.5],$x[-0.8:0.8],$depth[2:8],$len[.06:.28]\n",
     "category": "Growth"
   },
   {
@@ -917,6 +1064,96 @@ export const libraryStudies = [
     "file": "spatial/09-Layout-desk.syn",
     "code": "# ONE active speaker layout per score. Alt+Up/Down on spk cycles the preset list.\n# Ring/full-range: spk4 spk8 spk12 / spkQUA spkOCT spkDOD\n# Stereo/front: spk1 spk2 spk2.1 spk3.0 spk3.1 / spkMON spkSTE spkLCR\n# Surround: spk4.0 spk5.0 spk5.1 spk6.1 spk7.1 / spkSUR = 5.1\n# Heights: spk5.1.2 spk5.1.4 spk7.1.2 spk7.1.4 spk9.1.6\n# spk8 is eight full-range outputs; spk7.1 is seven plus LFE.\n# spk12 is a flat ring; spk7.1.4 is seven + LFE + four overhead channels.\n# These are editable output layouts, not Atmos/DTS bitstream encoders.\n# Positional DBAP never sends to LFE. Raw p[o4] may address LFE explicitly, without automatic filtering.\n!t[Layout desk]\n!room[20 10 30]\nspk8\n!vs\ns220v0>2>0'8e0p[o1>2>3>4]\nt330v0>0.6>0'8e0p[x -1 0 -1]>[x 1 0 1]\n",
     "category": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 01 · Parallel FM",
+    "detail": "Two modulators summed into one carrier · analysis",
+    "file": "pieces/1977-Stria/examples/01-Parallel-FM.syn",
+    "code": "# 1977-STRIA · STUDY 01 · PARALLEL FM — analytical demonstration\n# A carrier can be frequency-modulated by several independent modulators at\n# once. Their instantaneous deviations are SUMMED into the same carrier\n# frequency: one oscillator graph, not two modulated carriers mixed afterwards.\n!t[Parallel FM · Stria study 01]\n!b60\n#cascade (available before this work): carrier ← 1618\ns1000:s1618i2v2'4\n#parallel (Stria): 1618 and 2618 both modulate 1000\ns1000:[s1618i2 s2618i1]v2'4\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 02 · Nested FM",
+    "detail": "Colon cascades inside a parallel group · five oscillators",
+    "file": "pieces/1977-Stria/examples/02-Nested-FM.syn",
+    "code": "# 1977-STRIA · STUDY 02 · NESTED FM — analytical demonstration\n# Colon inside a parallel group keeps cascade semantics: each new operator\n# modulates the frequency of the previous oscillator, not the carrier.\n!t[Nested FM · Stria study 02]\n!b60\n#five oscillators: 1000 ← 1618 ← 618, plus 2618\ns1000:[s1618i2:s618i3 s2618i1]v2'6\n#five oscillators: 1000 ← 1618, and 1000 ← 2618 ← {618, 382}\ns1000:[s1618i2 s2618:[s618i1 s382i2]i1]v2'6\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 03 · Golden spectrum",
+    "detail": "uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz",
+    "file": "pieces/1977-Stria/examples/03-Golden-Spectrum.syn",
+    "code": "# 1977-STRIA · STUDY 03 · GOLDEN SPECTRUM — analytical demonstration\n# uGOL9/uGOL18 divide the golden pseudo-octave phi = (1+sqrt5)/2 into nine\n# or eighteen equal steps. Frequencies are NOT requantized to 12-EDO.\n!t[Golden spectrum · nine and eighteen divisions]\nuGOL9\no1000\ns[n1 2 3 5 8 9]v1.4'n2\n#compare the finer grid: comment the line above, then uncomment these two\n# uGOL18\n# s[n1 2 5 10 13 18]v1.4'n2\n#two golden modulators on 550 Hz: 550*phi and 550*phi^2\ns550:[s889.919i1 s1439.919i0.6]v2.5'8r3\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 04 · GEN time warping",
+    "detail": "[func;attack,decay] LINEN pointer and an arbitrary pointer function",
+    "file": "pieces/1977-Stria/examples/04-GEN-Time-Warp.syn",
+    "code": "# 1977-STRIA · STUDY 04 · GEN TIME WARPING — analytical demonstration\n# A GEN table has no duration of its own: its shape and the time spent reading\n# it are independent. [name;attack,decay] uses the four-region LINEN pointer of\n# Dahan's reconstruction (0→.25→.5→.75→1); [name;pointer] supplies any pointer.\n!t[GEN time warping · shape and reading time]\nenv=[0:0 .25:.33 .5:1 .75:.33 1:0]\n#linear reading across the whole gate\ns220v3[env]'12.319\n#attack 2.435 s, decay 5.17 s, the rest distributes the middle regions\ns220v3[env;2.435,5.17]'12.319\n#an arbitrary breakpoint pointer: output(t) = env(pointer(t))\npointer=[0:0 .2:.75 .55:.25 1:1]\ns220v3[env;pointer]'12.319\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 05 · Frequency skew",
+    "detail": "One multiplier moves the whole FM graph · contrast with carrier vibrato",
+    "file": "pieces/1977-Stria/examples/05-Frequency-Skew.syn",
+    "code": "# 1977-STRIA · STUDY 05 · FREQUENCY SKEW — analytical demonstration\n# S applies ONE multiplier 1 + amount*function(t) to every oscillator of the\n# graph, so the relative FM ratios stay fixed while the whole spectrum moves.\n!t[Frequency skew · the whole graph moves]\nskewf=[0:-.5 .2:.04 .4:.08 .6:.01 1:.03]\n#unskewed reference\ns1000:[s2618i2 s1618i1]v2.2'12\n#skewed: all three frequencies multiplied by 1 + .016*skewf(t)\ns1000:[s2618i2 s1618i1]%.016[skewf]v2.2'12\n#contrast: a path on the carrier alone changes the FM ratio instead\ns1000>1054.9>1000:[s2618i2 s1618i1]v2.2'12\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 06 · T466-1 reference",
+    "detail": "Baudouin Table 3 element · documented mapping · four raw gains",
+    "file": "pieces/1977-Stria/examples/06-T466-Reference.syn",
+    "code": "# 1977-STRIA · STUDY 06 · T466-1 — historical reference element\n# The first element of section T466 as published by Olivier Baudouin\n# (CMJ 31(3), 2007, Table 3, p. 80) and reproduced by the first T466 event of\n# Kevin Dahan's 2010 Csound revision (line 435: local begin 0, duration\n# 12.3189 s). Values are the published ones, not a transcription of T0.SCR.\n# Calibration used by tools/import-csound.mjs: v = amp × distance / 100 and\n# r = 9 × reverb; channel gains are raw p[o] values on the 0–9 scale.\n# GEN shapes below are Dahan's effective f2, f3, f4 and f6 tables (f6 is\n# post-normalised by Csound: the printed argument −0.5 is −1 at run time).\n!t[T466-1 · historical reference element]\n!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]\nampf=[0:0 0.25:0.33 0.5:1 0.75:0.33 1:0]\niaf=[0:1 0.127807617:0.543 0.32019043:0.367 0.770812988:0.2037 0.849182129:0.0845 1:0]\nibf=[0:1 0.091552734:0.4 0.152587891:0.2 0.196533203:0.15 0.257568359:0.08 0.333496094:0 1:0]\nskewf=[0:-1 0.199938969:0.08 0.399877937:0.16 0.599816906:0.02 0.999694843:0.06 1:0]\n# Fc 1000 · FmA 2618 · ia 0.256→1.023 · FmB 1618 · ib 0→3.023\n# attack 2.435 · decay 5.17 · skew 0.016 · distance 0.25 · reverb 0.05\n# channels FL .980 / FR .200 / RR 0 / RL 0 → 8.82 / 1.8 / 0 / 0\n# v = 309.224 × 0.25 / 100 = 0.773061\n0s1000:[s2618i0.256>1.023[iaf;2.435,5.17] s1618i0>3.023[ibf;2.435,5.17]]%.016[skewf;2.435,5.17]v0.773061[ampf;2.435,5.17]p[o8.82 1.8 0 0]'12.319r0.45\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 07 · Quadraphony",
+    "detail": "Four independent output gains · historical FL/FR/RR/RL values",
+    "file": "pieces/1977-Stria/examples/07-Quadraphony.syn",
+    "code": "# 1977-STRIA · STUDY 07 · QUADRAPHONIC ROUTING — analytical demonstration\n# Four independent output gains, in !spk row order. The historical gains of\n# T466-1 are FL .980, FR .200, RR 0, RL 0; raw p[o ...] gains are 0–9 with\n# 9 = unity, so .980 -> 8.82 and .200 -> 1.8.\n!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]\n!t[Quadraphonic routing · four independent gains]\n!b60\n#front pair\ns1000:[s2618i2 s1618i1]p[o8.82 1.8 0 0]v2'8\n#mirrored to the rear pair\n2.5s1000:[s1618i2 s2618i1]p[o0 0 8.82 1.8]v2'8\n# Delete the !spk line and both p[...] vectors to hear the voices in stereo.\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 08 · Recursive event",
+    "detail": "EVENT2 relationships as an L-system · not the recovered SAIL source",
+    "file": "pieces/1977-Stria/examples/08-Recursive-Event.syn",
+    "code": "# 1977-STRIA · STUDY 08 · RECURSIVE EVENT — original analytical study\n# EVENT2's documented behaviour: children inherit the parent onset, contract\n# duration, start from the parent frequency and stay inside one golden\n# pseudo-octave; the recovered MEM files use recursion limits 0 or 1.\n# This is an L-system demonstration of those RELATIONSHIPS, not the recovered\n# SAIL procedure (COMP.SAI and the .MEM files remain missing).\n!vl\n!t[Recursive event · contraction inside one golden pseudo-octave]\ncell=s*:s*i*v*p*e0'*\nL212:F F>F[+F]F @F=cell$depth[1000:1618],$depth[1618:2618],$depth[1:8],$len[.5:3],$x[-.6:.6],$len[.25:1.2]\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 09 · Historical reverb",
+    "detail": "Send structure and section timing · topology not reproduced",
+    "file": "pieces/1977-Stria/examples/09-Historical-Reverb.syn",
+    "code": "# 1977-STRIA · STUDY 09 · HISTORICAL REVERB — analysis and approximation\n# The 2010 reference uses three serial all-pass stages, four parallel comb\n# filters and four modulated vdelay output lines, with per-section reverb\n# calls. syNo's reverb is a shared convolution send, so this study reproduces\n# the SEND STRUCTURE (dry distance, four channel gains, one common tail,\n# section-dependent decay) and not the historical topology.\n!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]\n!t[Historical reverb · send structure and section timing]\n#T0 · 9 s room\ns1000:[s2618i2 s1618i1]p[o8.82 1.8 0 0]r5,9v2'6\n#T286 · delayed tails from the lower synthesis rate (documented artifact)\ns1000:[s1618i2 s2618i1]p[o8.82 1.8 0 0]r5,12v2'6\n",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 10 · Stereo fallback",
+    "detail": "The same two golden modulators without a speaker layout",
+    "file": "pieces/1977-Stria/examples/10-Quadraphony-stereo.syn",
+    "code": "# 1977-STRIA · STUDY 10 · STEREO FALLBACK — analytical demonstration\n# The same two golden modulators without !spk: a stereo instrument.\n!t[Stereo fallback · no speaker layout]\ns1000:[s1618i2 s2618i1]p-0.6v2'4\n1s1000:[s2618i2 s1618i1]p0.6v2'4\n",
+    "category": "Stria 1977",
     "loop": false,
     "seed": 3181
   },

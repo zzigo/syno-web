@@ -7,6 +7,7 @@ test('AI daughter parameters serialize to valid FM and preserve every parent eve
  assert.deepEqual(after.diagnostics,[]);assert.ok(Math.abs(child.freq.start/child.modulation!.start-4)<1e-5);assert.equal(child.modulatorWave,'s');assert.equal(child.index.end,3.6);assert.equal(child.pan.end,.5);assert.equal(child.dur,1.1);assert.equal(child.t,.1);
  assert.deepEqual(eventData(after).filter((_,i)=>oldIds.has(after.events[i].id)),eventData(before));
  assert.deepEqual(parseDaughter(JSON.stringify({daughter})),daughter);
+ assert.deepEqual(parseDaughter(JSON.stringify(daughter)),daughter);
 });
 test('malformed FM strings, executable values and unknown keys cannot enter the serializer',()=>{
  for(const value of ['s330:v0.3t165',null,{...daughter,index:'v0.3'},{...daughter,parent:999},{...daughter,shift:Infinity},{...daughter,pan:[-2,1]},{...daughter,duration:2},{...daughter,append:'s330:v3'}])assert.throws(()=>daughterCode(source,region,3181,value));

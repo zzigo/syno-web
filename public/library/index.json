@@ -50,9 +50,27 @@
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "01 · Talea isorhythm",
+    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & '5n modulor",
+    "file": "rhythm/talea/01-Talea-isorhythm.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "02 · Rests and accents",
     "detail": "A four-beat cell · ~ is silence · aligned intensity accents",
     "file": "rhythm/02-Rests.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "02 · Voice talea",
+    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'.1n with seeded carrier & pan sweep",
+    "file": "rhythm/talea/02-Voice-talea.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "03 · Clefs, drum FX & cyclic talea",
+    "detail": "[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / 'n3 triplet",
+    "file": "rhythm/talea/03-Clefs-drums-and-isorhythm.syn",
     "category": "Arpeggiators & sequences"
   },
   {
@@ -152,10 +170,52 @@
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "Rhythm · Euclid & masks",
+    "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
+    "file": "Rhythm-euclid-masks.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Spatial score",
     "detail": "!sx · spaces as silent steps",
     "file": "sequences/Spatial.syn",
     "category": "Arpeggiators & sequences"
+  },
+  {
+    "name": "09 · Development (stages)",
+    "detail": "Ontogenetic growth with !&dpsk and free &[directive](...)",
+    "file": "autocode/09-Development-stages.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "10 · Formal macroform (;&)",
+    "detail": "Agentic formal branching via ;&[directive] and living ;&",
+    "file": "autocode/10-Formal-macroform.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "11 · Parametric & time (&)",
+    "detail": "In-place agentic loci on time '& and parameters f& p& i&",
+    "file": "autocode/11-Parametric-time-agent.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "12 · Lyrics & seed directive",
+    "detail": "Inline l_[seed words &[instruction]] lyric realization with vocoder",
+    "file": "autocode/12-Lyrics-seed-directive.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "13 · Hydra audiovisual (&)",
+    "detail": "Co-evolving !vh h&[directive][...] shader + free musical scope",
+    "file": "autocode/13-Hydra-audiovisual-agent.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "14 · Dynamic section &N'T[...]",
+    "detail": "Per-section &3[prompt] and &2'5[prompt] regimes saved in the patch",
+    "file": "autocode/14-Section-dynamic-agents.syn",
+    "category": "Autocode"
   },
   {
     "name": "A& · apomixis",
@@ -304,6 +364,12 @@
     "category": "Chords"
   },
   {
+    "name": "Chords · Articulations & local FX",
+    "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
+    "file": "Chords-articulations.syn",
+    "category": "Chords"
+  },
+  {
     "name": "Chords · harmonic growth",
     "detail": "Growth inside a changing chord field / FM / shared return",
     "file": "chords/06-Growth.syn",
@@ -368,6 +434,30 @@
     "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
     "file": "chords/vogler/04-Three-in-one.syn",
     "category": "Chords / Vogler"
+  },
+  {
+    "name": "01 · Talea & drums",
+    "detail": "?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)",
+    "file": "conditional-randomness/01-Talea-and-drums.syn",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "02 · Discrete notes",
+    "detail": "[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests",
+    "file": "conditional-randomness/02-Discrete-notes.syn",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "03 · Harmonic chords",
+    "detail": "Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)",
+    "file": "conditional-randomness/03-Harmonic-chords.syn",
+    "category": "Conditional randomness"
+  },
+  {
+    "name": "04 · Experimental electronics",
+    "detail": "Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps",
+    "file": "conditional-randomness/04-Experimental-electronics.syn",
+    "category": "Conditional randomness"
   },
   {
     "name": "01 · Reverb & roomsize",
@@ -530,9 +620,45 @@
     "category": "Growth"
   },
   {
+    "name": "L · Correlated morphology",
+    "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
+    "file": "L-correlated-morphology.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "L · FM complexity",
+    "detail": "Cumulative $path & $depth drive FM modulation",
+    "file": "L-fm-complexity.syn",
+    "category": "Growth"
+  },
+  {
     "name": "L · Leaf",
     "detail": "Bilateral veins · spine and tips · noise / complex timbres · 55°",
     "file": "L-leaf.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Multi-species",
+    "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
+    "file": "L-multi-species.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Rhythmic contraction",
+    "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
+    "file": "L-rhythmic-contraction.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Spatial differentiation",
+    "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
+    "file": "L-spatial-differentiation.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "L · Spectral branching",
+    "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
+    "file": "L-spectral-branching.syn",
     "category": "Growth"
   },
   {
@@ -794,6 +920,86 @@
     "detail": "Stereo / raw rings / surround / overhead presets · compare roles",
     "file": "spatial/09-Layout-desk.syn",
     "category": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 01 · Parallel FM",
+    "detail": "Two modulators summed into one carrier · analysis",
+    "file": "pieces/1977-Stria/examples/01-Parallel-FM.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 02 · Nested FM",
+    "detail": "Colon cascades inside a parallel group · five oscillators",
+    "file": "pieces/1977-Stria/examples/02-Nested-FM.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 03 · Golden spectrum",
+    "detail": "uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz",
+    "file": "pieces/1977-Stria/examples/03-Golden-Spectrum.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 04 · GEN time warping",
+    "detail": "[func;attack,decay] LINEN pointer and an arbitrary pointer function",
+    "file": "pieces/1977-Stria/examples/04-GEN-Time-Warp.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 05 · Frequency skew",
+    "detail": "One multiplier moves the whole FM graph · contrast with carrier vibrato",
+    "file": "pieces/1977-Stria/examples/05-Frequency-Skew.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 06 · T466-1 reference",
+    "detail": "Baudouin Table 3 element · documented mapping · four raw gains",
+    "file": "pieces/1977-Stria/examples/06-T466-Reference.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 07 · Quadraphony",
+    "detail": "Four independent output gains · historical FL/FR/RR/RL values",
+    "file": "pieces/1977-Stria/examples/07-Quadraphony.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 08 · Recursive event",
+    "detail": "EVENT2 relationships as an L-system · not the recovered SAIL source",
+    "file": "pieces/1977-Stria/examples/08-Recursive-Event.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 09 · Historical reverb",
+    "detail": "Send structure and section timing · topology not reproduced",
+    "file": "pieces/1977-Stria/examples/09-Historical-Reverb.syn",
+    "category": "Stria 1977",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria 10 · Stereo fallback",
+    "detail": "The same two golden modulators without a speaker layout",
+    "file": "pieces/1977-Stria/examples/10-Quadraphony-stereo.syn",
+    "category": "Stria 1977",
     "loop": false,
     "seed": 3181
   },

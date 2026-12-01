@@ -5,10 +5,10 @@ import {alignApomicticMotif} from './apomixis';
 import {speakerPreset} from './speaker-presets';
 import {validateSpeakers,type Speaker,type SpatialPan} from './spatial';
 import {randomBracket,type RandomSpec} from './random-brackets';
-import {lyricDuration,stripScoreComments} from './lyrics';
+import {lyricDuration,stripScoreComments,splitLyricSyllables,scanLyricLiteral} from './lyrics';
 import {parseTuning,degreeHz,quantizeHz,type Tuning} from './tuning';
-import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,type Sequence,type Cell,type SequenceMode} from './sequences';
-import {turtleGeometry} from './lsystem-turtle';
+import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,parseTaleaPattern,flattenTaleaPattern,taleaTopWeight,type Sequence,type Cell,type SequenceMode} from './sequences';
+import {turtleGeometry,computeSegmentMorphology,MORPH_SOURCES,type MorphSource} from './lsystem-turtle';
 import {durationForCycle,frequencyForCycle,panForCycle,frequencyRampForCycle,timbreForCycle} from './timbre';
 import {echoTail,reverbSeconds,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS} from '../audio/effects';
 import {intensityContour,parameterContour,fitRampDuration,rampPeak,MAX_TIME_SECONDS} from './curves';
@@ -16,7 +16,8 @@ import {deriveLSystem,type RewriteRule} from './lsystem';
 import type { VisualMode } from './visualization';
 import {hydraRanges,parseHydra,HydraError,type HydraProgram} from './hydra';
 import { createGenerator } from '../vendor/fold-generators.js';
-import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, NoteEvent, Ramp, Range, Wave } from './types';
+import type { MutationAlgorithm, MutationRegion, MutationTarget } from './mutation';
+import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, FmOperator, NoteEvent, Ramp, Range, Wave } from './types';
 
 export interface LocalModifiers {
   delay?: number;
@@ -27,21 +28,36 @@ export interface LocalModifiers {
   chop?: number;
 }
 
-export function extractLocalCellModifiers(raw: string): { base: string; modifiers: LocalModifiers; modsList: { mod: string; val: number; offset: number }[] } {
+export interface LocalModifierSpan {
+  mod: string;
+  val: number;
+  dotOffset?: number;
+  offset: number;
+  valOffset: number;
+  endOffset: number;
+}
+
+export function extractLocalCellModifiers(raw: string): { base: string; modifiers: LocalModifiers; modsList: LocalModifierSpan[] } {
   let s = raw;
   const modifiers: LocalModifiers = {};
-  const modsList: { mod: string; val: number; offset: number }[] = [];
+  const modsList: LocalModifierSpan[] = [];
   while (true) {
-    const m = s.match(/([vrfphd])(-?(?:\d+(?:\.\d*)?|\.\d+))$/);
+    const m = s.match(/(\.)?([vrfphd])(-?(?:\d+(?:\.\d*)?|\.\d+))$/);
     if (!m) break;
-    const mod = m[1];
-    const valStr = m[2];
-    const prefix = s.slice(0, m.index);
-    if (!prefix) break;
-    if (mod === 'd' && valStr === '7' && /^[a-gA-G][#b]?$/.test(prefix)) {
+    const hasDot = !!m[1];
+    const mod = m[2];
+    const valStr = m[3];
+    const matchIndex = m.index!;
+    const prefix = s.slice(0, matchIndex);
+    if (!prefix || (!hasDot && prefix.endsWith('/'))) break;
+    // Protect inline note clefs like nd5, nf4, +d4, -f4 when no dot separator was written
+    if (!hasDot && (mod === 'd' || mod === 'f') && /^\d+$/.test(valStr) && /^(?:n[+-]*|[+-]+)$/.test(prefix)) {
       break;
     }
-    if (!valStr.includes('.') && /^[a-gA-G][#b]?$/.test(prefix)) {
+    if (!hasDot && mod === 'd' && valStr === '7' && /^[a-gA-G][#b]?$/.test(prefix)) {
+      break;
+    }
+    if (!hasDot && !valStr.includes('.') && /^[a-gA-G][#b]?$/.test(prefix)) {
       let isChord = false;
       try { parseChord(s); isChord = true; } catch {}
       if (isChord) break;
@@ -53,42 +69,85 @@ export function extractLocalCellModifiers(raw: string): { base: string; modifier
     else if (mod === 'v') modifiers.volume = val;
     else if (mod === 'p') modifiers.pan = val;
     else if (mod === 'h') modifiers.chop = val;
-    modsList.unshift({ mod, val, offset: m.index! });
+    const modOffset = matchIndex + (hasDot ? 1 : 0);
+    modsList.unshift({
+      mod,
+      val,
+      ...(hasDot ? { dotOffset: matchIndex } : {}),
+      offset: modOffset,
+      valOffset: modOffset + 1,
+      endOffset: s.length,
+    });
     s = prefix;
   }
   return { base: s, modifiers, modsList };
 }
 
 export interface RhythmTransform {
-  kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask';
+  kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask' | 'talea';
   euclid?: { k: number; n: number; rotation?: number };
   chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum'; delay?: number };
   regular?: { count: number };
   mask?: { bits: number[] };
+  talea?: { raw: string; modulor?: number; rawOffset?: number };
 }
 type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
-interface Setting {func?:string;followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
+interface Setting {func?:string;warp?:{attack?:Value;decay?:Value;pointer?:string};followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
 interface SpatialSetting {mode:'xyz'|'outputs';values:Setting[];route?:number[]}
+export interface ConditionalSpec extends Range {
+  chance: number;
+  headTo: number;
+  silence?: boolean;
+  staccato?: boolean;
+  accent?: boolean;
+  pitchOctave?: number;
+  pitchMul?: number;
+  pitchHz?: number;
+  durMul?: number;
+  durSet?: number;
+  wave?: Exclude<Wave, 'n' | 'i'>;
+  modulator?: { wave: Exclude<Wave, 'n' | 'i'>; freq: Setting };
+  index?: Setting;
+  indexAdd?: number;
+  indexMul?: number;
+  wet?: Setting;
+  volume?: Setting;
+  volumeMul?: number;
+  volumeAdd?: number;
+  pan?: { setting: Setting; random?: import('./types').PanRandom };
+  filter?: Setting;
+  filterType?: 'lowpass' | 'highpass' | 'bandpass';
+  filterQ?: number;
+  vowels?: string[];
+  delay?: Setting;
+  reverb?: Setting;
+  roomSize?: number;
+  chop?: Setting;
+  envelope?: string;
+}
+type FmOperatorAst={wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
   | {kind:'rest';nodes:Ast[];chance:number}
+  | {kind:'cond';nodes:Ast[];conditionals:ConditionalSpec[]}
   | {kind:'speakerPreset';key:string}
   | {kind:'room';room:import('./spatial').Room}
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
-  | {kind:'section';wait:number;name?:string}
+  | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[] }
-  | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:number[]}&Range)[] }
-  | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean}
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
+  | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
+  | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
   | { kind: 'view'; mode: VisualMode }
-  | { kind: 'hydra'; program: HydraProgram }
-  | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:import('./mutation').MutationRegion }
+  | { kind: 'hydra'; program: HydraProgram; mutation?: MutationRegion }
+  | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
   | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[] }
   | { kind: 'call'; name: string; args: number[];offset?:number }
-  | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
+  | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
 class SyntaxIssue extends Error { constructor(public from: number, public to: number, message: string) { super(message); } }
 const pitchRoots: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
@@ -113,7 +172,7 @@ export function noteToHz(text: string): number | null {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 export const STANDARD_DRUMS = new Set([
-  'bd','sd','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
+  'bd','sd','sn','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
 ]);
 class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;
@@ -164,6 +223,190 @@ class Reader {
   randomSpec(defaults:[number,number],legal:[number,number]=defaults):RandomSpec {
     this.p++;if(this.peek()!=='[')return {range:defaults};this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the random bracket with ].');const body=this.text.slice(this.p,end);this.p=end+1;
     try{return randomBracket(body,defaults,legal);}catch(error){this.error(error instanceof Error?error.message:String(error));}
+  }
+  readAgentDirective():{directive?:string;maxExpressions?:number;interval?:number;end:number}{
+    let maxExpressions:number|undefined,interval:number|undefined;
+    const expMatch=this.text.slice(this.p).match(/^(\d+)(?![.\d])/);
+    if(expMatch){
+      const n=Number(expMatch[1]);
+      if(n<1||n>24)this.error('Agent expression count is 1–24, e.g. &3[prompt].');
+      maxExpressions=n;this.p+=expMatch[0].length;
+    }
+    if(this.peek()==="'"&&/^(?:[bn])?(?:\d|\.\d)/.test(this.text.slice(this.p+1))){
+      this.p++;
+      const sec=this.time();
+      if(!(sec>=.5&&sec<=60))this.error("Agent interval is 0.5–60 seconds, e.g. &3'5[prompt].");
+      interval=sec;
+    }
+    if(/^[dae]$/.test(this.peek())&&(this.text[this.p+1]==='['||this.text[this.p+1]==='('||!this.text[this.p+1]||/\s/.test(this.text[this.p+1])))this.p++;
+    if(this.peek()!=='[')return {maxExpressions,interval,end:this.p};
+    this.p++;let depth=1;const start=this.p;
+    while(this.p<this.text.length&&depth>0){
+      if(this.text[this.p]==='[')depth++;
+      else if(this.text[this.p]===']'){depth--;if(depth===0)break;}
+      this.p++;
+    }
+    if(this.peek()!==']')this.error('Close the agent directive &[...] with ].');
+    const raw=this.text.slice(start,this.p).trim();this.p++;
+    return {directive:raw||undefined,maxExpressions,interval,end:this.p};
+  }
+  isConditionalHead(): boolean {
+    return /^\?(?:\d+(?:\.\d*)?|\.\d+)?\[/.test(this.text.slice(this.p));
+  }
+  readConditionalSpec(condFrom: number): ConditionalSpec {
+    const probMatch = this.text.slice(this.p).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?=\[)/);
+    let chance = 0.5;
+    if (probMatch) {
+      const rawProb = probMatch[0];
+      this.p += rawProb.length;
+      if (/^[1-9]$/.test(rawProb)) chance = Number(rawProb) / 10;
+      else if (rawProb === '0') chance = 0;
+      else if (/^(?:0?\.\d+|1(?:\.0+)?)$/.test(rawProb)) chance = Number(rawProb);
+      else this.error('Conditional probability uses ?[…] (50%), ?1[…]..?9[…] (10%–90%) or ?0.25[…] (0–1).');
+    }
+    if (this.peek() !== '[') {
+      this.error("Conditional modifier needs brackets, e.g. ?[o-1] or ?4[d.25]; for random duration write '?.");
+    }
+    this.p++; // consume '['
+    const headTo = this.p;
+    const spec: ConditionalSpec = { from: condFrom, to: this.p, headTo, chance };
+    let countOps = 0;
+    while (this.p < this.text.length && this.peek() !== ']') {
+      while (/[\s,]/.test(this.peek()) && this.peek()) this.p++;
+      if (this.peek() === ']' || !this.peek()) break;
+      const op = this.peek();
+      this.p++;
+      countOps++;
+      if (op === '~') {
+        spec.silence = true;
+      } else if (op === '.') {
+        spec.staccato = true;
+      } else if (op === 'X') {
+        spec.accent = true;
+      } else if (op === 's' || op === 't' || op === 'a' || op === 'q') {
+        spec.wave = op;
+      } else if (op === 'o') {
+        if (this.peek() === '*' || this.peek() === '/') {
+          const mulOp = this.peek(); this.p++;
+          const n = this.number(true)!;
+          if (n <= 0) this.error('Pitch multiplier must be positive.');
+          spec.pitchMul = (spec.pitchMul ?? 1) * (mulOp === '/' ? 1 / n : n);
+        } else if (this.peek() === '+' || this.peek() === '-') {
+          const sign = this.peek() === '-' ? -1 : 1;
+          this.p++;
+          const n = this.number(true)!;
+          spec.pitchOctave = (spec.pitchOctave ?? 0) + sign * n;
+        } else {
+          const noteMatch = this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
+          let noteHz: number | null = null;
+          if (noteMatch) {
+            noteHz = noteToHz(noteMatch[1]);
+            if (noteHz !== null) { this.p += noteMatch[0].length; spec.pitchHz = noteHz; }
+          }
+          if (noteHz === null) {
+            const hz = this.number(true)!;
+            if (hz < 20 || hz > 20000) this.error('Target frequency o must be 20–20000 Hz, or use o+1 / o-1 / o*0.5.');
+            spec.pitchHz = hz;
+          }
+        }
+      } else if (op === "'") {
+        if (this.peek() === '*' || this.peek() === '/') {
+          const mulOp = this.peek(); this.p++;
+          const n = this.number(true)!;
+          if (n <= 0) this.error('Gate multiplier must be positive.');
+          spec.durMul = (spec.durMul ?? 1) * (mulOp === '/' ? 1 / n : n);
+        } else {
+          spec.durSet = this.time();
+        }
+      } else if (op === ':') {
+        const mod = this.peek();
+        if (!mod || !'staq'.includes(mod)) this.error('Conditional FM expects :s, :t, :a or :q.');
+        this.p++;
+        const modFreq = this.value(110, undefined, [20, 12000]);
+        spec.modulator = { wave: mod as Exclude<Wave, 'n' | 'i'>, freq: modFreq };
+      } else if (op === 'i') {
+        if (this.peek() === '*' || this.peek() === '/') {
+          const mulOp = this.peek(); this.p++;
+          const n = this.number(true)!;
+          spec.indexMul = (spec.indexMul ?? 1) * (mulOp === '/' ? 1 / n : n);
+        } else if (this.peek() === '+' || this.peek() === '-') {
+          const sign = this.peek() === '-' ? -1 : 1; this.p++;
+          spec.indexAdd = (spec.indexAdd ?? 0) + sign * this.number(true)!;
+        } else {
+          spec.index = this.value(2, undefined, [0, 20]);
+        }
+      } else if (op === 'w') {
+        spec.wet = this.value(5, undefined, [0, 9]);
+      } else if (op === 'v') {
+        if (this.peek() === '*' || this.peek() === '/') {
+          const mulOp = this.peek(); this.p++;
+          spec.volumeMul = (spec.volumeMul ?? 1) * (mulOp === '/' ? 1 / this.number(true)! : this.number(true)!);
+        } else if (this.peek() === '+' || (this.peek() === '-' && /[\d.]/.test(this.text[this.p + 1] || ''))) {
+          const sign = this.peek() === '-' ? -1 : 1; this.p++;
+          spec.volumeAdd = (spec.volumeAdd ?? 0) + sign * this.number(true)!;
+        } else {
+          spec.volume = this.intensity().setting;
+        }
+      } else if (op === 'p') {
+        spec.pan = this.panValue();
+      } else if (op === 'f') {
+        let ftype: 'lowpass' | 'highpass' | 'bandpass' = 'lowpass';
+        if (this.peek() === 'h') { this.p++; ftype = 'highpass'; }
+        else if (this.peek() === 'b') { this.p++; ftype = 'bandpass'; }
+        if (ftype === 'lowpass' && this.peek() === '[' && this.isVowelList()) {
+          spec.vowels = this.vowelList();
+        } else {
+          spec.filter = this.value(6, undefined, [0, 20000]);
+          spec.filterType = ftype;
+          if (ftype === 'bandpass' && this.peek() === ',') {
+            this.p++;
+            const q = this.number()!;
+            if (!(q > 0 && q <= 36)) this.error('Bandpass Q must be between 0 and 36.');
+            spec.filterQ = q;
+          }
+        }
+      } else if (op === 'd') {
+        spec.delay = this.value(0.3, undefined, [MIN_DELAY_SECONDS, MAX_DELAY_SECONDS]);
+      } else if (op === 'r') {
+        if (this.peek() === '[') {
+          this.p++;
+          spec.reverb = this.value(4);
+          if (this.peek() === ',' || /\s/.test(this.peek())) {
+            if (this.peek() === ',') this.p++;
+            while (/\s/.test(this.peek())) this.p++;
+            const num = this.number(false);
+            if (num !== undefined) spec.roomSize = num;
+          }
+          if (this.peek() !== ']') this.error('Close conditional reverb r[mix,room] with ].');
+          this.p++;
+        } else {
+          spec.reverb = this.value(4);
+          if (this.peek() === ',') {
+            this.p++;
+            const num = this.number(false);
+            if (num !== undefined) spec.roomSize = num;
+          }
+        }
+        if (spec.roomSize !== undefined && (spec.roomSize < 0.05 || spec.roomSize > 60)) this.error('Reverb roomsize must be 0.05–60 seconds.');
+      } else if (op === 'h') {
+        spec.chop = this.value(4);
+      } else if (op === 'e') {
+        if (this.peek() === '0' && !/\d/.test(this.text[this.p + 1] || '')) {
+          this.p++; spec.envelope = 'off';
+        } else {
+          const digits = this.text.slice(this.p).match(/^\d{4}(?!\d)/)?.[0];
+          if (!digits) this.error('Envelope requires four digits, e.g. e0253.');
+          spec.envelope = digits; this.p += 4;
+        }
+      } else {
+        this.error(`Unknown conditional transformation '${op}'. Use o, v, p, f, fh, fb, d, r, h, i, :s/t/a/q, w, e, s/t/a/q, ', ., X or ~.`);
+      }
+    }
+    if (this.peek() !== ']') this.error('Close the conditional modifier ?[...] with ].');
+    this.p++;
+    if (!countOps) this.error('A conditional modifier ?[...] needs at least one transformation, e.g. ?4[o-1d.25].');
+    spec.to = this.p;
+    return spec;
   }
   isVowelList():boolean{
     const m=this.text.slice(this.p).match(/^\[([^\]]*)\]/);
@@ -239,18 +482,65 @@ class Reader {
   }
   time(tempo=this.tempo){
     const unit=this.peek();if(unit==='b'||unit==='n')this.p++;
-    let value=this.number()!;if(this.peek()==='/'){this.p++;const denominator=this.number()!;if(!(denominator>0))this.error('Time denominator must be positive.');value/=denominator;}
-    if(unit==='b')value*=60/tempo;else if(unit==='n'){if(!(value>0))this.error('Note value must be positive.');value=4/value*60/tempo;}
+    let value=this.number()!;
+    let hasRatio=false;
+    if(this.peek()==='/'){hasRatio=true;this.p++;const denominator=this.number()!;if(!(denominator>0))this.error('Time denominator must be positive.');value/=denominator;}
+    if(unit==='b')value*=60/tempo;
+    else if(unit==='n'){
+      if(!(value>0))this.error('Note value must be positive.');
+      const isTuplet=!hasRatio&&Number.isInteger(value)&&value>=3&&(value&(value-1))!==0;
+      value=(isTuplet?1/value:4/value)*60/tempo;
+    }
     if(!(value>=0&&value<=MAX_TIME_SECONDS))this.error('Time must fit within 86400 seconds.');return value;
   }
-  sequence(depth=0,pitchMode=false,legacy=false,chordMode=false,strictPitch=false,closeChar=']',frequencyMode=false):Sequence{
+  resolveClefNote(str: string, defaultOctave: number): { hz: number; explicitOctave?: number } | null {
+    const m = str.match(/^([+]+|[-]+)?([a-gA-G][#b]?)(-?\d+(?:\.\d+)?)?$/);
+    if (!m) return null;
+    const signs = m[1] ?? '';
+    const shift = signs.length * (signs[0] === '-' ? -1 : 1);
+    const explicitOctave = m[3] !== undefined ? Number(m[3]) : undefined;
+    const oct = (explicitOctave ?? defaultOctave) + shift;
+    const hz = noteToHz(`${m[2]}${oct}`);
+    if (hz === null) return null;
+    return { hz, ...(explicitOctave !== undefined ? { explicitOctave } : {}) };
+  }
+  sequence(
+    depth=0,
+    pitchMode=false,
+    legacy=false,
+    chordMode=false,
+    strictPitch=false,
+    closeChar=']',
+    frequencyMode=false,
+    inheritedClef?:'auto'|'chord'|'note'|'midi'|'degree',
+    inheritedNoteOctave=4
+  ):Sequence{
     if(depth>16)this.error('Sequence nesting is limited to 16 levels.');this.p++;
-    const chordMarker=this.text.slice(this.p).match(/^\s*c(?=[\s,\]])/);if(chordMarker&&!chordMode){chordMode=true;this.p+=chordMarker[0].length;}
-    const remainder=this.text.slice(this.p),first=remainder.match(/^\s*n/);
-    if(first&&!chordMode){let nesting=1,end=this.p;for(;end<this.text.length;end++){if(this.text[end]==='[')nesting++;if(this.text[end]===']'&&!--nesting)break;}
-      const body=this.text.slice(this.p,end),markers=body.match(/n(?=[\d-])/g)??[];
-      legacy=!strictPitch&&(markers.length>1||/^\s*n0(?:\s|\]|$)/.test(body));pitchMode=!legacy;
-      if(pitchMode){this.p+=first[0].length;}
+    let clef:'auto'|'chord'|'note'|'midi'|'degree'=inheritedClef??(chordMode?'chord':pitchMode?'degree':'auto');
+    let noteOctave=inheritedNoteOctave;
+    let octaveLocked=false;
+    if(!inheritedClef){
+      const chordMarker=this.text.slice(this.p).match(/^\s*c(?=[\s,\]])/);
+      if(chordMarker&&!chordMode){chordMode=true;clef='chord';this.p+=chordMarker[0].length;}
+      const afterOpen=this.text.slice(this.p);
+      const lilyClef=!chordMode?afterOpen.match(/^(\s*n(-?\d+))(?=\s+(?:[\[(~]\s*)*[+-]*[a-gA-G](?![a-z_]*\/))/) : null;
+      const noteClef=!chordMode&&!lilyClef?afterOpen.match(/^(\s*n)(?=\s+(?:[\[(~]\s*)*[+-]*[a-gA-G](?![a-z_]*\/))/) : null;
+      const inlineNoteStart=!chordMode&&!lilyClef&&!noteClef&&/^\s*n[+-]*[a-gA-G][#b]?-?\d*/.test(afterOpen);
+      if(lilyClef){
+        this.p+=lilyClef[1].length;
+        clef='note';noteOctave=Number(lilyClef[2]);octaveLocked=true;
+      }else if(noteClef){
+        this.p+=noteClef[1].length;
+        clef='note';noteOctave=4;
+      }else if(!inlineNoteStart){
+        const first=afterOpen.match(/^\s*n/);
+        if(first&&!chordMode){
+          let nesting=1,end=this.p;for(;end<this.text.length;end++){if(this.text[end]==='[')nesting++;if(this.text[end]===']'&&!--nesting)break;}
+          const body=this.text.slice(this.p,end),markers=body.match(/n(?=[\d-])/g)??[];
+          legacy=!strictPitch&&(markers.length>1||/^\s*n0(?:\s|\]|$)/.test(body));pitchMode=!legacy;
+          if(pitchMode){this.p+=first[0].length;clef='degree';}
+        }
+      }
     }
     let activeRepo:string|undefined;
     const layers:Cell[][]=[[]];
@@ -268,11 +558,11 @@ class Reader {
       let cell:Cell;
       const cellFrom=this.p;
       if(this.peek()==='['){
-        const subSeq=this.sequence(depth+1,pitchMode,legacy,chordMode,strictPitch,']',frequencyMode);
+        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,']',frequencyMode,clef,noteOctave);
         cell={children:subSeq.cells,...(subSeq.layers?.length&&subSeq.layers.length>1?{layers:subSeq.layers}:{})};
       }
       else if(this.peek()==='('){
-        const subSeq=this.sequence(depth+1,pitchMode,legacy,chordMode,strictPitch,')',frequencyMode);
+        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
         const count=this.number(false)??1;
         const repeated:Cell[]=[];
         for(let r=0;r<count;r++)repeated.push(...subSeq.cells);
@@ -284,19 +574,10 @@ class Reader {
         const name=str.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
         cell={sample:{url:str,name}};
       }
-      else if(chordMode&&this.peek()!=='~'){
-        const tokenMatch=this.text.slice(this.p).match(/^[^\s,\]\[()]+/);
-        if(!tokenMatch)this.error('Expected a chord or rest in [c ...].');
-        const rawToken = tokenMatch[0];
-        const { base, modifiers } = extractLocalCellModifiers(rawToken);
-        try{cell=base.includes('?')||/\+(?=[a-z_?])/.test(base)?{chordExpression:parseChordExpression(base),...modifiers}:{chord:parseChord(base),...modifiers};}
-        catch(error){if(/^[a-z_][A-Za-z_]+$/.test(base))cell={chordRef:base,...modifiers};else this.error(error instanceof Error?error.message:String(error));}
-        this.p+=rawToken.length;
-      }
-      else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:pitchMode};}
+      else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:clef==='degree'};}
       else if(this.peek()==='~'){this.p++;cell={rest:true};}
-      else if(this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:pitchMode};}else{this.p++;cell={random:true,degree:pitchMode};}}
-      else if(pitchMode){
+      else if(clef!=='chord'&&this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:clef==='degree'};}else{this.p++;cell={random:true,degree:clef==='degree'};}}
+      else if(clef==='degree'){
         const m=this.text.slice(this.p).match(/^([+]+|[-]+)?(\d+)/);
         if(!m)this.error('Pitch positions are positive integers; prefix + / - for octave registers.');
         this.p+=m[0].length;const position=Number(m[2]);
@@ -305,37 +586,151 @@ class Reader {
         cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)};
       }
       else {
-        const tokenMatch=this.text.slice(this.p).match(/^[^\s,\]\[()]+/);
+        const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^[^\s,\]\[()]+/ : /^(?:[^\s,\]\[()]|\)\d+)+/);
         if(!tokenMatch)this.error('Expected a note, chord, sample or rest.');
-        const token=tokenMatch[0];
+        const rawFullToken=tokenMatch[0];
+        let token = rawFullToken;
+        let repeatCount = 1;
+        let cellWeight: number | undefined;
+        let appendTieCell = false;
+
+        // Check for repeat sugar e.g. c)3, b)2 or a'3)3 (only outside paren groups)
+        if (closeChar !== ')') {
+          const repMatch = token.match(/\)(\d+)$/);
+          if (repMatch) {
+            repeatCount = Number(repMatch[1]);
+            token = token.slice(0, repMatch.index);
+          }
+        }
+
+        // Check for single token weight e.g. a'3, c'5, x'4
+        const weightMatch = token.match(/'(\d+(?:\.\d*)?|\.\d+)$/);
+        if (weightMatch) {
+          cellWeight = Number(weightMatch[1]);
+          token = token.slice(0, weightMatch.index);
+        }
+
+        // Mid-sequence syNo clef headers: m, n, n<oct>, c
+        if (rawFullToken === 'm') {
+          this.p += rawFullToken.length;
+          clef = 'midi';
+          continue;
+        }
+        if (rawFullToken === 'c' && clef === 'midi' && /^\s+[^\s,\]]/.test(this.text.slice(this.p + 1))) {
+          this.p += rawFullToken.length;
+          clef = 'chord';
+          continue;
+        }
+        if (/^n(-?\d+)?$/.test(rawFullToken)) {
+          const afterTok = this.text.slice(this.p + rawFullToken.length);
+          if (/^\s+(?:[\[(~]\s*)*[+-]*[a-gA-G](?![a-z_]*\/)/.test(afterTok)) {
+            this.p += rawFullToken.length;
+            clef = 'note';
+            if (rawFullToken.length > 1) {
+              noteOctave = Number(rawFullToken.slice(1));
+              octaveLocked = true;
+            } else {
+              noteOctave = 4;
+              octaveLocked = false;
+            }
+            continue;
+          }
+          if (rawFullToken === 'n' && /^\s+[\d+-?*]/.test(afterTok)) {
+            this.p += rawFullToken.length;
+            clef = 'degree';
+            continue;
+          }
+        }
+
         if(/^https?:\/\//.test(token)){
-          this.p+=token.length;const name=token.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
+          this.p+=rawFullToken.length;const name=token.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
           cell={sample:{url:token,name}};
         }
         else if(token.startsWith('@')){
-          this.p+=token.length;const target=this.aliases.get(token)||this.aliases.get(token.slice(1));
+          this.p+=rawFullToken.length;const target=this.aliases.get(token)||this.aliases.get(token.slice(1));
           if(!target)this.error('Unknown alias '+token+'; define it with '+token+' = repo/path.');
           activeRepo=target;
           continue;
         }
         else if(/^github:[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(token)){
-          this.p+=token.length;activeRepo=token.slice(7);   // Strudel-style github:owner/repo shorthand
+          this.p+=rawFullToken.length;activeRepo=token.slice(7);   // Strudel-style github:owner/repo shorthand
           continue;
         }
-        else if(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(token)){
+        else if(/^[A-Za-z0-9_#+-]+\/[A-Za-z0-9_#.+-]+$/.test(token)){
           let chordParsed:import('./chords').Chord|undefined;
           try{chordParsed=parseChord(token);}catch{}
           if(chordParsed){
-            this.p+=token.length;cell={chord:chordParsed};
+            this.p+=rawFullToken.length;cell={chord:chordParsed};
           }else{
-            this.p+=token.length;activeRepo=token;
-            continue;
+            const { base: slashBase, modifiers: slashMods } = extractLocalCellModifiers(token);
+            try{chordParsed=parseChord(slashBase);}catch{}
+            if(chordParsed){
+              this.p+=rawFullToken.length;cell={chord:chordParsed,...slashMods};
+            }else if(clef==='chord'&&(slashBase.includes('?')||/\+(?=[a-z_?])/.test(slashBase))){
+              try{cell={chordExpression:parseChordExpression(slashBase),...slashMods};}catch(error){this.error(error instanceof Error?error.message:String(error));}
+              this.p+=rawFullToken.length;
+            }else if(clef==='chord'){
+              this.error(`Unknown chord ${slashBase}.`);
+            }else{
+              this.p+=rawFullToken.length;activeRepo=token;
+              continue;
+            }
           }
         }
         else {
           const { base, modifiers } = extractLocalCellModifiers(token);
-          if(this.sampleDefs.has(base.split(':')[0])||this.aliases.has(base.split(':')[0])){
-            this.p+=token.length;const [sName,sIdx]=base.split(':');
+          const midiInline = base.match(/^m(-?\d+(?:\.\d+)?)$/);
+          const noteInline = !this.sampleDefs.has(base) && !this.aliases.has(base) && !STANDARD_DRUMS.has(base)
+            ? base.match(/^n([+-]*[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)$/)
+            : null;
+          // Direct rhythm / articulation triggers inside [...] (e.g. s[x X x. x_ _ .])
+          if (!activeRepo && clef !== 'chord' && /^(?:[xX][._]?|\.|_)$/.test(base)) {
+            this.p += rawFullToken.length;
+            if (base === '.') {
+              cell = { rest: true };
+            } else if (base === '_') {
+              cell = { tie: true };
+            } else {
+              const isAcc = base[0] === 'X';
+              const isStac = base.endsWith('.');
+              appendTieCell = base.endsWith('_');
+              cell = {
+                value: 440,
+                ...(isAcc ? { accent: true } : {}),
+                ...(isStac ? { staccato: true } : {}),
+                ...modifiers,
+              };
+            }
+          }
+          else if (midiInline) {
+            const midiNum = Number(midiInline[1]);
+            if (midiNum < 0 || midiNum > 127) this.error('MIDI notes must be between 0 and 127.');
+            const hz = 440 * 2 ** ((midiNum - 69) / 12);
+            this.p += rawFullToken.length;
+            clef = 'midi';
+            cell = { value: hz, ...modifiers };
+          }
+          else if (noteInline && (clef !== 'chord' || /\d|[#b]|[+-]/.test(noteInline[1]))) {
+            const resolved = this.resolveClefNote(noteInline[1], noteOctave);
+            if (!resolved) this.error(`Invalid note '${base}'.`);
+            this.p += rawFullToken.length;
+            clef = 'note';
+            if (resolved!.explicitOctave !== undefined) { noteOctave = resolved!.explicitOctave; octaveLocked = false; }
+            cell = { value: resolved!.hz, ...modifiers };
+          }
+          else if (clef === 'chord') {
+            try {
+              cell = base.includes('?') || /\+(?=[a-z_?])/.test(base)
+                ? { chordExpression: parseChordExpression(base), ...modifiers }
+                : { chord: parseChord(base), ...modifiers };
+            } catch (error) {
+              if (/^[a-z_][A-Za-z_]+$/.test(base)) cell = { chordRef: base, ...modifiers };
+              else this.error(error instanceof Error ? error.message : String(error));
+            }
+            this.p += rawFullToken.length;
+          }
+          else if(this.sampleDefs.has(base.split(':')[0])||this.aliases.has(base.split(':')[0])){
+            this.p+=rawFullToken.length;const [sName,sIdx]=base.split(':');
             const target=this.aliases.get(sName);const urls=this.sampleDefs.get(sName);
             const idx=sIdx!==undefined?Number(sIdx):undefined;
             if(urls&&urls.length>0){
@@ -350,20 +745,74 @@ class Reader {
             }
           }
           else if(STANDARD_DRUMS.has(base.split(':')[0])){
-            this.p+=token.length;const [sName,sIdx]=base.split(':');
+            this.p+=rawFullToken.length;const [sName,sIdx]=base.split(':');
             cell={sample:{repo:activeRepo,name:sName,...(sIdx!==undefined?{index:Number(sIdx)}:{})},...modifiers};
           }
           else if(base.includes(':')&&/^[A-Za-z0-9_-]+:\d+$/.test(base)){
-            this.p+=token.length;const [sName,sIdx]=base.split(':');
+            this.p+=rawFullToken.length;const [sName,sIdx]=base.split(':');
             cell={sample:{repo:activeRepo,name:sName,index:Number(sIdx)},...modifiers};
+          }
+          else if (clef === 'note') {
+            const noteSweep = base.match(/^([+-]*[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)([><])([+-]*[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)$/);
+            if (noteSweep) {
+              const r1 = this.resolveClefNote(noteSweep[1], noteOctave);
+              const r2 = this.resolveClefNote(noteSweep[3], r1?.explicitOctave ?? noteOctave);
+              if (!r1 || !r2) this.error(`Invalid note sweep '${base}'.`);
+              const startHz = noteSweep[2] === '<' ? r2!.hz : r1!.hz;
+              const endHz = noteSweep[2] === '<' ? r1!.hz : r2!.hz;
+              this.p += rawFullToken.length;
+              cell = { value: startHz, end: endHz, ...modifiers };
+            } else {
+              const resolved = this.resolveClefNote(base, noteOctave);
+              if (resolved) {
+                this.p += rawFullToken.length;
+                if (!octaveLocked && resolved.explicitOctave !== undefined) noteOctave = resolved.explicitOctave;
+                cell = { value: resolved.hz, ...modifiers };
+              } else {
+                let chordParsed: import('./chords').Chord | undefined;
+                try { chordParsed = parseChord(base); } catch {}
+                if (chordParsed && (base.includes('/') || /[m+.]/.test(base.slice(1)))) {
+                  this.p += rawFullToken.length;
+                  clef = 'chord';
+                  cell = { chord: chordParsed, ...modifiers };
+                } else {
+                  this.error(`Expected a note in [n ...] clef; found '${base}'.`);
+                }
+              }
+            }
+          }
+          else if (clef === 'midi') {
+            const midiSweep = base.match(/^(-?\d+(?:\.\d+)?)([><])(-?\d+(?:\.\d+)?)$/);
+            if (midiSweep) {
+              const m1 = Number(midiSweep[1]), m2 = Number(midiSweep[3]);
+              if (m1 < 0 || m1 > 127 || m2 < 0 || m2 > 127) this.error('MIDI notes must be between 0 and 127.');
+              const h1 = 440 * 2 ** ((m1 - 69) / 12), h2 = 440 * 2 ** ((m2 - 69) / 12);
+              this.p += rawFullToken.length;
+              cell = { value: midiSweep[2] === '<' ? h2 : h1, end: midiSweep[2] === '<' ? h1 : h2, ...modifiers };
+            } else if (/^-?\d+(?:\.\d+)?$/.test(base)) {
+              const midiNum = Number(base);
+              if (midiNum < 0 || midiNum > 127) this.error('MIDI notes must be between 0 and 127.');
+              this.p += rawFullToken.length;
+              cell = { value: 440 * 2 ** ((midiNum - 69) / 12), ...modifiers };
+            } else {
+              let chordParsed: import('./chords').Chord | undefined;
+              try { chordParsed = parseChord(base); } catch {}
+              if (chordParsed) {
+                this.p += rawFullToken.length;
+                clef = 'chord';
+                cell = { chord: chordParsed, ...modifiers };
+              } else {
+                this.error(`Expected a MIDI note number 0–127 in [m ...] clef; found '${base}'.`);
+              }
+            }
           }
           else {
             const sweepMatch=base.match(/^([+-]?(?:n)?\d+(?:\.\d+)?|[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)([><])([+-]?(?:n)?\d+(?:\.\d+)?|[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)$/);
             if(sweepMatch){
               const parseVal=(str:string)=>{
-                const noteHzVal = noteToHz(str);
-                if (noteHzVal !== null && !/^[+-]?(?:n)?\d+$/.test(str)) {
-                  return { val: noteHzVal, deg: false, oct: 0 };
+                if(/^[a-gA-G]/.test(str)){
+                  const hz=noteToHz(/\d$/.test(str)?str:`${str}4`);
+                  if(hz!==null)return {val:hz,deg:false,oct:0};
                 }
                 let deg=false,oct=0;
                 let s=str;
@@ -375,7 +824,7 @@ class Reader {
                 return {val,deg,oct};
               };
               const p1=parseVal(sweepMatch[1]),p2=parseVal(sweepMatch[2]==='<'?sweepMatch[1]:sweepMatch[3]),pStart=sweepMatch[2]==='<'?parseVal(sweepMatch[3]):p1;
-              this.p+=token.length;
+              this.p+=rawFullToken.length;
               cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct,end:p2.val,endDegree:p2.deg,endOctave:p2.oct,...modifiers};
             } else {
               let isNum = false;
@@ -391,7 +840,7 @@ class Reader {
                 numVal = Number(baseRemaining);
               }
               if (isNum && numVal !== undefined) {
-                this.p += token.length;
+                this.p += rawFullToken.length;
                 if(!deg&&frequencyMode&&Number.isInteger(numVal)&&numVal>=1&&numVal<=12){
                   cell={value:numVal-1,degree:true,...modifiers};
                 }else{
@@ -401,14 +850,28 @@ class Reader {
                 let chordParsed:import('./chords').Chord|undefined;
                 try{chordParsed=parseChord(base);}catch{}
                 if(chordParsed){
-                  this.p+=token.length;cell={chord:chordParsed,...modifiers};
+                  this.p+=rawFullToken.length;cell={chord:chordParsed,...modifiers};
+                }else if (!activeRepo && /^[a-gA-G][#b]?-?\d+$/.test(base)) {
+                  this.error(`Discrete note '${base}' requires a note clef: write [n ${base} ...] or [n${base.match(/-?\d+$/)![0]} ${base.replace(/-?\d+$/,'')} ...].`);
                 }else{
-                  this.p+=token.length;cell={sample:{repo:activeRepo,name:base},...modifiers};
+                  this.p+=rawFullToken.length;cell={sample:{repo:activeRepo,name:base},...modifiers};
                 }
               }
             }
           }
         }
+        if (cellWeight !== undefined) cell.weight = cellWeight;
+        if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
+        cell.gap=gap;cell.from=cellFrom;cell.to=appendTieCell?cellFrom+1:this.p;
+        for (let r = 0; r < repeatCount; r++) {
+          cells.push(r === 0 ? cell : { ...cell });
+          if (appendTieCell) {
+            cells.push({ tie: true, from: cellFrom + 1, to: cellFrom + 2 });
+          }
+        }
+        if(cells.length>128)this.error('At most 128 cells per sequence layer.');
+        if(this.peek()!==closeChar&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
+        continue;
       }
       if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
       cell.gap=gap;cell.from=cellFrom;cell.to=this.p;
@@ -430,7 +893,7 @@ class Reader {
     while('><^'.includes(this.peek())&&this.peek()){
       if(values.length>=16)this.error('Control contours support at most 16 values.');
       directions.push(this.peek());this.p++;values.push(read());
-      let time:number|undefined;if(this.peek()==="'"&&this.text[this.p+1]!=='?'){this.p++;time=this.time();if(!(time>0&&time<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');}times.push(time);
+      let time:number|undefined;if(this.peek()==="'"&&this.text[this.p+1]!=='?'&&this.text[this.p+1]!=='&'){this.p++;time=this.time();if(!(time>0&&time<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');}times.push(time);
     }
     const result:Setting={value:values[0]};
     if(values.length===2){const direction=directions[0];result.end=values[1];result.duration=times[1]??2;result.followGate=times[1]===undefined;if(direction==='^')result.exponential=true;if(direction==='<'){[result.value,result.end]=[result.end,result.value];random.reverse();}}
@@ -444,7 +907,33 @@ class Reader {
     if(random.some(Boolean))result.random=random;return result;
   }
   functionApply(result:Setting){
-    if(this.peek()==='['&&/[a-z_]/.test(this.text[this.p+1]??'')){const close=this.text.indexOf(']',this.p);if(close>this.p){const name=this.text.slice(this.p+1,close).trim();if(/^[a-z_][A-Za-z_0-9]*$/.test(name)){this.p=close+1;result.func=name;result.followGate=true;}}}
+    if(this.peek()!=='['||!/[a-z_]/.test(this.text[this.p+1]??''))return;
+    const close=this.text.indexOf(']',this.p);
+    if(close<=this.p)return;
+    const inner=this.text.slice(this.p+1,close);
+    const semi=inner.indexOf(';');
+    if(semi<0){
+      const name=inner.trim();
+      if(/^[a-z_][A-Za-z_0-9]*$/.test(name)){this.p=close+1;result.func=name;result.followGate=true;}
+      return;
+    }
+    const name=inner.slice(0,semi).trim();
+    if(!/^[a-z_][A-Za-z_0-9]*$/.test(name))return;
+    this.p=this.p+1+semi+1;
+    const skip=()=>{while(/\s/.test(this.peek())&&this.peek())this.p++;};
+    const argument=():Value=>{skip();if(this.peek()==='*')return this.parameterValue();const value=this.number(false);if(value===undefined)this.error('Time-warp arguments are seconds or *parameters.');return value;};
+    skip();
+    if(/[a-z_]/.test(this.peek())){
+      const pointer=this.text.slice(this.p).match(/^[a-z_][A-Za-z_0-9]*/)![0];
+      this.p+=pointer.length;skip();if(this.peek()!==']')this.error('Close the pointer reference with ].');
+      this.p++;result.func=name;result.followGate=true;result.warp={pointer};
+      return;
+    }
+    const attack=argument();skip();
+    if(this.peek()!==',')this.error('A time warp is [function;attack,decay] or [function;pointerFunction].');
+    this.p++;const decay=argument();skip();
+    if(this.peek()!==']')this.error('Close the time warp with ].');
+    this.p++;result.func=name;result.followGate=true;result.warp={attack,decay};
   }
   nodes(end = '', depth = 0): Ast[] {
     if (depth > 16) this.error('Maximum nesting depth is 16.');
@@ -459,38 +948,104 @@ class Reader {
       }
       const beforeLen = nodes.length;
       const from = this.p; let ch = this.peek();
-      const groupDelay=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=\()/);
-      if(groupDelay){this.p+=groupDelay[0].length;ch='(';}
-      const prefix=this.text.slice(this.p).match(/^([GASHRK])(\d{3})?(?:@([pofvrhdig_]{3})(?:\/(born|dfs|bfs|nnb))?)?(&)?[ \t]*\(/);
-      const bareAgent=this.text.slice(this.p).match(/^([GASHRKL])(\d{3})?(?:@([pofvrhdig_]{3})(?:\/(born|dfs|bfs|nnb))?)?&[ \t]*(?![ \t]*\()/);
-      const agentL=ch==='L'&&/^L&[ \t]*\(/.test(this.text.slice(this.p));
-      const legacyArgs=prefix&&!prefix[2]&&!prefix[5]&&/^\s*\d+(?:\.\d+)?\s*,/.test(this.text.slice(this.p+prefix[0].length));
+      const groupDelay=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[({])/);
+      if(groupDelay){this.p+=groupDelay[0].length;ch=this.peek();}
+      const growthAgentHead=this.text.slice(this.p).match(/^([GASHRKL])(\d{3})?(?:@([pofvrhdig_]{3})(?:\/(born|dfs|bfs|nnb))?)?&/);
+      const prefix=this.text.slice(this.p).match(/^([GASHRK])(\d{3})?(?:@([pofvrhdig_]{3})(?:\/(born|dfs|bfs|nnb))?)?[ \t]*\(/);
+      const legacyArgs=prefix&&!prefix[2]&&/^\s*\d+(?:\.\d+)?\s*,/.test(this.text.slice(this.p+prefix[0].length));
       if(/^spk(?=[0-9A-Z])/.test(this.text.slice(this.p))){if(depth)this.error('Speaker presets belong at score level.');this.p+=3;const key=this.text.slice(this.p).match(/^(?:\d+(?:\.\d+){0,2}|[A-Z]{3})/)?.[0];if(!key)this.error('Choose a speaker layout.');this.p+=key.length;try{speakerPreset(key);}catch(e){this.error(String(e));}nodes.push({kind:'speakerPreset',key,from,to:this.p});}
-      else if(bareAgent&&!prefix&&!agentL){
-        this.p+=bareAgent[0].length;const bodyFrom=this.p,children=this.nodes(end,depth+1),bodyTo=this.p;
-        if(!children.length)this.error('Growth needs a sound expression or a parenthesized body.');
-        const parameters=bareAgent[2]?compactGrowth(bareAgent[2]):undefined;
-        nodes.push({kind:'loop',nodes:[...(bareAgent[3]?[{kind:'config' as const,map:bareAgent[3],walk:bareAgent[4],from,to:bodyFrom}]:[]),...children],count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm:ch as import('./mutation').MutationAlgorithm,agent:true,...(parameters?{parameters}:{})}});
-      }else if((prefix&&!legacyArgs)||agentL){
-        const algorithm=ch as import('./mutation').MutationAlgorithm,agent=agentL||!!prefix?.[5];
-        this.p+=agentL?this.text.slice(this.p).match(/^L&[ \t]*\(/)![0].length:prefix![0].length;
+      else if(growthAgentHead){
+        const algorithm=growthAgentHead[1] as MutationAlgorithm;
+        this.p+=growthAgentHead[0].length;
+        const dir=this.readAgentDirective();
+        while(this.peek()===' '||this.peek()==='\t')this.p++;
+        const parameters=growthAgentHead[2]?compactGrowth(growthAgentHead[2]):undefined;
+        const controls:Ast[]=growthAgentHead[3]?[{kind:'config',map:growthAgentHead[3],walk:growthAgentHead[4],from,to:dir.end}]:[];
+        const extra={...(parameters?{parameters}:{}),...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{})};
+        if(this.peek()==='('){
+          this.p++;
+          const bodyFrom=this.p,children=this.nodes(')',depth+1);if(this.peek()!==')')this.error('Missing closing growth scope.');const bodyTo=this.p++;
+          nodes.push({kind:'loop',nodes:[...controls,...children],count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm,agent:true,...extra}});
+        }else{
+          const bodyFrom=this.p,children=this.nodes(end,depth+1),bodyTo=this.p;
+          if(!children.length)this.error('Growth needs a sound expression or a parenthesized body.');
+          nodes.push({kind:'loop',nodes:[...controls,...children],count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm,agent:true,...extra}});
+        }
+      }else if(prefix&&!legacyArgs){
+        const algorithm=ch as MutationAlgorithm;
+        this.p+=prefix[0].length;
         const bodyFrom=this.p,children=this.nodes(')',depth+1);if(this.peek()!==')')this.error('Missing closing growth scope.');const bodyTo=this.p++;
-        const parameters=prefix?.[2]?compactGrowth(prefix[2]):undefined;
-        const controls:Ast[]=!agent?[{kind:'control',operator:ch,from,to:from+1},...(parameters?['N','U','D'].map((operator,i)=>({kind:'control' as const,operator,value:[parameters.count,parameters.mutation,parameters.spread][i],from,to:from+4})):[])]:[];
-        if(prefix?.[3])controls.push({kind:'config',map:prefix[3],walk:prefix[4],from,to:bodyFrom-1});
-        nodes.push({kind:'loop',nodes:[...controls,...children],count:1,scoped:true,from,to:this.p,...(agent?{mutation:{from:bodyFrom,to:bodyTo,algorithm,agent:true,...(parameters?{parameters}:{})}}:{})});
+        const parameters=prefix[2]?compactGrowth(prefix[2]):undefined;
+        const controls:Ast[]=[{kind:'control',operator:ch,from,to:from+1},...(parameters?['N','U','D'].map((operator,i)=>({kind:'control' as const,operator,value:[parameters.count,parameters.mutation,parameters.spread][i],from,to:from+4})):[])];
+        if(prefix[3])controls.push({kind:'config',map:prefix[3],walk:prefix[4],from,to:bodyFrom-1});
+        nodes.push({kind:'loop',nodes:[...controls,...children],count:1,scoped:true,from,to:this.p});
+      }else if(ch==='&'){
+        this.p++;
+        const dir=this.readAgentDirective();
+        const locus={from,to:dir.end};
+        while(this.peek()===' '||this.peek()==='\t')this.p++;
+        if(this.peek()==='('){
+          this.p++;
+          const bodyFrom=this.p,children=this.nodes(')',depth+1);
+          if(this.peek()!==')')this.error('Missing closing agent scope.');
+          const bodyTo=this.p++;
+          nodes.push({kind:'loop',nodes:children,count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),locus}});
+        }else{
+          nodes.push({kind:'agent',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),from,to:dir.end});
+        }
       }else if(ch===';'){
         this.p++;
+        let hasAgent=false,directive:string|undefined,maxExpressions:number|undefined,interval:number|undefined;
+        if(this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective();directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;}
         // Only an adjacent value belongs to the separator; a following line can start with an onset.
         const wait=/^(?:[bn])?-?(?:\d|\.\d)/.test(this.text.slice(this.p))?this.time():0;
         let name:string|undefined;
-        if(!wait&&!/^(?:[bn])?-?(?:\d|\.\d)/.test(this.text.slice(from+1))){
-          if(this.peek()==='<'){this.p++;const end=this.text.indexOf('>',this.p);if(end<0)this.error('Close the section name with >.');name=this.text.slice(this.p,end).trim();this.p=end+1;if(!name||name.length>80)this.error('Section names need 1–80 characters.');}
+        if(!wait&&!/^(?:[bn])?-?(?:\d|\.\d)/.test(this.text.slice(this.p))){
+          if(this.peek()==='<'){this.p++;const endIdx=this.text.indexOf('>',this.p);if(endIdx<0)this.error('Close the section name with >.');name=this.text.slice(this.p,endIdx).trim();this.p=endIdx+1;if(!name||name.length>80)this.error('Section names need 1–80 characters.');}
           else {name=this.text.slice(this.p).match(/^[A-Za-z_][A-Za-z_0-9-]*/)?.[0];if(name)this.p+=name.length;}
+          if(hasAgent&&!directive&&this.peek()==='[')directive=this.readAgentDirective().directive;
         }
-        nodes.push({kind:'section',wait,...(name?{name}:{}),from,to:this.p});
+        if(!hasAgent&&this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective();directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;}
+        const mutation:MutationRegion|undefined=hasAgent?{from:0,to:this.text.length,algorithm:';',agent:true,target:'form',...(directive?{directive}:{}),...(maxExpressions?{maxExpressions}:{}),...(interval?{interval}:{}),locus:{from,to:this.p},...(name?{seedText:name}:{})}:undefined;
+        nodes.push({kind:'section',wait,...(name?{name}:{}),...(mutation?{mutation}:{}),from,to:this.p});
       }else if(ch==='!'){
-        this.p++;const command=this.text.slice(this.p).match(/^[a-z]+/)?.[0];if(!command)this.error('Expected a message after !.');this.p+=command!.length;
+        this.p++;
+        if(this.peek()==='&'){
+          if(depth)this.error('Agent declarations !& belong at score level.');
+          this.p++;
+          const kvMatch=this.text.slice(this.p).match(/^(exp|int|prompt)=/i);
+          if(kvMatch){
+            const key=kvMatch[1].toLowerCase();this.p+=kvMatch[0].length;
+            if(key==='exp'){
+              const n=this.number();if(n===undefined||!Number.isInteger(n)||n<1||n>24)this.error('Use !&exp=1..24 for default agent expressions.');
+              nodes.push({kind:'config',agentConfig:{expressions:n!},from,to:this.p});
+            }else if(key==='int'){
+              const sec=this.time();if(!(sec>=.5&&sec<=60))this.error('Use !&int=0.5..60 for default agent interval in seconds.');
+              nodes.push({kind:'config',agentConfig:{interval:sec},from,to:this.p});
+            }else{
+              let promptText='';
+              if(this.peek()==='['){const d=this.readAgentDirective();promptText=d.directive??'';}
+              else{const raw=this.text.slice(this.p).match(/^[^\n#;]+/)?.[0]??'';this.p+=raw.length;promptText=raw.trim().replace(/^["']|["']$/g,'');}
+              if(!promptText)this.error('Provide text after !&prompt=, e.g. !&prompt=[sparse metallic].');
+              nodes.push({kind:'config',agentConfig:{prompt:promptText},from,to:this.p});
+            }
+            this.spaces();continue;
+          }
+          const target=this.text.slice(this.p).match(/^[a-z0-9_-]+(?::[a-z0-9_.-]+)?/i)?.[0];
+          if(!target)this.error('Expected an agent provider after !&, e.g. !&dpsk.');
+          this.p+=target!.length;
+          const [rawProv,rawModel]=target!.toLowerCase().split(':');
+          if(rawProv==='dpsk'||rawProv==='deepseek'){
+            const modelName=rawModel==='reasoner'||rawModel==='deepseek-reasoner'?'deepseek-reasoner':'deepseek-chat';
+            nodes.push({kind:'config',agentConfig:{provider:'deepseek',model:`deepseek:${modelName}`},from,to:this.p});
+          }else if(rawProv==='ollama'||rawProv==='local'){
+            nodes.push({kind:'config',agentConfig:{provider:'ollama',...(rawModel?{model:`ollama:${rawModel}`}:{})},from,to:this.p});
+          }else{
+            this.error(`Unknown agent provider '${rawProv}'. Use !&dpsk or !&ollama.`);
+          }
+          this.spaces();continue;
+        }
+        const command=this.text.slice(this.p).match(/^[a-z]+/)?.[0];if(!command)this.error('Expected a message after !.');this.p+=command!.length;
         if(command==='room'||command==='r'){if(depth)this.error('Room dimensions belong at score level.');if(this.peek()!=='[')this.error('Use !room[width height depth] in metres.');this.p++;const room:number[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;room.push(this.number()!);if(room.length>3)this.error('Room needs width, height and depth.');}if(this.peek()!==']')this.error('Close the room with ].');this.p++;if(room.length!==3||room.some(v=>v<.1||v>1000))this.error('Room dimensions must be three values from 0.1 to 1000 metres.');nodes.push({kind:'room',room:room as import('./spatial').Room,from,to:this.p});}
         else if((command==='spk'||command==='speakers')&&this.peek()!=='['){if(depth)this.error('Speaker presets belong at score level.');const key=this.text.slice(this.p).match(/^(?:\d+(?:\.\d+){0,2}|[A-Z]{3})/)?.[0];if(!key)this.error('Use !spk8, !spkOCT or !spk[...].');this.p+=key.length;try{speakerPreset(key);}catch(e){this.error(String(e));}nodes.push({kind:'speakerPreset',key,from,to:this.p});}
         else if(command==='spk'||command==='speakers'){if(depth)this.error('Speaker layouts belong at score level.');if(this.peek()!=='[')this.error('Use !spk[[1 x y z] [2 x y z] ...].');this.p++;const speakers:Speaker[]=[];let compact=false;const skip=()=>{while(/[\s,]/.test(this.peek())&&this.peek())this.p++;};skip();if(this.peek()!=='['){compact=true;while(this.peek()&&this.peek()!==']'){const token=this.text.slice(this.p).match(/^\d{3}(?=[\s,\]])/);if(!token)this.error('Compact speakers use XYZ triplets, e.g. !spk[132 323 432].');this.p+=3;const [x,y,z]=[...token[0]].map(d=>Number(d)/4.5-1);speakers.push({id:speakers.length+1,x,y,z});if(speakers.length>32)this.error('At most 32 speakers.');skip();}}while(this.peek()==='['){this.p++;skip();const id=this.number()!;skip();const x=this.number()!;skip();const y=this.number()!;skip();const z=this.number()!;skip();if(this.peek()!==']')this.error('Each speaker is [id x y z].');this.p++;speakers.push({id,x,y,z});if(speakers.length>32)this.error('At most 32 speakers.');skip();}if(this.peek()!==']')this.error('Close !spk with ].');this.p++;try{validateSpeakers(speakers);}catch(e){this.error(String(e));}nodes.push({kind:'speakers',speakers,compact,from,to:this.p});}
@@ -500,11 +1055,23 @@ class Reader {
         else if(command==='b'){const bpm=this.number()!;if(!(bpm>=1&&bpm<=999))this.error('Tempo !b must be 1–999 BPM.');this.tempo=bpm;this.tempoExplicit=true;nodes.push({kind:'config',bpm,from,to:this.p});}
         else if(command==='f'){if(depth)this.error('Schedule future at score level.');const every=this.time();if(!(every>0))this.error('Future interval must be positive.');if(this.peek()!==':')this.error('Use !f6:48 name 1 (interval:count, target, shift).');this.p++;const count=this.number()!;if(!Number.isInteger(count)||count<1||count>128)this.error('Future count must be 1–128.');while(/[ \t]/.test(this.peek()))this.p++;const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Future needs a named expression.');this.p+=name!.length;while(/[ \t]/.test(this.peek()))this.p++;const shift=this.number()!;if(!Number.isInteger(shift))this.error('Future shift is an integer.');nodes.push({kind:'config',future:{name:name!,every,count,shift},from,to:this.p});}
         else if(command==='mon'){if(depth)this.error('Monitor colour !mon belongs at score level.');nodes.push({kind:'config',monitor:true,from,to:this.p});}
+        else if(command==='api'){
+          if(depth)this.error('API declarations !api belong at score level.');
+          if(this.peek()==='='||this.peek()==='['){
+            const close=this.peek()==='['?']':'';this.p++;
+            const raw=close?this.text.slice(this.p,this.text.indexOf(']',this.p)<0?undefined:this.text.indexOf(']',this.p)):this.text.slice(this.p).match(/^[^\s#;)}\]]+/)?.[0];
+            if(close){const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close !api[...] with ].');this.p=end+1;}
+            else if(raw)this.p+=raw.length;
+            const apiKey=(raw??'').trim().replace(/^["']|["']$/g,'');
+            if(!apiKey)this.error('Provide an API key after !api=, e.g. !api=sk-...');
+            nodes.push({kind:'config',agentConfig:{apiKey},from,to:this.p});
+          }else this.error('Use !api=sk-... to set the BYOA API key.');
+        }
         else if(['vc','vp','vf','vl','vs','vt','vh','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vh'?'hydra':command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':'stocky',from,to:this.p});}
         else this.error('Unknown message. Use !sc, !sa, !sx, !b, !f, !mon or !vc/!vp/!vl/!vh.');
       } else if(ch==='u'&&/[\[A-Z0-9]/.test(this.text[this.p+1]??'')){
         this.p++;const start=this.p;if(this.peek()==='['){const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the tuning list with ].');this.p=end+1;if(this.peek()===':'){this.p++;this.number();if(this.peek()!=='/')this.error('A period is a ratio n/d.');this.p++;this.number();}}
-        else {const token=this.text.slice(this.p).match(/^(?:[A-Z]{3}|\d+)/)?.[0];if(!token)this.error('Use u12, uJMA or u[...].');this.p+=token!.length;}
+        else {const token=this.text.slice(this.p).match(/^(?:[A-Z]{3}\d*|\d+)/)?.[0];if(!token)this.error('Use u12, uJMA or u[...].');this.p+=token!.length;}
         let tuning:Tuning;try{tuning=parseTuning(this.text.slice(start,this.p));}catch(e){this.error(e instanceof Error?e.message:String(e));}nodes.push({kind:'config',tuning:tuning!,from,to:this.p});
       } else if(ch==='@'){
         this.p++;
@@ -584,22 +1151,45 @@ class Reader {
         else nodes.push({kind:'bus',nodes:hasReturn?[circuit]:children,effects,duration:!hasReturn?circuit.duration:undefined,from,to:this.p});
       } else if(ch==='L'){
         nodes.push(this.lsystem());
-      } else if(ch==='h'&&this.text[this.p+1]==='['){
+      } else if(ch==='h'&&(this.text[this.p+1]==='['||(this.text[this.p+1]==='&'&&this.text[this.p+2]==='['))){
         if(depth)this.error('h[] Hydra material belongs at score level; place it after a ; section to cue it in time.');
         const range=hydraRanges(this.text.slice(this.p))[0];if(!range||range.from!==0||this.text[this.p+range.to-1]!==']')this.error('Close the Hydra material with ].');
-        let program:HydraProgram;try{program=parseHydra(range.text,this.p+2);}catch(error){if(error instanceof HydraError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
-        this.p+=range.to;nodes.push({kind:'hydra',program:program!,from,to:this.p});
+        let program:HydraProgram;try{program=parseHydra(range.text,this.p+range.bodyFrom);}catch(error){if(error instanceof HydraError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
+        const bodyFrom=this.p+range.bodyFrom,bodyTo=this.p+range.to-1;
+        this.p+=range.to;
+        let agent=!!range.agent,directive=range.directive;
+        if(this.peek()==='&'){agent=true;this.p++;directive=this.readAgentDirective().directive??directive;}
+        const mutation:MutationRegion|undefined=agent?{from:bodyFrom,to:bodyTo,algorithm:'h',agent:true,target:'hydra',...(directive?{directive}:{}),locus:{from,to:this.p}}:undefined;
+        nodes.push({kind:'hydra',program:program!,...(mutation?{mutation}:{}),from,to:this.p});
       } else if (ch === '(') {
         const groupBodyFrom=++this.p; const children = this.nodes(')', depth + 1);
         if (this.peek() !== ')') this.error('Missing closing parenthesis.');
-        const bodyTo=this.p;this.p++; const repeatRandom=this.peek()==='?'?this.randomSpec([1,9],[1,128]):undefined;
+        const bodyTo=this.p;this.p++;
+        const isRepeatRandom=this.peek()==='?'&&(this.text[this.p+1]!=='['||/^\?\[\s*[-+]?\d/.test(this.text.slice(this.p)))&&!/^\?(?:\d+(?:\.\d*)?|\.\d+)\[/.test(this.text.slice(this.p));
+        const repeatRandom=isRepeatRandom?this.randomSpec([1,9],[1,128]):undefined;
         const repeatValues=repeatRandom&&('choices'in repeatRandom?repeatRandom.choices:repeatRandom.range);if(repeatValues?.some(v=>!Number.isInteger(v)))this.error('Random repeat counts must be integers from 1 to 128.');
         const count = repeatRandom?undefined:this.number(false);
         if (count !== undefined && (!Number.isInteger(count) || count < 1 || count > 128)) this.error('Repeat count must be an integer from 1 to 128.');
         let period:number|undefined;
         if(this.peek()==="'"){this.p++;period=this.time();if(depth!==0||count!==undefined||repeatRandom)this.error('A recurring period belongs on one uncounted root loop.');if(!(period!>=.025&&period!<=86400))this.error('Loop period must be 0.025–86400 seconds.');}
-        let mutation:import('./mutation').MutationRegion|undefined;const agent=this.peek()==='&';if(agent)this.p++;if(agent||/[GASHRKL]/.test(this.peek())&&this.peek()){const algorithm=this.peek();if(!'GASHRKL'.includes(algorithm)||!algorithm)this.error('Mutation suffix uses G/A/S/H/R/K/L, optionally preceded by & for AI.');this.p++;mutation={from:groupBodyFrom,to:bodyTo,algorithm:algorithm as import('./mutation').MutationAlgorithm,agent};}
-        const group:Ast={kind:'loop',from,to:this.p,nodes:children,count:count??0,repeatRandom,period,mutation};
+        let mutation:MutationRegion|undefined;const agent=this.peek()==='&';
+        if(agent){
+          this.p++;
+          if(/[GASHRKL]/.test(this.peek())&&this.peek()){
+            const algorithm=this.peek() as MutationAlgorithm;this.p++;
+            const dir=this.readAgentDirective();
+            mutation={from:groupBodyFrom,to:bodyTo,algorithm,agent:true,...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{})};
+          }else{
+            const dir=this.readAgentDirective();
+            mutation={from:groupBodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{})};
+          }
+        }else if(/[GASHRKL]/.test(this.peek())&&this.peek()){
+          const algorithm=this.peek() as MutationAlgorithm;this.p++;
+          mutation={from:groupBodyFrom,to:bodyTo,algorithm,agent:false};
+        }
+        const groupConds:ConditionalSpec[]=[];
+        while(this.isConditionalHead()){const cf=this.p;this.p++;groupConds.push(this.readConditionalSpec(cf));}
+        const group:Ast={kind:'loop',from,to:this.p,nodes:children,count:count??0,repeatRandom,period,mutation,...(groupConds.length?{conditionals:groupConds}:{})};
         const effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[]=[];let lifetime:number|undefined;
         while(this.peek()&&'vrhd'.includes(this.peek())){
           const op=this.peek();this.p++;let setting:Setting;let roomSize:number|undefined;
@@ -626,16 +1216,17 @@ class Reader {
         if (!'GASHRKBNUD'.includes(ch)) this.error(`Operator ${ch} is not implemented in this prototype. Open the language guide for supported syntax.`);
         this.p++;
         if(ch==='B'){
-          // Compact 1–4 digits: B<quantity><separation><alignment><cohesion>. Missing digits take defaults
-          // (B1 = 10 agents with default steering; bare B = all defaults, global count).
-          const packed=this.text.slice(this.p).match(/^\d{1,4}(?![\d.])/)?.[0];
+          // Compact 1–5 digits: B<quantity><separation><alignment><cohesion>[<speed>]. Missing digits take defaults
+          // (B1 = 10 agents with default steering, speed 0 = static; B95345 = dynamic trajectory with speed 5).
+          const packed=this.text.slice(this.p).match(/^\d{1,5}(?![\d.])/)?.[0];
           if(packed){this.p+=packed.length;const d=packed.split('').map(Number);
-            const boids={sep:d[1]!==undefined?d[1]/9:.5,ali:d[2]!==undefined?d[2]/9:.5,coh:d[3]!==undefined?d[3]/9:.5,perception:.5,vmax:.5};
+            const speed=d[4]!==undefined?d[4]/9:0;
+            const boids={sep:d[1]!==undefined?d[1]/9:.5,ali:d[2]!==undefined?d[2]/9:.5,coh:d[3]!==undefined?d[3]/9:.5,perception:.5,vmax:speed>0?speed:.5,speed};
             nodes.push({kind:'control',operator:'B',from,to:this.p,boids},{kind:'control',operator:'N',value:Math.max(10,d[0]*10),from,to:this.p});
             this.spaces();continue;}
           if(this.peek()==='('){this.p++;
             // B(count, sep, ali, coh [, perception [, maxSpeed]] [, <tag><0-9> ...]) — full Reynolds set as named tags.
-            const pos:number[]=[];const named:Record<string,number>={};const tagRe=/^(sw|aw|cw|sr|ar|cr|pr|fv|vx|vn|fx|dg|tw|ow|ww)(\d(?:\.\d+)?)/;
+            const pos:number[]=[];const named:Record<string,number>={};const tagRe=/^(sw|aw|cw|sr|ar|cr|pr|fv|vx|vn|fx|dg|tw|ow|ww|sp)(\d(?:\.\d+)?)/;
             for(;;){while(this.peek()===' '||this.peek()==='\t')this.p++;const m=this.text.slice(this.p).match(tagRe);
               if(m){named[m[1]]=Number(m[2]);this.p+=m[0].length;}else{const num=this.number(false);if(num===undefined)break;pos.push(num);}
               while(this.peek()===' '||this.peek()==='\t')this.p++;if(this.peek()===',')this.p++;else break;}
@@ -645,13 +1236,14 @@ class Reader {
             if(!Number.isInteger(cnt)||cnt<1||cnt>128)this.error('Boids count is 1–128 agents.');
             for(const [label,v] of [['separation',s],['alignment',a],['cohesion',c],['perception',per],['maxSpeed',vm]] as const)if(v!==undefined&&(v<0||v>9))this.error(`Boids ${label} is 0–9.`);
             for(const [k,v] of Object.entries(named))if(v<0||v>9)this.error(`Boids ${k} is 0–9.`);
-            const boids:{sep:number;ali:number;coh:number;perception:number;vmax:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number}={sep:(named.sw??s??4.5)/9,ali:(named.aw??a??4.5)/9,coh:(named.cw??c??4.5)/9,perception:(named.pr??per??4.5)/9,vmax:(named.vx??vm??4.5)/9};
+            const boids:{sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number}={sep:(named.sw??s??4.5)/9,ali:(named.aw??a??4.5)/9,coh:(named.cw??c??4.5)/9,perception:(named.pr??per??4.5)/9,vmax:(named.vx??vm??4.5)/9};
             if(named.sr!==undefined)boids.sepR=named.sr/9;if(named.ar!==undefined)boids.aliR=named.ar/9;if(named.cr!==undefined)boids.cohR=named.cr/9;
             if(named.fv!==undefined)boids.fov=named.fv/9;if(named.vn!==undefined)boids.vmin=named.vn/9;if(named.fx!==undefined)boids.force=named.fx/9;
             if(named.dg!==undefined)boids.drag=named.dg/9;if(named.tw!==undefined)boids.target=named.tw/9;if(named.ow!==undefined)boids.obstacle=named.ow/9;if(named.ww!==undefined)boids.wander=named.ww/9;
+            if(named.sp!==undefined)boids.speed=named.sp/9;
             nodes.push({kind:'control',operator:'B',from,to:this.p,boids},{kind:'control',operator:'N',value:cnt,from,to:this.p});
             this.spaces();continue;}
-          nodes.push({kind:'control',operator:'B',from,to:this.p,boids:{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}});this.spaces();continue;
+          nodes.push({kind:'control',operator:'B',from,to:this.p,boids:{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5,speed:0}});this.spaces();continue;
         }
         if('GASHRK'.includes(ch)){
               const packed=this.text.slice(this.p).match(/^\d{3}(?![\d.])/)?.[0];
@@ -664,7 +1256,7 @@ class Reader {
       } else {
         const delayed=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[a-z_][A-Za-z_]+)/);const offset=delayed?Number(delayed[0]):undefined;if(delayed)this.p+=delayed[0].length;
         const name = this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
-        if (name&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!this.text.slice(this.p).startsWith('l_[')&&!/^i[vpfhrde][\d.?]/.test(this.text.slice(this.p))) {
+        if (name&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!/^l_(?:\[|&)/.test(this.text.slice(this.p))&&!/^i[vpfhrde][\d.?&]/.test(this.text.slice(this.p))) {
           this.p += name.length;
           const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
           if (assignment) {
@@ -708,6 +1300,12 @@ class Reader {
         } else {if(delayed)this.p=from;nodes.push(this.sound(depth));}
       }
       if(this.peek()==='~'){this.p++;let chance=1;if(this.peek()==='?'){this.p++;const digit=this.text.slice(this.p).match(/^\d/)?.[0];chance=digit===undefined?.5:Number(digit)/10;if(digit)this.p++;}const child=nodes.pop()!;nodes.push({kind:'rest',nodes:[child],chance,from:child.from,to:this.p});}
+      if(this.isConditionalHead()&&nodes.length&&nodes.at(-1)!.kind!=='control'&&nodes.at(-1)!.kind!=='definition'&&nodes.at(-1)!.kind!=='config'){
+        const conds:ConditionalSpec[]=[];
+        while(this.isConditionalHead()){const cf=this.p;this.p++;conds.push(this.readConditionalSpec(cf));}
+        const child=nodes.pop()!;
+        nodes.push({kind:'cond',nodes:[child],conditionals:conds,from:child.from,to:this.p});
+      }
       if(groupDelay){const child=nodes.pop()!;nodes.push({kind:'shift',nodes:[child],offset:Number(groupDelay[0]),from,to:this.p});}
       if (nodes.length > 2048) this.error('Score exceeds the 2048-statement budget.');
       if (this.p === from) this.error('Unexpected input.');
@@ -755,7 +1353,7 @@ class Reader {
     const ranges:([number,number]|undefined)[]=[];
     const read=():Value=>{if(this.peek()==='?'){const spec=this.randomSpec([-1,1]);if('choices'in spec){ranges.push(undefined);return {choices:spec.choices};}ranges.push(spec.range);return 0;}ranges.push(undefined);if(this.peek()==='*')return this.parameterValue();return this.number(false)??0;};
     const setting:Setting={value:read()};let sweep=false,explicitTime=false;
-    const direction=this.peek();if(direction==='>'||direction==='<'||direction==='^'){this.p++;sweep=true;setting.end=read();setting.duration=2;if(direction==='^')setting.exponential=true;if(this.peek()==="'"&&this.text[this.p+1]!=='?'){this.p++;setting.duration=this.time();explicitTime=true;}if(!(setting.duration!>0&&setting.duration!<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');if(direction==='<'){[setting.value,setting.end]=[setting.end!,setting.value];ranges.reverse();}}
+    const direction=this.peek();if(direction==='>'||direction==='<'||direction==='^'){this.p++;sweep=true;setting.end=read();setting.duration=2;if(direction==='^')setting.exponential=true;if(this.peek()==="'"&&this.text[this.p+1]!=='?'&&this.text[this.p+1]!=='&'){this.p++;setting.duration=this.time();explicitTime=true;}if(!(setting.duration!>0&&setting.duration!<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');if(direction==='<'){[setting.value,setting.end]=[setting.end!,setting.value];ranges.reverse();}}
     const random=ranges.some(Boolean)?{start:ranges[0],end:ranges[1],sweep,followDuration:sweep&&!explicitTime}:undefined;
     if(random&&setting.exponential)this.error('Random pan uses > or < interpolation.');
     setting.followGate=sweep&&!explicitTime;
@@ -767,7 +1365,7 @@ class Reader {
     if(this.peek()==='?')return {setting:this.value(3)};
     const read=():Value=>{if(this.peek()==='*')return this.parameterValue();return this.number(false)??3;};
     const values:Value[]=[read()],times:(number|undefined)[]=[],directions:string[]=[];
-    const time=()=>{if(this.peek()!=="'"||this.text[this.p+1]==='?')return undefined;this.p++;return this.time();};
+    const time=()=>{if(this.peek()!=="'"||this.text[this.p+1]==='?'||this.text[this.p+1]==='&')return undefined;this.p++;return this.time();};
     times.push(time());
     while(this.peek()==='>'||this.peek()==='<'){
       if(values.length>=16)this.error('Intensity contours support at most 16 values.');
@@ -786,7 +1384,30 @@ class Reader {
     const from=this.p++;const digits=this.text.slice(this.p).match(/^\d+/)?.[0];let iterations=this.number(false)??4,packedAngle:number|undefined,taper:number|undefined;if(digits?.length===3){iterations=Number(digits[0]);packedAngle=5+Number(digits[1])*10;taper=.45+Number(digits[2])*.05;}let axiom:string|undefined;
     if(this.peek()===':'){this.p++;axiom=this.text.slice(this.p).match(/^[A-Z+\[\]-]+/)?.[0];if(!axiom)this.error('Expected an uppercase L-system axiom after colon.');this.p+=axiom!.length;}
     let angle:number|undefined=packedAngle;if(this.peek()==='/'){this.p++;angle=this.number();if(!(angle!>0&&angle!<=180))this.error('L turtle angle must be greater than 0 and at most 180 degrees.');if(this.peek()===','){this.p++;taper=this.number();if(!(taper!>=.1&&taper!<=1))this.error('L taper must be 0.1–1.');}}
-    const headerTo=this.p,rules:(RewriteRule&Range)[]=[],bindings:({symbol:string;name:string;args:number[]}&Range)[]=[];
+    type BindingArg = {kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number};
+    const headerTo=this.p,rules:(RewriteRule&Range)[]=[],bindings:({symbol:string;name:string;args:BindingArg[]}&Range)[]=[];
+    const readBindingArg=(required=false):BindingArg|undefined=>{
+      if(this.peek()==='$'){
+        const argFrom=this.p;this.p++;
+        const srcMatch=this.text.slice(this.p).match(/^[a-z]+/);
+        if(!srcMatch)this.error('Expected a morphological source after $, e.g. $len[0:1].');
+        const source=srcMatch![0];this.p+=source.length;
+        if(!(MORPH_SOURCES as readonly string[]).includes(source))this.error(`Unknown morphological source '$${source}'. Use $x, $y, $z, $depth, $len, $heading, $path, $order or $rand.`);
+        if(this.peek()!=='[')this.error(`Morphological binding $${source} requires an interval, e.g. $${source}[0:1].`);
+        this.p++;
+        const min=this.number();
+        if(min===undefined||!Number.isFinite(min))this.error(`Expected a finite minimum value in $${source}[min:max].`);
+        if(this.peek()!==':')this.error(`Expected ':' in morphological interval $${source}[min:max].`);
+        this.p++;
+        const max=this.number();
+        if(max===undefined||!Number.isFinite(max))this.error(`Expected a finite maximum value in $${source}[min:max].`);
+        if(this.peek()!==']')this.error(`Close morphological interval $${source}[min:max] with ].`);
+        this.p++;
+        return {kind:'morph',source:source as MorphSource,min:min!,max:max!,from:argFrom,to:this.p};
+      }
+      const num=this.number(required);
+      return num===undefined?undefined:{kind:'literal',value:num};
+    };
     while(this.p<this.text.length){
       while(/[ \t\r]/.test(this.peek())&&this.peek())this.p++;
       if(!this.peek()||this.peek()==='\n'||this.peek()==='#'||this.peek()===')'||this.peek()==='}')break;
@@ -795,8 +1416,8 @@ class Reader {
         this.p++;const symbol=this.peek();if(!/^[A-Z]$/.test(symbol))this.error('A musical binding needs an uppercase symbol: @A=aa.');this.p++;
         if(this.peek()!=='=')this.error('Expected = in a musical binding: @A=aa.');this.p++;
         const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Bind the symbol to an existing expression with a name of two or more letters.');this.p+=name!.length;
-        const args:number[]=[];const first=this.number(false);if(first!==undefined)args.push(first);
-        while(this.peek()===','){this.p++;args.push(this.number()!);}
+        const args:BindingArg[]=[];const first=readBindingArg(false);if(first!==undefined)args.push(first);
+        while(this.peek()===','){this.p++;args.push(readBindingArg(true)!);}
         if(bindings.some(binding=>binding.symbol===symbol))this.error(`Duplicate musical binding for ${symbol}.`);
         bindings.push({symbol,name:name!,args,from:start,to:this.p});
       }else{
@@ -809,14 +1430,63 @@ class Reader {
     }
     return {kind:'lsystem',iterations,axiom,angle,taper,rules,bindings,from,to:this.p,headerTo};
   }
+  looksLikeFmGroup(){return /^\[\s*[staq]\s*(?:\d|\.|\*)/.test(this.text.slice(this.p));}
+  fmGroup(level:number):FmOperatorAst[]{
+    if(level>2)this.error('FM graphs nest at most three modulator levels (carrier + three).');
+    this.p++;const operators:FmOperatorAst[]=[];
+    while(true){
+      while(/[\s,]/.test(this.peek())&&this.peek())this.p++;
+      if(this.peek()===']'){this.p++;break;}
+      if(!this.peek()||this.peek()==='\n')this.error('Close the parallel FM group with ].');
+      operators.push(this.fmOperator(level));
+      if(operators.length>16)this.error('At most 16 operators in one FM graph.');
+    }
+    if(!operators.length)this.error('A parallel FM group needs at least one operator, e.g. s1000:[s1618i2 s2618i1].');
+    return operators;
+  }
+  fmOperator(level:number):FmOperatorAst{
+    const wave=this.peek();
+    if(!wave||!'staq'.includes(wave))this.error('FM operators use the sound atoms s, t, a or q.');
+    this.p++;
+    const freq=this.value(100,undefined,[20,12000]);
+    const node:FmOperatorAst={wave:wave as Exclude<Wave,'n'|'i'>,freq,index:{value:1}};
+    while(this.peek()&&!/[\s,\]]/.test(this.peek())){
+      const op=this.peek();this.p++;
+      if(op==='i')node.index=this.value(1,undefined,[0,20]);
+      else if(op===':')node.modulators=this.peek()==='['?this.fmGroup(level+1):[this.fmOperator(level)];
+      else this.error(`Unexpected '${op}' in an FM operator; use i for its index or : for its modulators.`);
+    }
+    return node;
+  }
   sound(_depth: number): Ast {
     const from = this.p,soundTempo=this.tempo;if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.tempo=60;
     const offset = this.number(false) ?? 0;
+    const pendingMutations:{target:MutationTarget;directive?:string;locus:{from:number;to:number};seedText?:string;algorithm?:MutationAlgorithm}[]=[];
+    const captureParamAgent=(target:MutationTarget,seedText?:string,algorithm:MutationAlgorithm='p')=>{
+      const ampFrom=this.p;this.p++;const dir=this.readAgentDirective();
+      pendingMutations.push({target,...(dir.directive?{directive:dir.directive}:{}),locus:{from:ampFrom,to:dir.end},...(seedText!==undefined?{seedText}:{}),algorithm});
+    };
     let lyrics:NoteEvent['lyrics'];
-    if(/^l_?\[/.test(this.text.slice(this.p))){
-      const captions=this.text[this.p+1]==='_';this.p+=captions?3:2;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the lyric text with ].');
-      const text=this.text.slice(this.p,end);if(!text.trim()||text.length>500||text.includes('['))this.error('Lyrics need 1–500 characters, without nested brackets.');
-      this.p=end+1;lyrics={text,vocoder:this.peek()===':',...(captions?{captions:true}:{})};if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
+    if(/^l_?&/.test(this.text.slice(this.p))){
+      const captions=this.text[this.p+1]==='_';this.p+=captions?2:1;
+      captureParamAgent('lyrics','','l');
+      lyrics={text:'hum',vocoder:this.peek()===':',...(captions?{captions:true}:{})};
+      if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
+    }else if(/^l_?\[/.test(this.text.slice(this.p))){
+      const captions=this.text[this.p+1]==='_';const openIdx=this.p+(captions?2:1);
+      const scanned=scanLyricLiteral(this.text,openIdx);
+      if(scanned.end<0)this.error('Close the lyric text with ].');
+      if(scanned.hasIllegalNestedBracket)this.error('Lyrics need 1–500 characters, without nested brackets.');
+      const text=scanned.spokenText;
+      for(const d of scanned.directives){
+        pendingMutations.push({target:'lyrics',...(d.directive?{directive:d.directive}:{}),locus:{from:d.from,to:d.to},seedText:text,algorithm:'l'});
+      }
+      const spoken=text||(scanned.directives.length?'hum':'');
+      if(!spoken||spoken.length>500)this.error('Lyrics need 1–500 characters, without nested brackets.');
+      this.p=scanned.end+1;
+      if(this.peek()==='&')captureParamAgent('lyrics',spoken,'l');
+      lyrics={text:spoken,vocoder:this.peek()===':',...(captions?{captions:true}:{})};
+      if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
     }
     let wave=lyrics&&!lyrics.vocoder?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;
     if(lyrics&&!lyrics.vocoder){ /* Literal voice uses the ordinary effect suffixes. */ }else if(this.peek()==='?'){
@@ -834,10 +1504,16 @@ class Reader {
       wave=waveOptions[0];
     }else{if (!'staqni'.includes(wave)||!wave)this.error(`Expected s, t, a, q, n, i or ?; found '${wave||'end of score'}'.`);this.p++;}
     const ranges:([number,number]|undefined)[]=[];const frequencyFrom=this.p;
-    const freq=this.value(wave==='n'||wave==='i'?1:440,part=>{
-      if(wave==='n'||wave==='i')this.error('Random Hz frequency requires a tonal oscillator.');
-      const spec=this.randomSpec([55,1760],[20,20000]);if('choices'in spec){ranges[part]=undefined;return {choices:spec.choices};}ranges[part]=spec.range;return 440;
-    },wave==='n'?[1,3]:wave==='i'?[1,8]:[20,20000]);
+    let freq:Setting;
+    if((!lyrics||lyrics.vocoder)&&this.peek()==='&'){
+      captureParamAgent('freq');
+      freq={value:wave==='n'||wave==='i'?1:440};
+    }else{
+      freq=this.value(wave==='n'||wave==='i'?1:440,part=>{
+        if(wave==='n'||wave==='i')this.error('Random Hz frequency requires a tonal oscillator.');
+        const spec=this.randomSpec([55,1760],[20,20000]);if('choices'in spec){ranges[part]=undefined;return {choices:spec.choices};}ranges[part]=spec.range;return 440;
+      },wave==='n'?[1,3]:wave==='i'?[1,8]:[20,20000]);
+    }
     if(hasChords(freq.sequence)&&!this.tempoExplicit)this.tempo=60;
     if(freq.contour&&ranges.some(Boolean)){freq.contour.ranges=ranges;freq.contour.logarithmic=true;}
     const frequencyText=this.text.slice(frequencyFrom,this.p);if(!freq.contour&&frequencyText.includes('<')){const first=ranges[0];ranges[0]=ranges[1];ranges[1]=first;}
@@ -848,12 +1524,23 @@ class Reader {
     let fmDepth=0;
     while (this.p < this.text.length && !/\s|#|~|[)}]/.test(this.peek())) {
       const op = this.peek(); this.p++;
+      if(op==='&'){this.p--;captureParamAgent('free',undefined,'&');continue;}
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
-        if(this.peek()==='['){if(result.conv)this.error('One impulse response per sound.');result.conv=this.convIR();continue;}
+        if(this.peek()==='['){
+          if(result.conv)this.error('One impulse response per sound.');
+          if(this.looksLikeFmGroup()){
+            if(result.fmModulators)this.error('One parallel FM group per sound; nest further groups inside it.');
+            if(result.sample||hasSamples(result.freq.sequence)||lyrics?.vocoder)this.error('Parallel FM is for tonal carriers; a sampled or lyric carrier takes one : voice.');
+            result.fmModulators=this.fmGroup(0);continue;
+          }
+          result.conv=this.convIR();continue;
+        }
+        if(result.fmModulators)this.error('The carrier takes one parallel group; put further : modulators inside it.');
         const mod = this.peek();
         if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon, or :[repo ir] for convolution.');
-        this.p++; const modFreq=this.value(100,undefined,[20,12000]);
+        this.p++;
+        const modFreq=this.peek()==='&'?(captureParamAgent('freq'),{value:110}):this.value(100,undefined,[20,12000]);
         if(!result.modulation){ result.modulatorWave=mod as Exclude<Wave,'n'|'i'>; result.modulation=modFreq; fmDepth=1; }
         else if(hasSamples(result.freq.sequence)||lyrics?.vocoder){ this.error('A sampled or lyric carrier takes one : voice; cascade FM is for tonal sounds.'); }
         else { (result.subModulators??=[]).push({wave:mod as Exclude<Wave,'n'|'i'>,freq:modFreq,index:{value:1}}); fmDepth++; if(result.subModulators.length>2)this.error('FM cascade is at most four operators: carrier and three : modulators.'); }
@@ -866,80 +1553,132 @@ class Reader {
         }
         if(noteHz===null)result.freq=this.value(440,undefined,[20,20000]);
       }
-      else if(op==='w'){if(!lyrics?.vocoder&&!result.modulation)this.error('w is a vocoder blend: l[text]:s220w4 or s[...]:s220w4.');result.wet=this.value(9,undefined,[0,9]);if(result.wet.sequence)this.error('Vocoder blend w takes one value or an interpolation.');}
-      else if (op === 'i'){const idx=this.value(1,undefined,[0,20]);if(fmDepth>=2&&result.subModulators)result.subModulators[fmDepth-2].index=idx;else result.index=idx;}
-      else if (op === 'v') {const volume=this.intensity();result.volume=volume.setting;if(volume.gate!==undefined){result.duration=volume.gate;result.durationValue=undefined;explicitDuration=true;}}
-      else if(op==='p'&&/^\[\s*(?:(?:xyz|x|o)(?:[\s,])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p))){result.spatial=this.spatialValue();result.panExplicit=true;}
-      else if (op === 'p') {const pan=this.panValue();result.pan=pan.setting;result.panRandom=pan.random;result.panExplicit=true;}
+      else if(op==='w'){if(!lyrics?.vocoder&&!result.modulation)this.error('w is a vocoder blend: l[text]:s220w4 or s[...]:s220w4.');if(this.peek()==='&'){captureParamAgent('wet');result.wet={value:5};}else{result.wet=this.value(9,undefined,[0,9]);if(result.wet.sequence)this.error('Vocoder blend w takes one value or an interpolation.');}}
+      else if (op === 'i'){const idx=this.peek()==='&'?(captureParamAgent('index'),{value:2}):this.value(1,undefined,[0,20]);if(fmDepth>=2&&result.subModulators)result.subModulators[fmDepth-2].index=idx;else result.index=idx;}
+      else if (op === 'v') {if(this.peek()==='&'){captureParamAgent('volume');result.volume={value:3};}else{const volume=this.intensity();result.volume=volume.setting;if(volume.gate!==undefined){result.duration=volume.gate;result.durationValue=undefined;explicitDuration=true;}}}
+      else if(op==='p'&&/^\[\s*(?:(?:xyz|x|o)(?:[\s,*])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p))){result.spatial=this.spatialValue();result.panExplicit=true;}
+      else if (op === 'p') {if(this.peek()==='&'){captureParamAgent('pan');result.pan={value:0};result.panExplicit=true;}else{const pan=this.panValue();result.pan=pan.setting;result.panRandom=pan.random;result.panExplicit=true;}}
       else if (op === "'") {
+        if (this.peek() === '&') {
+          captureParamAgent('time');
+          result.durationPath = undefined; result.durationValue = undefined;
+          result.durationRange = undefined; result.durationChoices = undefined; result.durationEnd = undefined;
+          if (!result.freq.sequence) result.duration = lyrics ? lyricDuration(lyrics.text) : 1;
+          explicitDuration = true;
+          continue;
+        }
         if (this.peek() === '[') {
-          // Rhythm sequence or Euclidean operator: '[up], '[down], '[3, 8], '[3, 8, 1], '[rev], '[pal], '[pad], '[block], '[alberti], '[strum 0.02], '[16], '[1 0 1 1 0 1]
-          this.p++;
-          const transforms: RhythmTransform[] = [];
-          const remainderToBracket = this.text.slice(this.p, this.text.indexOf(']', this.p));
-          const binaryTokens = remainderToBracket.trim().split(/[\s,]+/);
-          if (binaryTokens.length > 1 && binaryTokens.every(t => t === '0' || t === '1')) {
-            transforms.push({ kind: 'mask', mask: { bits: binaryTokens.map(Number) } });
-            this.p += remainderToBracket.length;
-          } else {
-            while (this.peek() && this.peek() !== ']') {
-              while (/[\s,]/.test(this.peek())) this.p++;
-              if (this.peek() === ']') break;
-              const tokenMatch = this.text.slice(this.p).match(/^([a-zA-Z]+|\d+)/);
-              if (!tokenMatch) this.error("Expected rhythm operator (up, down, rev, pal, pad, block, alberti, strum) or Euclidean/pulse numbers in '[...].");
-              const token = tokenMatch[0].toLowerCase();
-              this.p += tokenMatch[0].length;
-              if (token === 'pad' || token === 'block') {
-                transforms.push({ kind: 'chordArtic', chordArtic: { style: token as 'pad' | 'block' } });
-              } else if (token === 'alberti') {
-                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'alberti' } });
-              } else if (token === 'strum') {
-                while (/[\s,]/.test(this.peek())) this.p++;
-                let delay = 0.02;
-                const dMatch = this.text.slice(this.p).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
-                if (dMatch) {
-                  delay = Number(dMatch[0]);
-                  this.p += dMatch[0].length;
-                }
-                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'strum', delay } });
-              } else if (token === 'up') {
-                transforms.push({ kind: 'up' });
-                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'up' } });
-              } else if (token === 'down') {
-                transforms.push({ kind: 'down' });
-                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'down' } });
-              } else if (token === 'rev' || token === 'reverse') {
-                transforms.push({ kind: 'reverse' });
-              } else if (token === 'pal' || token === 'palindrome') {
-                transforms.push({ kind: 'palindrome' });
-              } else if (/^\d+$/.test(token)) {
-                const k = Number(token);
-                while (/[\s,]/.test(this.peek())) this.p++;
-                const nMatch = this.text.slice(this.p).match(/^\d+/);
-                if (!nMatch) {
-                  // Single number like '[16]: regular pulse divider of N pulses across duration
-                  transforms.push({ kind: 'regular', regular: { count: k } });
-                } else {
-                  // Euclidean k, n or k, n, rotation
-                  const n = Number(nMatch[0]);
-                  this.p += nMatch[0].length;
-                  let rot = 0;
-                  while (/[\s,]/.test(this.peek())) this.p++;
-                  if (/^\d+$/.test(this.text.slice(this.p).match(/^\d+/)?.[0] || '')) {
-                    const rotMatch = this.text.slice(this.p).match(/^\d+/)!;
-                    rot = Number(rotMatch[0]);
-                    this.p += rotMatch[0].length;
-                  }
-                  transforms.push({ kind: 'euclid', euclid: { k, n, rotation: rot } });
-                }
+          // Rhythm sequence or Euclidean operator: '[up], '[down], '[3, 8], '[3, 8, 1], '[rev], '[pal], '[pad], '[block], '[alberti], '[strum 0.02], '[16], '[1 0 1 1 0 1], '[x . x _]'5n
+          this.p++; // consume [
+          let depth = 1;
+          const start = this.p;
+          while (this.p < this.text.length && depth > 0) {
+            if (this.text[this.p] === '[') depth++;
+            else if (this.text[this.p] === ']') {
+              depth--;
+              if (depth === 0) break;
+            }
+            this.p++;
+          }
+          const remainderToBracket = this.text.slice(start, this.p);
+          if (this.peek() !== ']') this.error("Close the rhythm operator with '].");
+          this.p++; // consume ]
+
+          // Check for optional modulor directly after '] e.g. '[...]'5n, '[...]'2b, '[...]'n4, '[...]'2
+          let modulor: number | undefined;
+          if (this.peek() === "'") {
+            const saveP = this.p;
+            this.p++;
+            try {
+              if (this.peek() === 'n' || this.peek() === 'b') {
+                modulor = this.time();
               } else {
-                this.error(`Unknown rhythm operator '${token}'. Use up, down, rev, pal, pad, block, alberti, strum or Euclidean numbers in '[...].`);
+                const num = this.number(false);
+                if (num !== undefined) {
+                  if (this.peek() === 'n') {
+                    this.p++;
+                    modulor = (4 / num) * (60 / this.tempo);
+                  } else if (this.peek() === 'b') {
+                    this.p++;
+                    modulor = num * (60 / this.tempo);
+                  } else {
+                    modulor = num;
+                  }
+                }
               }
-              while (/[\s,]/.test(this.peek())) this.p++;
+            } catch {
+              this.p = saveP;
             }
           }
-          if (this.peek() !== ']') this.error("Close the rhythm operator with '].");
-          this.p++;
+
+          const transforms: RhythmTransform[] = [];
+          const isTalea = /[xX_?]/.test(remainderToBracket) || /(?:^|[\s,(\[])([._~-])(?=$|[\s,)\]'\d])/.test(remainderToBracket);
+
+          if (isTalea) {
+            transforms.push({ kind: 'talea', talea: { raw: remainderToBracket, modulor, rawOffset: start } });
+          } else {
+            const binaryTokens = remainderToBracket.trim().split(/[\s,]+/);
+            if (binaryTokens.length > 1 && binaryTokens.every(t => t === '0' || t === '1')) {
+              transforms.push({ kind: 'mask', mask: { bits: binaryTokens.map(Number) } });
+            } else {
+              let innerP = 0;
+              while (innerP < remainderToBracket.length) {
+                while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
+                if (innerP >= remainderToBracket.length) break;
+                const tokenMatch = remainderToBracket.slice(innerP).match(/^([a-zA-Z]+|\d+)/);
+                if (!tokenMatch) this.error("Expected rhythm operator (up, down, rev, pal, pad, block, alberti, strum) or Euclidean/pulse numbers in '[...].");
+                const token = tokenMatch[0].toLowerCase();
+                innerP += tokenMatch[0].length;
+                if (token === 'pad' || token === 'block') {
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: token as 'pad' | 'block' } });
+                } else if (token === 'alberti') {
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: 'alberti' } });
+                } else if (token === 'strum') {
+                  while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
+                  let delay = 0.02;
+                  const dMatch = remainderToBracket.slice(innerP).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);
+                  if (dMatch) {
+                    delay = Number(dMatch[0]);
+                    innerP += dMatch[0].length;
+                  }
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: 'strum', delay } });
+                } else if (token === 'up') {
+                  transforms.push({ kind: 'up' });
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: 'up' } });
+                } else if (token === 'down') {
+                  transforms.push({ kind: 'down' });
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: 'down' } });
+                } else if (token === 'rev' || token === 'reverse') {
+                  transforms.push({ kind: 'reverse' });
+                } else if (token === 'pal' || token === 'palindrome') {
+                  transforms.push({ kind: 'palindrome' });
+                } else if (/^\d+$/.test(token)) {
+                  const k = Number(token);
+                  while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
+                  const nMatch = remainderToBracket.slice(innerP).match(/^\d+/);
+                  if (!nMatch) {
+                    // Single number like '[16]: regular pulse divider of N pulses across duration
+                    transforms.push({ kind: 'regular', regular: { count: k } });
+                  } else {
+                    // Euclidean k, n or k, n, rotation
+                    const n = Number(nMatch[0]);
+                    innerP += nMatch[0].length;
+                    let rot = 0;
+                    while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
+                    if (/^\d+$/.test(remainderToBracket.slice(innerP).match(/^\d+/)?.[0] || '')) {
+                      const rotMatch = remainderToBracket.slice(innerP).match(/^\d+/)!;
+                      rot = Number(rotMatch[0]);
+                      innerP += rotMatch[0].length;
+                    }
+                    transforms.push({ kind: 'euclid', euclid: { k, n, rotation: rot } });
+                  }
+                } else {
+                  this.error(`Unknown rhythm operator '${token}'. Use up, down, rev, pal, pad, block, alberti, strum or Euclidean numbers in '[...].`);
+                }
+                while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
+              }
+            }
+          }
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
@@ -980,6 +1719,11 @@ class Reader {
         if (!digits) this.error('Envelope requires four digits, e.g. e0253.');
         result.envelope = digits; this.p += 4;
       } else if (op === 'r') {
+        if (this.peek() === '&') {
+          captureParamAgent('reverb');
+          result.reverb = { value: 3 };
+          continue;
+        }
         if (this.peek() === '[') {
           this.p++;
           result.reverb = this.value(1);
@@ -1000,11 +1744,20 @@ class Reader {
         }
         if (result.roomSize !== undefined && (result.roomSize < 0.05 || result.roomSize > 60)) this.error('Reverb roomsize must be 0.05–60 seconds.');
       }
+      else if (op === '%') {
+        if(this.peek()==='&')this.error('Frequency skew takes one value, sweep or GEN function, not an agent.');
+        result.skew=this.value(0,undefined,[-1,1]);
+        if(result.skew.sequence)this.error('Frequency skew takes one value, sweep or GEN function.');
+      }
       else if (op === 'f') {
         let ftype:'lowpass'|'highpass'|'bandpass'='lowpass';
         if(this.peek()==='h'){this.p++;ftype='highpass';}
         else if(this.peek()==='b'){this.p++;ftype='bandpass';}
-        if(ftype==='lowpass'&&this.peek()==='['&&this.isVowelList()){
+        if(this.peek()==='&'){
+          captureParamAgent('filter');
+          result.filter={value:6};
+          result.filterType=ftype;
+        }else if(ftype==='lowpass'&&this.peek()==='['&&this.isVowelList()){
           result.vowels=this.vowelList();
         }else{
           result.filter=this.value(9,undefined,[0,20000]);  // <20 = 0..9 perceptual, >=20 = Hz
@@ -1012,8 +1765,9 @@ class Reader {
           if(ftype==='bandpass'&&this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Bandpass Q must be between 0 and 36.');result.filterQ=q;}
         }
       }
-      else if(op==='d')result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
-      else if (op === 'h') result.chop = this.value(1);
+      else if(op==='d'){if(this.peek()==='&'){captureParamAgent('delay');result.delay={value:.3};}else result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);}
+      else if (op === 'h') {if(this.peek()==='&'){captureParamAgent('chop');result.chop={value:2};}else result.chop = this.value(1);}
+      else if (op === '?') {(result.conditionals ??= []).push(this.readConditionalSpec(this.p - 1));}
       else this.error(`Unknown modifier '${op}'.`);
     }
     // A timed input effect defines its gate when no separate gate was written;
@@ -1023,6 +1777,18 @@ class Reader {
     if([result.freq,result.pan,result.volume,result.filter,result.chop,result.index].some(v=>v?.sequence)&&!explicitDuration)result.duration=(hasChords(result.freq.sequence)?4:1)*60/(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo);
     if(result.durationEnd!==undefined&&(![result.freq,result.pan,result.volume,result.filter,result.chop,result.index].some(v=>v?.sequence)||result.durationEnd<.001||result.durationPath?.some(t=>!Number.isFinite(t)||t<.001||t>MAX_TIME_SECONDS)))this.error('A time transition requires a parameter sequence and positive step durations.');
     result.gateExplicit=explicitDuration;result.to = this.p;
+    if(pendingMutations.length){
+      result.mutations=pendingMutations.map(m=>({
+        from,
+        to:result.to,
+        algorithm:m.algorithm??'p',
+        agent:true,
+        target:m.target,
+        ...(m.directive?{directive:m.directive}:{}),
+        locus:m.locus,
+        ...(m.seedText!==undefined?{seedText:m.seedText}:{}),
+      }));
+    }
     if (!(result.duration >= .001 && result.duration <= MAX_TIME_SECONDS)) this.error('Note duration must be between 0.001 and 86400 seconds.');
     if (!(offset >= 0 && offset <= 120)) this.error('Time offset must be between 0 and 120 seconds.');
     this.tempo=soundTempo;return result;
@@ -1031,14 +1797,71 @@ class Reader {
 
 const modes: Record<string, string> = { G: 'phyllotaxis', A: 'apomixis', S: 'stolon', H: 'apical', R: 'tropism', K: 'colonisation', B: 'boids' };
 export const MAX_EVENTS = 2048;
+
+type FunctionPoints={t:number;v:number}[];
+/** Linear interpolation over a normalized GEN table; u is 0..1 across its own span. */
+function genValueAt(points:FunctionPoints,u:number):number{
+ const base=points[0].t,span=points.at(-1)!.t-base;
+ if(span<=0)return points[0].v;
+ if(u<=0)return points[0].v;
+ if(u>=1)return points.at(-1)!.v;
+ const read=base+u*span;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i];
+  if(read<=b.t){if(b.t===a.t)return b.v;return a.v+(b.v-a.v)*(read-a.t)/(b.t-a.t);}
+ }
+ return points.at(-1)!.v;
+}
+/**
+ * y(t) = GEN(W(t)): compose a GEN table with a normalized pointer.
+ * Numeric warps use the four-region LINEN pointer of Dahan's reconstruction
+ * (0→.25→.5→.75→1 with attack, middle/2, middle/2, decay). A named pointer
+ * function supplies arbitrary breakpoints; its times are normalized to 0..1 and
+ * its values are the read position inside the GEN table.
+ */
+function warpFunctionPoints(fn:FunctionPoints,warp:{attack?:number;decay?:number;pointer?:string},map:(u:number)=>number,gate:number,pointer?:FunctionPoints){
+ if(!(gate>0))throw Error('A time-warped function needs a positive gate.');
+ const base=fn[0].t,span=fn.at(-1)!.t-base;
+ if(!(span>0))throw Error('A time-warped function needs a positive time range.');
+ let spec:{t:number;p:number}[];
+ if(warp.pointer){
+  if(!pointer)throw Error(`Unknown time-warp pointer '${warp.pointer}'. Define it as a function.`);
+  const pbase=pointer[0].t,pspan=pointer.at(-1)!.t-pbase;
+  if(!(pspan>0))throw Error('A time-warp pointer needs a positive time range.');
+  spec=pointer.map(q=>({t:(q.t-pbase)/pspan,p:q.v}));
+  if(spec.some((q,i)=>i&&q.t<spec[i-1].t))throw Error('Time-warp pointer times must be non-decreasing.');
+  if(spec.some(q=>q.p<-1e-9||q.p>1+1e-9))throw Error('Time-warp pointer values must stay between 0 and 1 (the read position).');
+ }else{
+  const a=(warp.attack??0)/gate,d=(warp.decay??0)/gate;
+  if(!Number.isFinite(a)||!Number.isFinite(d)||a<0||d<0)throw Error('Attack and decay must be zero or positive seconds.');
+  if(a+d>1+1e-9)throw Error(`Attack plus decay (${((warp.attack??0)+(warp.decay??0)).toFixed(3)} s) exceeds the ${gate.toFixed(3)} s gate.`);
+  const m=1-a-d;
+  spec=[{t:0,p:0},{t:a,p:.25},{t:a+m/2,p:.5},{t:a+m,p:.75},{t:1,p:1}];
+ }
+ const knots=[...new Set(fn.map(q=>Math.max(0,Math.min(1,(q.t-base)/span))))].sort((x,y)=>x-y);
+ const out:{time:number;value:number}[]=[];
+ const push=(time:number,value:number)=>{const last=out.at(-1);if(last&&Math.abs(last.time-time)<1e-9){last.value=value;return;}out.push({time:Math.max(0,Math.min(gate,time)),value});};
+ for(let i=0;i<spec.length-1;i++){
+  const s0=spec[i],s1=spec[i+1];
+  push(s0.t*gate,map(genValueAt(fn,s0.p)));
+  if(s0.p===s1.p)continue;
+  const dir=s1.p>s0.p?1:-1;
+  const crossing=knots.filter(k=>dir>0?(k>s0.p+1e-12&&k<s1.p-1e-12):(k<s0.p-1e-12&&k>s1.p+1e-12));
+  if(dir<0)crossing.reverse();
+  for(const k of crossing)push((s0.t+(k-s0.p)/(s1.p-s0.p)*(s1.t-s0.t))*gate,map(genValueAt(fn,k)));
+ }
+ push(gate,map(genValueAt(fn,spec.at(-1)!.p)));
+ return out;
+}
+
 export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
   const canonical = /!sx(?:\s|$)/.test(stripped)?stripped.trim():stripped.trim().replace(/\s+/g,' ');
   const result: CompiledScore = { events: [], feedback:[], outputBuses:[], duration: 0, canonical, seed: seed >>> 0, generator: null, visualization:'cube', viewMessages:[], lSystems:[], diagnostics: [] };
-  if (source.length > 64000) return { ...result, diagnostics: [{ from: 0, to: source.length, message: 'Score exceeds 64,000 characters.' }] };
+  if (source.length > 262144) return { ...result, diagnostics: [{ from: 0, to: source.length, message: 'Score exceeds 262,144 characters.' }] };
   const defs = new Map<string, Ast & {kind:'definition'}>();
   let count = 24, mu = .08, spread = 1, control: Range | undefined;
-  let boids: {sep:number;ali:number;coh:number;perception:number;vmax:number}|undefined;
+  let boids: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number}|undefined;
   let growthMode:string|null=null;const usedGrowthModes=new Set<string>();
   let workBudget = 20000,growthInstance=0;
   const inputGains:Record<number,number>={};
@@ -1048,9 +1871,28 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   let parameterDraw=0,sequenceDraw=0,inheritedGate:number|undefined;
   const futures:{name:string;every:number;count:number;shift:number}[]=[];
   const fail = (n: Range, message: string): never => { throw new SyntaxIssue(n.from, n.to, message); };
+  const settingValue = (v: Value, args: number[]) => {if(typeof v==='number')return v;if('parameter'in v)return args[v.parameter];result.randomTimeSource=source;return v.choices[Math.min(v.choices.length-1,Math.floor(durationForCycle([0,v.choices.length],result.seed,2000000+parameterDraw++,cycle)))];};
+  const functionRamp = (s: Setting, args: number[], n: Range, gate?: number): Ramp => {
+    const fn=functions.get(s.func!);if(!fn)fail(n,`Unknown function '${s.func}'. Define it first, e.g. ${s.func}=[0:0 1:1 2:0].`);
+    const low=settingValue(s.value,args);if(!Number.isFinite(low))fail(n,'A function needs a numeric magnitude, e.g. v4['+s.func+'].');
+    const high=s.end===undefined?undefined:settingValue(s.end,args);
+    if(high!==undefined&&!Number.isFinite(high))fail(n,'A function needs finite endpoints.');
+    const base=fn![0].t,span=fn!.at(-1)!.t-base;
+    const map=(value:number)=>high===undefined?(low as number)*value:(low as number)+((high as number)-(low as number))*value;
+    if(s.warp){
+      if(gate===undefined)fail(n,'A time-warped function needs a gate, e.g. v2[amp;1,2]\'4.');
+      const pointer=s.warp.pointer?functions.get(s.warp.pointer):undefined;
+      if(s.warp.pointer&&!pointer)fail(n,`Unknown time-warp pointer '${s.warp.pointer}'. Define it as a function, e.g. ptr=[0:0 1:1].`);
+      const seconds=(value:Value|undefined)=>value===undefined?0:settingValue(value,args);
+      try{const points=warpFunctionPoints(fn!,{attack:seconds(s.warp.attack),decay:seconds(s.warp.decay),pointer:s.warp.pointer},map,gate!,pointer);return {start:points[0].value,end:points.at(-1)!.value,duration:gate!,points};}
+      catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}
+    }
+    const points=fn!.map(q=>({time:q.t-base,value:map(q.v as number)}));
+    return {start:points[0].value,end:points.at(-1)!.value,duration:span,points};
+  };
   const resolve = (s: Setting, args: number[], n: Range): Ramp => {
-    const get = (v: Value) => {if(typeof v==='number')return v;if('parameter'in v)return args[v.parameter];result.randomTimeSource=source;return v.choices[Math.min(v.choices.length-1,Math.floor(durationForCycle([0,v.choices.length],result.seed,2000000+parameterDraw++,cycle)))];};
-    if(s.func){const fn=functions.get(s.func);if(!fn)fail(n,`Unknown function '${s.func}'. Define it first, e.g. ${s.func}=[0:0 1:1 2:0].`);const mag=get(s.value);if(!Number.isFinite(mag))fail(n,'A function needs a numeric magnitude, e.g. v4['+s.func+'].');const base=fn![0].t,span=fn!.at(-1)!.t-base;const points=fn!.map(q=>({time:q.t-base,value:(q.v as number)*(mag as number)}));return {start:points[0].value,end:points.at(-1)!.value,duration:span,points};}
+    const get = (v: Value) => settingValue(v,args);
+    if(s.func)return functionRamp(s,args,n,(n as unknown as {duration?:number}).duration);
     if(s.contour){try{const c=s.contour,values=c.values.map((v,i)=>{const range=c.ranges?.[i]??s.random?.[i];if(range){result.randomTimeSource=source;const id=1000000+parameterDraw++;return c.logarithmic?frequencyForCycle(range,result.seed,id,cycle):durationForCycle(range,result.seed,id,cycle);}return get(v);});if(c.bounds&&values.some(v=>v<c.bounds![0]||v>c.bounds![1]))fail(n,'A contour waypoint is outside the parameter range.');return c.control?parameterContour(values,c.times,c.reverse,s.exponential):intensityContour(values,c.times);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}}
     let start = get(s.value), end = s.end === undefined ? start : get(s.end);if(s.random){result.randomTimeSource=source;const id=1000000+parameterDraw++;if(s.random[0])start=durationForCycle(s.random[0],result.seed,id,cycle);end=s.end===undefined?start:s.random[1]?durationForCycle(s.random[1],result.seed^0xabc,id,cycle):end;}
     if (!Number.isFinite(start) || !Number.isFinite(end)) fail(n, 'Missing function argument.');
@@ -1064,21 +1906,358 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const values=setting.values.map(v=>{const ramp=resolve(v,args,range);if([ramp.start,ramp.end].some(x=>setting.mode==='xyz'?x< -1||x>1:x<0||x>9))fail(range,setting.mode==='xyz'?'Spatial XYZ is -1 to 1.':'Output gains are 0–9.');return v.followGate?fitRampDuration(ramp,duration):ramp;});
     return {mode:setting.mode,values};
   };
+  const pushMutation=(m:MutationRegion)=>{
+    result.mutations??=[];
+    const key=(r:MutationRegion)=>r.locus?`${r.locus.from}:${r.locus.to}`:`${r.from}:${r.to}`;
+    if(!result.mutations.some(r=>key(r)===key(m)))result.mutations.push(m);
+  };
+  const ACCENT_BOOST = 1.7;
+  const scaleAccentVolume = (vol: Ramp, isAccent: boolean, hasAnyAccent: boolean): Ramp => {
+    if (!hasAnyAccent) return vol;
+    const peak = Math.max(vol.start, vol.end, ...(vol.points?.map(p => p.value) ?? []));
+    if (peak <= 0) return vol;
+    const factor = peak * ACCENT_BOOST <= 9
+      ? (isAccent ? ACCENT_BOOST : 1)
+      : (isAccent ? 9 / peak : 9 / (peak * ACCENT_BOOST));
+    if (factor === 1) return vol;
+    return {
+      ...vol,
+      start: Math.min(9, vol.start * factor),
+      end: Math.min(9, vol.end * factor),
+      ...(vol.points ? { points: vol.points.map(p => ({ ...p, value: Math.min(9, p.value * factor) })) } : {}),
+    };
+  };
+  const realizeTalea = (
+    sourceEvents: NoteEvent[],
+    taleaSpec: { raw: string; modulor?: number; rawOffset?: number },
+    defaultOnePassSpan: number,
+    onsetBase: number,
+    spliceAt: number,
+    exprNode: Range,
+    rerollSingleFreq = false
+  ): { events: NoteEvent[]; totalSpan: number } => {
+    const { raw, modulor, rawOffset } = taleaSpec;
+    const nodes = parseTaleaPattern(raw, rawOffset ?? 0);
+    const onePassSpan = modulor !== undefined ? modulor : defaultOnePassSpan;
+    const onePassSteps = flattenTaleaPattern(nodes, onePassSpan);
+    const orderedSource = [...sourceEvents].sort((a, b) => a.t - b.t || a.id - b.id);
+    const colorGroups: NoteEvent[][] = [];
+    for (const ev of orderedSource) {
+      const prev = colorGroups.at(-1);
+      if (prev && Math.abs(ev.t - prev[0].t) < 1e-7) prev.push(ev);
+      else colorGroups.push([ev]);
+    }
+    const gcdNum = (a: number, b: number): number => (b ? gcdNum(b, a % b) : a);
+    const C = colorGroups.length;
+    const H = onePassSteps.filter(s => s.kind === 'hit' || s.kind === 'accent' || s.kind === 'random').length;
+    const hasRandomStep = onePassSteps.some(s => s.kind === 'random');
+    const hasAccentStep = onePassSteps.some(s => s.kind === 'accent');
+    if (hasRandomStep) result.randomTimeSource = source;
+    const maxGroupSize = Math.max(1, ...colorGroups.map(g => g.length));
+    const maxPasses = Math.max(1, Math.min(32, Math.floor(MAX_EVENTS / Math.max(1, H * maxGroupSize))));
+    const passes = C > 1 && H > 0 ? Math.min(maxPasses, C / gcdNum(C, H)) : 1;
+    const totalSpan = onePassSpan * passes;
+    const newEvents: NoteEvent[] = [];
+    let srcIdx = 0;
+    let lastSoundingGroup: NoteEvent[] | undefined;
+    const syllablesCache = new Map<string, ReturnType<typeof splitLyricSyllables>>();
+    const taleaDraw = sequenceDraw++;
+    let stepSerial = 0;
+    for (let pass = 0; pass < passes; pass++) {
+      const passOffset = pass * onePassSpan;
+      for (const step of onePassSteps) {
+        const stepIdx = stepSerial++;
+        const effectiveKind: 'hit' | 'accent' | 'rest' | 'tie' =
+          step.kind === 'random'
+            ? (durationForCycle([0, 1], result.seed, 500000 + taleaDraw * 512 + stepIdx, cycle) < (step.chance ?? 0.5) ? 'hit' : 'rest')
+            : step.kind;
+        const absOffset = passOffset + step.offset;
+        if (effectiveKind === 'hit' || effectiveKind === 'accent') {
+          if (!colorGroups.length) continue;
+          const group = colorGroups[srcIdx % colorGroups.length];
+          const hitIdx = srcIdx++;
+          const evDur = step.staccato ? Math.max(0.02, step.dur * 0.3) : step.dur;
+          const u0 = totalSpan > 0 ? absOffset / totalSpan : 0;
+          const u1 = totalSpan > 0 ? (absOffset + evDur) / totalSpan : 1;
+          const emittedGroup: NoteEvent[] = [];
+          for (const proto of group) {
+            const id = spliceAt + newEvents.length;
+            const pan = proto.pan.duration > 0 && proto.pan.start !== proto.pan.end
+              ? { start: proto.pan.start + (proto.pan.end - proto.pan.start) * u0, end: proto.pan.start + (proto.pan.end - proto.pan.start) * u1, duration: evDur }
+              : proto.pan;
+            const evFreq = rerollSingleFreq && proto.freqRange
+              ? (() => { const f = frequencyForCycle([proto.freqRange[0], proto.freqRange[1]], result.seed, id, cycle); return { start: f, end: f, duration: 0 }; })()
+              : proto.freq;
+            let sylLyrics = proto.lyrics;
+            if (proto.lyrics) {
+              let syls = syllablesCache.get(proto.lyrics.text);
+              if (!syls) { syls = splitLyricSyllables(proto.lyrics.text); syllablesCache.set(proto.lyrics.text, syls); }
+              const syl = syls[hitIdx % syls.length];
+              sylLyrics = { ...proto.lyrics, from: syl.from, to: syl.to };
+            }
+            const baseTraces = (proto.traces ?? []).map(tr =>
+              rawOffset !== undefined && tr.from === exprNode.from && tr.to === exprNode.to && rawOffset - 2 > exprNode.from
+                ? { from: tr.from, to: rawOffset - 2 }
+                : tr
+            );
+            const traces = step.from !== undefined && step.to !== undefined && step.to > step.from
+              ? [...baseTraces, { from: step.from, to: step.to }]
+              : baseTraces;
+            const newEv: NoteEvent = {
+              ...proto,
+              id,
+              t: onsetBase + absOffset,
+              dur: evDur,
+              freq: evFreq,
+              pan,
+              traces,
+              ...(sylLyrics ? { lyrics: sylLyrics } : {}),
+              volume: scaleAccentVolume(proto.volume, effectiveKind === 'accent', hasAccentStep),
+            };
+            newEvents.push(newEv);
+            emittedGroup.push(newEv);
+          }
+          lastSoundingGroup = step.staccato ? undefined : emittedGroup;
+        } else if (effectiveKind === 'tie') {
+          if (lastSoundingGroup) {
+            const tieEnd = onsetBase + absOffset + step.dur;
+            for (const ev of lastSoundingGroup) {
+              ev.dur = Math.max(ev.dur, tieEnd - ev.t);
+              if (step.from !== undefined && step.to !== undefined && step.to > step.from) {
+                ev.traces = [...ev.traces, { from: step.from, to: step.to }];
+              }
+            }
+          }
+        } else {
+          lastSoundingGroup = undefined;
+        }
+      }
+    }
+    return { events: newEvents, totalSpan };
+  };
+  let condDraw = 0;
+  const clampNum = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const mapRamp = (r: Ramp, fn: (v: number) => number): Ramp => ({
+    ...r,
+    start: fn(r.start),
+    end: fn(r.end),
+    ...(r.points ? { points: r.points.map(p => ({ ...p, value: fn(p.value) })) } : {}),
+  });
+  const fitCondRamp = (r: Ramp, s: Setting | undefined, dur: number): Ramp =>
+    s?.followGate || s?.contour?.control || s?.func ? fitRampDuration(r, dur) : r;
+  /** Resolve a recursive FM operator tree; GEN functions on an index fit the gate. */
+  const resolveFmOperator = (op: FmOperatorAst, args: number[], n: Range, duration: number): FmOperator => {
+    const freq=resolve(op.freq,args,n);
+    if([freq.start,freq.end].some(v=>!Number.isFinite(v)||v<.1||v>12000))fail(n,'FM modulator frequency must be 0.1–12000 Hz.');
+    const index=resolve(op.index,args,n);
+    if([index.start,index.end,...(index.points?.map(point=>point.value)??[])].some(v=>v<0||v>20))fail(n,'FM index i must be between 0 and 20.');
+    const modulators=op.modulators?.map(child=>resolveFmOperator(child,args,n,duration));
+    return {wave:op.wave,freq,index:fitCondRamp(index,op.index,duration),...(modulators?{modulators}:{})};
+  };
+  const countFmOperators = (list: FmOperatorAst[] | undefined): number => list ? list.reduce((sum,op)=>sum+1+countFmOperators(op.modulators),0) : 0;
+  const applySpecToEvent = (ev: NoteEvent, spec: ConditionalSpec, args: number[], exprNode?: Range) => {
+    if (exprNode && ev.traces?.length) {
+      ev.traces = ev.traces.map(tr =>
+        tr.from === exprNode.from && tr.to === exprNode.to && spec.from > exprNode.from
+          ? { from: tr.from, to: spec.from }
+          : tr
+      );
+    }
+    ev.traces = [...(ev.traces ?? []), { from: spec.from, to: spec.to }];
+    if (spec.silence) {
+      ev.restGates = [...(ev.restGates ?? []), { key: 0, chance: 1 }];
+      ev.volume = { start: 0, end: 0, duration: 0 };
+      return;
+    }
+    if (spec.durSet !== undefined) ev.dur = Math.max(0.01, spec.durSet);
+    if (spec.durMul !== undefined) ev.dur = Math.max(0.01, ev.dur * spec.durMul);
+    if (spec.staccato) ev.dur = Math.max(0.015, ev.dur * 0.3);
+    const pitchMul = (spec.pitchOctave !== undefined ? 2 ** spec.pitchOctave : 1) * (spec.pitchMul ?? 1);
+    if (spec.pitchHz !== undefined) {
+      const target = clampNum(spec.pitchHz * pitchMul, ev.sample ? 1 : 20, 20000);
+      ev.freq = { start: target, end: target, duration: 0 };
+      if (ev.sample) ev.sampleExplicitFreq = true;
+    } else if (pitchMul !== 1) {
+      const minHz = ev.sample ? 1 : 20;
+      if (ev.sample && !ev.sampleExplicitFreq) {
+        ev.sampleExplicitFreq = true;
+        ev.freq = { start: clampNum(220 * pitchMul, minHz, 20000), end: clampNum(220 * pitchMul, minHz, 20000), duration: 0 };
+      } else if (ev.wave !== 'n' && ev.wave !== 'i') {
+        ev.freq = mapRamp(ev.freq, v => clampNum(v * pitchMul, minHz, 20000));
+      }
+      if (!ev.sample && !spec.modulator && ev.modulation) {
+        ev.modulation = mapRamp(ev.modulation, v => clampNum(v * pitchMul, 0.1, 12000));
+        if (ev.subModulators) {
+          ev.subModulators = ev.subModulators.map(sm => ({
+            ...sm,
+            freq: mapRamp(sm.freq, v => clampNum(v * pitchMul, 0.1, 12000)),
+          }));
+        }
+      }
+    }
+    if (spec.wave && !ev.sample && ev.wave !== 'i') {
+      ev.wave = spec.wave;
+      ev.waveOptions = undefined;
+    }
+    if (spec.modulator && ev.wave !== 'n' && ev.wave !== 'i') {
+      ev.modulatorWave = spec.modulator.wave;
+      ev.modulation = fitCondRamp(resolve(spec.modulator.freq, args, spec), spec.modulator.freq, ev.dur);
+      if (ev.sample && !ev.vocoderMix) ev.vocoderMix = { start: 9, end: 9, duration: 0 };
+    }
+    if (spec.index) ev.index = fitCondRamp(resolve(spec.index, args, spec), spec.index, ev.dur);
+    if (spec.indexMul !== undefined) ev.index = mapRamp(ev.index, v => clampNum(v * spec.indexMul!, 0, 20));
+    if (spec.indexAdd !== undefined) ev.index = mapRamp(ev.index, v => clampNum(v + spec.indexAdd!, 0, 20));
+    if (spec.wet) ev.vocoderMix = fitCondRamp(resolve(spec.wet, args, spec), spec.wet, ev.dur);
+    if (spec.volume) ev.volume = fitCondRamp(resolve(spec.volume, args, spec), spec.volume, ev.dur);
+    const volMul = (spec.volumeMul ?? 1) * (spec.accent ? ACCENT_BOOST : 1);
+    if (volMul !== 1 || spec.volumeAdd !== undefined) {
+      const add = spec.volumeAdd ?? 0;
+      ev.volume = mapRamp(ev.volume, v => clampNum(v * volMul + add, 0, 9));
+    }
+    if (spec.pan) {
+      const p = fitCondRamp(resolve(spec.pan.setting, args, spec), spec.pan.setting, ev.dur);
+      ev.pan = spec.pan.random ? panForCycle(p, spec.pan.random, result.seed, ev.id, cycle, ev.dur) : p;
+    }
+    if (spec.vowels) ev.vowels = spec.vowels;
+    if (spec.filter) {
+      ev.filter = fitCondRamp(resolve(spec.filter, args, spec), spec.filter, ev.dur);
+      ev.filterType = spec.filterType && spec.filterType !== 'lowpass' ? spec.filterType : undefined;
+      ev.filterQ = spec.filterQ;
+    }
+    if (spec.delay) ev.delay = fitCondRamp(resolve(spec.delay, args, spec), spec.delay, ev.dur);
+    if (spec.reverb) {
+      const rev = fitCondRamp(resolve(spec.reverb, args, spec), spec.reverb, ev.dur);
+      ev.reverb = Math.max(rev.start, rev.end, ...(rev.points?.map(p => p.value) ?? []));
+      ev.reverbRamp = rev.duration ? rev : undefined;
+      if (spec.roomSize !== undefined) ev.roomSize = spec.roomSize;
+    }
+    if (spec.chop) {
+      const chp = fitCondRamp(resolve(spec.chop, args, spec), spec.chop, ev.dur);
+      ev.chop = chp.start;
+      ev.chopRamp = chp.duration ? chp : undefined;
+    }
+    if (spec.envelope) ev.envelope = spec.envelope;
+  };
+  const applySpecToCircuit = (circuit: import('./types').FeedbackCircuit, spec: ConditionalSpec, args: number[]) => {
+    if (spec.silence) {
+      circuit.volume = { start: 0, end: 0, duration: 0 };
+      return;
+    }
+    const pitchMul = (spec.pitchOctave !== undefined ? 2 ** spec.pitchOctave : 1) * (spec.pitchMul ?? 1);
+    if (pitchMul !== 1) {
+      circuit.delay = mapRamp(circuit.delay, v => clampNum(v / pitchMul, MIN_DELAY_SECONDS, MAX_DELAY_SECONDS));
+      if (circuit.delayRight) {
+        circuit.delayRight = mapRamp(circuit.delayRight, v => clampNum(v / pitchMul, MIN_DELAY_SECONDS, MAX_DELAY_SECONDS));
+      }
+    }
+    if (spec.filter) {
+      const f = resolve(spec.filter, args, spec);
+      if (f.start <= 9 && f.end <= 9) circuit.filter = fitCondRamp(f, spec.filter, circuit.dur);
+    }
+    if (spec.volume) circuit.volume = fitCondRamp(resolve(spec.volume, args, spec), spec.volume, circuit.dur);
+    const volMul = (spec.volumeMul ?? 1) * (spec.accent ? ACCENT_BOOST : 1);
+    if (volMul !== 1 || spec.volumeAdd !== undefined) {
+      const add = spec.volumeAdd ?? 0;
+      circuit.volume = mapRamp(circuit.volume, v => clampNum(v * volMul + add, 0, 9));
+    }
+  };
+  const applyConditionalSpecs = (
+    eventStart: number,
+    circuitStart: number,
+    specs: ConditionalSpec[] | undefined,
+    args: number[],
+    sharedRoll: boolean,
+    exprNode?: Range
+  ) => {
+    if (!specs?.length) return;
+    result.randomTimeSource = source;
+    const slice = result.events.slice(eventStart);
+    const circuits = result.feedback.slice(circuitStart);
+    if (!slice.length && !circuits.length) return;
+    // Trim full-expression trace on single sounds even when a conditional roll misses
+    const firstFrom = specs[0].from;
+    if (exprNode) {
+      for (const ev of slice) {
+        if (ev.traces?.length) {
+          ev.traces = ev.traces.map(tr =>
+            tr.from === exprNode.from && tr.to === exprNode.to && firstFrom > exprNode.from
+              ? { from: tr.from, to: firstFrom }
+              : tr
+          );
+        }
+      }
+    }
+    if (sharedRoll) {
+      for (const spec of specs) {
+        const key = 700000 + condDraw++;
+        if (durationForCycle([0, 1], result.seed, key, cycle) < spec.chance) {
+          for (const ev of slice) applySpecToEvent(ev, spec, args, exprNode);
+          for (const c of circuits) applySpecToCircuit(c, spec, args);
+        }
+      }
+      return;
+    }
+    const ordered = [...slice].sort((a, b) => a.t - b.t || a.id - b.id);
+    const onsetGroups: NoteEvent[][] = [];
+    for (const ev of ordered) {
+      const prev = onsetGroups.at(-1);
+      if (prev && Math.abs(ev.t - prev[0].t) < 1e-7) prev.push(ev);
+      else onsetGroups.push([ev]);
+    }
+    for (const spec of specs) {
+      const specKeyBase = 700000 + condDraw * 256;
+      condDraw++;
+      for (let gi = 0; gi < onsetGroups.length; gi++) {
+        if (durationForCycle([0, 1], result.seed, specKeyBase + gi, cycle) < spec.chance) {
+          for (const ev of onsetGroups[gi]) applySpecToEvent(ev, spec, args, exprNode);
+        }
+      }
+    }
+  };
   const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range & {soli?: boolean}, depth = 0, parentSoli = false): number => {
     if (--workBudget < 0) fail(call || nodes[0] || {from:0,to:1}, 'Score exceeds the expansion budget.');
     if (depth > 16) fail(call || nodes[0] || {from:0,to:1}, 'Recursive definition exceeds 16 calls.');
-    let finish = base;
-    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','control','speakers','speakerPreset','room'].includes(node.kind))segment.push(node);}flush();}
-    for (let n of nodes) {
+    let finish = base, sectionStartT = base;
+    let activeSectionAgents: MutationRegion[] = [];
+    const closeSectionAgents = (endT: number) => {
+      for (const m of activeSectionAgents) m.sectionTime = [sectionStartT, Math.max(sectionStartT, endT)];
+      activeSectionAgents = [];
+    };
+    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
+    for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
+      let n = nodes[nodeIdx];
       const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
       if(n.kind==='sound'&&!n.gateExplicit&&inheritedGate!==undefined&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index].some(v=>v?.sequence)&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index,n.modulation,n.reverb,n.delay,n.wet,...(n.spatial?.values??[])].some(v=>v?.duration&&!v.followGate)){const duration=inheritedGate-base-n.offset;if(duration<.001)fail(n,'An inherited bus gate must end after the sound onset; give sequenced/repeated sounds their own times.');n={...n,duration,gateExplicit:true};}
       if(n.kind==='speakers'||n.kind==='speakerPreset'||n.kind==='room')continue;
       if(n.kind==='title'){result.title=n.text;continue;}
-      if(n.kind==='section'){base=finish+n.wait;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
+      if(n.kind==='agent'){
+        const prevSec=nodes.slice(0,nodeIdx).reverse().find((k):k is Ast&{kind:'section'}=>k.kind==='section');
+        const nextSec=nodes.slice(nodeIdx+1).find(k=>k.kind==='section');
+        const secFrom=prevSec?prevSec.to:(depth===0?0:nodes[0].from);
+        const secTo=nextSec?nextSec.from:(depth===0?source.length:nodes.at(-1)!.to);
+        const region:MutationRegion={
+          from:secFrom,
+          to:secTo,
+          generatedFrom:n.to,
+          algorithm:'&',
+          agent:true,
+          target:'section',
+          ...(n.directive?{directive:n.directive}:{}),
+          ...(n.maxExpressions?{maxExpressions:n.maxExpressions}:{}),
+          ...(n.interval?{interval:n.interval}:{}),
+          ...(prevSec?.name?{sectionName:prevSec.name}:{}),
+          locus:{from:n.from,to:n.to},
+        };
+        pushMutation(region);
+        activeSectionAgents.push(region);
+        continue;
+      }
+      if(n.kind==='section'){closeSectionAgents(finish);if(n.mutation)pushMutation(n.mutation);base=finish+n.wait;sectionStartT=base;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
       if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli));continue;}
       if(n.kind==='rest'){const first=result.events.length;const key=restDraw++,stop=emit(n.nodes,base,args,call,depth+1,isSoli);for(const e of result.events.slice(first))e.restGates=[...(e.restGates??[]),{key,chance:n.chance}];finish=Math.max(finish,stop);continue;}
-      if(n.kind==='config'){if(n.monitor)result.monitor=true;if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
+      if(n.kind==='cond'){const evStart=result.events.length,fbStart=result.feedback.length,stop=emit(n.nodes,base,args,call,depth+1,isSoli);applyConditionalSpecs(evStart,fbStart,n.conditionals,args,true,n);finish=Math.max(finish,stop);continue;}
+      if(n.kind==='config'){if(n.monitor)result.monitor=true;if(n.agentConfig)result.agentConfig={...result.agentConfig,...n.agentConfig};if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
         const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
@@ -1133,9 +2312,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='lsystem'){
         let trace:ReturnType<typeof deriveLSystem>;
         try{trace=deriveLSystem(n.rules,n.iterations,n.axiom);}catch(error){fail(n,error instanceof Error?error.message:String(error));}
+        const hasMorphArgs=n.bindings.some(b=>b.args.some(a=>a.kind==='morph'));
         const branched=n.angle!==undefined||/[+\[\]-]/.test(trace!.word);
         const lSystemIndex=result.lSystems.length;
-        if(branched)trace!.turtle=turtleGeometry(trace!.word,n.angle??25,new Set(n.bindings.map(b=>b.symbol)),n.taper??1);
+        if(branched||hasMorphArgs){
+          trace!.turtle=turtleGeometry(trace!.word,n.angle??25,new Set(n.bindings.map(b=>b.symbol)),n.taper??1);
+          computeSegmentMorphology(trace!.turtle.segments,result.seed,lSystemIndex);
+        }
         result.lSystems.push({...trace!,from:n.from,to:n.to});
         const bindings=new Map(n.bindings.map(binding=>[binding.symbol,binding]));
         for(const symbol of new Set(trace!.word)){
@@ -1154,21 +2337,26 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           if(branched&&symbol===']'){branchEnd=Math.max(branchEnd,cursor);cursor=clocks.pop()!;continue;}
           const binding=bindings.get(symbol);if(!binding)continue;
           const segment=segments.get(index),at=cursor;
+          const resolvedArgs=binding.args.map(arg=>{
+            if(arg.kind==='literal')return arg.value;
+            const phi=segment?.morph?.[arg.source]??0;
+            return arg.min+(arg.max-arg.min)*phi;
+          });
           const firstEvent=result.events.length;
-          cursor=emit([{kind:'call',name:binding.name,args:binding.args,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1);
+          cursor=emit([{kind:'call',name:binding.name,args:resolvedArgs,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1);
           if(segment){segment.t=at;segment.dur=cursor-at;}
           const parent=trace!.generations.at(-1)!.parents[index];
           const parentSymbol=n.iterations>0?trace!.generations[n.iterations-1].word[parent]:undefined;
           const rule=n.rules.find(rule=>rule.symbol===parentSymbol);
           for(let i=firstEvent;i<result.events.length;i++){
-            const event=result.events[i];if(segment){event.lSegment=segment.id;event.node={id:segment.id,parent:segment.parent,...segment.end,kind:'l-system'};}event.symbol=symbol;event.generation=n.iterations;event.symbolIndex=index;event.lSystemIndex=lSystemIndex;
+            const event=result.events[i];if(segment){event.lSegment=segment.id;event.node={id:segment.id,parent:segment.parent,...segment.end,kind:'l-system'};}if(hasMorphArgs)event.lSegmentArgs=resolvedArgs;event.symbol=symbol;event.generation=n.iterations;event.symbolIndex=index;event.lSystemIndex=lSystemIndex;
             event.traces=[{from:n.from,to:n.headerTo},...(rule?[{from:rule.from,to:rule.to}]:[]),...event.traces];
           }
         }
         finish=Math.max(finish,cursor,branchEnd);continue;
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
-      if(n.kind==='hydra'){(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
+      if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
       if (n.kind === 'definition') { defs.set(n.name, {...n, soli: isSoli}); continue; }
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; if(n.operator==='B')boids=n.boids??{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}; }
@@ -1196,7 +2384,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         for(const event of result.events.slice(firstNamed))event.voiceName??=n.name;continue;
       }
       if (n.kind === 'loop') {
-        if(n.mutation){result.mutations??=[];if(!result.mutations.some(r=>r.from===n.mutation!.from&&r.to===n.mutation!.to))result.mutations.push(n.mutation);}
+        if(n.mutation)pushMutation(n.mutation);
         if(n.period!==undefined){if(result.period!==undefined)fail(n,'Only one recurring root loop is supported.');result.period=n.period;}
         // A timed root loop can restart while its preceding notes still sound.
         let repeats=n.count||1;
@@ -1207,11 +2395,18 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const previousGate=inheritedGate;if(repeats>1)inheritedGate=undefined;
         if(apomicticScope)apomicticScopeDepth++;
-        try{for (let i = 0; i < repeats; i++) loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli);}
+        try{
+          for (let i = 0; i < repeats; i++) {
+            const iterEv=result.events.length,iterFb=result.feedback.length;
+            loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli);
+            if(n.conditionals?.length)applyConditionalSpecs(iterEv,iterFb,n.conditionals,args,true,n);
+          }
+        }
         finally{if(apomicticScope)apomicticScopeDepth--;inheritedGate=previousGate;if(n.scoped)({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         if(apomicticScope){const motif=result.events.slice(firstScopedEvent);alignApomicticMotif(motif,motif[0]?.growthInstance);loopEnd=Math.max(loopEnd,...motif.map(e=>e.t+e.dur));}
         finish = Math.max(finish, loopEnd); continue;
       }
+      if(n.kind==='sound'&&n.mutations?.length)for(const m of n.mutations)pushMutation(m);
       if (n.kind === 'sound' && n.freq.sequence?.layers && n.freq.sequence.layers.length > 1) {
         const layers = n.freq.sequence.layers;
         let layerFinish = base;
@@ -1221,6 +2416,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const subSound: Ast & { kind: 'sound' } = {
             ...n,
             rhythmTransforms: undefined, // transforms will be applied to the combined layer events below
+            conditionals: undefined,
             duration: totalDuration / (layer.length || 1),
             freq: {
               ...n.freq,
@@ -1284,6 +2480,19 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                   }
                 }
               }
+            } else if (transform.kind === 'talea' && transform.talea) {
+              const firstIdx = layerEvents.length ? result.events.indexOf(layerEvents[0]) : -1;
+              const spliceAt = firstIdx >= 0 ? firstIdx : result.events.length;
+              const nodes = parseTaleaPattern(transform.talea.raw, transform.talea.rawOffset ?? 0);
+              const topW = taleaTopWeight(nodes);
+              const defaultSpan = topW > 0 ? topW * n.duration : totalDuration;
+              const { events: newEvents, totalSpan } = realizeTalea(layerEvents, transform.talea, defaultSpan, base + n.offset, spliceAt, n);
+              if (firstIdx >= 0) {
+                result.events.splice(firstIdx, layerEvents.length, ...newEvents);
+                layerEvents.length = 0;
+                layerEvents.push(...newEvents);
+              }
+              layerFinish = Math.max(layerFinish, base + n.offset + totalSpan);
             } else if (transform.kind === 'mask' && transform.mask) {
               const bits = transform.mask.bits;
               if (bits.length > 0) {
@@ -1315,6 +2524,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             }
           }
         }
+        if (n.conditionals?.length && layerEvents.length) {
+          const firstIdx = result.events.indexOf(layerEvents[0]);
+          if (firstIdx >= 0) applyConditionalSpecs(firstIdx, result.feedback.length, n.conditionals, args, false, n);
+        }
         finish = Math.max(finish, layerFinish);
         continue;
       }
@@ -1327,21 +2540,25 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(n.freq.sequence&&n.wave==='i'&&hasChords(n.freq.sequence))fail(n,'Chord lists require a sound generator: s, t, a, q, n or ?.');
         const lists=fields.map(key=>({key,leaves:sequenceLeaves(n[key]!.sequence!,n.duration,sequenceMode==='spatial',rotation)}));
         const lengths=lists.map(l=>Math.round((l.leaves.at(-1)!.at+l.leaves.at(-1)!.dur)/n.duration));
-        const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};const duration=boundaries[steps];
+        const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};let duration=boundaries[steps];
         const times=[...new Set(lists.flatMap((l,index)=>Array.from({length:steps/lengths[index]},(_,repeat)=>l.leaves.map(v=>Number((v.at+repeat*lengths[index]*n.duration).toFixed(12)))).flat()))].sort((a,b)=>a-b);
         const chordCache=new Map<string,Chord>();
         const resolveReference=(name:string)=>{const def=defs.get(name);if(!def?.collection)fail(n,'Define the pitch collection '+name+' before using it in [c ...].');const frequencies=def!.collection!.cells.map(cell=>cell.degree?degreeHz(cell.value!,tuning??parseTuning('12'),root)*2**(cell.octave??0):cell.value!);return chordFromFrequencies(name,frequencies);};
         const first=result.events.length;let previousVoicing:ChordVoicing|undefined;
         const chordSequence=lists.some(l=>l.leaves.some(leaf=>leaf.chord||leaf.chordRef||leaf.chordExpression));
         const sampleSequence=lists.some(l=>l.leaves.some(leaf=>leaf.sample));
+        const hasArticulationCells=lists.some(l=>l.leaves.some(leaf=>leaf.accent||leaf.staccato||leaf.tie));
+        const hasDirectAccents=lists.some(l=>l.leaves.some(leaf=>leaf.accent));
+        let lastSlotEvents:NoteEvent[]=[];
         for(let slot=0;slot<times.length;slot++){
-          const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
+          const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,tie=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
           let sample:import('./sequences').SampleSpec|undefined,sampleLeaf:import('./sequences').SeqLeaf|undefined;
           let noteLeaf:import('./sequences').SeqLeaf|undefined;
-          const copy={...n,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
+          const copy={...n,rhythmTransforms:undefined,conditionals:undefined,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
           for(const {key,leaves} of lists){
             const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;
             if(leaf.rest){rest=true;break;}
+            if(leaf.tie){noteLeaf=leaf;tie=true;break;}
             if(key==='freq'||!noteLeaf)noteLeaf=leaf;
             if(leaf.delay!==undefined) copy.delay = { value: leaf.delay };
             if(leaf.reverb!==undefined) copy.reverb = { value: leaf.reverb };
@@ -1378,10 +2595,23 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
               }
             }
           }
-          if(rest)continue;
+          if(rest){lastSlotEvents=[];continue;}
+          if(tie){
+            if(lastSlotEvents.length){
+              const tieEnd=base+n.offset+end;
+              for(const ev of lastSlotEvents){
+                ev.dur=Math.max(ev.dur,tieEnd-ev.t);
+                if(noteLeaf?.from!==undefined&&noteLeaf?.to!==undefined&&noteLeaf.to>noteLeaf.from){
+                  ev.traces=[...ev.traces,{from:noteLeaf.from,to:noteLeaf.to}];
+                }
+              }
+            }
+            continue;
+          }
           const start=result.events.length;
           if(chord){
-            const artic = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.style ?? 'alberti';
+            const hasRhythmicGate = n.rhythmTransforms?.some(t => t.kind === 'talea' || t.kind === 'euclid' || t.kind === 'mask' || t.kind === 'regular');
+            const artic = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.style ?? (hasRhythmicGate ? 'pad' : 'alberti');
             const strumDelay = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.delay ?? 0.02;
             const voicing = voiceChord(chord, previousVoicing);
             previousVoicing = voicing;
@@ -1431,10 +2661,18 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){copy.from=sampleLeaf.from;copy.to=sampleLeaf.to;}
             emit([copy],base+n.offset+time,args,call,depth+1);
           }
-          for(const event of result.events.slice(start)){
+          const slotSlice = result.events.slice(start);
+          for(const event of slotSlice){
             event.soli = isSoli;
+            event.exprRange = call ? { from: call.from, to: call.to } : { from: n.from, to: n.to };
             event.sampleExplicitFreq = (copy as any).sampleExplicitFreq;
-            event.sequence={mode:chord?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
+            event.sequence={mode:(chord||hasArticulationCells)?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
+            if (hasDirectAccents) {
+              event.volume = scaleAccentVolume(event.volume, !!noteLeaf?.accent, true);
+            }
+            if (noteLeaf?.staccato) {
+              event.dur = Math.max(0.02, event.dur * 0.3);
+            }
             if(sample&&sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){
               const tokenRange={from:sampleLeaf.from,to:sampleLeaf.to};
               event.from=call?call.from:tokenRange.from;
@@ -1457,6 +2695,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
               event.soundRange={from:n.from,to:n.to};
             }
           }
+          lastSlotEvents = noteLeaf?.staccato ? [] : slotSlice;
         }
         const events=result.events.slice(first);
         if(n.rhythmTransforms?.length&&events.length){
@@ -1548,11 +2787,23 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                   transformed=newEvents;
                 }
               }
+            }else if(transform.kind==='talea'&&transform.talea){
+              const nodes = parseTaleaPattern(transform.talea.raw, transform.talea.rawOffset ?? 0);
+              const topW = taleaTopWeight(nodes);
+              const stepUnit = chordSequence && !n.gateExplicit ? n.duration / 4 : n.duration;
+              const defaultOnePass = topW > 0 ? topW * stepUnit : duration;
+              const { events: newEvents, totalSpan } = realizeTalea(transformed, transform.talea, defaultOnePass, base + n.offset, first, n);
+              result.events.splice(first, transformed.length, ...newEvents);
+              transformed = newEvents;
+              duration = totalSpan;
             }
           }
         }
-        if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!n.rhythmTransforms?.length){
-          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
+        if(n.conditionals?.length&&result.events.length>first){
+          applyConditionalSpecs(first,result.feedback.length,n.conditionals,args,false,n);
+        }
+        if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
+          const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},exprRange:call?{from:call.from,to:call.to}:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
             if(values.some(v=>v===undefined))continue;
             if(events.length===1&&(events[0][key] as Ramp|undefined)?.end!==undefined&&(events[0][key] as Ramp|undefined)?.end!==(events[0][key] as Ramp|undefined)?.start){
@@ -1589,27 +2840,54 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const ratio = node && !map && (n.wave !== 'n' || n.chord) && n.wave!=='i' ? 2 ** (((node.y + 1) * 12) / 12) : 1;
         const randomRange=n.freqRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
         const randomEndRange=n.freqEndRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
+        if(n.fmModulators&&countFmOperators(n.fmModulators)>16)fail(n,'An FM graph holds at most 16 oscillators.');
+        if(n.fmModulators&&(n.wave==='n'||n.wave==='i'))fail(n,'FM graphs are for tonal carriers.');
+        const legacyFmGraph = n.skew && modulation ? (()=>{let last:FmOperator={wave:n.modulatorWave||'s',freq:modulation!,index:fitCondRamp(index,n.index,duration)};const root=last;for(let i=0;i<(subModulators?.length??0);i++){const sub=subModulators![i],setting=n.subModulators![i];const node:FmOperator={wave:sub.wave,freq:sub.freq,index:fitCondRamp(sub.index,setting.index,duration)};last.modulators=[node];last=node;}return [root];})() : undefined;
+        const fmModulators=n.fmModulators?.map(op=>resolveFmOperator(op,args,n,duration))??legacyFmGraph;
+        const skewValue=n.skew?resolve(n.skew,args,n):undefined;
+        if(skewValue&&[skewValue.start,skewValue.end,...(skewValue.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Frequency skew S is a multiplier around 0: keep values between -1 and 1.');
+        if(skewValue&&(n.wave==='n'||n.wave==='i'))fail(n,'Frequency skew applies to tonal oscillator graphs.');
         const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
-          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(n.conv?{conv:n.conv}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
+          ...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(fmModulators?{fmModulators}:{}),...(n.conv?{conv:n.conv}:{}), index, traces: control ? [control, range] : [range], node,...(node?{axisMap:map??'pov',axisHolds:(map??'pov').split('').map((target,axis,targets)=>target!=='_'&&targets.lastIndexOf(target)!==axis?'overridden':target==='p'&&n.panExplicit?'manual':target==='o'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='g'&&(n.wave==='n'||n.wave==='i')?'noise/input':target==='i'&&!modulation&&!(map??'pov').includes('g')?'no FM':'')} :{}),soundRange:{from:n.from,to:n.to},exprRange:call?{from:call.from,to:call.to}:{from:n.from,to:n.to},...(n.panRandom?{panRandom:n.panRandom}:{}) };
         if(node){
-          const route=map??'pov',routedVolume=e.volume;
+          const route=map??'pov',routedVolume=e.volume,traj=node.trajectory;
           for(let axis=0;axis<3;axis++){const coordinate=[node.x,node.y,node.z][axis],unit=(coordinate+1)/2,target=route[axis];
             const scalar=(value:number):Ramp=>({start:value,end:value,duration:0});
-            if(target==='p'&&!n.panExplicit)e.pan=scalar(coordinate);else if(target==='o'&&n.wave!=='n'&&n.wave!=='i')e.freq={...e.freq,start:Math.min(12000,freq.start*2**(coordinate+1)),end:Math.min(12000,freq.end*2**(coordinate+1)),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(12000,p.value*2**(coordinate+1))}))}:{})};
-            else if(target==='v')e.volume={...routedVolume,start:routedVolume.start*unit,end:routedVolume.end*unit,points:routedVolume.points?.map(p=>({...p,value:p.value*unit}))};
-            else if(target==='g'&&n.wave!=='n'&&n.wave!=='i')e.generatorMix=Math.max(0,Math.min(9,unit*9));else if(target==='r'){e.reverb=unit*9;e.reverbRamp=undefined;}else if(target==='f')e.filter=scalar(unit*9);else if(target==='h'){e.chop=unit*9;e.chopRamp=undefined;}else if(target==='d')e.delay=scalar(.001*8000**unit);else if(target==='i')e.index=scalar(unit*20);
+            const rampFor=(fn:(coord:number,u:number)=>number):Ramp=>{
+              if(!traj||traj.length<2)return scalar(fn(coordinate,unit));
+              const pts=traj.map((pt,idx)=>{const c=[pt.x,pt.y,pt.z][axis];return {time:duration*idx/(traj.length-1),value:fn(c,(c+1)/2)};});
+              return {start:pts[0].value,end:pts.at(-1)!.value,duration,points:pts};
+            };
+            if(target==='p'&&!n.panExplicit)e.pan=rampFor(c=>c);
+            else if(target==='o'&&n.wave!=='n'&&n.wave!=='i'){
+              if(traj&&traj.length>=2)e.freq=rampFor(c=>Math.min(12000,freq.start*2**(c+1)));
+              else e.freq={...e.freq,start:Math.min(12000,freq.start*2**(coordinate+1)),end:Math.min(12000,freq.end*2**(coordinate+1)),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(12000,p.value*2**(coordinate+1))}))}:{})};
+            }
+            else if(target==='v'){
+              if(traj&&traj.length>=2)e.volume=rampFor((_,u)=>routedVolume.start*u);
+              else e.volume={...routedVolume,start:routedVolume.start*unit,end:routedVolume.end*unit,points:routedVolume.points?.map(p=>({...p,value:p.value*unit}))};
+            }
+            else if(target==='g'&&n.wave!=='n'&&n.wave!=='i')e.generatorMix=Math.max(0,Math.min(9,unit*9));
+            else if(target==='r'){const rRamp=rampFor((_,u)=>u*9);e.reverb=rRamp.points?Math.max(...rRamp.points.map(p=>p.value)):rRamp.start;e.reverbRamp=rRamp.points?rRamp:undefined;}
+            else if(target==='f')e.filter=rampFor((_,u)=>u*9);
+            else if(target==='h'){const hRamp=rampFor((_,u)=>u*9);e.chop=hRamp.start;e.chopRamp=hRamp.points?hRamp:undefined;}
+            else if(target==='d')e.delay=rampFor((_,u)=>.001*8000**u);
+            else if(target==='i')e.index=rampFor((_,u)=>u*20);
           }
         }
         if(node&&tuning&&!n.chord&&n.wave!=='n'&&n.wave!=='i'){e.freq={...e.freq,start:quantizeHz(e.freq.start,tuning,root),end:quantizeHz(e.freq.end,tuning,root),...(e.freq.points?{points:e.freq.points.map(p=>({...p,value:quantizeHz(p.value,tuning!,root)}))}:{})};}
         if(node&&n.chord){const allowed=[...new Set([...n.chord.tones,n.chord.bass])];const snap=(hz:number)=>{const midi=69+12*Math.log2(hz/440),notes=allowed.flatMap(t=>Array.from({length:10},(_,octave)=>12*(octave+1)+t));const note=notes.reduce((best,note)=>Math.abs(note-midi)<Math.abs(best-midi)?note:best);return 440*2**((note-69)/12);};e.freq={...e.freq,start:snap(e.freq.start),end:snap(e.freq.end),points:e.freq.points?.map(p=>({...p,value:snap(p.value)}))};}
         if(node?.capsule&&e.modulation){const start=e.freq.start/freq.start,end=e.freq.end/freq.end;e.modulation={...e.modulation,start:Math.min(12000,e.modulation.start*start),end:Math.min(12000,e.modulation.end*end),points:e.modulation.points?.map(p=>({...p,value:Math.min(12000,p.value*start)}))};}
-        const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet].some(s=>s?.contour?.control||s?.func);
-        const fit=(r:Ramp,s:Setting|undefined):Ramp=>(n.gateExplicit||hasControlPath)&&s?.followGate?{...r,duration,...(r.points?{points:r.points.map(p=>({...p,time:r.duration?p.time*duration/r.duration:0}))}:{})}:r;
+        const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet,n.skew].some(s=>s?.contour?.control||s?.func);
+        const fit=(r:Ramp,s:Setting|undefined):Ramp=>{
+          if(s?.func&&s.warp)return functionRamp(s,args,n,duration);
+          return (n.gateExplicit||hasControlPath)&&s?.followGate?{...r,duration,...(r.points?{points:r.points.map(p=>({...p,time:r.duration?p.time*duration/r.duration:0}))}:{})}:r;
+        };
         e.freq=fit(e.freq,n.freq);e.volume=fit(e.volume,n.volume);e.pan=fit(e.pan,n.pan);e.index=fit(e.index,n.index);
-        if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);
+        if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);if(skewValue)e.skew=mapRamp(fit(skewValue,n.skew),value=>Math.max(.01,1+value));
         if(randomRange||randomEndRange)e.freq=frequencyRampForCycle(e,result.seed,cycle);
         if(n.panRandom)e.pan=panForCycle(pan,n.panRandom,result.seed,e.id,cycle,duration);
         if (time + (n.durationRange?.[1]??duration) > MAX_TIME_SECONDS) fail(n, 'Cycle exceeds the 86400-second budget.');
@@ -1620,13 +2898,75 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const instance=growthInstance++,firstGrowthEvent=result.events.length;
         const generator = createGenerator(growthMode, growthMode==='boids'?{ agents: count, ...boids!, cap: 512 }:{ mu, spread, cap: 512, seeds: 2 }, result.seed);
         const born:{node:NonNullable<NoteEvent['node']>;generation:number}[]=[];
-        for(let i=0;i<count;i++){const step=generator.step();for(const node of step.born)born.push({node:{...node},generation:i});}
+        const isDynamicBoids=growthMode==='boids'&&(boids?.speed??0)>0;
+        if(isDynamicBoids){
+          const step=generator.step();for(const node of step.born)born.push({node,generation:0});
+          for(let t=0;t<7;t++)generator.step();
+        }else{
+          for(let i=0;i<count;i++){const step=generator.step();for(const node of step.born)born.push({node,generation:i});}
+        }
+        for(const b of born)b.node={...b.node,...(b.node.trajectory?{trajectory:b.node.trajectory.map(p=>({...p}))}:{})};
         const ordered=traverseNodes(born.map(n=>n.node),walk);
-        for(let i=0;i<ordered.length;i++){const node=ordered[i],generation=walk==='born'?born.find(b=>b.node.id===node.id)!.generation:i;add(base+n.offset+generation*Math.max(.06,n.duration*.8),node);}
+        for(let i=0;i<ordered.length;i++){const node=ordered[i],generation=isDynamicBoids?0:walk==='born'?born.find(b=>b.node.id===node.id)!.generation:i;add(base+n.offset+generation*Math.max(.06,n.duration*.8),node);}
         const cells=result.events.slice(firstGrowthEvent);for(const event of cells)event.growthInstance=instance;
         if(growthMode==='apomixis'&&!apomicticScopeDepth)alignApomicticMotif(cells);
-      } else add(base + n.offset);
+        if(n.conditionals?.length)applyConditionalSpecs(firstGrowthEvent,result.feedback.length,n.conditionals,args,false,n);
+      } else {
+        const firstSingle = result.events.length;
+        add(base + n.offset);
+        if (n.rhythmTransforms?.length && result.events.length > firstSingle) {
+          let transformed = result.events.slice(firstSingle);
+          let span = transformed[0].dur;
+          for (const transform of n.rhythmTransforms) {
+            if (transform.kind === 'talea' && transform.talea) {
+              const { events: newEvents, totalSpan } = realizeTalea(transformed, transform.talea, span, base + n.offset, firstSingle, n, true);
+              result.events.splice(firstSingle, transformed.length, ...newEvents);
+              transformed = newEvents;
+              span = totalSpan;
+              finish = Math.max(finish, base + n.offset + totalSpan);
+            } else if (transform.kind === 'euclid' && transform.euclid) {
+              const { k, n: euclidN, rotation } = transform.euclid;
+              const pattern = euclideanPattern(k, euclidN, rotation ?? 0);
+              const stepTime = span / euclidN;
+              const proto = transformed[0];
+              const newEvents: NoteEvent[] = [];
+              for (let step = 0; step < euclidN; step++) {
+                if (pattern[step]) {
+                  newEvents.push({ ...proto, id: firstSingle + newEvents.length, t: base + n.offset + step * stepTime, dur: stepTime });
+                }
+              }
+              if (newEvents.length) {
+                result.events.splice(firstSingle, transformed.length, ...newEvents);
+                transformed = newEvents;
+              }
+            } else if (transform.kind === 'regular' && transform.regular && transform.regular.count > 0) {
+              const count = transform.regular.count;
+              const stepTime = span / count;
+              const proto = transformed[0];
+              const newEvents = Array.from({ length: count }, (_, step) => ({ ...proto, id: firstSingle + step, t: base + n.offset + step * stepTime, dur: stepTime }));
+              result.events.splice(firstSingle, transformed.length, ...newEvents);
+              transformed = newEvents;
+            } else if (transform.kind === 'mask' && transform.mask && transform.mask.bits.length > 0) {
+              const bits = transform.mask.bits;
+              const stepTime = span / bits.length;
+              const proto = transformed[0];
+              const newEvents: NoteEvent[] = [];
+              for (let step = 0; step < bits.length; step++) {
+                if (bits[step]) newEvents.push({ ...proto, id: firstSingle + newEvents.length, t: base + n.offset + step * stepTime, dur: stepTime });
+              }
+              if (newEvents.length) {
+                result.events.splice(firstSingle, transformed.length, ...newEvents);
+                transformed = newEvents;
+              }
+            }
+          }
+        }
+        if (n.conditionals?.length && result.events.length > firstSingle) {
+          applyConditionalSpecs(firstSingle, result.feedback.length, n.conditionals, args, false, n);
+        }
+      }
     }
+    closeSectionAgents(finish);
     return finish;
   };
   try {
@@ -1652,7 +2992,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
-      if(ast.filter(n=>!['view','hydra','config','control','definition','speakers','speakerPreset','room','title'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
@@ -1660,7 +3000,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     if (!result.events.length && !allowSilence) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
-    let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>48)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 48 simultaneous voices.');}
+    let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
     result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
     result.sections?.sort((a,b)=>a.t-b.t||a.from-b.from);result.tempos?.sort((a,b)=>a.t-b.t||a.from-b.from);
@@ -1675,7 +3015,7 @@ export async function sha256(text: string): Promise<string> {
 }
 export function eventData(score: CompiledScore) {
   const busData=(index:number):unknown=>{const {id,from,to,parent,...bus}=score.outputBuses[index];return {...bus,...(parent!==undefined?{parent:busData(parent)}:{})};};
-  return score.events.map(({id,voiceName,from,to,traces,node,gateLevel,soundRange,growthInstance,axisMap,axisHolds,lSegment,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,soli,...musical})=>{
+  return score.events.map(({id,voiceName,from,to,traces,node,gateLevel,soundRange,exprRange,growthInstance,axisMap,axisHolds,lSegment,lSegmentArgs,symbol,generation,symbolIndex,lSystemIndex,originId,feedbackBus,outputBus,soli,...musical})=>{
     let feedback;
     if(feedbackBus!==undefined){const {id,from,to,outputBus,...c}=score.feedback[feedbackBus];feedback={...c,...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};}
     return {...musical,...(score.room?{room:score.room}:{}),...(score.speakerLayout?{speakerLayout:score.speakerLayout}:{}),...(score.speakers?{speakers:score.speakers}:{}),...(score.period!==undefined?{period:score.period}:{}),...(feedback?{feedback}:{}),...(outputBus!==undefined?{outputBus:busData(outputBus)}:{})};

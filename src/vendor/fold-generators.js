@@ -155,7 +155,8 @@ function boids(r, p) {
   const sep = p.sep ?? .5, ali = p.ali ?? .5, coh = p.coh ?? .5;
   const baseR = .18 + .4 * (p.perception ?? .5);
   const sepR = p.sepR != null ? .06 + .5 * p.sepR : baseR, aliR = p.aliR != null ? .06 + .5 * p.aliR : baseR * 1.6, cohR = p.cohR != null ? .06 + .5 * p.cohR : baseR * 2;
-  const maxSpeed = .02 + .06 * (p.vmax ?? .5);
+  const speed = p.speed ?? 0, trajSteps = 8;
+  const maxSpeed = .02 + .06 * (p.vmax ?? (speed > 0 ? speed : .5));
   const minSpeed = p.vmin != null ? maxSpeed * p.vmin : 0, maxForce = p.force != null ? .01 + .09 * p.force : maxSpeed * .5;
   const drag = p.drag != null ? .12 * p.drag : 0, seek = p.target ?? 0, avoid = p.obstacle ?? 0, wander = p.wander ?? 0;
   const cosFov = p.fov != null ? Math.cos((36 + 324 * p.fov) / 2 * Math.PI / 180) : -1;  // 0 → 36°, 1 → 360° (all neighbours)
@@ -200,12 +201,25 @@ function boids(r, p) {
       if (a.x > 1) { a.x = 1; a.vx = -a.vx; } else if (a.x < -1) { a.x = -1; a.vx = -a.vx; }
       if (a.y > 1) { a.y = 1; a.vy = -a.vy; } else if (a.y < -1) { a.y = -1; a.vy = -a.vy; }
       if (a.z > 1) { a.z = 1; a.vz = -a.vz; } else if (a.z < -1) { a.z = -1; a.vz = -a.vz; }
+      if (a.trail && a.trail.length < trajSteps) a.trail.push({ x: a.x, y: a.y, z: a.z });
     }
   };
   return { ...b, name: 'boids', step() {
     b.tick(); const born = [];
     advance();
-    if (emitted < N) { const a = flock[emitted++]; born.push(b.make({ x: a.x, y: a.y, z: a.z, kind: 'boid' }, null)); }
+    if (speed > 0) {
+      if (emitted === 0) {
+        for (let i = 0; i < N; i++) {
+          const a = flock[i];
+          a.trail = [{ x: a.x, y: a.y, z: a.z }];
+          born.push(b.make({ x: a.x, y: a.y, z: a.z, kind: 'boid', trajectory: a.trail }, null));
+        }
+        emitted = N;
+      }
+    } else if (emitted < N) {
+      const a = flock[emitted++];
+      born.push(b.make({ x: a.x, y: a.y, z: a.z, kind: 'boid' }, null));
+    }
     return { born, died: [] };
   } };
 }

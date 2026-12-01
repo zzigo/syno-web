@@ -2,14 +2,36 @@ import {compactAgentNumbers} from './agent-numbers';
 import {compile,eventData} from './parser';
 import {numberRoles} from './number-roles';
 import {createGenerator} from '../vendor/fold-generators.js';
-export type MutationAlgorithm='G'|'A'|'S'|'H'|'R'|'K'|'L';
-export interface MutationRegion {from:number;to:number;algorithm:MutationAlgorithm;agent:boolean;parameters?:{count:number;mutation:number;spread:number}}
+export type MutationAlgorithm='G'|'A'|'S'|'H'|'R'|'K'|'L'|'&'|';'|'h'|'l'|'p';
+export type MutationTarget='free'|'section'|'form'|'time'|'freq'|'volume'|'filter'|'pan'|'delay'|'reverb'|'index'|'chop'|'wet'|'lyrics'|'hydra';
+export interface MutationRegion {
+ from:number;
+ to:number;
+ algorithm:MutationAlgorithm;
+ agent:boolean;
+ parameters?:{count:number;mutation:number;spread:number};
+ target?:MutationTarget;
+ directive?:string;
+ locus?:{from:number;to:number};
+ seedText?:string;
+ /** Max generated expressions requested via &3[...] */
+ maxExpressions?:number;
+ /** Dynamic mutation interval in seconds via &'5[...] or &3'5[...] */
+ interval?:number;
+ /** Start offset of agent-generated zone inside a section (after &3[...]) */
+ generatedFrom?:number;
+ /** Section name if scoped to a ;section */
+ sectionName?:string;
+ /** Active playback time window [startSec, endSec] of the enclosing section */
+ sectionTime?:[number,number];
+}
 const modes={G:'phyllotaxis',A:'apomixis',S:'stolon',H:'apical',R:'tropism',K:'colonisation'} as const;
 export function mutateLocal(source:string,region:MutationRegion,seed:number,generation:number){
  const score=compile(source,seed);if(score.diagnostics.length)return undefined;
  if(region.algorithm==='L')return mutateGrammar(source,region,seed,generation);
  const settings=region.parameters;
- const generator=createGenerator(modes[region.algorithm],{mu:settings?.mutation??.15,spread:settings?.spread??1,cap:128,seeds:2},(seed+generation*997)>>>0);
+ const mode=(modes as Record<string,(typeof modes)[keyof typeof modes]>)[region.algorithm]??'phyllotaxis';
+ const generator=createGenerator(mode,{mu:settings?.mutation??.15,spread:settings?.spread??1,cap:128,seeds:2},(seed+generation*997)>>>0);
  let point:{x:number;y:number;z:number}|undefined;for(let i=0;i<1+generation%(settings?.count??24);i++){const step=generator.step();point=step.born.at(-1)??point;}for(let i=0;!point&&i<32;i++)point=generator.step().born.at(-1);if(!point)return undefined;
  const ranges=[...new Map(score.events.filter(e=>e.soundRange&&e.soundRange.from>=region.from&&e.soundRange.to<=region.to).map(e=>[`${e.soundRange!.from}:${e.soundRange!.to}`,e.soundRange!])).values()];
  if(!ranges.length)return undefined;const picked=ranges[Math.min(ranges.length-1,Math.floor((point.x+1)*.5*ranges.length))],text=source.slice(picked.from,picked.to);

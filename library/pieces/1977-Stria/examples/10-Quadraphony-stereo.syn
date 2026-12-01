@@ -1,0 +1,5 @@
+# 1977-STRIA · STUDY 10 · STEREO FALLBACK — analytical demonstration
+# The same two golden modulators without !spk: a stereo instrument.
+!t[Stereo fallback · no speaker layout]
+s1000:[s1618i2 s2618i1]p-0.6v2'4
+1s1000:[s2618i2 s1618i1]p0.6v2'4

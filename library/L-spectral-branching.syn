@@ -1,0 +1,5 @@
+# L · SPECTRAL BRANCHING / morphogenetic frequency and filter / seed 3181
+# Depth drives carrier frequency and filter; length scales amplitude and gate.
+!vl
+cell=s*:s55i*v*p*f*e0'*
+L335:F F>F[+F][-F]F @F=cell$depth[110:1320],$depth[1:9],$len[0.4:2.5],$x[-0.8:0.8],$depth[2:8],$len[.06:.28]

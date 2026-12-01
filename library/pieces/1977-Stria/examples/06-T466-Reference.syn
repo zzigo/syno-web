@@ -1,0 +1,20 @@
+# 1977-STRIA · STUDY 06 · T466-1 — historical reference element
+# The first element of section T466 as published by Olivier Baudouin
+# (CMJ 31(3), 2007, Table 3, p. 80) and reproduced by the first T466 event of
+# Kevin Dahan's 2010 Csound revision (line 435: local begin 0, duration
+# 12.3189 s). Values are the published ones, not a transcription of T0.SCR.
+# Calibration used by tools/import-csound.mjs: v = amp × distance / 100 and
+# r = 9 × reverb; channel gains are raw p[o] values on the 0–9 scale.
+# GEN shapes below are Dahan's effective f2, f3, f4 and f6 tables (f6 is
+# post-normalised by Csound: the printed argument −0.5 is −1 at run time).
+!t[T466-1 · historical reference element]
+!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]
+ampf=[0:0 0.25:0.33 0.5:1 0.75:0.33 1:0]
+iaf=[0:1 0.127807617:0.543 0.32019043:0.367 0.770812988:0.2037 0.849182129:0.0845 1:0]
+ibf=[0:1 0.091552734:0.4 0.152587891:0.2 0.196533203:0.15 0.257568359:0.08 0.333496094:0 1:0]
+skewf=[0:-1 0.199938969:0.08 0.399877937:0.16 0.599816906:0.02 0.999694843:0.06 1:0]
+# Fc 1000 · FmA 2618 · ia 0.256→1.023 · FmB 1618 · ib 0→3.023
+# attack 2.435 · decay 5.17 · skew 0.016 · distance 0.25 · reverb 0.05
+# channels FL .980 / FR .200 / RR 0 / RL 0 → 8.82 / 1.8 / 0 / 0
+# v = 309.224 × 0.25 / 100 = 0.773061
+0s1000:[s2618i0.256>1.023[iaf;2.435,5.17] s1618i0>3.023[ibf;2.435,5.17]]%.016[skewf;2.435,5.17]v0.773061[ampf;2.435,5.17]p[o8.82 1.8 0 0]'12.319r0.45

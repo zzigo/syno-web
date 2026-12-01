@@ -8,21 +8,27 @@
   import {readLocalPatches,updateLocalPatch,deleteLocalPatch,type LocalPatch,LOCAL_PATCHES_KEY} from './core/local-patches';
   import CaptureControls from './components/CaptureControls.svelte';
   import PerformanceControls from './components/PerformanceControls.svelte';
+  import AudioMixer from './components/AudioMixer.svelte';
   import EnvelopeMini from './components/EnvelopeMini.svelte';
   import AudioRender from './components/AudioRender.svelte';
   import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';
-  import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleLoop,navigateSection,toggleFollowTime,chooseVisualization } from './state.svelte';
+  import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleMixer,toggleLoop,navigateSection,toggleFollowTime,chooseVisualization } from './state.svelte';
+  import { emptyEditorShortcut } from './core/editor-files';
+  import { mixerShortcut } from './core/mixer';
   import { presets,type StudyPreset } from './core/presets';import { sha256 } from './core/parser';import { download } from './core/export';
   import {scoreSections,sectionAtTime,sectionAtCursor,tempoAt} from './core/sections';
   import { focusEditor } from './editor/controller';
   import {agentIndicator} from './integrations/model-activity';
+  import {isByoaModel,resolveByoaKey,saveByoaKey} from './integrations/byoa';
   import {mutateLocal} from './core/mutation';
+  import {accretionCapacity} from './core/accretion';
   import {setSequenceMessage} from './core/sequences';
   import type { PodId } from './core/types';
   import {camera,toggleAutoOrbit} from './camera.svelte';
   import {visualDrag as orbitDrag,stockyCamera} from './visuals/interaction.svelte';
   import {resetStocky,stockyZoomAt} from './visuals/stocky-input';
   let shareDialog=$state<{patch:PatchSnapshot;incoming:boolean}>();
+  $effect(()=>{const cfg=session.score.agentConfig;if(cfg?.apiKey)saveByoaKey(cfg.apiKey);if(cfg?.model&&session.aiModels.some(m=>m.id===cfg.model)&&session.aiSelectedModel!==cfg.model)chooseAgentModel(cfg.model);if(cfg?.expressions!==undefined&&session.mutationLayerLimit!==cfg.expressions)session.mutationLayerLimit=cfg.expressions;if(cfg?.interval!==undefined&&session.mutationEvery!==cfg.interval)session.mutationEvery=cfg.interval;if(isByoaModel(session.aiSelectedModel))session.aiModelReady=!!resolveByoaKey(cfg?.apiKey);});
   let patchEditDialog=$state<{id:string;title:string;seed:number;loop:boolean}>();
   function localLibrary(){try{return readLocalPatches(localStorage);}catch{return [];}}
   let localPatches=$state<LocalPatch[]>(localLibrary());
@@ -133,6 +139,8 @@
     {name:'Next section',key:'⌘ ]',run:()=>navigateSection(1)},
     {name:'Toggle follow current time',key:'Alt F',run:toggleFollowTime},
     ...podActions.map(p=>({name:`Open ${p.label}`,key:`⌘ ${p.key}`,run:()=>workspace?.open(p.id)})),
+    {name:'New empty editor tab',key:'Ctrl N',run:()=>workspace?.openEmptyEditor('tab')},
+    {name:'New empty editor pod · split right',key:'Ctrl ⇧ N',run:()=>workspace?.openEmptyEditor('split')},
     {name:'Stocky · zoom horizontal in',key:'+',run:()=>stockyZoomAt(stockyCamera,2)},
     {name:'Stocky · zoom horizontal out',key:'−',run:()=>stockyZoomAt(stockyCamera,.5)},
     {name:'Stocky · fit whole score 1:1',key:'0',run:()=>resetStocky(stockyCamera)},
@@ -140,10 +148,11 @@
     {name:'Toggle automatic scene orbit',key:'',run:()=>toggleAutoOrbit()},
     {name:'Reset scene pan / zoom',key:'',run:()=>{camera.panX=0;camera.panY=0;camera.zoom=1;}},
     {name:'Toggle keyboard PLAY / EDIT mode',key:'⌘ E',run:togglePerformance},
+    {name:'Toggle audio mixer console',key:'Ctrl M',run:toggleMixer},
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
-    {name:'Toggle visuals-only mode',key:'Ctrl M',run:toggleInfo},
+    {name:'Toggle visuals-only mode',key:'Ctrl ⇧ M',run:toggleInfo},
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -200,11 +209,15 @@
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&['BracketLeft','BracketRight'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();navigateSection(e.code==='BracketRight'?1:-1);return;}
       if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyF'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleFollowTime();return;}
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
+      const emptyMode=emptyEditorShortcut(e);
+      if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
+      const mixAction=mixerShortcut(e);
+      if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleLoop();return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&(e.code==='KeyE'||e.key.toLowerCase()==='e')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;togglePerformance();}return;}
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopImmediatePropagation();session.wrapMode=(session.wrapMode+1)%3;return;}
       if(e.altKey&&!e.ctrlKey&&!e.metaKey&&['KeyR','KeyV','KeyP','KeyC','KeyG'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();const name=e.code==='KeyR'?'syno:audio-render':e.code==='KeyV'?(e.shiftKey?'syno:capture-settings':'syno:record'):e.code==='KeyP'?'syno:capture-image':e.code==='KeyC'?'syno:captions':'syno:guide';window.dispatchEvent(new Event(name));}
-      else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['m','f'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation();if(e.key.toLowerCase()==='m')toggleInfo();else void toggleFullscreen();}
+      else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();e.stopImmediatePropagation();void toggleFullscreen();}
       else if(((e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))||e.key==='Escape'){
         e.preventDefault();e.stopImmediatePropagation();stop();
         if(e.key==='Escape'){shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
@@ -220,12 +233,31 @@
       if(engine.failure){session.message=engine.failure;engine.failure='';}
       if(engine.running&&engine.currentScore?.randomTimeSource&&!session.dirty)session.applied=engine.currentScore;
       if(!engine.running)mutationAt=0;
-      if(engine.running&&session.playbackDocumentId===session.activeDocumentId&&!session.mutationPaused&&!mutating&&engine.time>=mutationAt+Math.max(1,session.mutationEvery)){
-        mutationAt=engine.time;const regions=session.score.mutations??[],region=regions[session.mutationGeneration%Math.max(1,regions.length)];
-        if(region&&!session.score.diagnostics.length){if(region.agent){window.dispatchEvent(new CustomEvent('syno:mutate-ai',{detail:region}));}
-        else {const result=mutateLocal(session.source,region,session.seed,session.mutationGeneration);if(result){mutating=true;void commitMutation(result.source,result.description).finally(()=>mutating=false);}}}
+      const allRegions=session.score.mutations??[];
+      const timeMatched=allRegions.find(r=>r.sectionTime&&engine.cycleTime>=r.sectionTime[0]&&engine.cycleTime<r.sectionTime[1]);
+      const nextStepInterval=Math.max(0.5,(timeMatched??allRegions[session.mutationGeneration%Math.max(1,allRegions.length)])?.interval??session.mutationEvery);
+      if(engine.running&&session.playbackDocumentId===session.activeDocumentId&&!session.mutationPaused&&!mutating&&allRegions.length&&engine.time>=mutationAt+nextStepInterval){
+        mutationAt=engine.time;
+        const eligible=allRegions.filter(r=>!r.agent||!['free','section'].includes(r.target??'free')||!accretionCapacity(session.source,r,session.seed,session.mutationLayerLimit).full);
+        if(!eligible.length){session.mutationPaused=true;session.mutationStatus='Growth expression limit reached · music retained';}
+        else{
+          const inSection=eligible.find(r=>r.sectionTime&&engine.cycleTime>=r.sectionTime[0]&&engine.cycleTime<r.sectionTime[1]);
+          const region=inSection??eligible[session.mutationGeneration%eligible.length];
+          if(region&&!session.score.diagnostics.length){
+            if(region.agent)window.dispatchEvent(new CustomEvent('syno:mutate-ai',{detail:region}));
+            else{const result=mutateLocal(session.source,region,session.seed,session.mutationGeneration);if(result){mutating=true;void commitMutation(result.source,result.description).finally(()=>mutating=false);}}
+          }
+        }
       }
       session.audioHealth=engine.health;session.time=engine.cycleTime;session.totalTime=engine.time;session.level=engine.level;
+      if(session.mixerMode){
+        const mm=engine.masterMeters,prevM=session.masterMeters.levels;
+        session.masterMeters={mode:mm.mode,levels:mm.levels.map((v,i)=>Math.max(v,(prevM[i]??0)*0.82))};
+        const live=engine.channelLevels(),nextCh:Record<string,number>={};
+        for(const [k,v] of Object.entries(session.channelMeters)){const d=v*0.82;if(d>0.004)nextCh[k]=d;}
+        for(const [k,v] of live)nextCh[k]=Math.max(v,nextCh[k]??0);
+        session.channelMeters=nextCh;
+      }
       session.visualEvents=engine.running?engine.visualEvents:[];
       const ids=engine.running?engine.activeSourceIds:[];
       const signature=ids.join(',');if(signature!==previousIds){previousIds=signature;session.activeIds=ids;}
@@ -300,7 +332,7 @@
   </main>
   <footer class="statusbar">
 <button class="context-command" class:available={!!session.contextCommand} disabled={!session.contextCommand} aria-label="Command under cursor · open Help" title={session.contextCommand?`${session.contextCommand.name} · ${session.contextCommand.token} · click / Ctrl+H to open Help`:"Move the cursor over a syNo command · Ctrl+H opens Help"} onclick={openContextHelp}><span>{session.contextCommand?.name??'syNo language'}</span></button>
-<div class="footer-group edit-group" role="group" aria-label="Editor and performance"><button class="follow-time" class:enabled={session.followTime} aria-pressed={session.followTime} aria-label="Follow current time" title={`Follow current time: ${session.followTime?'on':'off'} · editor + Stocky · Alt F`} onclick={toggleFollowTime}>F</button><button class="wrap-status" class:enabled={session.wrapMode!==0} aria-label="Cycle word wrap" title={`Word wrap ${[100,70,30][session.wrapMode]}%${session.wrapMode===0?' · free / off':''} · Ctrl+Z · cycle 100 → 70 → 30`} onclick={()=>session.wrapMode=(session.wrapMode+1)%3}>W{#if session.wrapMode}<small>{[100,70,30][session.wrapMode]}</small>{/if}</button><button class="performance-status" class:enabled={session.performanceMode} aria-label="Keyboard PLAY mode" aria-pressed={session.performanceMode} title="Keyboard PLAY / EDIT · Cmd/Ctrl+E · Q/A … [/' change values from the cursor" onclick={togglePerformance}>E<small>{session.performanceMode?'PLAY':''}</small></button><button class="update-status" class:enabled={session.updateMode!=='manual'} class:pending={session.pendingHotEdit} onclick={cycleUpdateMode} aria-label={`Update mode: ${session.updateMode}`} title={`${UPDATE_INFO[session.updateMode].title} · click to cycle manual → next loop → on writing. Alt-arrows follows this mode; Cmd/Ctrl+Enter always applies immediately.`}>U<small>{UPDATE_INFO[session.updateMode].mark}</small></button><label class="hot-glide" title="Parameter smoothing in seconds · U selects manual / next loop / on-writing updates">glide <input aria-label="Hot edit glide seconds" type="number" min="0" max="10" step="0.1" bind:value={session.hotEditSeconds} onchange={()=>{session.hotEditSeconds=Math.max(0,Math.min(10,Number(session.hotEditSeconds)||0));try{localStorage.setItem('syno.lab.hotEditSeconds',String(session.hotEditSeconds));}catch{}}}/>s</label></div>
+<div class="footer-group edit-group" role="group" aria-label="Editor and performance"><button class="follow-time" class:enabled={session.followTime} aria-pressed={session.followTime} aria-label="Follow current time" title={`Follow current time: ${session.followTime?'on':'off'} · editor + Stocky · Alt F`} onclick={toggleFollowTime}>F</button><button class="wrap-status" class:enabled={session.wrapMode!==0} aria-label="Cycle word wrap" title={`Word wrap ${[100,70,30][session.wrapMode]}%${session.wrapMode===0?' · free / off':''} · Ctrl+Z · cycle 100 → 70 → 30`} onclick={()=>session.wrapMode=(session.wrapMode+1)%3}>W{#if session.wrapMode}<small>{[100,70,30][session.wrapMode]}</small>{/if}</button><button class="performance-status" class:enabled={session.performanceMode} aria-label="Keyboard PLAY mode" aria-pressed={session.performanceMode} title="Keyboard PLAY / EDIT · Cmd/Ctrl+E · Q/A … [/' change values from the cursor" onclick={togglePerformance}>E<small>{session.performanceMode?'PLAY':''}</small></button><button class="mixer-status" class:enabled={session.mixerMode} aria-label="Audio mixer console" aria-pressed={session.mixerMode} title="Direct audio mixer console · Ctrl+M · v / p / fx / M / S / !mon" onclick={toggleMixer}>M<small>{session.mixerMode?'MIX':''}</small></button><button class="update-status" class:enabled={session.updateMode!=='manual'} class:pending={session.pendingHotEdit} onclick={cycleUpdateMode} aria-label={`Update mode: ${session.updateMode}`} title={`${UPDATE_INFO[session.updateMode].title} · click to cycle manual → next loop → on writing. Alt-arrows follows this mode; Cmd/Ctrl+Enter always applies immediately.`}>U<small>{UPDATE_INFO[session.updateMode].mark}</small></button><label class="hot-glide" title="Parameter smoothing in seconds · U selects manual / next loop / on-writing updates">glide <input aria-label="Hot edit glide seconds" type="number" min="0" max="10" step="0.1" bind:value={session.hotEditSeconds} onchange={()=>{session.hotEditSeconds=Math.max(0,Math.min(10,Number(session.hotEditSeconds)||0));try{localStorage.setItem('syno.lab.hotEditSeconds',String(session.hotEditSeconds));}catch{}}}/>s</label></div>
 <div class="footer-group space-group" role="group" aria-label="Space and view"><button class="view-status" class:enabled={camera.autoRotate} aria-pressed={camera.autoRotate} aria-label="Automatic scene rotation" title="AUTO · autopan / automatic Y orbit · camera only" onclick={()=>toggleAutoOrbit()}>AUTO</button>{#if session.visualization==='stocky'}<button class="view-status" aria-label="Reset Stocky horizontal zoom" title="Stocky horizontal zoom · pinch / + − · click or 0 = fit 1:1" onclick={()=>resetStocky(stockyCamera)}>{stockyCamera.zoom===1?'1:1':stockyCamera.zoom.toFixed(1)+'×'}</button>{:else}<button class="view-status" aria-label="Toggle cube projection" title={`Projection: ${camera.projection} · click to toggle`} onclick={()=>camera.projection=camera.projection==='isometric'?'perspective':'isometric'}>{camera.projection==='isometric'?'ISO':'PER'}</button>{/if}<button class="view-status" class:enabled={camera.panMode} aria-label="Toggle scene pan" aria-pressed={camera.panMode} title="PAN · drag to move scene · Shift+drag / Shift+two-finger scroll · double-click resets position" onclick={()=>camera.panMode=!camera.panMode} ondblclick={()=>{camera.panX=0;camera.panY=0;}}>PAN</button><button class:enabled={session.spatialOverlay} aria-pressed={session.spatialOverlay} aria-label="Speaker overlay" title="Speakers · overlay on FOLD · independent of parameter XYZ" onclick={()=>session.spatialOverlay=!session.spatialOverlay}>SP</button></div>
 <div class="footer-group output-group" role="group" aria-label="Audio render and video"><button class="audio-render-status" aria-label="Render audio" title="R · Alt R · render audio · stereo / spatial · WAV / OGG / MP3" onclick={()=>window.dispatchEvent(new Event('syno:audio-render'))}>R</button><div class="video-well" role="group" aria-label="Video and image capture"><button class="video-main" class:live={session.recording} aria-label={session.recording?'Stop video recording':'Record video and audio'} title="V · video + audio · Alt V / Shift-click for composition formats" onclick={e=>window.dispatchEvent(new Event(e.shiftKey?'syno:capture-settings':'syno:record'))}>V</button><div class="video-subs"><button aria-label="Video composition settings" title="Video formats · Alt Shift V" onclick={()=>window.dispatchEvent(new Event('syno:capture-settings'))}>⋯</button><button class:enabled={session.subtitles} aria-pressed={session.subtitles} aria-label="Command subtitles" title="Command subtitles · Alt C" onclick={()=>session.subtitles=!session.subtitles}>CC</button><button aria-label="Save scene image" title="Save PNG · Alt P" onclick={()=>window.dispatchEvent(new Event('syno:capture-image'))}>PNG</button><button class:enabled={session.captureGuide} aria-pressed={session.captureGuide} aria-label="Capture frame" title="Composition frame · Alt G" onclick={()=>session.captureGuide=!session.captureGuide}><Scan size={11}/></button></div></div></div>
 <div class="agent-status-group"><span class="agent-model-select" title={`Agent model · ${session.aiSelectedModel.replace(/^ollama:/,'')||'loading inventory'} · selection saves the syNo default`}><select aria-label="Agent model" value={session.aiSelectedModel} disabled={session.aiActivity.working||!session.aiModels.length} onchange={(event)=>chooseAgentModel(event.currentTarget.value)}>{#if !session.aiModels.length}<option value="">model…</option>{/if}{#each session.aiModels as m}<option value={m.id}>{m.name}</option>{/each}</select><span aria-hidden="true">⌄</span></span>{#if aiIndicator}<button class="ai-status" class:working={aiIndicator.working} aria-label="AI token activity" title={`${aiIndicator.title} · ${session.mutationStatus}`} onclick={()=>workspace?.open('agents')}><i aria-hidden="true"></i>{aiIndicator.label}</button>{/if}</div>
@@ -310,7 +342,7 @@
 <input type="file" accept=".syn,.syno,.txt,text/plain" bind:this={fileInput} onchange={(e)=>void importFile(e)} hidden/>
 {#if palette}<div class="palette-backdrop" role="presentation" onclick={(e)=>{if(e.target===e.currentTarget)palette=false;}}><dialog open class="command-palette" aria-modal="true" aria-label="Command palette"><div class="command-search"><Command size={18}/><input bind:this={commandInput} aria-label="Search commands" bind:value={query} placeholder="What would you like to do?" onkeydown={(e)=>{if(e.key==='Enter'&&commands[0]){e.preventDefault();execute(commands[0].run);}}}/><button class="icon-button" onclick={()=>palette=false} aria-label="Close commands"><X size={16}/></button></div><div class="command-results">{#each commands as command}<button onclick={()=>execute(command.run)}><span>{command.name}</span><kbd>{command.key}</kbd></button>{/each}{#if !commands.length}<p>No matching commands.</p>{/if}</div></dialog></div>{/if}
 
-<PerformanceControls/><AudioRender/>
+<PerformanceControls/><AudioMixer/><AudioRender/>
 {#if shareDialog}{#key shareDialog.patch}<SharePatch patch={shareDialog.patch} incoming={shareDialog.incoming} onclose={()=>shareDialog=undefined} onopen={openPatch} onsaved={()=>{refreshLocalLibrary();session.message='Saved in My patches';}}/>{/key}{/if}
 {#if patchEditDialog}
   <div class="palette-backdrop" role="presentation" onclick={(e)=>{if(e.target===e.currentTarget)patchEditDialog=undefined;}}>

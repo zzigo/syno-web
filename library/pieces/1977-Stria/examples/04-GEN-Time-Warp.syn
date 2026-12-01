@@ -1,0 +1,13 @@
+# 1977-STRIA · STUDY 04 · GEN TIME WARPING — analytical demonstration
+# A GEN table has no duration of its own: its shape and the time spent reading
+# it are independent. [name;attack,decay] uses the four-region LINEN pointer of
+# Dahan's reconstruction (0→.25→.5→.75→1); [name;pointer] supplies any pointer.
+!t[GEN time warping · shape and reading time]
+env=[0:0 .25:.33 .5:1 .75:.33 1:0]
+#linear reading across the whole gate
+s220v3[env]'12.319
+#attack 2.435 s, decay 5.17 s, the rest distributes the middle regions
+s220v3[env;2.435,5.17]'12.319
+#an arbitrary breakpoint pointer: output(t) = env(pointer(t))
+pointer=[0:0 .2:.75 .55:.25 1:1]
+s220v3[env;pointer]'12.319

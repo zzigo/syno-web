@@ -1,14 +1,17 @@
-import {chordRanges} from './chords';
+import {chordRanges,isMusicalSharp} from './chords';
 import {lyricRanges} from './lyrics';
+import {mixerRepresentedSpans} from './mixer';
 import {numberRoles} from './number-roles';
 export const PLAY_KEYS=[['q','a'],['w','s'],['e','d'],['r','f'],['t','g'],['y','h'],['u','j'],['i','k'],['o','l'],['p',';'],['[',"'"]] as const;
 const codes=[['KeyQ','KeyA'],['KeyW','KeyS'],['KeyE','KeyD'],['KeyR','KeyF'],['KeyT','KeyG'],['KeyY','KeyH'],['KeyU','KeyJ'],['KeyI','KeyK'],['KeyO','KeyL'],['KeyP','Semicolon'],['BracketLeft','Quote']];
 export function playKey(code:string,key:string){for(let index=0;index<PLAY_KEYS.length;index++)for(let side=0;side<2;side++)if(code===codes[index][side]||(!code&&key.toLowerCase()===PLAY_KEYS[index][side]))return {index,direction:side===0?1:-1};}
 export interface PerformanceSlot {from:number;to:number;text:string;label:string;step:number;min:number;max:number;log:boolean;integer:boolean}
-export function performanceSlots(source:string,cursor:number,limit:number=PLAY_KEYS.length):PerformanceSlot[]{
+export function performanceSlots(source:string,cursor:number,limit:number=PLAY_KEYS.length,excludeMixer=false):PerformanceSlot[]{
  const values:PerformanceSlot[]=[];
+ const mixerSpans=excludeMixer?mixerRepresentedSpans(source):[];
  for(const role of numberRoles(source)){
   if(!Number.isFinite(Number(role.text)))continue;
+  if(mixerSpans.length&&mixerSpans.some(s=>role.from<s.to&&role.to>s.from))continue;
   const before=source[role.from-1],packed=/^[0-9]{3}$/.test(role.text)&&/[GASHRK]/.test(before??''),adsr=/^[0-9]{4}$/.test(role.text)&&before==='e';
   if(packed||adsr){for(let i=0;i<role.text.length;i++)values.push({from:role.from+i,to:role.from+i+1,text:role.text[i],label:packed?`${before} · ${['N','U','D'][i]}`:`e · ${['A','D','S','R'][i]}`,step:1,min:0,max:9,log:false,integer:true});continue;}
   const prefix=source.slice(source.lastIndexOf('\n',role.from-1)+1,role.from),op=prefix.match(/([A-Za-z'])(?:[^A-Za-z']*)$/)?.[1]??'';
@@ -36,7 +39,7 @@ export interface PerformanceTime{from:number;to:number;text:string;unit:'s'|'n'|
 export function performanceTime(source:string,cursor:number):PerformanceTime|undefined{
  for(const match of source.matchAll(/'([nb]?)(\d+(?:\.\d*)?|\.\d+)(?:\/(\d+(?:\.\d*)?|\.\d+))?/g)){
   const from=match.index!,to=from+match[0].length;if(to<cursor||lyricRanges(source).some(r=>from>=r.from&&from<r.to))continue;
-  const lineStart=source.lastIndexOf('\n',from)+1;if([...source.slice(lineStart,from).matchAll(/#/g)].some(m=>![...lyricRanges(source),...chordRanges(source)].some(r=>lineStart+m.index!>=r.from&&lineStart+m.index!<r.to)))continue;
+  const lineStart=source.lastIndexOf('\n',from)+1;if([...source.slice(lineStart,from).matchAll(/#/g)].some(m=>!isMusicalSharp(source,lineStart+m.index!)&&![...lyricRanges(source),...chordRanges(source)].some(r=>lineStart+m.index!>=r.from&&lineStart+m.index!<r.to)))continue;
   const numeric=match[2],decimals=numeric.includes('.')?numeric.length-numeric.indexOf('.')-1:0;
   return {from,to,text:match[0],unit:match[1] as 'n'|'b'||'s',numerator:Number(numeric),divisor:Number(match[3]??1),step:10**-decimals};
  }
@@ -52,8 +55,8 @@ export function timeText(time:PerformanceTime,numerator:number){
 }
 
 /** At end-of-score, recover the last numeric statement instead of opening an empty PLAY console. */
-export function performanceAnchorAt(source:string,cursor:number){
- const next=performanceSlots(source,cursor,1)[0];if(next)return next.from;
- const all=performanceSlots(source,0,Number.MAX_SAFE_INTEGER),last=all.at(-1);if(!last)return Math.max(0,Math.min(source.length,cursor));
+export function performanceAnchorAt(source:string,cursor:number,excludeMixer=false){
+ const next=performanceSlots(source,cursor,1,excludeMixer)[0];if(next)return next.from;
+ const all=performanceSlots(source,0,Number.MAX_SAFE_INTEGER,excludeMixer),last=all.at(-1);if(!last)return Math.max(0,Math.min(source.length,cursor));
  const lineStart=source.lastIndexOf('\n',last.from-1)+1;return all.find(slot=>slot.from>=lineStart)!.from;
 }

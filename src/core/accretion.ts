@@ -2,7 +2,11 @@ import {audibleIdentity} from './audible-identity';
 import {compactAgentNumbers} from './agent-numbers';
 import {compile,eventData} from './parser';
 import {filterHz} from '../audio/effects';
+import {buildHydraContext} from '../agents/context/hydra';
+import {TIMING_RULES} from '../agents/context/capabilities';
 import type {MutationRegion} from './mutation';
+export const HYDRA_MINI_MANUAL = buildHydraContext(false);
+
 /** Model output is a data-only insertion. Existing text and musical events are immutable. */
 export function parseAddition(text:string):string|undefined {
  try{const value=JSON.parse(text);return typeof value.append==='string'&&value.append.trim()?value.append.trim():undefined;}catch{
@@ -12,12 +16,19 @@ export function parseAddition(text:string):string|undefined {
  }
 }
 export function accretionCapacity(source:string,region:MutationRegion,seed:number,limit=12){
+ const effectiveLimit=region.maxExpressions??limit;
  const score=compile(source,seed);
- const expressions=new Set(score.events.filter(e=>e.from>=region.from&&e.to<=region.to).map(e=>`${e.from}:${e.to}`)).size;
- return {expressions,limit,full:expressions>=limit||score.events.length>=512};
+ const countFrom=region.generatedFrom??region.from;
+ const keys=new Set<string>();
+ for(const e of score.events){
+  const r=e.exprRange??e.soundRange??e;
+  if(r.from>=countFrom&&r.to<=region.to)keys.add(`${r.from}:${r.to}`);
+ }
+ const expressions=keys.size;
+ return {expressions,limit:effectiveLimit,full:expressions>=effectiveLimit||score.events.length>=512};
 }
 export function accretionLevels(source:string,region:MutationRegion,seed:number){
- const score=compile(source,seed),events=score.events.filter(e=>e.from>=region.from&&e.to<=region.to),peak=Math.max(.1,...events.map(e=>Math.max(e.volume.start,e.volume.end,...e.volume.points?.map(p=>p.value)??[])));
+ const score=compile(source,seed),inRegion=score.events.filter(e=>e.from>=region.from&&e.to<=region.to),events=inRegion.length?inRegion:score.events,peak=Math.max(.1,...events.map(e=>Math.max(e.volume.start,e.volume.end,...e.volume.points?.map(p=>p.value)??[])));
  return {min:Math.max(.01,Math.min(.3,peak*.15)),max:Math.max(.5,Math.min(3,peak*1.25)),suggested:[Math.max(.1,peak*.5),Math.min(3,peak)],presence:Math.min(.5,score.duration*.15)};
 }
 export function validateAccretion(source:string,region:MutationRegion,addition:string,seed:number,limit=12){
@@ -32,7 +43,7 @@ export function validateAccretion(source:string,region:MutationRegion,addition:s
  if(!enlarged||after.mutations?.length!==before.mutations?.length)return reject('The addition must stay inside the original mutable growth scope.');
  if(after.seed!==before.seed||after.period!==before.period||Math.abs(after.duration-before.duration)>1e-8)return reject('Keep the original seed, loop duration and pulse. Use shorter new layers.');
  if(after.events.length>512||after.duration>120)return reject('Growth reached the event or duration budget.');
- if(after.feedback.length!==before.feedback.length)return reject('Add voices, not a new feedback circuit.');
+ if(after.feedback.length<before.feedback.length)return reject('Preserve all existing feedback circuits.');
  const previous=eventData(before),next=eventData(after),byId=new Map(after.events.map((e,i)=>[e.id,i]));
  for(let i=0;i<before.events.length;i++){
   const index=byId.get(before.events[i].id);
@@ -55,12 +66,14 @@ export function additionProtocolError(text:string,expected:'append'|'daughter'='
  const first=text.match(/^\s*\{\s*"((?:[^"\\]|\\.)*)"\s*:/);
  if(!first)return undefined;
  let key:string;try{key=JSON.parse('"'+first[1]+'"');}catch{return undefined;}
+ if(expected==='daughter'&&(key==='daughter'||key==='parent'))return undefined;
  if(key!==expected)return `Expected {"${expected}":${expected==='append'?'"syNo code"':'{...}'}}; received key "${key.slice(0,60)}". Return executable notation data, not a song description or metadata. No music was changed.`;
  return undefined;
 }
 /** A compact real language contract, rather than a menu of precomputed edits. */
-export function accretionMessages(body:string,algorithm:string,duration:number,remaining:number,lastError='',controls?:MutationRegion['parameters'],model=''){
+export function accretionMessages(body:string,algorithm:string,duration:number,remaining:number,lastError='',controls?:MutationRegion['parameters'],model='',directive=''){
  const region={from:0,to:body.length,algorithm:'A' as const,agent:true},levels=accretionLevels(body,region,3181),parent=compile(body).events.find(e=>e.modulation)||compile(body).events.find(e=>e.wave!=='n');
+ const hasHydra=body.includes('h[');
  const characters:Record<string,string>={A:'APOMIXIS: choose ONE existing voice as a clonal parent, retain its recognizable waveform/FM ratio and contour; grow a complete audible daughter gesture. Somatic mutation varies one or two dimensions (FM index, filter contour, onset or register). Dormancy changes onset; rare dispersal uses a fifth or octave. Never simply halve volume or append an unrelated short beep.',G:'PHYLLOTAXIS: progressively distribute related voices in pitch, pan and onset around a shared motif.',S:'STOLON: extend a connected runner gesture, then grow a related offshoot with a displaced onset.',H:'APICAL DOMINANCE: retain the leading voice and develop a subordinate lateral branch with contrasting register.',R:'TROPISM: bend a related voice toward a pitch/filter/pan target with a continuous trajectory.',K:'COLONISATION: fill an unoccupied register, rhythmic gap or stereo region with connected material.',L:'L-SYSTEM: grow a coherent related phrase beside the preserved grammar, not an unrelated isolated note.'};
  if(/smollm/i.test(model)){
   const goals:Record<string,string>={G:'distribute a related voice across pitch and pan',S:'extend a phrase with a delayed offshoot',H:'add a softer side voice below the lead',R:'bend pitch or pan smoothly toward a target',K:'fill a gap in register, time or pan',L:'add a related branching phrase',A:'add a related daughter voice'};
@@ -79,6 +92,13 @@ ${lastError?'Correction required: '+lastError+'\n':''}Return only {"append":"new
  return [
  {role:'system' as const,content:`You compose syNo by ACCRETION: write new musical layers beside the existing music, never replace it. Use at most one decimal place in generated syNo numbers (x.x). Return ONLY JSON {"append":"new syNo code"}. No markdown. The append string is inserted at the END of the provided parenthesized region. Do not repeat the existing code or close that region. A quieter copy is NOT a new layer: change pitch, timbre, rhythm, pan or effects.
 LANGUAGE: s=sine, t=triangle, a=sawtooth, q=square; followed by Hz 20..12000. n1/2/3=white/pink/brown noise. Modifiers: v0..9 gain (NEW VOICES MUST EXPLICITLY USE v${levels.min.toFixed(2)}..${levels.max.toFixed(2)}; aim near v${levels.suggested.map(v=>v.toFixed(2)).join("..")}, relative to the parents), p-1..1 pan, f0..9 lowpass, r0..9 reverb, d0.001..9 echo, h0..9 chopper. e0254 ADSR, e0 bypass. Apostrophe sets seconds: t330v0.2e0254'0.3p0.5. A numeric prefix offsets onset: 0.2s440v0.1'0.2. Colon introduces FM: t330:s82.5i2v0.15'0.3. > and < interpolate parameters, independently timed with apostrophe. Whitespace separates simultaneous expressions. Lists s[220 330 ~ 440] subdivide rhythm; nested [ ] subdivide again; ~ rests. n-prefixed list positions use the current tuning; Hz lists are always valid. Multi-letter definitions: motif=(t330v0.1'0.3), invoke motif. Parentheses repeat finite groups: (s330v0.1'0.2)3. Keep all expression names unique. No new growth headers, agent markers, tempo declarations, input atoms, feedback circuits or global settings. Do not use JavaScript.
-Add ONE developed audible layer or TWO complementary layers. Avoid tiny, nearly silent isolated beeps. Use contours or a small rhythmic cell to develop the parent material. Use only a few meaningful modifiers, not a catalogue of effects. Always write an explicit note duration. For pitched daughters omit f or use f4..9 so the filter does not erase the fundamental. ${parent?`A suitable parent has carrier ${parent.freq.start} Hz${parent.modulation?` and modulator ${parent.modulation.start} Hz`:""}, v${parent.volume.start}. Preserve this lineage or transpose the related frequencies together while developing a complete contour.`:"Develop the existing noise or timbral gesture."} Total new note time must be at least ${levels.presence.toFixed(2)} seconds. Keep previous material clearly audible. Total onset+duration of all new material must fit within ${duration} seconds so the loop never changes length. At most ${remaining} new sound expressions. Example valid response: {"append":"t330v0.1e0254'0.2p0.5"}. Compose your own coherent addition. Respond with real code, not a mutation choice/index.`},
- {role:'user' as const,content:`Growth character: ${characters[algorithm]??algorithm}. ${controls?`Controls: N=${controls.count} lineage steps, U=${controls.mutation.toFixed(3)} somatic variation, D=${controls.spread.toFixed(3)} spatial spread. Respect these characteristics without adding a static growth header.`:""} Current music to KEEP unchanged:\n${body}\nCompose new material that grows from its timbre, pitches or rhythm, while leaving room for all existing layers.${lastError?' Previous proposal was rejected: '+lastError+'. Correct that problem.':''} Return {"append":"..."}.`}
+Add ONE developed audible layer or TWO complementary layers. Avoid tiny, nearly silent isolated beeps. Use contours or a small rhythmic cell to develop the parent material. Use only a few meaningful modifiers, not a catalogue of effects. Always write an explicit note duration. For pitched daughters omit f or use f4..9 so the filter does not erase the fundamental. ${parent?`A suitable parent has carrier ${parent.freq.start} Hz${parent.modulation?` and modulator ${parent.modulation.start} Hz`:""}, v${parent.volume.start}. Preserve this lineage or transpose the related frequencies together while developing a complete contour.`:"Develop the existing noise or timbral gesture."} Total new note time must be at least ${levels.presence.toFixed(2)} seconds. Keep previous material clearly audible. Total onset+duration of all new material must fit within ${duration} seconds so the loop never changes length. At most ${remaining} new sound expressions.
+HIGHER-STAGE OPERATIONS (evolve beyond basic notes as the piece grows!):
+- Talea & Rhythm: s[c d e]'[x . X _]'2 (x=hit, X=accent, .=rest, _=tie, [...] subdivide, (..)N repeat), Euclidean '[5, 8], 'strum.02, 'pad.
+- Advanced Processing & Buses: ordered output buses {...}f4>8r5h2p-1>1, formant vowel filters f[a e i o u], bandpass fb800,4, local cell FX cd.3r4, cascade FM s220:s55:t27.5i3.
+- Feedback & Recursion: {n1v0.02'0.02e0}d0.012g0.8f6x0.35v${levels.suggested[0].toFixed(2)}'${Math.min(duration,4)} (must fit inside ${duration}s), recursive repeats (motif)3, parameterized templates cell=(s*:s*i2v${levels.suggested[0].toFixed(2)}'0.3) cell220,55, or L-system grammars L2:F F>F[+F][-F] @F=cell.
+- Lyrics / Vocoder: l[word]:s220w4>8v${levels.suggested[0].toFixed(2)}'${Math.min(duration,2)} or l_[phrase]'[(x . X _)]'${Math.min(duration,2)}.
+${TIMING_RULES}
+${hasHydra?'\n'+HYDRA_MINI_MANUAL+'\nYou may also evolve h[...] visual layers synchronized to the music.\n':''}Example valid response: {"append":"t330v0.1e0254'0.2p0.5"}. Compose your own coherent addition. Respond with real code, not a mutation choice/index.`},
+ {role:'user' as const,content:`Growth character: ${characters[algorithm]??algorithm}. ${controls?`Controls: N=${controls.count} lineage steps, U=${controls.mutation.toFixed(3)} somatic variation, D=${controls.spread.toFixed(3)} spatial spread. Respect these characteristics without adding a static growth header.`:""} ${directive?`Inline fine-tuning directive: "${directive}". `:''}Current music to KEEP unchanged:\n${body}\nCompose new material that grows from its timbre, pitches or rhythm, while leaving room for all existing layers.${lastError?' Previous proposal was rejected: '+lastError+'. Correct that problem.':''} Return {"append":"..."}.`}
  ];}

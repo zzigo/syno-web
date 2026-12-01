@@ -2,14 +2,15 @@
 # A seeded swarm steers by three urges, bounded in the FOLD cube; each agent
 # becomes a voice at its evolved position (x pan, y pitch, z intensity).
 #
-# Short form  B<quantity><separation><alignment><cohesion>  — 1–4 digits 0–9,
+# Short form  B<quantity><separation><alignment><cohesion>[<speed>]  — 1–5 digits 0–9,
 #   default-data rule fills missing digits (so B1 and bare B are valid):
 #   quantity 9 = 90 agents (digit x 10, floored at 10)
 #   separation / alignment / cohesion = the three steering weights
+#   speed = 0 (or omitted) static snapshot; 1–9 dynamic XYZ trajectory mapped via @xyz
 # Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])
 #   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,
 #   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,
-#   tw seek-centre, ow wall-avoid, ww wander.
+#   tw seek-centre, ow wall-avoid, ww wander, sp dynamic trajectory speed (0–9).
 #
 # Loop OFF: one flock, read once.
 !b96
@@ -21,3 +22,5 @@ B9019 s220v3e0254'0.2
 B(48,5,4,5,6,7) s110v3e0254'0.25
 ;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>
 B(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3
+;<dynamic trajectory — 5th digit speed 6 into @pof>
+B45456@pof s110v2e0254'0.6

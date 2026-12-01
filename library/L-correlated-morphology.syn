@@ -1,0 +1,5 @@
+# L · CORRELATED MORPHOLOGY / order, depth, coordinates and deterministic seed / seed 3181
+# Correlates global growth order, local branch depth and seeded micro-variation.
+!vl
+organ=s*:s55i*v*p*f*e0252'*
+L335:F F>F[+F][-F]F @F=organ$order[130:520],$depth[0.5:7],$len[0.4:1.8],$x[-0.9:0.9],$rand[3:8],$len[.05:.25]

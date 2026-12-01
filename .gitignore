@@ -9,3 +9,6 @@ dist/
 /output/
 *.log
 *.tsbuildinfo
+
+# local deploy secrets (never committed)
+.env

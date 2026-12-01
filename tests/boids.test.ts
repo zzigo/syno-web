@@ -56,3 +56,34 @@ test('boids long form takes the full Reynolds set as 2-letter tags',()=>{
   assert.equal(r.events.length,48);
   assert.match(compile("B(32, vx9.5) s110'0.2").diagnostics[0].message,/vx is 0–9/);
 });
+
+test('5-digit B<q><s><a><c><speed>: speed 0 is static, 1-9 traces dynamic XYZ trajectories into @xyz',()=>{
+  const stat=compile("B45450 s110v2e0254'0.4",3181);
+  assert.deepEqual(stat.diagnostics,[]);
+  assert.equal(stat.events.length,40);
+  assert.equal(stat.events[0].node?.trajectory,undefined);
+  assert.equal(stat.events[0].pan.points,undefined);
+  assert.ok(stat.events[1].t>0);
+
+  const dyn=compile("B95456@pof s110v2e0254'0.4",3181);
+  assert.deepEqual(dyn.diagnostics,[]);
+  assert.equal(dyn.events.length,90);
+  assert.ok(dyn.events.every(e=>e.t===0)); // all 90 agents start synchronously as an emergent flock
+  const ev=dyn.events[0];
+  assert.equal(ev.node?.trajectory?.length,8);
+  assert.equal(ev.pan.points?.length,8);
+  assert.equal(ev.freq.points?.length,8);
+  assert.equal(ev.filter?.points?.length,8);
+  assert.ok(ev.pan.points!.some(p=>Math.abs(p.value-ev.pan.start)>1e-6));
+
+  // Long form sp tag also enables synchronous dynamic trajectories
+  const dynLong=compile("B(24, sw5, aw4, cw5, sp5)@pov s110v2e0254'0.4",3181);
+  assert.deepEqual(dynLong.diagnostics,[]);
+  assert.equal(dynLong.events.length,24);
+  assert.ok(dynLong.events.every(e=>e.t===0));
+  assert.equal(dynLong.events[0].volume.points?.length,8);
+
+  // Deterministic per seed
+  const dyn2=compile("B95456@pof s110v2e0254'0.4",3181);
+  assert.deepEqual(dyn.events.map(e=>e.node!.trajectory),dyn2.events.map(e=>e.node!.trajectory));
+});

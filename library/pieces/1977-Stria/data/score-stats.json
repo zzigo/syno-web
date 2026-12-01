@@ -1,0 +1,318 @@
+{
+  "provenance": {
+    "title": "John Chowning, Stria (1977) — Kevin Dahan Csound reconstruction",
+    "sourceUrl": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/stria.csd",
+    "retrieved": "2026-12-01",
+    "sourceFile": "/tmp/stria/stria-reference.csd",
+    "sourceSha256": "d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8",
+    "sourceBytes": 127645,
+    "sourceLines": 704,
+    "scoreBlockLines": [
+      247,
+      700
+    ],
+    "extractionScope": "Aggregate statistics, GEN tables and a handful of individual reference elements only; the complete Csound score/orchestra is deliberately not copied into this repository.",
+    "extractionTool": "tools/parse-score.mjs"
+  },
+  "totalI1Events": 383,
+  "perSectionCounts": {
+    "T0": 44,
+    "T286": 98,
+    "T466": 91,
+    "T610": 76,
+    "T754G": 47,
+    "END": 27
+  },
+  "functionIds": {
+    "note": "Counts of i1 events per GEN-table id selected in each function field (p28 amp, p29 skew, p30 index A, p31 index B). f8 is never selected by any event.",
+    "ampFuncs": {
+      "2": 341,
+      "7": 42
+    },
+    "skewFuncs": {
+      "6": 383
+    },
+    "iaFuncs": {
+      "2": 35,
+      "3": 321,
+      "5": 27
+    },
+    "ibFuncs": {
+      "4": 383
+    }
+  },
+  "sectionOverlaps": [
+    {
+      "previous": "T0",
+      "next": "T286",
+      "previousLatestEnd": 164.99999999999983,
+      "nextFirstOnset": 165,
+      "overlapSeconds": -1.7053025658242404e-13,
+      "overlap": "contiguous (no overlap)"
+    },
+    {
+      "previous": "T286",
+      "next": "T466",
+      "previousLatestEnd": 421,
+      "nextFirstOnset": 417,
+      "overlapSeconds": 4,
+      "overlap": "events overlap across the boundary (reverb tail / crossfade)"
+    },
+    {
+      "previous": "T466",
+      "next": "T610",
+      "previousLatestEnd": 561,
+      "nextFirstOnset": 560,
+      "overlapSeconds": 1,
+      "overlap": "events overlap across the boundary (reverb tail / crossfade)"
+    },
+    {
+      "previous": "T610",
+      "next": "T754G",
+      "previousLatestEnd": 704.0000000000003,
+      "nextFirstOnset": 703,
+      "overlapSeconds": 1.000000000000341,
+      "overlap": "events overlap across the boundary (reverb tail / crossfade)"
+    },
+    {
+      "previous": "T754G",
+      "next": "END",
+      "previousLatestEnd": 813,
+      "nextFirstOnset": 805,
+      "overlapSeconds": 8,
+      "overlap": "events overlap across the boundary (reverb tail / crossfade)"
+    }
+  ],
+  "sectionExtentNote": "Section extents [firstOnset, latestEnd] are not a partition of the timeline: consecutive sections overlap where the previous section still has sounding voices (see sectionOverlaps).",
+  "maxSimultaneousVoices": {
+    "value": 26,
+    "firstReachedAt": 546.420689655172,
+    "plateauEnd": 547.0417776060498,
+    "activeVoiceLines": [
+      468,
+      469,
+      470,
+      485,
+      486,
+      487,
+      488,
+      492,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519
+    ],
+    "rule": "Each i1 event occupies the half-open interval [onset, onset+duration). The sweep sorts all onset(+1) and end(-1) points by time and, at an identical time, processes every end before every start. Therefore events that merely touch (one ends exactly when another starts) do not count as simultaneous. This is the strict-overlap convention."
+  },
+  "maxSimultaneousSynthesisOscillators": {
+    "value": 78,
+    "at": 546.420689655172,
+    "rule": "Instr 1 instantiates exactly three oscil opcodes per voice (amoda, amodb, asig), so 3 oscillators per simultaneous i1 voice. Instr 99 oscillator/vdelay modulation and instr 999 filter banks are excluded, as required. 3 * maxSimultaneousVoices."
+  },
+  "globalEnd": {
+    "lastSynthesisVoiceEnd": 949,
+    "lastReverbTailEnd": 951.5,
+    "processingEnd": 958,
+    "allScheduledEnd": 958
+  },
+  "perSectionMaxSimultaneousVoices": {
+    "T0": 10,
+    "T286": 20,
+    "T466": 26,
+    "T610": 13,
+    "T754G": 10,
+    "END": 8
+  },
+  "briefComparison": [
+    {
+      "claim": "i1 count T0",
+      "brief": 44,
+      "measured": 44,
+      "match": true
+    },
+    {
+      "claim": "i1 count T286",
+      "brief": 98,
+      "measured": 98,
+      "match": true
+    },
+    {
+      "claim": "i1 count T466",
+      "brief": 91,
+      "measured": 91,
+      "match": true
+    },
+    {
+      "claim": "i1 count T610",
+      "brief": 76,
+      "measured": 76,
+      "match": true
+    },
+    {
+      "claim": "i1 count T754G",
+      "brief": 47,
+      "measured": 47,
+      "match": true
+    },
+    {
+      "claim": "i1 count END",
+      "brief": 27,
+      "measured": 27,
+      "match": true
+    },
+    {
+      "claim": "total i1 count",
+      "brief": 383,
+      "measured": 383,
+      "match": true
+    },
+    {
+      "claim": "max simultaneous voices",
+      "brief": 26,
+      "measured": 26,
+      "match": true,
+      "note": "reached at t=546.420689655172; interval rule documented in score-stats.json"
+    },
+    {
+      "claim": "max simultaneous synthesis oscillators",
+      "brief": 78,
+      "measured": 78,
+      "match": true,
+      "note": "3 oscil per instr 1 voice (amoda, amodb, asig); instr 99 LFO oscillators and instr 999 filters excluded"
+    },
+    {
+      "claim": "extent of T0",
+      "brief": "0–165",
+      "measured": [
+        0,
+        164.99999999999983
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        -1.7053025658242404e-13
+      ],
+      "note": "measured value is the exact IEEE-754 sum of the printed onset and duration; difference is floating-point representation only (intended value is the printed integer)"
+    },
+    {
+      "claim": "extent of T286",
+      "brief": "165–421",
+      "measured": [
+        165,
+        421
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        0
+      ],
+      "note": "exact"
+    },
+    {
+      "claim": "extent of T466",
+      "brief": "417–561",
+      "measured": [
+        417,
+        561
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        0
+      ],
+      "note": "exact"
+    },
+    {
+      "claim": "extent of T610",
+      "brief": "560–704",
+      "measured": [
+        560,
+        704.0000000000003
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        3.410605131648481e-13
+      ],
+      "note": "measured value is the exact IEEE-754 sum of the printed onset and duration; difference is floating-point representation only (intended value is the printed integer)"
+    },
+    {
+      "claim": "extent of T754G",
+      "brief": "703–813",
+      "measured": [
+        703,
+        813
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        0
+      ],
+      "note": "exact"
+    },
+    {
+      "claim": "extent of END",
+      "brief": "805–949",
+      "measured": [
+        805,
+        949
+      ],
+      "match": true,
+      "numericDifference": [
+        0,
+        0
+      ],
+      "note": "exact"
+    },
+    {
+      "claim": "processing end",
+      "brief": "958",
+      "measured": 958,
+      "match": true,
+      "note": "i999 0 958"
+    },
+    {
+      "claim": "recording duration",
+      "brief": "946 s",
+      "measured": null,
+      "match": false,
+      "note": "no score element implies 946 s. Score-derived ends: last i1 = 949; last i99 reverb = 951.5; i999 processing = 958. The 946 s figure is an external/recording claim and cannot be reproduced from the score."
+    }
+  ],
+  "discrepancies": [
+    {
+      "claim": "recording duration",
+      "brief": "946 s",
+      "measured": null,
+      "note": "no score element implies 946 s. Score-derived ends: last i1 = 949; last i99 reverb = 951.5; i999 processing = 958. The 946 s figure is an external/recording claim and cannot be reproduced from the score."
+    }
+  ],
+  "checks": {
+    "allI1Have30Params": true,
+    "indxb1AlwaysZero": true,
+    "p17to21AlwaysZero": true,
+    "p26to27AlwaysZero": true,
+    "idifbPositive": true,
+    "oneI999": true,
+    "sixSections": true,
+    "ampFuncsOnly2and7": true,
+    "skewFuncsOnly6": true,
+    "iaFuncsOnly2_3_5": true,
+    "ibFuncsOnly4": true,
+    "reverbStartEqualsFirstOnset": true
+  }
+}

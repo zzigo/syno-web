@@ -1,0 +1,11 @@
+# 1977-STRIA · STUDY 05 · FREQUENCY SKEW — analytical demonstration
+# S applies ONE multiplier 1 + amount*function(t) to every oscillator of the
+# graph, so the relative FM ratios stay fixed while the whole spectrum moves.
+!t[Frequency skew · the whole graph moves]
+skewf=[0:-.5 .2:.04 .4:.08 .6:.01 1:.03]
+#unskewed reference
+s1000:[s2618i2 s1618i1]v2.2'12
+#skewed: all three frequencies multiplied by 1 + .016*skewf(t)
+s1000:[s2618i2 s1618i1]%.016[skewf]v2.2'12
+#contrast: a path on the carrier alone changes the FM ratio instead
+s1000>1054.9>1000:[s2618i2 s1618i1]v2.2'12

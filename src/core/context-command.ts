@@ -11,7 +11,7 @@ const names:Record<string,[string,string]>={
 export function contextCommandAt(source:string,cursor:number,score?:CompiledScore):ContextCommand|undefined{
  cursor=Math.max(0,Math.min(source.length,cursor));
  const chords=chordRanges(source),token=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(token){const text=source.slice(token.from,token.to);return {...token,token:text,name:token.selector?'Chord list · two-hand Alberti':'Chord · '+text,section:token.selector?'Chords · c inside lists · two-hand Alberti':/[?+]/.test(text)?'Random chords · ?/? · ?+? · chord unions':'Chords · c inside lists · two-hand Alberti'};}
- const literals=lyricRanges(source);const literal=literals.find(r=>cursor>=r.from&&cursor<r.to);if(literal)return {...literal,token:source.slice(literal.from,literal.to),name:literal.kind==='hydra'?'Hydra visual · h[]':source[literal.from]==='!'?'Piece title':'Lyrics / voice',section:literal.kind==='hydra'?'Hydra · h[] visual material · $ signals · !vh':source[literal.from]==='!'?'Piece title · named sections · transport':'Lyrics · l[text] · voice and vocoder'};
+ const literals=lyricRanges(source);const literal=literals.find(r=>cursor>=r.from&&cursor<r.to);if(literal){if(literal.kind==='directive')return {...literal,token:source.slice(literal.from,literal.to),name:'Agent directive · &[…]',section:'Autocode · local suffix G and agentic &G'};return {...literal,token:source.slice(literal.from,literal.to),name:literal.kind==='hydra'?'Hydra visual · h[]':source[literal.from]==='!'?'Piece title':'Lyrics / voice',section:literal.kind==='hydra'?'Hydra · h[] visual material · $ signals · !vh':source[literal.from]==='!'?'Piece title · named sections · transport':'Lyrics · l[text] · voice and vocoder'};}
  const lineFrom=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,lineTo=source.indexOf('\n',cursor),line=source.slice(lineFrom,lineTo<0?undefined:lineTo),comment=[...line.matchAll(/#/g)].find(m=>![...literals,...chords].some(r=>lineFrom+m.index!>=r.from&&lineFrom+m.index!<r.to))?.index??-1;
  if(comment>=0&&cursor>=lineFrom+comment)return;
  const end=comment<0?lineFrom+line.length:lineFrom+comment;
@@ -33,7 +33,7 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    else {const binding=rest.match(/^@[A-Z]+=[a-z_]+[\d.,-]*/);at+=binding?.[0].length??1;name='L-system symbol binding';section='L-system · rewriting';}
   }else if(c==='l'&&/^l_?\[/.test(source.slice(at))){at=bracket(at+(source[at+1]==='_'?2:1));name='Lyrics / voice';section='Lyrics · l[text] · voice and vocoder';
   }else if(c==='u'&&/^u(?:[A-Z]|\d|\[)/.test(rest)){
-   at++;at=source[at]==='['?bracket(at):at+(source.slice(at,end).match(/^(?:[A-Z]{3}|\d+)/)?.[0].length??0);if(source[at]===':')at=valueEnd(at+1);name='Tuning / intonation';section='Tuning · cents, ratios, periods';
+   at++;at=source[at]==='['?bracket(at):at+(source.slice(at,end).match(/^(?:[A-Z]{3}\d*|\d+)/)?.[0].length??0);if(source[at]===':')at=valueEnd(at+1);name='Tuning / intonation';section='Tuning · cents, ratios, periods';
   }else if(c==="'"){
    at++;if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);while(/[nb]/.test(source[at]??'')&&/[<>]/.test(source[at-1]??''))at=valueEnd(at+1);name='Duration / musical figure';section='Time · duration, onset and pulse';
   }else if(c===';'){
@@ -52,7 +52,7 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    at=valueEnd(at);if(at===from)at++;name='Onset / time offset';section='Time · duration, onset and pulse';
   }else{
    at++;if(c===')')at+=source.slice(at,end).match(/^\d+/)?.[0].length??0;
-   const punctuation:Record<string,[string,string]>={':':['Frequency modulation','FM'],'>':['Linear interpolation','Interpolation'],'<':['Reverse interpolation','Interpolation'],'^':['Exponential frequency glide','Interpolation'],'(':['Group / finite repetition','Groups · finite repetition and names'],')':['Group / finite repetition','Groups · finite repetition and names'],'{':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'}':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'*':['Open parameter','Open parameters'],'=':['Expression definition','Open parameters'],'&':['Agentic mutation','Autocode · local suffix G and agentic &G'],'~':['Rest cell','Sequences · one clock, three behaviors']};
+   const punctuation:Record<string,[string,string]>={':':['Frequency modulation','FM'],'>':['Linear interpolation','Interpolation'],'<':['Reverse interpolation','Interpolation'],'^':['Exponential frequency glide','Interpolation'],'(':['Group / finite repetition','Groups · finite repetition and names'],')':['Group / finite repetition','Groups · finite repetition and names'],'{':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'}':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'*':['Open parameter','Open parameters'],'=':['Expression definition','Open parameters'],'&':['Agentic mutation','Autocode · local suffix G and agentic &G'],'~':['Rest cell','Sequences · one clock, three behaviors'],'%':['Frequency skew','FM graphs · parallel modulators and frequency skew']};
    if(punctuation[c])[name,section]=punctuation[c];
   }
   if(name&&hit(from,at)){

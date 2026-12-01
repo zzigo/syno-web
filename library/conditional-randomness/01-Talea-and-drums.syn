@@ -1,0 +1,7 @@
+# CONDITIONAL RANDOMNESS · 01 TALEA & DRUMS / ?[...] sometimes / ?4[...] sometimesBy
+# ?[o-1] drops hi-hats an octave (0.5x speed) 50% of the time; ?4[...] triggers 40% per hit.
+# Watch each ?[...] block glow in the editor only on the steps where it fires!
+!b124 !sa
+s[(hh)8]'n8?[o-1]?2[p-0.7d0.12]v1.7p0.25
+s[bd sn.d.2 hh cb]'[(x [x. ?])2]?4[d0.24p-0.75]?2[o*1.5r5]v3.2
+t[n2 d d a g]'[X . x _]?3[o+1a f1100]v1.8e0142

@@ -1,0 +1,93 @@
+VERIFY.txt — regenerated artifacts for library/pieces/1977-Stria/
+The reference .csd is fetched, not committed; this file records the exact
+command and stdout used to regenerate data/{gen-tables,section-timing,score-stats,t466-reference}.json.
+
+date (UTC): 2026-12-01T19:16:10Z
+node: v24.16.0
+csound (used only for the empirical GEN-table checks): --Csound version 6.18 (double samples) Nov 24 2022
+
+source: /tmp/stria/stria-reference.csd
+source sha256: d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8
+source lines/bytes:      704 /   127645
+
+command: node tools/parse-score.mjs /tmp/stria/stria-reference.csd
+exit status: 0
+
+----- begin parser stdout -----
+source: /tmp/stria/stria-reference.csd
+sha256: d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8
+bytes/lines: 127645 / 704
+score block: lines 247..700
+GEN tables: f1/GEN10/16385 f2/GEN7/16385 f3/GEN7/16385 f4/GEN27/16385 f5/GEN7/16385 f6/GEN7/16385 f7/GEN27/16385 f8/GEN27/16385 f9/GEN7/16385
+  f1 GEN10 size 16385: 5 breakpoints, post-norm x1 (no p28..p31 use)
+  f2 GEN7 size 16385: 5 breakpoints, post-norm x1, used as p28 (amp)*341 p30 (index A)*35
+  f3 GEN7 size 16385: 6 breakpoints, post-norm x1, used as p30 (index A)*321
+  f4 GEN27 size 16385: 7 breakpoints, post-norm x1, used as p31 (index B)*383
+  f5 GEN7 size 16385: 6 breakpoints, post-norm x1, used as p30 (index A)*27
+  f6 GEN7 size 16385: 5 breakpoints, post-norm x2, zero-fill after position 16380, used as p29 (skew)*383
+  f7 GEN27 size 16385: 9 breakpoints, post-norm x1, used as p28 (amp)*42
+  f8 GEN27 size 16385: 13 breakpoints, post-norm x1 (unused)
+  f9 GEN7 size 16385: 2 breakpoints, post-norm x1 (no p28..p31 use)
+sections: 6
+
+section   n    firstOnset            lastOnset             earliestEnd           latestEnd             i99(p2..p7)
+T0       44   0                     158.681818181818      6.92408976486792      164.99999999999983    0 166.5 1 1 -1 1
+T286     98   165                   412.43661971831       170.81377674149945    421                   165 272.5 1 1.5 -1 2
+T466     91   417                   558.4                 429.318894847309      561                   417 143 1.5 2 -1 1
+T610     76   560                   696.933884297521      562.2415547178778     704.0000000000003     560 145.5 2 2.5 -1 2
+T754G    47   703                   805.028169014085      709.825               813                   703 112.5 2.5 1.25 -1 1
+END      27   805                   918.3183              814.6965189873417     949                   805 146.5 1.25 1 -1 1
+TOTAL    383  0                     918.3183              6.92408976486792      949                   i99 calls=6 first=0 latestEnd=951.5
+i999: 0 + 958 = 958
+
+max simultaneous voices: 26 (first reached at 546.420689655172, plateau ends 547.0417776060498)
+  active voice lines: 468,469,470,485,486,487,488,492,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519
+max simultaneous synthesis oscillators: 78 (3 per voice)
+per-section max voices: {"T0":10,"T286":20,"T466":26,"T610":13,"T754G":10,"END":8}
+function ids (i1 events): amp(p28)={"2":341,"7":42} skew(p29)={"6":383} indexA(p30)={"2":35,"3":321,"5":27} indexB(p31)={"4":383}
+
+brief comparison:
+  OK   i1 count T0                                  brief=44 measured=44
+  OK   i1 count T286                                brief=98 measured=98
+  OK   i1 count T466                                brief=91 measured=91
+  OK   i1 count T610                                brief=76 measured=76
+  OK   i1 count T754G                               brief=47 measured=47
+  OK   i1 count END                                 brief=27 measured=27
+  OK   total i1 count                               brief=383 measured=383
+  OK   max simultaneous voices                      brief=26 measured=26  # reached at t=546.420689655172; interval rule documented in score-stats.json
+  OK   max simultaneous synthesis oscillators       brief=78 measured=78  # 3 oscil per instr 1 voice (amoda, amodb, asig); instr 99 LFO oscillators and instr 999 filters excluded
+  OK   extent of T0                                 brief="0–165" measured="[0, 164.99999999999983]"  # measured value is the exact IEEE-754 sum of the printed onset and duration; difference is floating-point representation only (intended value is the printed integer)
+  OK   extent of T286                               brief="165–421" measured="[165, 421]"  # exact
+  OK   extent of T466                               brief="417–561" measured="[417, 561]"  # exact
+  OK   extent of T610                               brief="560–704" measured="[560, 704.0000000000003]"  # measured value is the exact IEEE-754 sum of the printed onset and duration; difference is floating-point representation only (intended value is the printed integer)
+  OK   extent of T754G                              brief="703–813" measured="[703, 813]"  # exact
+  OK   extent of END                                brief="805–949" measured="[805, 949]"  # exact
+  OK   processing end                               brief="958" measured=958  # i999 0 958
+  DIFF recording duration                           brief="946 s" measured=null  # no score element implies 946 s. Score-derived ends: last i1 = 949; last i99 reverb = 951.5; i999 processing = 958. The 946 s figure is an external/recording claim and cannot be reproduced from the score.
+
+T466 fixture closest match: T466 line 435 onset 417 (local begin 0)
+  field agreement within published precision: 20/20
+  amp/Fc matches in whole score: 5; same funcs: 3; near misses: 6
+  exact amp/Fc events:
+    T0      line 310  onset 121.336283185841      dur 22.6637168141593    FmA 2618         FmB 1618         funcs [2,6,2,4]
+    T0      line 314  onset 140.227272727273      dur 15.83227710448      FmA 2618         FmB 382          funcs [2,6,3,4]
+    T286    line 331  onset 165                   dur 5.81377674149945    FmA 1618         FmB 618          funcs [7,6,2,4]
+    T466    line 435  onset 417                   dur 12.318894847309     FmA 2618         FmB 1618         funcs [2,6,3,4]
+    T466    line 485  onset 517.413043478261      dur 32.8165305158115    FmA 2618         FmB 1618         funcs [2,6,3,4]
+  differing fields vs fixture (closest match): none
+
+discrepancies vs brief: 1
+  - recording duration: brief "946 s" vs measured null
+
+(run with --json to print the full JSON payloads; run with --write to write data/*.json)
+----- end parser stdout -----
+
+----- sha256 of committed artifacts (current bytes) -----
+5477504deec7456311a446d787799f94fc150ac2088f9ffa618511fe9d2b0aa9  data/gen-tables.json
+d60fc9dec9f6975fe302631b368cd3bf89d7547e5dd4a14cecfb9537ad70e1f2  data/section-timing.json
+6a25a293487d53103e8a5ab77a8de176d77a389334774c45f7e68b65af131938  data/score-stats.json
+ac7e2efa294820189becad2c7818001dada0c2398f6695e3afe75c8016f53837  data/t466-reference.json
+1d3d01400286a12d1fd177a864e0f86677bb8b418d751d8b6a1bab2cf5e689b0  data/CSOUND-FIELDS.md
+51035e1f9078d05328bb07ab95303ea239c53f66aa43bb70f09f33a776fba801  tools/parse-score.mjs
+
+checks: '--write' is byte-deterministic (verified twice); '--json' output is byte-identical across runs.

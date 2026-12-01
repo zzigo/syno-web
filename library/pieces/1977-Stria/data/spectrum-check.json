@@ -1,0 +1,2497 @@
+{
+  "tool": "library/pieces/1977-Stria/tools/verify-spectrum.mjs",
+  "generatedBy": "node tools/verify-spectrum.mjs",
+  "scope": "Validates the syNo LANGUAGE GRAPH semantics and the mathematics of parallel FM: the parallel group sums its modulators' deviations inside one carrier frequency, the spectrum is the Jacobi–Anger series with signed complex amplitudes, and the cascade is the one-modulator case. It does NOT validate the Web Audio implementation: the engine schedules oscillators and sums the same deviations, but it is not bit-identical to this offline reference renderer.",
+  "validates": "LANGUAGE GRAPH SEMANTICS AND MATHEMATICS ONLY — not the Web Audio implementation. The engine sums the same deviations, but this reference renderer is an offline mathematical check and is not bit-identical to the engine.",
+  "determinism": "No Math.random and no Date: fixed sample rate, duration, window, index range and floors, so this JSON is reproducible byte-for-byte in a fixed Node version.",
+  "method": {
+    "expansion": "x(t) = sin(2π fc t + Σ Ik sin(2π fk t)) = Σ Jn1(I1)...Jnk(Ik) sin(2π (fc + Σ ni fi) t)",
+    "partials": "f = fc + n1 f1 + ... + nk fk with each ni in −12..12",
+    "amplitude": "A(f) = Σ Π Jni(Ii) over every term landing on f; negative f reflects with sign −1",
+    "rendering": "8 s at 48000 Hz, direct phase-continuous evaluation; time-varying indices would need integration and are out of scope",
+    "analysis": "Hann-windowed direct correlation at each exact partial frequency; measured signed amplitude = −Im(c), measured magnitude = |c|; both signed-amplitude and magnitude errors are reported",
+    "folding": "partials are folded onto [0, fs/2] because this renderer samples the signal; reflected/aliased partials enter with sign −1, never as magnitudes",
+    "coincidence": "folded frequencies agreeing within 1e-6 Hz are summed as signed amplitudes; magnitude sums are reported separately to expose the convention",
+    "integerCycleNote": "exact integer-cycle orthogonality for the 0.001 Hz lattice of 889.919/1439.919 would need 1000 s of 48 kHz audio (or an equivalent commensurate set); the Hann-windowed exact-frequency correlation keeps residual leakage below 1e-3 for every compared partial instead",
+    "comparedPartialFloor": "pass/fail covers |theory| ≥ 0.000001; smaller partials are listed but excluded because 8 s of analysis cannot certify 1e-3 relative accuracy there (the golden case reaches 2.1e-3 at |A| ≈ 9.2e-8, which is reported, not hidden)"
+  },
+  "tolerance": {
+    "relativeAmplitudeError": 0.001,
+    "comparisonFloor": 0.000001,
+    "tableFloor": 1e-8,
+    "note": "a case passes when every compared partial satisfies |measured − theory| / |theory| ≤ 1e-3; no tolerance is loosened per case"
+  },
+  "runtimeNote": "Offline reference only: roughly 0.1–0.4 s of Node CPU per case (four graphs plus one duplicate render). It is not used by the Web Audio engine, the score compiler or any render path; it exists to pin the language graph semantics and the FM mathematics. The engine is expected to match the mathematics but is not bit-identical to this renderer.",
+  "cases": [
+    {
+      "id": "golden-550",
+      "name": "Golden-ratio laboratory",
+      "score": "s550:[s889.919i1 s1439.919i0.6]",
+      "graph": {
+        "fc": 550,
+        "modulators": [
+          {
+            "freq": 889.919,
+            "index": 1
+          },
+          {
+            "freq": 1439.919,
+            "index": 0.6
+          }
+        ]
+      },
+      "description": "Carrier 550 Hz with 550φ ≈ 889.919 Hz and 550φ² ≈ 1439.919 Hz. f2 − f1 = 550 makes some partials collide exactly by reflection, and Fibonacci approximations of φ give the closest mathematical near-coincidences (30.648 Hz, from high-order terms) and the closest audible ones (80.243 Hz, from terms whose |JnJm| ≥ 1e-6).",
+      "analysis": {
+        "sampleRate": 48000,
+        "durationSeconds": 8,
+        "window": "hann",
+        "partialIndexRange": [
+          -12,
+          12
+        ],
+        "tableFloor": 1e-8,
+        "compareFloor": 0.000001,
+        "foldedToNyquist": true
+      },
+      "partials": [
+        {
+          "frequency": 129.83800000000338,
+          "theory": -0.00010813573945948478,
+          "measured": -0.00010813572439775422,
+          "magnitudeSum": 0.0001081496203366815,
+          "termCount": 2
+        },
+        {
+          "frequency": 210.0809999999983,
+          "theory": 0.032953839023195756,
+          "measured": 0.032953839073565666,
+          "magnitudeSum": 0.032953839023195756,
+          "termCount": 2
+        },
+        {
+          "frequency": 339.9190000000017,
+          "theory": 0.4021825101279152,
+          "measured": 0.4021825101507755,
+          "magnitudeSum": 0.4021825101279152,
+          "termCount": 2
+        },
+        {
+          "frequency": 420.1619999999966,
+          "theory": -0.0000010988183045002497,
+          "measured": -0.0000010986401448321774,
+          "magnitudeSum": 0.0000010988782418780938,
+          "termCount": 2
+        },
+        {
+          "frequency": 469.7569999999978,
+          "theory": -9.212337884179138e-8,
+          "measured": -9.192596322848651e-8,
+          "magnitudeSum": 9.212337884179138e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 550,
+          "theory": 0.6928467398951411,
+          "measured": 0.6928467399051772,
+          "magnitudeSum": 0.7028812834602186,
+          "termCount": 2
+        },
+        {
+          "frequency": 679.8380000000034,
+          "theory": 0.005607734068401984,
+          "measured": 0.005607734165659462,
+          "magnitudeSum": 0.005609931764948363,
+          "termCount": 2
+        },
+        {
+          "frequency": 760.0809999999983,
+          "theory": -0.0008543185310261518,
+          "measured": -0.0008543184862333004,
+          "magnitudeSum": 0.0008543185310261518,
+          "termCount": 2
+        },
+        {
+          "frequency": 889.9190000000017,
+          "theory": 0.1864399901384284,
+          "measured": 0.18643999013138,
+          "magnitudeSum": 0.25232587546235463,
+          "termCount": 2
+        },
+        {
+          "frequency": 1019.7569999999978,
+          "theory": 0.000010906193421693875,
+          "measured": 0.000010906187865243009,
+          "magnitudeSum": 0.000010906193421693875,
+          "termCount": 2
+        },
+        {
+          "frequency": 1100,
+          "theory": -0.1260768656895894,
+          "measured": -0.1260768657011938,
+          "magnitudeSum": 0.12624900977276524,
+          "termCount": 2
+        },
+        {
+          "frequency": 1229.837999999996,
+          "theory": -0.10468439441077362,
+          "measured": -0.10468439441825829,
+          "magnitudeSum": 0.1049006797705698,
+          "termCount": 2
+        },
+        {
+          "frequency": 1310.0809999999983,
+          "theory": 0.000010896778914694837,
+          "measured": 0.000010896805625885724,
+          "magnitudeSum": 0.000010896778914694837,
+          "termCount": 2
+        },
+        {
+          "frequency": 1439.9190000000017,
+          "theory": 0.38211342299776047,
+          "measured": 0.3821134229963587,
+          "magnitudeSum": 0.4205431257705911,
+          "termCount": 2
+        },
+        {
+          "frequency": 1569.7569999999978,
+          "theory": -0.0007101469595871708,
+          "measured": -0.0007101469099151541,
+          "magnitudeSum": 0.0007101469595871708,
+          "termCount": 2
+        },
+        {
+          "frequency": 1650,
+          "theory": 0.005016450850110401,
+          "measured": 0.005016450841555446,
+          "magnitudeSum": 0.005018092714966985,
+          "termCount": 2
+        },
+        {
+          "frequency": 1779.8380000000034,
+          "theory": -0.13177177064785248,
+          "measured": -0.13177177064397275,
+          "magnitudeSum": 0.13177177064785248,
+          "termCount": 2
+        },
+        {
+          "frequency": 1860.0809999999983,
+          "theory": -8.278878834654491e-8,
+          "measured": -8.278802758678867e-8,
+          "magnitudeSum": 8.278878834654491e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 1909.6759999999995,
+          "theory": -9.142433216644285e-7,
+          "measured": -9.142160881952276e-7,
+          "magnitudeSum": 9.143057862221934e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 1989.9190000000017,
+          "theory": 0.21988846868868636,
+          "measured": 0.21988846868701037,
+          "magnitudeSum": 0.21988846868868636,
+          "termCount": 2
+        },
+        {
+          "frequency": 2119.756999999998,
+          "theory": 0.017852779673956317,
+          "measured": 0.01785277970722556,
+          "magnitudeSum": 0.017852779673956317,
+          "termCount": 2
+        },
+        {
+          "frequency": 2200,
+          "theory": -0.00008606705937191278,
+          "measured": -0.00008606703901207874,
+          "magnitudeSum": 0.00008607702380390978,
+          "termCount": 2
+        },
+        {
+          "frequency": 2329.8380000000034,
+          "theory": 0.07138010610037979,
+          "measured": 0.07138010609857635,
+          "magnitudeSum": 0.13820496808096364,
+          "termCount": 2
+        },
+        {
+          "frequency": 2459.6759999999995,
+          "theory": 0.00007159917831030095,
+          "measured": 0.00007159918386582142,
+          "magnitudeSum": 0.00007161239774602262,
+          "termCount": 2
+        },
+        {
+          "frequency": 2539.9190000000017,
+          "theory": -0.01922133605855496,
+          "measured": -0.019221336053188046,
+          "magnitudeSum": 0.01922133605855496,
+          "termCount": 2
+        },
+        {
+          "frequency": 2669.756999999998,
+          "theory": 0.032232887823875206,
+          "measured": 0.032232887824628784,
+          "magnitudeSum": 0.03365299750005103,
+          "termCount": 2
+        },
+        {
+          "frequency": 2750,
+          "theory": 8.20911499269337e-7,
+          "measured": 8.209350803751478e-7,
+          "magnitudeSum": 8.209533573154459e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 2799.595000000001,
+          "theory": 6.560094208797186e-8,
+          "measured": 6.563173299975337e-8,
+          "magnitudeSum": 6.560094208797186e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 2879.8380000000034,
+          "theory": 0.12809900924276874,
+          "measured": 0.12809900924310139,
+          "magnitudeSum": 0.12809900924276874,
+          "termCount": 2
+        },
+        {
+          "frequency": 3009.6759999999995,
+          "theory": -0.002257792505841029,
+          "measured": -0.002257792487607834,
+          "magnitudeSum": 0.0022596210549489155,
+          "termCount": 2
+        },
+        {
+          "frequency": 3089.9190000000017,
+          "theory": 0.0005055852927727577,
+          "measured": 0.0005055853004960082,
+          "magnitudeSum": 0.0005055852927727577,
+          "termCount": 2
+        },
+        {
+          "frequency": 3219.756999999998,
+          "theory": 0.03705672536492642,
+          "measured": 0.037056725365094814,
+          "magnitudeSum": 0.03705672536492642,
+          "termCount": 2
+        },
+        {
+          "frequency": 3349.595000000001,
+          "theory": -0.000006003456744498715,
+          "measured": -0.0000060034452001416845,
+          "magnitudeSum": 0.000006003456744498715,
+          "termCount": 2
+        },
+        {
+          "frequency": 3429.8380000000034,
+          "theory": 0.033374343889882314,
+          "measured": 0.03337434388987356,
+          "magnitudeSum": 0.033450518090701535,
+          "termCount": 2
+        },
+        {
+          "frequency": 3559.6759999999995,
+          "theory": -0.005680438704703335,
+          "measured": -0.005680438699309482,
+          "magnitudeSum": 0.005680438704703335,
+          "termCount": 2
+        },
+        {
+          "frequency": 3639.9190000000017,
+          "theory": -0.000006484921786269242,
+          "measured": -0.000006484917188897249,
+          "magnitudeSum": 0.000006484921786269242,
+          "termCount": 2
+        },
+        {
+          "frequency": 3769.756999999998,
+          "theory": 0.03630954979685111,
+          "measured": 0.0363095497964568,
+          "magnitudeSum": 0.03630954979685111,
+          "termCount": 2
+        },
+        {
+          "frequency": 3899.595000000001,
+          "theory": 0.00022784586385078706,
+          "measured": 0.00022784586827433975,
+          "magnitudeSum": 0.00022784586385078706,
+          "termCount": 2
+        },
+        {
+          "frequency": 3979.8380000000034,
+          "theory": -0.0019356812579839862,
+          "measured": -0.0019356812574244473,
+          "magnitudeSum": 0.001936461765198832,
+          "termCount": 2
+        },
+        {
+          "frequency": 4109.6759999999995,
+          "theory": -0.0027585650021437207,
+          "measured": -0.0027585650020988885,
+          "magnitudeSum": 0.007275978562933666,
+          "termCount": 2
+        },
+        {
+          "frequency": 4189.919000000002,
+          "theory": 4.940537633147298e-8,
+          "measured": 4.94072098669514e-8,
+          "magnitudeSum": 4.940537633147298e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 4239.514000000003,
+          "theory": 4.3069520135429484e-7,
+          "measured": 4.3069874981534404e-7,
+          "magnitudeSum": 4.3074139115183073e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 4319.756999999998,
+          "theory": 0.01906898765691653,
+          "measured": 0.019068987656915063,
+          "magnitudeSum": 0.01936071511591409,
+          "termCount": 2
+        },
+        {
+          "frequency": 4449.595000000001,
+          "theory": 0.0007040517958942155,
+          "measured": 0.0007040517986406591,
+          "magnitudeSum": 0.0007160578802816179,
+          "termCount": 2
+        },
+        {
+          "frequency": 4529.838000000003,
+          "theory": 0.00003808462487243918,
+          "measured": 0.00003808462604247895,
+          "magnitudeSum": 0.000038089575946776735,
+          "termCount": 2
+        },
+        {
+          "frequency": 4659.6759999999995,
+          "theory": 0.0036727614050837644,
+          "measured": 0.003672761405052939,
+          "magnitudeSum": 0.007544904428266583,
+          "termCount": 2
+        },
+        {
+          "frequency": 4789.513999999996,
+          "theory": -0.000019091751816031618,
+          "measured": -0.00001909175063861349,
+          "magnitudeSum": 0.000019099980367423355,
+          "termCount": 2
+        },
+        {
+          "frequency": 4869.756999999998,
+          "theory": 0.0033688992520545975,
+          "measured": 0.0033688992522673783,
+          "magnitudeSum": 0.0033688992520545975,
+          "termCount": 2
+        },
+        {
+          "frequency": 4999.595000000001,
+          "theory": 0.0010820160083881327,
+          "measured": 0.0010820160089789939,
+          "magnitudeSum": 0.0010820160083881327,
+          "termCount": 2
+        },
+        {
+          "frequency": 5079.838000000003,
+          "theory": -3.9024289103770306e-7,
+          "measured": -3.9024192802116353e-7,
+          "magnitudeSum": 3.9026432380802503e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 5129.432999999997,
+          "theory": -2.7015111221987496e-8,
+          "measured": -2.7014027530267564e-8,
+          "magnitudeSum": 2.7015111221987496e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 5209.6759999999995,
+          "theory": 0.004763631423950737,
+          "measured": 0.004763631423928011,
+          "magnitudeSum": 0.0052709121411266486,
+          "termCount": 2
+        },
+        {
+          "frequency": 5339.514000000003,
+          "theory": -0.00007203650632441485,
+          "measured": -0.00007203650569685883,
+          "magnitudeSum": 0.00007203650632441485,
+          "termCount": 2
+        },
+        {
+          "frequency": 5419.756999999998,
+          "theory": -0.00014588328414951278,
+          "measured": -0.00014588328387915022,
+          "magnitudeSum": 0.00014588328414951278,
+          "termCount": 2
+        },
+        {
+          "frequency": 5549.595000000001,
+          "theory": 0.0012155907263827468,
+          "measured": 0.0012155907263894832,
+          "magnitudeSum": 0.0012155907263827468,
+          "termCount": 2
+        },
+        {
+          "frequency": 5679.432999999997,
+          "theory": 0.0000013703576610765833,
+          "measured": 0.0000013703582187591546,
+          "magnitudeSum": 0.0000013703576610765833,
+          "termCount": 2
+        },
+        {
+          "frequency": 5759.6759999999995,
+          "theory": 0.0019448497266504243,
+          "measured": 0.0019448497266592285,
+          "magnitudeSum": 0.0019448497266504243,
+          "termCount": 2
+        },
+        {
+          "frequency": 5889.514000000003,
+          "theory": -0.00008904681380635565,
+          "measured": -0.00008904681351419107,
+          "magnitudeSum": 0.00012723854598981063,
+          "termCount": 2
+        },
+        {
+          "frequency": 5969.756999999998,
+          "theory": 0.000002292223432057321,
+          "measured": 0.0000022922236026093412,
+          "magnitudeSum": 0.000002292223432057321,
+          "termCount": 2
+        },
+        {
+          "frequency": 6099.595000000001,
+          "theory": 0.0010000994732382446,
+          "measured": 0.0010000994732319384,
+          "magnitudeSum": 0.0010000994732382446,
+          "termCount": 2
+        },
+        {
+          "frequency": 6229.432999999997,
+          "theory": 0.0000059760282398596,
+          "measured": 0.000005976028420851579,
+          "magnitudeSum": 0.00000603005614754288,
+          "termCount": 2
+        },
+        {
+          "frequency": 6309.6759999999995,
+          "theory": 0.00025352550622073834,
+          "measured": 0.0002535255062424186,
+          "magnitudeSum": 0.0002537552109551729,
+          "termCount": 2
+        },
+        {
+          "frequency": 6439.514000000003,
+          "theory": -0.000014466253559749498,
+          "measured": -0.000014466253508494213,
+          "magnitudeSum": 0.00015767782961607305,
+          "termCount": 2
+        },
+        {
+          "frequency": 6519.756999999998,
+          "theory": -1.955505309891524e-8,
+          "measured": -1.9554981431137685e-8,
+          "magnitudeSum": 1.955505309891524e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 6569.351999999999,
+          "theory": -8.592075050321927e-8,
+          "measured": -8.592065174535596e-8,
+          "magnitudeSum": 8.594372371597886e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 6649.595000000001,
+          "theory": 0.0005208002012462509,
+          "measured": 0.000520800201245238,
+          "magnitudeSum": 0.0005208002012462509,
+          "termCount": 2
+        },
+        {
+          "frequency": 6779.432999999997,
+          "theory": 0.000012275823897262436,
+          "measured": 0.000012275823967539854,
+          "magnitudeSum": 0.000012275823897262436,
+          "termCount": 2
+        },
+        {
+          "frequency": 6859.6759999999995,
+          "theory": -0.000008777375651817899,
+          "measured": -0.000008777375625300142,
+          "magnitudeSum": 0.000008779054466212489,
+          "termCount": 2
+        },
+        {
+          "frequency": 6989.513999999996,
+          "theory": 0.00007005557948847518,
+          "measured": 0.0000700555794905413,
+          "magnitudeSum": 0.0001462297803076911,
+          "termCount": 2
+        },
+        {
+          "frequency": 7119.351999999999,
+          "theory": -4.3222326146623823e-7,
+          "measured": -4.322232239645421e-7,
+          "magnitudeSum": 4.3222326146623823e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 7199.595000000001,
+          "theory": 0.0001454238746806437,
+          "measured": 0.00014542387468897738,
+          "magnitudeSum": 0.00014630358431691988,
+          "termCount": 2
+        },
+        {
+          "frequency": 7329.432999999997,
+          "theory": 0.000016899403426338792,
+          "measured": 0.000016899403443146304,
+          "magnitudeSum": 0.000016899403426338792,
+          "termCount": 2
+        },
+        {
+          "frequency": 7409.6759999999995,
+          "theory": 1.1484837727055111e-7,
+          "measured": 1.1484839676495505e-7,
+          "magnitudeSum": 1.1485635716399648e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 7539.514000000003,
+          "theory": 0.00007729382652889609,
+          "measured": 0.0000772938265298817,
+          "magnitudeSum": 0.00009485025664692648,
+          "termCount": 2
+        },
+        {
+          "frequency": 7669.351999999999,
+          "theory": -8.283423168337118e-7,
+          "measured": -8.283423057639608e-7,
+          "magnitudeSum": 0.00000100020679105291,
+          "termCount": 2
+        },
+        {
+          "frequency": 7749.595000000001,
+          "theory": 0.000015269243129156834,
+          "measured": 0.000015269243132165025,
+          "magnitudeSum": 0.000015269243129156834,
+          "termCount": 2
+        },
+        {
+          "frequency": 7879.4330000000045,
+          "theory": 0.0000173903675848527,
+          "measured": 0.0000173903675902763,
+          "magnitudeSum": 0.0000173903675848527,
+          "termCount": 2
+        },
+        {
+          "frequency": 8009.271000000001,
+          "theory": 2.6938533846122182e-8,
+          "measured": 2.6938544973140136e-8,
+          "magnitudeSum": 2.7089373837157597e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 8089.514000000003,
+          "theory": 0.000037322243140549055,
+          "measured": 0.00003732224314386554,
+          "magnitudeSum": 0.00003885195767866686,
+          "termCount": 2
+        },
+        {
+          "frequency": 8219.351999999999,
+          "theory": -6.68129976936109e-7,
+          "measured": -6.681299678933122e-7,
+          "magnitudeSum": 0.0000015295665694422345,
+          "termCount": 2
+        },
+        {
+          "frequency": 8299.595000000001,
+          "theory": -4.398863353439615e-7,
+          "measured": -4.3988634005780636e-7,
+          "magnitudeSum": 4.398863353439615e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 8429.433000000005,
+          "theory": 0.000013188478399247066,
+          "measured": 0.000013188478399083573,
+          "magnitudeSum": 0.000013188478399247066,
+          "termCount": 2
+        },
+        {
+          "frequency": 8559.271,
+          "theory": 7.038654381087739e-8,
+          "measured": 7.03865480142209e-8,
+          "magnitudeSum": 7.038654381087739e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 8639.513999999996,
+          "theory": 0.00000879709636276175,
+          "measured": 0.000008797096363011299,
+          "magnitudeSum": 0.00000879709636276175,
+          "termCount": 2
+        },
+        {
+          "frequency": 8769.351999999999,
+          "theory": 9.334212565091946e-8,
+          "measured": 9.33421280452926e-8,
+          "magnitudeSum": 0.0000017352069822357024,
+          "termCount": 2
+        },
+        {
+          "frequency": 8979.433000000005,
+          "theory": 0.000006924526957788146,
+          "measured": 0.00000692452695871057,
+          "magnitudeSum": 0.000006924526957788146,
+          "termCount": 2
+        },
+        {
+          "frequency": 9109.271,
+          "theory": 1.1913545309580688e-7,
+          "measured": 1.1913545264471926e-7,
+          "magnitudeSum": 1.1913545309580688e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 9189.514000000003,
+          "theory": 7.646721557703782e-7,
+          "measured": 7.646721568249079e-7,
+          "magnitudeSum": 7.650423823474233e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 9319.351999999999,
+          "theory": 7.085946657663076e-7,
+          "measured": 7.085946683368326e-7,
+          "magnitudeSum": 0.0000014891018806120358,
+          "termCount": 2
+        },
+        {
+          "frequency": 9529.433000000005,
+          "theory": 0.000002324949596366663,
+          "measured": 0.0000023249495939304858,
+          "magnitudeSum": 0.000002324949596366663,
+          "termCount": 2
+        },
+        {
+          "frequency": 9659.271,
+          "theory": 1.4838648880615917e-7,
+          "measured": 1.4838648469305244e-7,
+          "magnitudeSum": 1.4838648880615917e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 9739.514000000003,
+          "theory": -1.8880252120538978e-8,
+          "measured": -1.8880255494216004e-8,
+          "magnitudeSum": 1.8882355372572717e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 9869.351999999999,
+          "theory": 7.060800610751177e-7,
+          "measured": 7.060800590363624e-7,
+          "magnitudeSum": 9.357847955096652e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 10079.433000000005,
+          "theory": 4.391458821898716e-7,
+          "measured": 4.391458837517302e-7,
+          "magnitudeSum": 4.40563754086303e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 10209.271,
+          "theory": 1.415259771818369e-7,
+          "measured": 1.4152597945748347e-7,
+          "magnitudeSum": 1.415259771818369e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 10419.351999999999,
+          "theory": 3.713723036763082e-7,
+          "measured": 3.713723029791716e-7,
+          "magnitudeSum": 4.091349111694199e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 10549.190000000002,
+          "theory": -2.826162902491653e-9,
+          "measured": -2.8261611187650257e-9,
+          "magnitudeSum": 1.105471429422611e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 10629.433000000005,
+          "theory": 3.2838606381785576e-8,
+          "measured": 3.2838611266587214e-8,
+          "magnitudeSum": 3.2838606381785576e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 10759.271,
+          "theory": 1.0234193742008296e-7,
+          "measured": 1.023419391271193e-7,
+          "magnitudeSum": 1.0234193742008296e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 10969.351999999999,
+          "theory": 1.1361960860936487e-7,
+          "measured": 1.136196081984828e-7,
+          "magnitudeSum": 1.1608512582518271e-7,
+          "termCount": 2
+        },
+        {
+          "frequency": 11099.190000000002,
+          "theory": 1.6275018623360958e-9,
+          "measured": 1.6274995905945622e-9,
+          "magnitudeSum": 1.1591933859327039e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 11309.271,
+          "theory": 5.433465566363262e-8,
+          "measured": 5.433465568665522e-8,
+          "magnitudeSum": 5.433465566363262e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 11519.351999999999,
+          "theory": 1.8904958619085303e-8,
+          "measured": 1.8904960567455588e-8,
+          "magnitudeSum": 1.8904958619085303e-8,
+          "termCount": 2
+        },
+        {
+          "frequency": 11859.271,
+          "theory": 2.026358667922364e-8,
+          "measured": 2.0263586468664735e-8,
+          "magnitudeSum": 2.026358667922364e-8,
+          "termCount": 2
+        }
+      ],
+      "comparison": {
+        "floor": 0.000001,
+        "tolerance": 0.001,
+        "comparedCount": 68,
+        "maxAbsoluteError": 1.7815966807234007e-10,
+        "maxRelativeError": 0.00016213751385709608,
+        "maxMagnitudeAbsoluteError": 1.7815410019464668e-10,
+        "maxMagnitudeRelativeError": 0.00016213244670662126,
+        "worst": {
+          "frequency": 420.1619999999966,
+          "theory": -0.0000010988183045002497,
+          "measured": -0.0000010986401448321774,
+          "measuredMagnitude": 0.000001098640150400055,
+          "relativeError": 0.00016213751385709608,
+          "magnitudeRelativeError": 0.00016213244670662126
+        },
+        "passes": true
+      },
+      "coincidence": {
+        "exactGroupCount": 72,
+        "exactGroups": [
+          {
+            "frequency": 8769.351999999999,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  6,
+                  2
+                ],
+                "continuousFrequency": 8769.352,
+                "amplitude": 9.142745539433109e-7
+              },
+              {
+                "indices": [
+                  -4,
+                  -4
+                ],
+                "continuousFrequency": 8769.352,
+                "amplitude": -8.209324282923915e-7
+              }
+            ],
+            "theory": 9.334212565091946e-8,
+            "magnitudeSum": 0.0000017352069822357024,
+            "measured": 9.33421280452926e-8,
+            "magnitudeExcessRelative": 17.589752163187534
+          },
+          {
+            "frequency": 6439.514000000003,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  -3,
+                  -3
+                ],
+                "continuousFrequency": 6439.514000000001,
+                "amplitude": -0.00008607204158791128
+              },
+              {
+                "indices": [
+                  5,
+                  1
+                ],
+                "continuousFrequency": 6439.514,
+                "amplitude": 0.00007160578802816178
+              }
+            ],
+            "theory": -0.000014466253559749498,
+            "magnitudeSum": 0.00015767782961607305,
+            "measured": -0.000014466253508494213,
+            "magnitudeExcessRelative": 9.899700393389443
+          },
+          {
+            "frequency": 4109.6759999999995,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  -2,
+                  -2
+                ],
+                "continuousFrequency": 4109.676,
+                "amplitude": -0.005017271782538693
+              },
+              {
+                "indices": [
+                  4,
+                  0
+                ],
+                "continuousFrequency": 4109.6759999999995,
+                "amplitude": 0.0022587067803949723
+              }
+            ],
+            "theory": -0.0027585650021437207,
+            "magnitudeSum": 0.007275978562933666,
+            "measured": -0.0027585650020988885,
+            "magnitudeExcessRelative": 1.6375954734724025
+          },
+          {
+            "frequency": 8219.351999999999,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  -5,
+                  -3
+                ],
+                "continuousFrequency": 8219.352,
+                "amplitude": -0.0000010988482731891717
+              },
+              {
+                "indices": [
+                  7,
+                  1
+                ],
+                "continuousFrequency": 8219.352,
+                "amplitude": 4.307182962530628e-7
+              }
+            ],
+            "theory": -6.68129976936109e-7,
+            "magnitudeSum": 0.0000015295665694422345,
+            "measured": -6.681299678933122e-7,
+            "magnitudeExcessRelative": 1.2893248652851597
+          },
+          {
+            "frequency": 9319.351999999999,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  5,
+                  3
+                ],
+                "continuousFrequency": 9319.352,
+                "amplitude": 0.0000010988482731891717
+              },
+              {
+                "indices": [
+                  -3,
+                  -5
+                ],
+                "continuousFrequency": 9319.352,
+                "amplitude": -3.9025360742286405e-7
+              }
+            ],
+            "theory": 7.085946657663076e-7,
+            "magnitudeSum": 0.0000014891018806120358,
+            "measured": 7.085946683368326e-7,
+            "magnitudeExcessRelative": 1.1014861564074165
+          },
+          {
+            "frequency": 6989.513999999996,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  4,
+                  2
+                ],
+                "continuousFrequency": 6989.513999999999,
+                "amplitude": 0.00010814267989808314
+              },
+              {
+                "indices": [
+                  -2,
+                  -4
+                ],
+                "continuousFrequency": 6989.514,
+                "amplitude": -0.00003808710040960796
+              }
+            ],
+            "theory": 0.00007005557948847518,
+            "magnitudeSum": 0.0001462297803076911,
+            "measured": 0.0000700555794905413,
+            "magnitudeExcessRelative": 1.0873395292054833
+          },
+          {
+            "frequency": 4659.6759999999995,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  3,
+                  1
+                ],
+                "continuousFrequency": 4659.676,
+                "amplitude": 0.0056088329166751735
+              },
+              {
+                "indices": [
+                  -1,
+                  -3
+                ],
+                "continuousFrequency": 4659.676,
+                "amplitude": -0.0019360715115914091
+              }
+            ],
+            "theory": 0.0036727614050837644,
+            "magnitudeSum": 0.007544904428266583,
+            "measured": 0.003672761405052939,
+            "magnitudeExcessRelative": 1.054286569724642
+          },
+          {
+            "frequency": 2329.8380000000034,
+            "termCount": 2,
+            "terms": [
+              {
+                "indices": [
+                  2,
+                  0
+                ],
+                "continuousFrequency": 2329.8379999999997,
+                "amplitude": 0.10479253709067171
+              },
+              {
+                "indices": [
+                  0,
+                  -2
+                ],
+                "continuousFrequency": 2329.838,
+                "amplitude": -0.033412430990291925
+              }
+            ],
+            "theory": 0.07138010610037979,
+            "magnitudeSum": 0.13820496808096364,
+            "measured": 0.07138010609857635,
+            "magnitudeExcessRelative": 0.9361832817481383
+          }
+        ],
+        "closestPairs": [
+          {
+            "spacingHz": 30.64799999999923,
+            "first": {
+              "indices": [
+                -10,
+                2
+              ],
+              "continuousFrequency": 5469.352000000001,
+              "amplitude": -1.1486606379796851e-11
+            },
+            "second": {
+              "indices": [
+                11,
+                -11
+              ],
+              "continuousFrequency": 5500,
+              "amplitude": 5.276904065053089e-25
+            }
+          },
+          {
+            "spacingHz": 30.64799999999923,
+            "first": {
+              "indices": [
+                9,
+                -2
+              ],
+              "continuousFrequency": 5679.433000000001,
+              "amplitude": 2.2920901679150145e-10
+            },
+            "second": {
+              "indices": [
+                -12,
+                11
+              ],
+              "continuousFrequency": 5710.081,
+              "amplitude": 2.2022441248068986e-26
+            }
+          },
+          {
+            "spacingHz": 30.64799999999923,
+            "first": {
+              "indices": [
+                -11,
+                2
+              ],
+              "continuousFrequency": 6359.271000000001,
+              "amplitude": 5.23110804435573e-13
+            },
+            "second": {
+              "indices": [
+                10,
+                -11
+              ],
+              "continuousFrequency": 6389.919,
+              "amplitude": 1.1587166501868727e-23
+            }
+          },
+          {
+            "spacingHz": 30.64799999999923,
+            "first": {
+              "indices": [
+                10,
+                -2
+              ],
+              "continuousFrequency": 6569.352000000001,
+              "amplitude": 1.1486606379796851e-11
+            },
+            "second": {
+              "indices": [
+                -11,
+                11
+              ],
+              "continuousFrequency": 6600,
+              "amplitude": -5.276904065053089e-25
+            }
+          },
+          {
+            "spacingHz": 30.64799999999923,
+            "first": {
+              "indices": [
+                -12,
+                2
+              ],
+              "continuousFrequency": 7249.1900000000005,
+              "amplitude": -2.183131778575666e-14
+            },
+            "second": {
+              "indices": [
+                9,
+                -11
+              ],
+              "continuousFrequency": 7279.838,
+              "amplitude": 2.3121563963086924e-22
+            }
+          }
+        ],
+        "closestSignificantPairs": [
+          {
+            "spacingHz": 80.24299999999948,
+            "first": {
+              "indices": [
+                -5,
+                -2
+              ],
+              "continuousFrequency": 6779.433000000001,
+              "amplitude": 0.000010905695445202644
+            },
+            "second": {
+              "indices": [
+                -1,
+                5
+              ],
+              "continuousFrequency": 6859.676,
+              "amplitude": -0.000008778215059015194
+            }
+          },
+          {
+            "spacingHz": 80.24299999999994,
+            "first": {
+              "indices": [
+                -5,
+                2
+              ],
+              "continuousFrequency": 1019.7570000000001,
+              "amplitude": 0.000010905695445202644
+            },
+            "second": {
+              "indices": [
+                -1,
+                1
+              ],
+              "continuousFrequency": 1100,
+              "amplitude": -0.12616293773117732
+            }
+          },
+          {
+            "spacingHz": 80.24299999999994,
+            "first": {
+              "indices": [
+                -5,
+                1
+              ],
+              "continuousFrequency": 2459.6760000000004,
+              "amplitude": 0.00007160578802816178
+            },
+            "second": {
+              "indices": [
+                -1,
+                2
+              ],
+              "continuousFrequency": 2539.9190000000003,
+              "amplitude": -0.01921485138641531
+            }
+          },
+          {
+            "spacingHz": 80.24299999999994,
+            "first": {
+              "indices": [
+                -5,
+                1
+              ],
+              "continuousFrequency": 2459.6760000000004,
+              "amplitude": 0.00007160578802816178
+            },
+            "second": {
+              "indices": [
+                3,
+                -4
+              ],
+              "continuousFrequency": 2539.9190000000003,
+              "amplitude": -0.000006484672139650059
+            }
+          },
+          {
+            "spacingHz": 80.24299999999994,
+            "first": {
+              "indices": [
+                -6,
+                1
+              ],
+              "continuousFrequency": 3349.5950000000003,
+              "amplitude": -0.00000600304219370124
+            },
+            "second": {
+              "indices": [
+                0,
+                2
+              ],
+              "continuousFrequency": 3429.838,
+              "amplitude": 0.033412430990291925
+            }
+          }
+        ],
+        "minimumSpacingHz": 30.64799999999923,
+        "minimumSignificantSpacingHz": 80.24299999999948
+      },
+      "passes": true
+    },
+    {
+      "id": "coincident-1000",
+      "name": "Exact-coincidence control (signed amplitudes)",
+      "score": "s1000:[s2000i1 s3000i1]",
+      "graph": {
+        "fc": 1000,
+        "modulators": [
+          {
+            "freq": 2000,
+            "index": 1
+          },
+          {
+            "freq": 3000,
+            "index": 1
+          }
+        ]
+      },
+      "description": "fc = 1000 Hz, fm = 2000/3000 Hz: f = 1000(1 + 2n + 3m), so each frequency collects many (n, m) terms (2n + 3m = const). At 2000 Hz the signed terms interfere destructively: the complex sum is ≈0.1016 while summing magnitudes gives ≈0.5900 (≈480% mismatch). The rendered signal follows the complex sum.",
+      "analysis": {
+        "sampleRate": 48000,
+        "durationSeconds": 8,
+        "window": "hann",
+        "partialIndexRange": [
+          -12,
+          12
+        ],
+        "tableFloor": 1e-8,
+        "compareFloor": 0.000001,
+        "foldedToNyquist": true
+      },
+      "partials": [
+        {
+          "frequency": 1000,
+          "theory": 0.908765293269197,
+          "measured": 0.908765293269229,
+          "magnitudeSum": 0.9402370960867358,
+          "termCount": 28
+        },
+        {
+          "frequency": 2000,
+          "theory": 0.10155257698970332,
+          "measured": 0.10155257698971416,
+          "magnitudeSum": 0.5899788969589655,
+          "termCount": 26
+        },
+        {
+          "frequency": 3000,
+          "theory": 0.21174779797332274,
+          "measured": 0.2117477979733285,
+          "magnitudeSum": 0.4887357564950339,
+          "termCount": 26
+        },
+        {
+          "frequency": 4000,
+          "theory": 0.13524732046411428,
+          "measured": 0.1352473204641109,
+          "magnitudeSum": 0.542700048994236,
+          "termCount": 26
+        },
+        {
+          "frequency": 5000,
+          "theory": -0.03560953834169074,
+          "measured": -0.03560953834168818,
+          "magnitudeSum": 0.2414666304950884,
+          "termCount": 28
+        },
+        {
+          "frequency": 6000,
+          "theory": 0.2540852113495327,
+          "measured": 0.2540852113495258,
+          "magnitudeSum": 0.25626509142897586,
+          "termCount": 24
+        },
+        {
+          "frequency": 7000,
+          "theory": 0.15123148941777692,
+          "measured": 0.15123148941777512,
+          "magnitudeSum": 0.1556877883152329,
+          "termCount": 28
+        },
+        {
+          "frequency": 8000,
+          "theory": 0.04820183128227603,
+          "measured": 0.048201831282271644,
+          "magnitudeSum": 0.08287553641780142,
+          "termCount": 26
+        },
+        {
+          "frequency": 9000,
+          "theory": 0.03864160017229928,
+          "measured": 0.03864160017229789,
+          "magnitudeSum": 0.0672270505530477,
+          "termCount": 26
+        },
+        {
+          "frequency": 10000,
+          "theory": 0.01607493903797996,
+          "measured": 0.016074939037980858,
+          "magnitudeSum": 0.03332087007153765,
+          "termCount": 26
+        },
+        {
+          "frequency": 11000,
+          "theory": 0.012640489288947713,
+          "measured": 0.012640489288940989,
+          "magnitudeSum": 0.018643282158187176,
+          "termCount": 28
+        },
+        {
+          "frequency": 12000,
+          "theory": 0.011974608146560749,
+          "measured": 0.01197460814656173,
+          "magnitudeSum": 0.012195826147335586,
+          "termCount": 24
+        },
+        {
+          "frequency": 13000,
+          "theory": 0.004962644459128304,
+          "measured": 0.004962644459136258,
+          "magnitudeSum": 0.005537424608720229,
+          "termCount": 28
+        },
+        {
+          "frequency": 14000,
+          "theory": 0.002065494503562589,
+          "measured": 0.0020654945035616526,
+          "magnitudeSum": 0.0030508394546846134,
+          "termCount": 25
+        },
+        {
+          "frequency": 15000,
+          "theory": 0.0011128132994945531,
+          "measured": 0.0011128132994982771,
+          "magnitudeSum": 0.0017005355736806164,
+          "termCount": 26
+        },
+        {
+          "frequency": 16000,
+          "theory": 0.0005210768883797264,
+          "measured": 0.0005210768883708735,
+          "magnitudeSum": 0.0007422768760645079,
+          "termCount": 25
+        },
+        {
+          "frequency": 17000,
+          "theory": 0.00033415416090392254,
+          "measured": 0.0003341541608931722,
+          "magnitudeSum": 0.0003894467017168296,
+          "termCount": 27
+        },
+        {
+          "frequency": 18000,
+          "theory": 0.00018369885148049973,
+          "measured": 0.000183698851447302,
+          "magnitudeSum": 0.0001934853721087538,
+          "termCount": 24
+        },
+        {
+          "frequency": 19000,
+          "theory": 0.00007010578421168155,
+          "measured": 0.00007010578422149308,
+          "magnitudeSum": 0.00008243530225676029,
+          "termCount": 27
+        },
+        {
+          "frequency": 20000,
+          "theory": 0.00002959561641436095,
+          "measured": 0.000029595616412940195,
+          "magnitudeSum": 0.000040779577577587005,
+          "termCount": 25
+        },
+        {
+          "frequency": 21000,
+          "theory": 0.000013600553193456614,
+          "measured": 0.000013600553194702752,
+          "magnitudeSum": 0.00001872157369289653,
+          "termCount": 26
+        },
+        {
+          "frequency": 22000,
+          "theory": 0.000006162001482371253,
+          "measured": 0.000006162001503233532,
+          "magnitudeSum": 0.000008035380491744662,
+          "termCount": 25
+        },
+        {
+          "frequency": 23000,
+          "theory": 0.0000027526411370497794,
+          "measured": 0.000002752641147103594,
+          "magnitudeSum": 0.000004242226324387328,
+          "termCount": 27
+        }
+      ],
+      "comparison": {
+        "floor": 0.000001,
+        "tolerance": 0.001,
+        "comparedCount": 23,
+        "maxAbsoluteError": 3.31977284204199e-14,
+        "maxRelativeError": 3.6524246598777735e-9,
+        "maxMagnitudeAbsoluteError": 3.31977284204199e-14,
+        "maxMagnitudeRelativeError": 3.6524246598777735e-9,
+        "worst": {
+          "frequency": 23000,
+          "theory": 0.0000027526411370497794,
+          "measured": 0.000002752641147103594,
+          "measuredMagnitude": 0.000002752641147103594,
+          "relativeError": 3.6524246598777735e-9,
+          "magnitudeRelativeError": 3.6524246598777735e-9
+        },
+        "passes": true
+      },
+      "coincidence": {
+        "exactGroupCount": 23,
+        "exactGroups": [
+          {
+            "frequency": 5000,
+            "termCount": 28,
+            "terms": [
+              {
+                "indices": [
+                  0,
+                  -2
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": -0.08792388084733842
+              },
+              {
+                "indices": [
+                  2,
+                  0
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": 0.08792388084733842
+              },
+              {
+                "indices": [
+                  -1,
+                  2
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": -0.05056334584841695
+              },
+              {
+                "indices": [
+                  -3,
+                  0
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": 0.014969833208852448
+              },
+              {
+                "indices": [
+                  3,
+                  -4
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": -0.00004845136474215223
+              },
+              {
+                "indices": [
+                  5,
+                  -2
+                ],
+                "continuousFrequency": 5000,
+                "amplitude": 0.00002869803358995223
+              }
+            ],
+            "theory": -0.03560953834169074,
+            "magnitudeSum": 0.2414666304950884,
+            "measured": -0.03560953834168818,
+            "magnitudeExcessRelative": 5.780953692184922
+          },
+          {
+            "frequency": 2000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  0,
+                  -1
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": 0.33672569018050125
+              },
+              {
+                "indices": [
+                  -1,
+                  1
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": -0.19364451801445912
+              },
+              {
+                "indices": [
+                  2,
+                  -1
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": -0.05056334584841695
+              },
+              {
+                "indices": [
+                  -3,
+                  1
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": 0.008608865379208712
+              },
+              {
+                "indices": [
+                  3,
+                  -3
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": 0.0003827248190511878
+              },
+              {
+                "indices": [
+                  -4,
+                  3
+                ],
+                "continuousFrequency": 2000,
+                "amplitude": 0.00004845136474215223
+              }
+            ],
+            "theory": 0.10155257698970332,
+            "magnitudeSum": 0.5899788969589655,
+            "measured": 0.10155257698971416,
+            "magnitudeExcessRelative": 4.809590602696227
+          },
+          {
+            "frequency": 4000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  0,
+                  1
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": 0.33672569018050125
+              },
+              {
+                "indices": [
+                  -1,
+                  -1
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": -0.19364451801445912
+              },
+              {
+                "indices": [
+                  3,
+                  -1
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": -0.008608865379208712
+              },
+              {
+                "indices": [
+                  2,
+                  -3
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": 0.0022478975495649743
+              },
+              {
+                "indices": [
+                  -4,
+                  1
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": -0.0010898464268353108
+              },
+              {
+                "indices": [
+                  -3,
+                  3
+                ],
+                "continuousFrequency": 4000,
+                "amplitude": -0.0003827248190511878
+              }
+            ],
+            "theory": 0.13524732046411428,
+            "magnitudeSum": 0.542700048994236,
+            "measured": 0.1352473204641109,
+            "magnitudeExcessRelative": 3.012649175835116
+          },
+          {
+            "frequency": 3000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  1,
+                  0
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": 0.33672569018050125
+              },
+              {
+                "indices": [
+                  -2,
+                  0
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": -0.08792388084733842
+              },
+              {
+                "indices": [
+                  1,
+                  -2
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": -0.05056334584841695
+              },
+              {
+                "indices": [
+                  -2,
+                  2
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": 0.01320281084949548
+              },
+              {
+                "indices": [
+                  4,
+                  -2
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": 0.00028457444789436575
+              },
+              {
+                "indices": [
+                  -5,
+                  2
+                ],
+                "continuousFrequency": 3000,
+                "amplitude": 0.00002869803358995223
+              }
+            ],
+            "theory": 0.21174779797332274,
+            "magnitudeSum": 0.4887357564950339,
+            "measured": 0.2117477979733285,
+            "magnitudeExcessRelative": 1.3081031357719612
+          },
+          {
+            "frequency": 10000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  0,
+                  3
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": 0.014969833208852448
+              },
+              {
+                "indices": [
+                  -1,
+                  -3
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": -0.008608865379208712
+              },
+              {
+                "indices": [
+                  3,
+                  1
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": 0.008608865379208712
+              },
+              {
+                "indices": [
+                  -4,
+                  -1
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": 0.0010898464268353108
+              },
+              {
+                "indices": [
+                  2,
+                  -5
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": 0.00002869803358995223
+              },
+              {
+                "indices": [
+                  6,
+                  -1
+                ],
+                "continuousFrequency": 10000,
+                "amplitude": -0.0000092139279024768
+              }
+            ],
+            "theory": 0.01607493903797996,
+            "magnitudeSum": 0.03332087007153765,
+            "measured": 0.016074939037980858,
+            "magnitudeExcessRelative": 1.072845812529121
+          },
+          {
+            "frequency": 9000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  1,
+                  2
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": 0.05056334584841695
+              },
+              {
+                "indices": [
+                  -2,
+                  -2
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": -0.01320281084949548
+              },
+              {
+                "indices": [
+                  4,
+                  0
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": 0.001895118405776256
+              },
+              {
+                "indices": [
+                  1,
+                  -4
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": -0.0010898464268353108
+              },
+              {
+                "indices": [
+                  -2,
+                  4
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": 0.00028457444789436575
+              },
+              {
+                "indices": [
+                  -5,
+                  0
+                ],
+                "continuousFrequency": 9000,
+                "amplitude": 0.00019111403735760528
+              }
+            ],
+            "theory": 0.03864160017229928,
+            "magnitudeSum": 0.0672270505530477,
+            "measured": 0.03864160017229789,
+            "magnitudeExcessRelative": 0.7397584534100187
+          },
+          {
+            "frequency": 8000,
+            "termCount": 26,
+            "terms": [
+              {
+                "indices": [
+                  2,
+                  1
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": 0.05056334584841695
+              },
+              {
+                "indices": [
+                  0,
+                  -3
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": 0.014969833208852448
+              },
+              {
+                "indices": [
+                  -3,
+                  -1
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": -0.008608865379208712
+              },
+              {
+                "indices": [
+                  -1,
+                  3
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": -0.008608865379208712
+              },
+              {
+                "indices": [
+                  5,
+                  -1
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": -0.00010990603547377875
+              },
+              {
+                "indices": [
+                  -6,
+                  1
+                ],
+                "continuousFrequency": 8000,
+                "amplitude": -0.0000092139279024768
+              }
+            ],
+            "theory": 0.04820183128227603,
+            "magnitudeSum": 0.08287553641780142,
+            "measured": 0.048201831282271644,
+            "magnitudeExcessRelative": 0.7193441455050075
+          },
+          {
+            "frequency": 23000,
+            "termCount": 27,
+            "terms": [
+              {
+                "indices": [
+                  2,
+                  6
+                ],
+                "continuousFrequency": 23000,
+                "amplitude": 0.0000024058880051565746
+              },
+              {
+                "indices": [
+                  5,
+                  4
+                ],
+                "continuousFrequency": 23000,
+                "amplitude": 6.185597262288049e-7
+              },
+              {
+                "indices": [
+                  -3,
+                  -6
+                ],
+                "continuousFrequency": 23000,
+                "amplitude": 4.0962411814949935e-7
+              },
+              {
+                "indices": [
+                  3,
+                  6
+                ],
+                "continuousFrequency": 25000,
+                "amplitude": -4.0962411814949935e-7
+              },
+              {
+                "indices": [
+                  0,
+                  -8
+                ],
+                "continuousFrequency": 23000,
+                "amplitude": -7.209955962829902e-8
+              },
+              {
+                "indices": [
+                  0,
+                  8
+                ],
+                "continuousFrequency": 25000,
+                "amplitude": -7.209955962829902e-8
+              }
+            ],
+            "theory": 0.0000027526411370497794,
+            "magnitudeSum": 0.000004242226324387328,
+            "measured": 0.000002752641147103594,
+            "magnitudeExcessRelative": 0.5411476153895067
+          }
+        ],
+        "closestPairs": [
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -12,
+                -8
+              ],
+              "continuousFrequency": 47000,
+              "amplitude": 4.7109065452790475e-20
+            },
+            "second": {
+              "indices": [
+                -10,
+                -9
+              ],
+              "continuousFrequency": 46000,
+              "amplitude": -1.3808756911295266e-18
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -12,
+                -8
+              ],
+              "continuousFrequency": 47000,
+              "amplitude": 4.7109065452790475e-20
+            },
+            "second": {
+              "indices": [
+                -7,
+                -11
+              ],
+              "continuousFrequency": 46000,
+              "amplitude": 1.7997964644346713e-17
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -12,
+                -8
+              ],
+              "continuousFrequency": 47000,
+              "amplitude": 4.7109065452790475e-20
+            },
+            "second": {
+              "indices": [
+                6,
+                11
+              ],
+              "continuousFrequency": 46000,
+              "amplitude": -2.5084270183237696e-16
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -12,
+                -8
+              ],
+              "continuousFrequency": 47000,
+              "amplitude": 4.7109065452790475e-20
+            },
+            "second": {
+              "indices": [
+                9,
+                9
+              ],
+              "continuousFrequency": 46000,
+              "amplitude": -2.755462745130486e-17
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -12,
+                -8
+              ],
+              "continuousFrequency": 47000,
+              "amplitude": 4.7109065452790475e-20
+            },
+            "second": {
+              "indices": [
+                12,
+                7
+              ],
+              "continuousFrequency": 46000,
+              "amplitude": -7.5112057008934965e-19
+            }
+          }
+        ],
+        "closestSignificantPairs": [
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -4,
+                2
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": -0.00028457444789436575
+            },
+            "second": {
+              "indices": [
+                -4,
+                3
+              ],
+              "continuousFrequency": 2000,
+              "amplitude": 0.00004845136474215223
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -4,
+                2
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": -0.00028457444789436575
+            },
+            "second": {
+              "indices": [
+                -3,
+                1
+              ],
+              "continuousFrequency": 2000,
+              "amplitude": 0.008608865379208712
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -4,
+                2
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": -0.00028457444789436575
+            },
+            "second": {
+              "indices": [
+                -1,
+                1
+              ],
+              "continuousFrequency": 2000,
+              "amplitude": -0.19364451801445912
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -4,
+                2
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": -0.00028457444789436575
+            },
+            "second": {
+              "indices": [
+                0,
+                -1
+              ],
+              "continuousFrequency": 2000,
+              "amplitude": 0.33672569018050125
+            }
+          },
+          {
+            "spacingHz": 1000,
+            "first": {
+              "indices": [
+                -4,
+                2
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": -0.00028457444789436575
+            },
+            "second": {
+              "indices": [
+                2,
+                -1
+              ],
+              "continuousFrequency": 2000,
+              "amplitude": -0.05056334584841695
+            }
+          }
+        ],
+        "minimumSpacingHz": 1000,
+        "minimumSignificantSpacingHz": 1000
+      },
+      "passes": true
+    },
+    {
+      "id": "cascade-reduction",
+      "name": "Parallel reduces to cascade when the second index is 0",
+      "score": "s1000:s1618i2",
+      "graph": {
+        "fc": 1000,
+        "modulators": [
+          {
+            "freq": 1618,
+            "index": 2
+          }
+        ]
+      },
+      "description": "Jm(0) is 1 for m = 0 and 0 otherwise, so a parallel group whose second index is zero must reproduce the single-colon cascade exactly. Both graphs are rendered and their samples and measured coefficients compared.",
+      "analysis": {
+        "sampleRate": 48000,
+        "durationSeconds": 8,
+        "window": "hann",
+        "partialIndexRange": [
+          -12,
+          12
+        ],
+        "tableFloor": 1e-8,
+        "compareFloor": 0.000001,
+        "foldedToNyquist": true
+      },
+      "partials": [
+        {
+          "frequency": 618,
+          "theory": 0.5767248077568736,
+          "measured": 0.5767248077568681,
+          "magnitudeSum": 0.5767248077568736,
+          "termCount": 1
+        },
+        {
+          "frequency": 1000,
+          "theory": 0.22389077914123562,
+          "measured": 0.22389077914123745,
+          "magnitudeSum": 0.22389077914123562,
+          "termCount": 1
+        },
+        {
+          "frequency": 2236,
+          "theory": -0.35283402861563773,
+          "measured": -0.35283402861564156,
+          "magnitudeSum": 0.35283402861563773,
+          "termCount": 1
+        },
+        {
+          "frequency": 2618,
+          "theory": 0.5767248077568736,
+          "measured": 0.5767248077569007,
+          "magnitudeSum": 0.5767248077568736,
+          "termCount": 1
+        },
+        {
+          "frequency": 3854,
+          "theory": 0.1289432494744021,
+          "measured": 0.12894324947441155,
+          "magnitudeSum": 0.1289432494744021,
+          "termCount": 1
+        },
+        {
+          "frequency": 4236,
+          "theory": 0.35283402861563773,
+          "measured": 0.35283402861564195,
+          "magnitudeSum": 0.35283402861563773,
+          "termCount": 1
+        },
+        {
+          "frequency": 5472,
+          "theory": -0.03399571980756843,
+          "measured": -0.033995719807562184,
+          "magnitudeSum": 0.03399571980756843,
+          "termCount": 1
+        },
+        {
+          "frequency": 5854,
+          "theory": 0.1289432494744021,
+          "measured": 0.12894324947440264,
+          "magnitudeSum": 0.1289432494744021,
+          "termCount": 1
+        },
+        {
+          "frequency": 7090,
+          "theory": 0.007039629755871685,
+          "measured": 0.007039629755874577,
+          "magnitudeSum": 0.007039629755871685,
+          "termCount": 1
+        },
+        {
+          "frequency": 7472,
+          "theory": 0.03399571980756843,
+          "measured": 0.0339957198075682,
+          "magnitudeSum": 0.03399571980756843,
+          "termCount": 1
+        },
+        {
+          "frequency": 8708,
+          "theory": -0.0012024289717899933,
+          "measured": -0.0012024289717935267,
+          "magnitudeSum": 0.0012024289717899933,
+          "termCount": 1
+        },
+        {
+          "frequency": 9090,
+          "theory": 0.007039629755871685,
+          "measured": 0.0070396297558733235,
+          "magnitudeSum": 0.007039629755871685,
+          "termCount": 1
+        },
+        {
+          "frequency": 10326,
+          "theory": 0.00017494407486827416,
+          "measured": 0.0001749440748695565,
+          "magnitudeSum": 0.00017494407486827416,
+          "termCount": 1
+        },
+        {
+          "frequency": 10708,
+          "theory": 0.0012024289717899933,
+          "measured": 0.0012024289717932886,
+          "magnitudeSum": 0.0012024289717899933,
+          "termCount": 1
+        },
+        {
+          "frequency": 11944,
+          "theory": -0.000022179552287925908,
+          "measured": -0.00002217955227769191,
+          "magnitudeSum": 0.000022179552287925908,
+          "termCount": 1
+        },
+        {
+          "frequency": 12326,
+          "theory": 0.00017494407486827416,
+          "measured": 0.0001749440748718226,
+          "magnitudeSum": 0.00017494407486827416,
+          "termCount": 1
+        },
+        {
+          "frequency": 13562,
+          "theory": 0.000002492343435133064,
+          "measured": 0.000002492343441181623,
+          "magnitudeSum": 0.000002492343435133064,
+          "termCount": 1
+        },
+        {
+          "frequency": 13944,
+          "theory": 0.000022179552287925908,
+          "measured": 0.00002217955228257617,
+          "magnitudeSum": 0.000022179552287925908,
+          "termCount": 1
+        },
+        {
+          "frequency": 15180,
+          "theory": -2.515386282716738e-7,
+          "measured": -2.515386306920455e-7,
+          "magnitudeSum": 2.515386282716738e-7,
+          "termCount": 1
+        },
+        {
+          "frequency": 15562,
+          "theory": 0.000002492343435133064,
+          "measured": 0.0000024923434354007397,
+          "magnitudeSum": 0.000002492343435133064,
+          "termCount": 1
+        },
+        {
+          "frequency": 16798,
+          "theory": 2.3042847583672518e-8,
+          "measured": 2.3042850161858998e-8,
+          "magnitudeSum": 2.3042847583672518e-8,
+          "termCount": 1
+        },
+        {
+          "frequency": 17180,
+          "theory": 2.515386282716738e-7,
+          "measured": 2.5153862701936686e-7,
+          "magnitudeSum": 2.515386282716738e-7,
+          "termCount": 1
+        },
+        {
+          "frequency": 18798,
+          "theory": 2.3042847583672518e-8,
+          "measured": 2.3042853437316853e-8,
+          "magnitudeSum": 2.3042847583672518e-8,
+          "termCount": 1
+        }
+      ],
+      "comparison": {
+        "floor": 0.000001,
+        "tolerance": 0.001,
+        "comparedCount": 19,
+        "maxAbsoluteError": 2.708944180085382e-14,
+        "maxRelativeError": 2.4268561278756777e-9,
+        "maxMagnitudeAbsoluteError": 2.708944180085382e-14,
+        "maxMagnitudeRelativeError": 2.4268561278756777e-9,
+        "worst": {
+          "frequency": 13562,
+          "theory": 0.000002492343435133064,
+          "measured": 0.000002492343441181623,
+          "measuredMagnitude": 0.000002492343441181623,
+          "relativeError": 2.4268561278756777e-9,
+          "magnitudeRelativeError": 2.4268561278756777e-9
+        },
+        "passes": true
+      },
+      "coincidence": {
+        "exactGroupCount": 0,
+        "exactGroups": [],
+        "closestPairs": [
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -1
+              ],
+              "continuousFrequency": 618,
+              "amplitude": 0.5767248077568736
+            },
+            "second": {
+              "indices": [
+                0
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": 0.22389077914123562
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -2
+              ],
+              "continuousFrequency": 2236,
+              "amplitude": -0.35283402861563773
+            },
+            "second": {
+              "indices": [
+                1
+              ],
+              "continuousFrequency": 2618,
+              "amplitude": 0.5767248077568736
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -3
+              ],
+              "continuousFrequency": 3854,
+              "amplitude": 0.1289432494744021
+            },
+            "second": {
+              "indices": [
+                2
+              ],
+              "continuousFrequency": 4236,
+              "amplitude": 0.35283402861563773
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -4
+              ],
+              "continuousFrequency": 5472,
+              "amplitude": -0.03399571980756843
+            },
+            "second": {
+              "indices": [
+                3
+              ],
+              "continuousFrequency": 5854,
+              "amplitude": 0.1289432494744021
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -5
+              ],
+              "continuousFrequency": 7090,
+              "amplitude": 0.007039629755871685
+            },
+            "second": {
+              "indices": [
+                4
+              ],
+              "continuousFrequency": 7472,
+              "amplitude": 0.03399571980756843
+            }
+          }
+        ],
+        "closestSignificantPairs": [
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -1
+              ],
+              "continuousFrequency": 618,
+              "amplitude": 0.5767248077568736
+            },
+            "second": {
+              "indices": [
+                0
+              ],
+              "continuousFrequency": 1000,
+              "amplitude": 0.22389077914123562
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -2
+              ],
+              "continuousFrequency": 2236,
+              "amplitude": -0.35283402861563773
+            },
+            "second": {
+              "indices": [
+                1
+              ],
+              "continuousFrequency": 2618,
+              "amplitude": 0.5767248077568736
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -3
+              ],
+              "continuousFrequency": 3854,
+              "amplitude": 0.1289432494744021
+            },
+            "second": {
+              "indices": [
+                2
+              ],
+              "continuousFrequency": 4236,
+              "amplitude": 0.35283402861563773
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -4
+              ],
+              "continuousFrequency": 5472,
+              "amplitude": -0.03399571980756843
+            },
+            "second": {
+              "indices": [
+                3
+              ],
+              "continuousFrequency": 5854,
+              "amplitude": 0.1289432494744021
+            }
+          },
+          {
+            "spacingHz": 382,
+            "first": {
+              "indices": [
+                -5
+              ],
+              "continuousFrequency": 7090,
+              "amplitude": 0.007039629755871685
+            },
+            "second": {
+              "indices": [
+                4
+              ],
+              "continuousFrequency": 7472,
+              "amplitude": 0.03399571980756843
+            }
+          }
+        ],
+        "minimumSpacingHz": 382,
+        "minimumSignificantSpacingHz": 382
+      },
+      "passes": true,
+      "reduction": {
+        "compareScore": "s1000:[s1618i2 s2618i0]",
+        "maxSampleDifference": 0,
+        "maxSpectralDifference": 0,
+        "passes": true
+      }
+    }
+  ],
+  "summary": {
+    "caseCount": 3,
+    "passed": 3,
+    "failed": 0,
+    "maxRelativeError": 0.00016213751385709608,
+    "passes": true,
+    "runtimeNote": "deterministic; runtime is not part of this JSON"
+  }
+}

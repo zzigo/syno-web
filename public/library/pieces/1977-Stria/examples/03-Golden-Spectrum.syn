@@ -1,0 +1,12 @@
+# 1977-STRIA · STUDY 03 · GOLDEN SPECTRUM — analytical demonstration
+# uGOL9/uGOL18 divide the golden pseudo-octave phi = (1+sqrt5)/2 into nine
+# or eighteen equal steps. Frequencies are NOT requantized to 12-EDO.
+!t[Golden spectrum · nine and eighteen divisions]
+uGOL9
+o1000
+s[n1 2 3 5 8 9]v1.4'n2
+#compare the finer grid: comment the line above, then uncomment these two
+# uGOL18
+# s[n1 2 5 10 13 18]v1.4'n2
+#two golden modulators on 550 Hz: 550*phi and 550*phi^2
+s550:[s889.919i1 s1439.919i0.6]v2.5'8r3

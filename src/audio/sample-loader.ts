@@ -117,6 +117,7 @@ export function synthesizeDrum(ctx: BaseAudioContext, drum: string): AudioBuffer
       return buffer;
     }
 
+    case 'sn':
     case 'sd': {
       // Snare: tonal body (180Hz) + shaped white noise snap
       const length = Math.floor(sampleRate * 0.25);

@@ -1,0 +1,269 @@
+{
+  "provenance": {
+    "title": "John Chowning, Stria (1977) — Kevin Dahan Csound reconstruction",
+    "sourceUrl": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/stria.csd",
+    "retrieved": "2026-12-01",
+    "sourceFile": "/tmp/stria/stria-reference.csd",
+    "sourceSha256": "d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8",
+    "sourceBytes": 127645,
+    "sourceLines": 704,
+    "scoreBlockLines": [
+      247,
+      700
+    ],
+    "extractionScope": "Aggregate statistics, GEN tables and a handful of individual reference elements only; the complete Csound score/orchestra is deliberately not copied into this repository.",
+    "extractionTool": "tools/parse-score.mjs"
+  },
+  "reverbParameterMap": {
+    "instrument": 99,
+    "note": "semantics read from instr 99 in the .csd, lines 122..185. p8 is absent from every call and is not read by the instrument.",
+    "p2": "start time in seconds",
+    "p3": "reverb duration in seconds",
+    "p4": "start value of the arevsc line (and low end of the vdelay LFO frequency scale)",
+    "p5": "end value of the arevsc line (reached linearly over p3)",
+    "p6": "sign/scale of the vdelay LFO amplitude (1000*p6); every call uses -1",
+    "p7": "idummy: assigned in instr 99 but never used",
+    "p8": "not present in any i99 call; not referenced by instr 99"
+  },
+  "sections": [
+    {
+      "name": "T0",
+      "markerLine": 277,
+      "reverb": {
+        "line": 279,
+        "p2_start": 0,
+        "p3_duration": 166.5,
+        "p4": 1,
+        "p5": 1,
+        "p6": -1,
+        "p7": 1,
+        "p8": null,
+        "end": 166.5,
+        "raw": [
+          "0",
+          "166.5",
+          "1",
+          "1",
+          "-1",
+          "1"
+        ],
+        "sourceComment": null
+      },
+      "voices": {
+        "count": 44,
+        "firstOnset": 0,
+        "lastOnset": 158.681818181818,
+        "earliestEnd": 6.92408976486792,
+        "latestEnd": 164.99999999999983
+      },
+      "extentFirstOnsetToLatestEnd": [
+        0,
+        164.99999999999983
+      ],
+      "maxSimultaneousVoices": 10
+    },
+    {
+      "name": "T286",
+      "markerLine": 326,
+      "reverb": {
+        "line": 328,
+        "p2_start": 165,
+        "p3_duration": 272.5,
+        "p4": 1,
+        "p5": 1.5,
+        "p6": -1,
+        "p7": 2,
+        "p8": null,
+        "end": 437.5,
+        "raw": [
+          "165.0",
+          "272.5",
+          "1",
+          "1.5",
+          "-1",
+          "2"
+        ],
+        "sourceComment": null
+      },
+      "voices": {
+        "count": 98,
+        "firstOnset": 165,
+        "lastOnset": 412.43661971831,
+        "earliestEnd": 170.81377674149945,
+        "latestEnd": 421
+      },
+      "extentFirstOnsetToLatestEnd": [
+        165,
+        421
+      ],
+      "maxSimultaneousVoices": 20
+    },
+    {
+      "name": "T466",
+      "markerLine": 431,
+      "reverb": {
+        "line": 433,
+        "p2_start": 417,
+        "p3_duration": 143,
+        "p4": 1.5,
+        "p5": 2,
+        "p6": -1,
+        "p7": 1,
+        "p8": null,
+        "end": 560,
+        "raw": [
+          "417",
+          "143",
+          "1.5",
+          "2.0",
+          "-1",
+          "1"
+        ],
+        "sourceComment": "was 145.5"
+      },
+      "voices": {
+        "count": 91,
+        "firstOnset": 417,
+        "lastOnset": 558.4,
+        "earliestEnd": 429.318894847309,
+        "latestEnd": 561
+      },
+      "extentFirstOnsetToLatestEnd": [
+        417,
+        561
+      ],
+      "maxSimultaneousVoices": 26
+    },
+    {
+      "name": "T610",
+      "markerLine": 529,
+      "reverb": {
+        "line": 531,
+        "p2_start": 560,
+        "p3_duration": 145.5,
+        "p4": 2,
+        "p5": 2.5,
+        "p6": -1,
+        "p7": 2,
+        "p8": null,
+        "end": 705.5,
+        "raw": [
+          "560",
+          "145.5",
+          "2.0",
+          "2.5",
+          "-1",
+          "2"
+        ],
+        "sourceComment": "added 2 seconds"
+      },
+      "voices": {
+        "count": 76,
+        "firstOnset": 560,
+        "lastOnset": 696.933884297521,
+        "earliestEnd": 562.2415547178778,
+        "latestEnd": 704.0000000000003
+      },
+      "extentFirstOnsetToLatestEnd": [
+        560,
+        704.0000000000003
+      ],
+      "maxSimultaneousVoices": 13
+    },
+    {
+      "name": "T754G",
+      "markerLine": 612,
+      "reverb": {
+        "line": 614,
+        "p2_start": 703,
+        "p3_duration": 112.5,
+        "p4": 2.5,
+        "p5": 1.25,
+        "p6": -1,
+        "p7": 1,
+        "p8": null,
+        "end": 815.5,
+        "raw": [
+          "703",
+          "112.5",
+          "2.5",
+          "1.25",
+          "-1",
+          "1"
+        ],
+        "sourceComment": null
+      },
+      "voices": {
+        "count": 47,
+        "firstOnset": 703,
+        "lastOnset": 805.028169014085,
+        "earliestEnd": 709.825,
+        "latestEnd": 813
+      },
+      "extentFirstOnsetToLatestEnd": [
+        703,
+        813
+      ],
+      "maxSimultaneousVoices": 10
+    },
+    {
+      "name": "END",
+      "markerLine": 666,
+      "reverb": {
+        "line": 668,
+        "p2_start": 805,
+        "p3_duration": 146.5,
+        "p4": 1.25,
+        "p5": 1,
+        "p6": -1,
+        "p7": 1,
+        "p8": null,
+        "end": 951.5,
+        "raw": [
+          "805",
+          "146.5",
+          "1.25",
+          "1",
+          "-1",
+          "1"
+        ],
+        "sourceComment": null
+      },
+      "voices": {
+        "count": 27,
+        "firstOnset": 805,
+        "lastOnset": 918.3183,
+        "earliestEnd": 814.6965189873417,
+        "latestEnd": 949
+      },
+      "extentFirstOnsetToLatestEnd": [
+        805,
+        949
+      ],
+      "maxSimultaneousVoices": 8
+    }
+  ],
+  "global": {
+    "i999": [
+      {
+        "line": 274,
+        "p2": 0,
+        "p3": 958,
+        "end": 958
+      }
+    ],
+    "totals": {
+      "sections": 6,
+      "totalI1Events": 383,
+      "firstOnset": 0,
+      "lastOnset": 918.3183,
+      "earliestEnd": 6.92408976486792,
+      "latestEnd": 949,
+      "i99Calls": 6,
+      "i99FirstStart": 0,
+      "i99LatestEnd": 951.5,
+      "i999Events": 1,
+      "i999ProcessingEnd": 958
+    }
+  }
+}

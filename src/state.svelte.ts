@@ -6,6 +6,8 @@ import {migrateRandomRanges} from './core/random-brackets';
 import {contextCommandAt,type ContextCommand} from './core/context-command';
 import {UPDATE_MODES,UPDATE_MODE_KEY,updateMode,automaticUpdate,type UpdateMode} from './core/update-mode';
 import {DEFAULT_MODEL,DEFAULT_MODEL_KEY} from './integrations/default-model';
+import {BYOA_MODELS} from './integrations/byoa';
+import {DEFAULT_COMPLEXITY_PROFILE,type GenealogyEntry} from './agents/development/stages';
 import {mutationRange} from './editor/mutation-range';
 import {describeAt} from './core/context-description';
 import { AudioEngine } from './audio/engine';
@@ -23,13 +25,14 @@ export const session = $state({
   editorFiles:initialFiles as EditorFile[],activeDocumentId:initialFile?.id??'editor',fileName:initialFile?.name??'score.syn',playbackDocumentId:'editor',playbackFileName:'score.syn',playbackScore:undefined as CompiledScore|undefined,selectedSection:-1,pendingSection:undefined as string|undefined,
   contextCommand:undefined as ContextCommand|undefined,helpFocus:undefined as {section:string;request:number}|undefined,
   followTime:false,performanceMode:false,performanceAnchor:0,performancePulse:-1,
+  mixerMode:false,mixerHeight:164,masterMeters:{mode:'ST' as 'ST'|'SPAT',levels:[0,0] as number[]},channelMeters:{} as Record<string,number>,
   updateMode:(()=>{try{return updateMode(localStorage.getItem(UPDATE_MODE_KEY));}catch{return 'manual' as UpdateMode;}})(),
   defaultModel:(()=>{try{return localStorage.getItem(DEFAULT_MODEL_KEY)||DEFAULT_MODEL;}catch{return DEFAULT_MODEL;}})(),
-  aiModels:[] as import('./integrations/orf').InstalledModel[],aiSelectedModel:'',
+  aiModels:[...BYOA_MODELS] as import('./integrations/orf').InstalledModel[],aiSelectedModel:'',
   mutationLastRejection:'',
   aiModelReady:false,
   aiActivity:{working:false,phase:'idle',algorithm:'',elapsed:0,promptTokens:0,completionTokens:0,estimated:true} as import('./integrations/model-activity').ModelActivity,
-  draggingPod:undefined as import('./core/types').PodId|undefined,mutationVisual:undefined as {id:number;from:number;to:number;revealed:number;removed:string;agent:boolean;settled:boolean}|undefined,agentResponses:[] as {model:string;kind:string;raw:string;reason:string;seconds:number}[],mutationMode:'accumulate' as 'directed'|'accumulate',mutationLayerLimit:12,mutationPaused:false,mutationEvery:4,mutationGeneration:0,mutationStatus:'Waiting for a mutable region',mutationHistory:[] as {before:string;after:string;description:string}[],wrapMode:0,audioHealth:{state:'idle',voices:0,tails:0,reverbs:0,late:0,dropped:0,peak:0,reduction:0,invalid:0,error:''},pendingHotEdit:false,captureCrop:undefined as import('./capture/composition').CropTransform|undefined,hotEditSeconds:(()=>{try{const saved=localStorage.getItem('syno.lab.hotEditSeconds');return saved===null?1:Math.max(0,Math.min(10,Number(saved)||0));}catch{return 1;}})(),subtitles:false,subtitle:'',captureGuide:false,captureModal:false,captureFormat:'portrait' as import('./capture/composition').CaptureFormat,captureCode:false,recording:false,
+  draggingPod:undefined as import('./core/types').PodId|undefined,mutationVisual:undefined as {id:number;from:number;to:number;revealed:number;removed:string;agent:boolean;settled:boolean}|undefined,agentResponses:[] as {model:string;kind:string;raw:string;reason:string;seconds:number}[],mutationMode:'accumulate' as 'directed'|'accumulate'|'development',complexityProfile:{...DEFAULT_COMPLEXITY_PROFILE},genealogy:[] as GenealogyEntry[],mutationLayerLimit:12,mutationPaused:false,mutationEvery:4,mutationGeneration:0,mutationStatus:'Waiting for a mutable region',mutationHistory:[] as {before:string;after:string;description:string}[],wrapMode:0,audioHealth:{state:'idle',voices:0,tails:0,reverbs:0,late:0,dropped:0,peak:0,reduction:0,invalid:0,error:''},pendingHotEdit:false,captureCrop:undefined as import('./capture/composition').CropTransform|undefined,hotEditSeconds:(()=>{try{const saved=localStorage.getItem('syno.lab.hotEditSeconds');return saved===null?1:Math.max(0,Math.min(10,Number(saved)||0));}catch{return 1;}})(),subtitles:false,subtitle:'',captureGuide:false,captureModal:false,captureFormat:'portrait' as import('./capture/composition').CaptureFormat,captureCode:false,recording:false,
   envelopeOwner:'editor' as 'editor'|'agent',envelopeCursor:0,envelopeAgentSource:'',
   spatialOverlay:false,
   visualization: compile(initialSource).visualization,
@@ -82,6 +85,7 @@ export async function applyHotEdit(){
 }
 
 export function togglePerformance(){session.performanceMode=!session.performanceMode;session.message=session.performanceMode?"PLAY · Q/A … [/' control values from the cursor":'EDIT · text keyboard restored';if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:performance-toggle'));}
+export function toggleMixer(){session.mixerMode=!session.mixerMode;session.message=session.mixerMode?'MIXER · direct v / p / fx / M / S / !mon':'MIXER hidden';}
 export function toggleLoop(){
   const next=!(session.playing?engine.loop:session.loop);
   session.loop=next;engine.loop=next;
@@ -146,14 +150,23 @@ export function ensureEditorFile(){if(!session.editorFiles.some(f=>f.id==='edito
 export function activateEditorFile(id:string){
  ensureEditorFile();const file=session.editorFiles.find(f=>f.id===id);if(!file||session.activeDocumentId===id)return;
  const old=session.editorFiles.find(f=>f.id===session.activeDocumentId);if(old){old.source=session.source;old.title=session.title;old.name=session.fileName;old.seed=session.seed;old.loop=session.loop;}
- cancelEditorTimer();session.activeDocumentId=id;session.title=file.title;session.fileName=file.name;session.source=file.source;session.seed=file.seed??3181;session.loop=file.loop??true;if(!engine.running)engine.loop=session.loop;session.score=compile(file.source,session.seed,0,0,true);if(!session.score.diagnostics.length)session.visualization=session.score.visualization;session.selectedSection=-1;session.mutationVisual=undefined;session.dirty=session.applied?.canonical!==session.score.canonical||session.playbackDocumentId!==id;session.codeRevision++;persistEditorFiles();
+ cancelEditorTimer();session.activeDocumentId=id;session.title=file.title;session.fileName=file.name;session.source=file.source;session.seed=file.seed??3181;session.loop=file.loop??true;if(!engine.running)engine.loop=session.loop;session.score=compile(file.source,session.seed,0,0,true);if(!session.score.diagnostics.length)session.visualization=session.score.visualization;session.selectedSection=-1;session.mutationVisual=undefined;session.dirty=file.source.trim().length>0&&(session.applied?.canonical!==session.score.canonical||session.playbackDocumentId!==id);session.codeRevision++;persistEditorFiles();
 }
 export function addEditorFile(source:string,title:string,name:string,key?:string,seed?:number,loop?:boolean){
  ensureEditorFile();const existing=key&&session.editorFiles.find(f=>f.key===key);if(existing){activateEditorFile(existing.id);return existing.id;}
  const n=Math.max(0,...session.editorFiles.map(f=>Number(f.id.replace('file-',''))||0))+1,id='file-'+n;
  session.editorFiles.push({id,source,title,name,key,seed:seed??session.seed,loop:loop??session.loop});activateEditorFile(id);persistEditorFiles();return id;
 }
-export function closeEditorFile(id:string){if(id==='editor')return;if(session.activeDocumentId===id)activateEditorFile('editor');persistEditorFiles();}
+export function closeEditorFile(id:string){
+ if(id==='editor')return;
+ const idx=session.editorFiles.findIndex(f=>f.id===id);
+ if(session.activeDocumentId===id){
+  const fallback=session.editorFiles[idx-1]?.id??session.editorFiles.find(f=>f.id!==id)?.id??'editor';
+  activateEditorFile(fallback);
+ }
+ if(idx>=0){const removeAt=session.editorFiles.findIndex(f=>f.id===id);if(removeAt>=0)session.editorFiles.splice(removeAt,1);}
+ persistEditorFiles();
+}
 export function navigateSection(direction:number,target?:number){
  const full=session.playing?(session.playbackScore??session.score):session.score,sections=scoreSections(full);if(!sections.length){session.message='Name sections with ;intro ;chorus or ;<section name>';return;}
  const current=session.playing?(engine.queuedScore?.playbackRange?.index??sectionAtTime(full,session.time+(engine.currentScore?.playbackRange?.from??0))):session.selectedSection>=0?session.selectedSection:sectionAtCursor(full,session.envelopeCursor);

@@ -1,0 +1,266 @@
+[
+  {
+    "url": "https://ccrma.stanford.edu/pieces/chowning/stria/",
+    "title": "Stria — John Chowning (CCRMA page)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Short page by Chowning. States that the CMJ 31:4 DVD will include Dahan's reconstructed sound files and program, the original 1977 quad files, a 5.1 rendering with Princeton sndpeek visualization, and all unpublished supporting documents used for the four CMJ 31:3 articles. No links to files; the text still promises a posting on 7 January 2008.",
+    "rights": "Page text: CCRMA / John Chowning; no reuse licence stated."
+  },
+  {
+    "url": "https://ccrma.stanford.edu/sites/default/files/user/jc/notes_imprec_recording.pdf",
+    "title": "John Chowning, Stria program notes (PDF)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "3 pages. Gives 15m49s, the 13 October 1977 premiere at the Centre Pompidou, the SAIL realization at CCRMA in summer-autumn 1977, the golden-ratio pseudo-octave of 9 steps, and a paragraph stating that Kevin Dahan and Olivier Baudouin reconstructed the composition in 2007 (CMJ 31, 3-4).",
+    "rights": "© John Chowning; read for citation, not redistributed."
+  },
+  {
+    "url": "http://digital.music.cornell.edu/center/wp-content/uploads/2020/01/40072593.pdf",
+    "title": "Laura Zattra, The Assembling of Stria by John Chowning (public JSTOR scan, journal pp. 38-64)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "27-page scan of the CMJ article with JSTOR watermark and page headers 38-64. Used to verify the p. 47 eleven-file inventory, p. 48 DVD statement, p. 53 duration/timestamp table, p. 54 Figure 11 ('Inharm procedure') and the 946 s quotation. Figure contents are images and are not text-extractable.",
+    "rights": "© 2007 MIT Press / JSTOR terms ('All use subject to about.jstor.org/terms'); cited only, not copied."
+  },
+  {
+    "url": "http://digital.music.cornell.edu/center/wp-content/uploads/2020/01/Reconstructing-stria.pdf",
+    "title": "Kevin Dahan, Reconstructing Stria (paper, online copy pp. 165-168)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Describes the four source groups (SAIL code, MUS10 code, per-section parameter lists, T0.SCR), the Ruby transcription and GTK editor, the 26 parameters, Csound synthesis, the reverb-parameter recovery with Chowning, and the END.MEM problem. Venue not named in the copy.",
+    "rights": "© Kevin Dahan; read for citation, not redistributed."
+  },
+  {
+    "url": "http://www.ems-network.org/ems08/papers/baudouin.pdf",
+    "title": "Olivier Baudouin, Stria by John Chowning: Last Improvements (EMS08 paper)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Later reconstruction adjustments: 2008 re-premiere, click removal, ending-section reconstitution (computed with an early, missing program version), amplitude transfer, comparison of Music 10 and Csound source codes. Confirms the composer supplied the original Music 10/SAIL sources.",
+    "rights": "© Olivier Baudouin / EMS; read for citation, not redistributed."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.3.23",
+    "title": "Crossref record: Chowning, Stria: Lines to Its Reconstruction",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Authors, title, journal, volume 31, issue 3, pages 23-25, issued 2007-09, DOI. Licence field empty.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.3.26",
+    "title": "Crossref record: Meneghini, An Analysis of the Compositional Techniques in John Chowning's Stria",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Volume 31, issue 3, pages 26-37, issued 2007-09. Licence field empty.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.3.38",
+    "title": "Crossref record: Zattra, The Assembling of Stria by John Chowning",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Volume 31, issue 3, pages 38-64, issued 2007-09. Licence field empty.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.3.65",
+    "title": "Crossref record: Dahan, Surface Tensions: Dynamics of Stria",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Volume 31, issue 3, pages 65-74, issued 2007-09. Licence field empty.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.3.75",
+    "title": "Crossref record: Baudouin, A Reconstruction of Stria",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Volume 31, issue 3, pages 75-81, issued 2007-09. Licence field empty.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/works/10.1162/comj.2007.31.4.102",
+    "title": "Crossref record: DVD Program Notes, CMJ 31(4):102-112",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Documents the CMJ 31(4) DVD in the journal. Used to verify that the DVD is announced in the issue itself.",
+    "rights": "Metadata via Crossref API; article © MIT Press."
+  },
+  {
+    "url": "https://api.crossref.org/journals/0148-9267/works?filter=from-pub-date:2007-10-01,until-pub-date:2008-03-01&rows=40",
+    "title": "Crossref: Computer Music Journal 31(4) / 32(1) contents query",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Returned 36 items including 'About This Issue', 'DVD Program Notes' 31(4):102-112 and issue record 10.1162/comj.2007.31.issue-4. No separate DOI for the DVD itself.",
+    "rights": "Metadata via Crossref API."
+  },
+  {
+    "url": "https://doi.org/10.1162/comj.2007.31.3.38",
+    "title": "DOI resolution: Zattra article",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Resolves (HTTP 303/302) to https://direct.mit.edu/comj/article/31/3/38-64/94113, which returns HTTP 403 to scripted clients (bot protection). Stable publisher URL is therefore inferred from the redirect but not fetched.",
+    "rights": "© MIT Press; subscription."
+  },
+  {
+    "url": "https://doi.org/10.1162/comj.2007.31.3.23",
+    "title": "DOI resolution: Chowning article",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Resolves to https://direct.mit.edu/comj/article/31/3/23-25/94115, HTTP 403 to scripted clients.",
+    "rights": "© MIT Press; subscription."
+  },
+  {
+    "url": "https://direct.mit.edu/comj/article/31/3/38-64/94113",
+    "title": "MIT Press article page (Zattra)",
+    "status": "unknown",
+    "retrieved": "2026-12-01",
+    "notes": "HTTP 403 for automated clients; page existence inferred from DOI redirect only. Not fetched.",
+    "rights": "© MIT Press; subscription."
+  },
+  {
+    "url": "https://muse.jhu.edu/issue/11869",
+    "title": "Project MUSE issue 11869 (Computer Music Journal 31:3)",
+    "status": "unknown",
+    "retrieved": "2026-12-01",
+    "notes": "Fetched, but the server returned a bot-verification challenge page ('Verification required'), not the issue table of contents. Issue number/ToC taken from the brief and not confirmed here.",
+    "rights": "© Project MUSE / MIT Press; subscription."
+  },
+  {
+    "url": "https://muse.jhu.edu/issue/12389",
+    "title": "Project MUSE issue 12389 (Computer Music Journal 31:4)",
+    "status": "unknown",
+    "retrieved": "2026-12-01",
+    "notes": "Same bot-verification challenge; issue contents not retrievable.",
+    "rights": "© Project MUSE / MIT Press; subscription."
+  },
+  {
+    "url": "https://dblp.org/db/journals/comj/comj31.html",
+    "title": "dblp: Computer Music Journal, Volume 31",
+    "status": "unknown",
+    "retrieved": "2026-12-01",
+    "notes": "Blocked by an Anubis bot-check page; no content retrieved. Volume 31 page ranges were instead taken from the Crossref records above (the search result snippet of the same dblp page listed the same page ranges).",
+    "rights": "dblp metadata, CC0-like; page not fetched."
+  },
+  {
+    "url": "https://github.com/TheSoundofAIOSR/csound-web",
+    "title": "GitHub repository: TheSoundofAIOSR/csound-web",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Repository containing stria.csd. Default branch 'main'; created 2021-03-14; no LICENSE file in the root listing; description 'demo of the csound library through Web Audio API'.",
+    "rights": "Repository contents: no licence declared; stria.csd is Kevin Dahan's work, all rights reserved by default."
+  },
+  {
+    "url": "https://api.github.com/repos/TheSoundofAIOSR/csound-web",
+    "title": "GitHub API: repository metadata",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "JSON shows \"license\": null, default_branch \"main\", created_at 2021-03-14, pushed_at 2021-03-14 (single-commit repository).",
+    "rights": "Repository metadata via GitHub API."
+  },
+  {
+    "url": "https://api.github.com/repos/TheSoundofAIOSR/csound-web/license",
+    "title": "GitHub API: repository licence endpoint",
+    "status": "dead",
+    "retrieved": "2026-12-01",
+    "notes": "HTTP 404 'Not Found' — GitHub detects no licence. This 404 is itself the evidence that no licence is declared, not a broken link in this documentation.",
+    "rights": "n/a"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/stria.csd",
+    "title": "Raw file: stria.csd (main branch)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "HTTP 200; 127,645 bytes. Header: 'Stria by John Chowning / Reconstruction - ORChestra csound code / Kevin Dahan 2007-20010'; revisions 2007, 11/2009 (sco, END), 08/2010 (orc, butlp); basis is the original MUS10 orchestra with Chowning's and Dahan's modifications.",
+    "rights": "No licence in file; all rights reserved by default. Downloaded locally for measurement; not stored in this repository."
+  },
+  {
+    "url": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/4163bfdcbaca554da9accafd73db76c6fe9f5658/stria.csd",
+    "title": "Raw file: stria.csd pinned to commit 4163bfd",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Same file, pinned for reproducibility. SHA-256 d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8.",
+    "rights": "As above."
+  },
+  {
+    "url": "https://github.com/TheSoundofAIOSR/csound-web/commit/4163bfdcbaca554da9accafd73db76c6fe9f5658",
+    "title": "GitHub commit 4163bfd ('initial commit for demo', 2021-03-14)",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "The only commit listed by the GitHub API for path stria.csd; author 'wass'. The repository therefore preserves the uploaded file, not its 2007-2010 editing history.",
+    "rights": "Commit metadata via GitHub API."
+  },
+  {
+    "url": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/README.md",
+    "title": "Raw file: csound-web README",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Describes the WebAudio Csound demo and states '# license see https://github.com/csound/webaudio/blob/main/LICENSE' — that pointer concerns the bundled WebAudio Csound, not stria.csd.",
+    "rights": "Repository README; no licence for stria.csd."
+  },
+  {
+    "url": "https://www.saildart.org/",
+    "title": "SAILDART — Stanford Artificial Intelligence Lab DART Archive",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Archive of the first Stanford AI Lab, derived from its final backup tapes; maintained by Bruce Guenther Baumgart; last full rebuild May 2012. Has a Music project area and browsable programmer/project areas.",
+    "rights": "Archive maintained by B. G. Baumgart; contents are historical documents of their respective authors; no blanket reuse licence seen."
+  },
+  {
+    "url": "https://www.saildart.org/MUS",
+    "title": "SAILDART: MUS areas index",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Lists 52 music project areas, total 10,656 files (e.g. [JC,MUS] 291 files, [JC1,MUS] 100, [INS,MUS] 225, [SCR,MUS] 114).",
+    "rights": "As above."
+  },
+  {
+    "url": "https://www.saildart.org/%5B*,MUS%5D/toc1.html",
+    "title": "SAILDART: aggregate MUS table of contents",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "10,649 file links. Searched for STRI, INHARM, COMP.SAI, CPC4, T466, T754, END.MEM: no matches. Archive holds 1,087 .SAI, 39 .SCR, 1 .MEM (DM.MEM) and 3 .INS files overall, so the extension alone does not identify Stria files. Absence from this listing is not proof that the Stria files were never backed up.",
+    "rights": "As above."
+  },
+  {
+    "url": "https://www.saildart.org/%5BJC%2CMUS%5D/toc1.html",
+    "title": "SAILDART: [JC,MUS] (John Chowning) area table of contents",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "291 files, 16 .SAI files (BES.SAI, BES2.SAI, BESSL.SAI, CRPSTR.SAI, TES.SAI, TEST.SAI and duplicates); no file named COMP.SAI, INHARM, T*.MEM, END.MEM or T0.SCR.",
+    "rights": "As above."
+  },
+  {
+    "url": "https://www.saildart.org/search.html",
+    "title": "SAILDART: (attempted) search page",
+    "status": "dead",
+    "retrieved": "2026-12-01",
+    "notes": "HTTP 404. The archive has no full-text or filename search page; holdings must be browsed area by area.",
+    "rights": "n/a"
+  },
+  {
+    "url": "https://hal.science/hal-01681772",
+    "title": "HAL record: Zattra 2007 article",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Metadata record with DOI 10.1162/comj.2007.31.3.38 and 'Fichier non déposé' — no full text deposited.",
+    "rights": "HAL metadata; article © MIT Press."
+  },
+  {
+    "url": "https://brahms.ircam.fr/analyses/Stria/",
+    "title": "IRCAM BRAHMS: Analyse de Stria (1972-1977) de John Chowning, by Laura Zattra",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Redirects to https://brahms.ircam.fr/fr/analyses/Stria, HTTP 200. Later Zattra work on the piece (2016 multimedia analysis).",
+    "rights": "© IRCAM; site content."
+  },
+  {
+    "url": "https://search.library.wisc.edu/catalog/9910078266902121",
+    "title": "UW-Madison catalogue record: Computer Music Journal Sound and Video Anthology, Volume 31, 2007",
+    "status": "live",
+    "retrieved": "2026-12-01",
+    "notes": "Fetch returned the catalogue page but content was truncated in extraction; the existence of the 2007 CMJ DVD (2 discs, MIT Press) is corroborated by this and other library records and by the Crossref 'DVD Program Notes' record.",
+    "rights": "Catalogue metadata."
+  }
+]

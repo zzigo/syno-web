@@ -1,0 +1,26 @@
+{
+  "provenance": {
+    "source": "project brief, section 1.2: the two permutation tables recovered from the 3 October 1977 SAIL listing reproduced as Figure 11, p. 54 of Zattra, 'The Assembling of Stria by John Chowning: A Philological Investigation', Computer Music Journal 31(3), Fall 2007.",
+    "status": "BRIEF_REPORTED_FACSIMILE_PARTIAL",
+    "verification": "The CMJ article PDF is not in this workspace; the values are quoted from the project brief. They were not re-read from the printed facsimile, so treat them as second-hand until the p. 54 scan is checked.",
+    "notImplemented": "INHARM itself was not recovered. These tables are inputs to a larger sequence generator and are NOT the generator's output sequence.",
+    "periods": {
+      "nineStepDivision": 40,
+      "eighteenStepDivision": 20,
+      "source": "project brief, after Meneghini, 'An Analysis of the Compositional Techniques in John Chowning's Stria', CMJ 31(3), pp. 26-37; also second-hand."
+    }
+  },
+  "ftabA": [0, 4, 3, 8, 6, 5, 7, 9, 2, 1],
+  "ftabB": [0, 4, 3, 9, 6, 5, 7, 8, 2, 1],
+  "identification": {
+    "ftabA": "unidentified in the brief; listed as the first table in the SAIL listing",
+    "ftabB": "the brief identifies this table with T0, T466, T466A, T377 and T610",
+    "difference": "element 7 (0-based) is 8 in ftabA and 9 in ftabB"
+  },
+  "limitations": [
+    "The complete INHARM procedure and its SAIL input data are missing (COMP.SAI and the .MEM files were not recovered).",
+    "No claim of historical equivalence is made; the tables are recorded so that a future recovered listing can be compared, and so that a deterministic experimental study can be built from documented relationships only.",
+    "The L-system study in examples/08-Recursive-Event.syn demonstrates the documented EVENT2 relationships (inherited onset, contracted duration, one golden pseudo-octave) and is explicitly not the INHARM algorithm."
+  ],
+  "usedBy": "none of the generated section scores; Stria's 383 elements come from Dahan's reconstruction, not from a re-run of INHARM."
+}

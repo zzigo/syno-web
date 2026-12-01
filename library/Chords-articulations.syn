@@ -1,0 +1,6 @@
+# CHORDS · ARTICULATIONS & LOCAL FX / pad, strum, local modifiers, glissando / seed 3181
+# 'pad/'block, 'up/'down/'alberti, 'strum.02; local cd.3 delay; sequence glissando 200<300.
+!b96 !sa
+s[c f g cd.3r4]'strum.02'4v3
+t[am f c g]'pad'4v1.5
+a[100 200<300 250>150]'0.5v2

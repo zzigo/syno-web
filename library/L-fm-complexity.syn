@@ -1,0 +1,5 @@
+# L · FM COMPLEXITY / cumulative path and depth drive FM modulation / seed 3181
+# Deeper branches increase FM index; cumulative path distance shifts modulator frequency.
+!vl
+fmbranch=s*:s*i*v*p*e0253'*
+L334:F F>F[+F][-F] @F=fmbranch$y[110:440],$path[41:330],$depth[0.5:10],$len[0.4:2],$x[-0.85:0.85],$len[.08:.3]

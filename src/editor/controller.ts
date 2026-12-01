@@ -1,6 +1,6 @@
 import {cycleSpeakers} from './speakers';
 import {lyricRanges} from '../core/lyrics';
-import {session,applyHotEdit,applyWritingEdit} from '../state.svelte';
+import {session,engine,updateSource,requestEditorUpdate,applyHotEdit,applyWritingEdit} from '../state.svelte';
 import {compile} from '../core/parser';
 import {performanceSlots,slotValue,performanceTime,changePerformanceTime,timeText} from '../core/performance';
 import {adjustNumericToken} from './numbers';
@@ -27,14 +27,14 @@ export function changeNumber(direction: number, fine = false) {
 /** PLAY gestures are explicit hot edits; loop/write modes retain their own scheduling policy. */
 export function performanceValue(index:number,value:number){
  const view=activeEditor;if(!view||!session.performanceMode)return false;
- const slot=performanceSlots(session.source,session.performanceAnchor)[index];if(!slot)return false;
+ const slot=performanceSlots(session.source,session.performanceAnchor,undefined,session.mixerMode)[index];if(!slot)return false;
  const text=slotValue(slot,value);if(text===slot.text)return false;
  const candidate=session.source.slice(0,slot.from)+text+session.source.slice(slot.to),score=compile(candidate,session.seed);
  if(score.diagnostics.length){session.message=`PLAY · ${score.diagnostics[0].message}`;return false;}
  view.dispatch({changes:{from:slot.from,to:slot.to,insert:text}});
  session.performancePulse=index;if(session.updateMode==='manual')void applyHotEdit();else if(session.updateMode==='write')void applyWritingEdit();return true;
 }
-export function performanceStep(index:number,direction:number,fine=false){const slot=performanceSlots(session.source,session.performanceAnchor)[index];return slot?performanceValue(index,Number(slot.text)+direction*slot.step*(fine&&!slot.integer?.1:1)):false;}
+export function performanceStep(index:number,direction:number,fine=false){const slot=performanceSlots(session.source,session.performanceAnchor,undefined,session.mixerMode)[index];return slot?performanceValue(index,Number(slot.text)+direction*slot.step*(fine&&!slot.integer?.1:1)):false;}
 
 function replacePerformanceTime(text:string){
  const view=activeEditor,time=performanceTime(session.source,session.performanceAnchor);if(!view||!time||!session.performanceMode||text===time.text)return false;
@@ -45,3 +45,39 @@ function replacePerformanceTime(text:string){
 }
 export function performanceTimeStep(direction:number,fine=false){const time=performanceTime(session.source,session.performanceAnchor);return time?replacePerformanceTime(changePerformanceTime(time,direction,fine)):false;}
 export function performanceTimeValue(value:number){const time=performanceTime(session.source,session.performanceAnchor);return time?replacePerformanceTime(timeText(time,value)):false;}
+
+export function applyMixerSpan(from:number,to:number,text:string){
+ if(session.source.slice(from,to)===text)return false;
+ const candidate=session.source.slice(0,from)+text+session.source.slice(to),checked=compile(candidate,session.seed,0,0,true);
+ if(checked.diagnostics.length){session.message=`MIXER · ${checked.diagnostics[0].message}`;return false;}
+ const view=activeEditor;
+ if(view&&view.state.doc.toString()===session.source)view.dispatch({changes:{from,to,insert:text}});
+ else{updateSource(candidate);session.codeRevision++;requestEditorUpdate();}
+ if(session.updateMode==='manual')void applyHotEdit();else if(session.updateMode==='write')void applyWritingEdit();
+ return true;
+}
+
+export function applyMixerDocument(candidate:string,kind:'structural'|'monitor',monEnabled?:boolean){
+ if(candidate===session.source)return false;
+ const checked=compile(candidate,session.seed,0,0,true);
+ if(checked.diagnostics.length){session.message=`MIXER · ${checked.diagnostics[0].message}`;return false;}
+ const old=session.source;let from=0,tail=0;
+ while(from<old.length&&from<candidate.length&&old[from]===candidate[from])from++;
+ while(tail<old.length-from&&tail<candidate.length-from&&old[old.length-1-tail]===candidate[candidate.length-1-tail])tail++;
+ const view=activeEditor;
+ if(view&&view.state.doc.toString()===old)view.dispatch({changes:{from,to:old.length-tail,insert:candidate.slice(from,candidate.length-tail)}});
+ else{updateSource(candidate);session.codeRevision++;requestEditorUpdate();}
+ if(kind==='monitor'&&monEnabled!==undefined){
+  engine.setMonitor(monEnabled);
+  if(session.applied)session.applied.monitor=monEnabled;
+  session.dirty=false;
+  session.message=monEnabled?'MIXER · !mon enabled':'MIXER · !mon off';
+ }else if(session.updateMode!=='loop'){
+  void applyWritingEdit();
+ }
+ return true;
+}
+
+export function jumpEditorTo(from:number){
+ if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('syno:section-cursor',{detail:{from}}));
+}

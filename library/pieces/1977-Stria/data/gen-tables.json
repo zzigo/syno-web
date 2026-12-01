@@ -1,0 +1,1034 @@
+{
+  "provenance": {
+    "title": "John Chowning, Stria (1977) — Kevin Dahan Csound reconstruction",
+    "sourceUrl": "https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/stria.csd",
+    "retrieved": "2026-12-01",
+    "sourceFile": "/tmp/stria/stria-reference.csd",
+    "sourceSha256": "d11c41cf9333ca336e479af26a8e5291e448e3674fefdad151d37859c4f36be8",
+    "sourceBytes": 127645,
+    "sourceLines": 704,
+    "scoreBlockLines": [
+      247,
+      700
+    ],
+    "extractionScope": "Aggregate statistics, GEN tables and a handful of individual reference elements only; the complete Csound score/orchestra is deliberately not copied into this repository.",
+    "extractionTool": "tools/parse-score.mjs"
+  },
+  "normalization": "Breakpoints are reported as {t, v} with t = table position / declared size (16385), per the project brief. Values v are the GEN arguments exactly as printed in the score. Where Csound post-normalisation changes the effective table (only f6 here), effectiveBreakpoints gives the value actually used at runtime.",
+  "tables": [
+    {
+      "id": 1,
+      "line": 264,
+      "genType": 10,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "1"
+      ],
+      "rawNumericList": [
+        1
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "sine",
+      "formula": "sum over partials a_k * sin(2*PI*k*t); here k=1, a=1",
+      "partials": [
+        1
+      ],
+      "normalizationFactor": 1,
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.25,
+          "v": 1
+        },
+        {
+          "t": 0.5,
+          "v": 0
+        },
+        {
+          "t": 0.75,
+          "v": -1
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.25,
+          "v": 1
+        },
+        {
+          "t": 0.5,
+          "v": 0
+        },
+        {
+          "t": 0.75,
+          "v": -1
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ],
+      "note": "Declared size 16385 = 16384 samples + 1 guard point; GEN 10 sine period is 16384 samples.",
+      "role": "sine wavetable",
+      "usedBy": "instr 1: table 1 is the waveform of all three oscil calls (amoda, amodb, carrier asig). instr 99: table 1 is the waveform of the four vdelay-modulating oscili LFOs.",
+      "usage": [],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "sine wavetable. instr 1: table 1 is the waveform of all three oscil calls (amoda, amodb, carrier asig). instr 99: table 1 is the waveform of the four vdelay-modulating oscili LFOs."
+    },
+    {
+      "id": 2,
+      "line": 265,
+      "genType": 7,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0",
+        "4096",
+        "0.33",
+        "4096",
+        "1",
+        "4096",
+        "0.33",
+        "4096",
+        "0"
+      ],
+      "rawNumericList": [
+        0,
+        4096,
+        0.33,
+        4096,
+        1,
+        4096,
+        0.33,
+        4096,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-segments",
+      "normalizationFactor": 1,
+      "values": [
+        0,
+        0.33,
+        1,
+        0.33,
+        0
+      ],
+      "durations": [
+        4096,
+        4096,
+        4096,
+        4096
+      ],
+      "trailingValue": 0,
+      "totalDuration": 16384,
+      "zeroFill": null,
+      "samplingNote": "GEN 7 stores n samples for a segment of duration n; the segment target is attained at the following position. The final ordinate falls on position size-1 (the guard point) and is not stored, so the last stored sample is one interpolation step short of it. With totalDuration < size-1 the remaining samples are zero-filled.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.24998474214220323,
+          "v": 0.33
+        },
+        {
+          "t": 0.49996948428440646,
+          "v": 1
+        },
+        {
+          "t": 0.7499542264266097,
+          "v": 0.33
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.24998474214220323,
+          "v": 0.33
+        },
+        {
+          "t": 0.49996948428440646,
+          "v": 1
+        },
+        {
+          "t": 0.7499542264266097,
+          "v": 0.33
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "amplitude envelope (also used as an index-A envelope)",
+      "usedBy": "instr 1: p28 = 2 (per-voice amplitude envelope). instr 999: the global amplitude-shaping table (tablei kpointer, 2, 1).",
+      "usage": [
+        {
+          "parameter": "p28 (amp)",
+          "i1Events": 341
+        },
+        {
+          "parameter": "p30 (index A)",
+          "i1Events": 35
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "amplitude envelope (also used as an index-A envelope): p28 (amp) in 341 i1 events; p30 (index A) in 35 i1 events. instr 1: p28 = 2 (per-voice amplitude envelope). instr 999: the global amplitude-shaping table (tablei kpointer, 2, 1)."
+    },
+    {
+      "id": 3,
+      "line": 266,
+      "genType": 7,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "1",
+        "2094",
+        "0.543",
+        "3152",
+        "0.367",
+        "7383",
+        "0.2037",
+        "1284",
+        "0.0845",
+        "2471",
+        "0"
+      ],
+      "rawNumericList": [
+        1,
+        2094,
+        0.543,
+        3152,
+        0.367,
+        7383,
+        0.2037,
+        1284,
+        0.0845,
+        2471,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-segments",
+      "normalizationFactor": 1,
+      "values": [
+        1,
+        0.543,
+        0.367,
+        0.2037,
+        0.0845,
+        0
+      ],
+      "durations": [
+        2094,
+        3152,
+        7383,
+        1284,
+        2471
+      ],
+      "trailingValue": 0,
+      "totalDuration": 16384,
+      "zeroFill": null,
+      "samplingNote": "GEN 7 stores n samples for a segment of duration n; the segment target is attained at the following position. The final ordinate falls on position size-1 (the guard point) and is not stored, so the last stored sample is one interpolation step short of it. With totalDuration < size-1 the remaining samples are zero-filled.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 1
+        },
+        {
+          "t": 0.12779981690570644,
+          "v": 0.543
+        },
+        {
+          "t": 0.3201708880073238,
+          "v": 0.367
+        },
+        {
+          "t": 0.7707659444613976,
+          "v": 0.2037
+        },
+        {
+          "t": 0.8491303021055844,
+          "v": 0.0845
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 1
+        },
+        {
+          "t": 0.12779981690570644,
+          "v": 0.543
+        },
+        {
+          "t": 0.3201708880073238,
+          "v": 0.367
+        },
+        {
+          "t": 0.7707659444613976,
+          "v": 0.2037
+        },
+        {
+          "t": 0.8491303021055844,
+          "v": 0.0845
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "index-A envelope",
+      "usedBy": "instr 1: p30 = 3 (index A depth envelope, F3 in the brief).",
+      "usage": [
+        {
+          "parameter": "p30 (index A)",
+          "i1Events": 321
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "index-A envelope: p30 (index A) in 321 i1 events. instr 1: p30 = 3 (index A depth envelope, F3 in the brief)."
+    },
+    {
+      "id": 4,
+      "line": 267,
+      "genType": 27,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0",
+        "1",
+        "1500",
+        "0.4",
+        "2500",
+        "0.2",
+        "3220",
+        "0.15",
+        "4220",
+        "0.08",
+        "5464",
+        "0",
+        "16384",
+        "0"
+      ],
+      "rawNumericList": [
+        0,
+        1,
+        1500,
+        0.4,
+        2500,
+        0.2,
+        3220,
+        0.15,
+        4220,
+        0.08,
+        5464,
+        0,
+        16384,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-breakpoints",
+      "normalizationFactor": 1,
+      "samplingNote": "GEN 27 stores the given y values exactly at their x positions, with linear interpolation in between. All three GEN 27 tables end at x = size-1 = 16384, which is the guard point (a copy of the previous sample), so the final breakpoint coincides with the guard rather than being generated independently.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 1
+        },
+        {
+          "t": 0.091547146780592,
+          "v": 0.4
+        },
+        {
+          "t": 0.15257857796765334,
+          "v": 0.2
+        },
+        {
+          "t": 0.1965212084223375,
+          "v": 0.15
+        },
+        {
+          "t": 0.25755263960939884,
+          "v": 0.08
+        },
+        {
+          "t": 0.33347574000610314,
+          "v": 0
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 1
+        },
+        {
+          "t": 0.091547146780592,
+          "v": 0.4
+        },
+        {
+          "t": 0.15257857796765334,
+          "v": 0.2
+        },
+        {
+          "t": 0.1965212084223375,
+          "v": 0.15
+        },
+        {
+          "t": 0.25755263960939884,
+          "v": 0.08
+        },
+        {
+          "t": 0.33347574000610314,
+          "v": 0
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "index-B envelope",
+      "usedBy": "instr 1: p31 = 4 (index B depth envelope, F4 in the brief); used by every i1 event.",
+      "usage": [
+        {
+          "parameter": "p31 (index B)",
+          "i1Events": 383
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "index-B envelope: p31 (index B) in 383 i1 events. instr 1: p31 = 4 (index B depth envelope, F4 in the brief); used by every i1 event."
+    },
+    {
+      "id": 5,
+      "line": 268,
+      "genType": 7,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0.6904",
+        "2525",
+        "1",
+        "3465",
+        "0.71",
+        "4004",
+        "0.255",
+        "1351",
+        "0.15",
+        "5039",
+        "0"
+      ],
+      "rawNumericList": [
+        0.6904,
+        2525,
+        1,
+        3465,
+        0.71,
+        4004,
+        0.255,
+        1351,
+        0.15,
+        5039,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-segments",
+      "normalizationFactor": 1,
+      "values": [
+        0.6904,
+        1,
+        0.71,
+        0.255,
+        0.15,
+        0
+      ],
+      "durations": [
+        2525,
+        3465,
+        4004,
+        1351,
+        5039
+      ],
+      "trailingValue": 0,
+      "totalDuration": 16384,
+      "zeroFill": null,
+      "samplingNote": "GEN 7 stores n samples for a segment of duration n; the segment target is attained at the following position. The final ordinate falls on position size-1 (the guard point) and is not stored, so the last stored sample is one interpolation step short of it. With totalDuration < size-1 the remaining samples are zero-filled.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0.6904
+        },
+        {
+          "t": 0.1541043637473299,
+          "v": 1
+        },
+        {
+          "t": 0.36557827281049743,
+          "v": 0.71
+        },
+        {
+          "t": 0.609948123283491,
+          "v": 0.255
+        },
+        {
+          "t": 0.6924015868172109,
+          "v": 0.15
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0.6904
+        },
+        {
+          "t": 0.1541043637473299,
+          "v": 1
+        },
+        {
+          "t": 0.36557827281049743,
+          "v": 0.71
+        },
+        {
+          "t": 0.609948123283491,
+          "v": 0.255
+        },
+        {
+          "t": 0.6924015868172109,
+          "v": 0.15
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "index-A envelope",
+      "usedBy": "instr 1: p30 = 5 (alternate index-A envelope, END section only).",
+      "usage": [
+        {
+          "parameter": "p30 (index A)",
+          "i1Events": 27
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "index-A envelope: p30 (index A) in 27 i1 events. instr 1: p30 = 5 (alternate index-A envelope, END section only)."
+    },
+    {
+      "id": 6,
+      "line": 269,
+      "genType": 7,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "-0.5",
+        "3276",
+        "0.04",
+        "3276",
+        "0.08",
+        "3276",
+        "0.01",
+        "6552",
+        "0.03"
+      ],
+      "rawNumericList": [
+        -0.5,
+        3276,
+        0.04,
+        3276,
+        0.08,
+        3276,
+        0.01,
+        6552,
+        0.03
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-segments",
+      "normalizationFactor": 2,
+      "values": [
+        -0.5,
+        0.04,
+        0.08,
+        0.01,
+        0.03
+      ],
+      "durations": [
+        3276,
+        3276,
+        3276,
+        6552
+      ],
+      "trailingValue": 0.03,
+      "totalDuration": 16380,
+      "zeroFill": {
+        "fromPosition": 16380,
+        "toPosition": 16384,
+        "value": 0,
+        "note": "segment durations sum to 16380 < usable 16384; Csound zero-fills the remaining samples (verified empirically)"
+      },
+      "samplingNote": "GEN 7 stores n samples for a segment of duration n; the segment target is attained at the following position. The final ordinate falls on position size-1 (the guard point) and is not stored, so the last stored sample is one interpolation step short of it. With totalDuration < size-1 the remaining samples are zero-filled.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": -0.5
+        },
+        {
+          "t": 0.19993896856881294,
+          "v": 0.04
+        },
+        {
+          "t": 0.39987793713762587,
+          "v": 0.08
+        },
+        {
+          "t": 0.5998169057064389,
+          "v": 0.01
+        },
+        {
+          "t": 0.9996948428440647,
+          "v": 0.03
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": -1
+        },
+        {
+          "t": 0.19993896856881294,
+          "v": 0.08
+        },
+        {
+          "t": 0.39987793713762587,
+          "v": 0.16
+        },
+        {
+          "t": 0.5998169057064389,
+          "v": 0.02
+        },
+        {
+          "t": 0.9996948428440647,
+          "v": 0.06
+        }
+      ],
+      "role": "skew envelope (pitch/detune)",
+      "usedBy": "instr 1: p29 = 6 (skew envelope, F6 in the brief); used by every i1 event. It starts negative so kskew = 1 + F6*p14 dips below 1 at note onset.",
+      "usage": [
+        {
+          "parameter": "p29 (skew)",
+          "i1Events": 383
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "skew envelope (pitch/detune): p29 (skew) in 383 i1 events. instr 1: p29 = 6 (skew envelope, F6 in the brief); used by every i1 event. It starts negative so kskew = 1 + F6*p14 dips below 1 at note onset."
+    },
+    {
+      "id": 7,
+      "line": 270,
+      "genType": 27,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0",
+        "0",
+        "3000",
+        "0.35",
+        "3010",
+        "0.85",
+        "3100",
+        "1",
+        "6034",
+        "0.857",
+        "7415",
+        "0.44",
+        "8967",
+        "0.214",
+        "11296",
+        "0.107",
+        "16384",
+        "0"
+      ],
+      "rawNumericList": [
+        0,
+        0,
+        3000,
+        0.35,
+        3010,
+        0.85,
+        3100,
+        1,
+        6034,
+        0.857,
+        7415,
+        0.44,
+        8967,
+        0.214,
+        11296,
+        0.107,
+        16384,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-breakpoints",
+      "normalizationFactor": 1,
+      "samplingNote": "GEN 27 stores the given y values exactly at their x positions, with linear interpolation in between. All three GEN 27 tables end at x = size-1 = 16384, which is the guard point (a copy of the previous sample), so the final breakpoint coincides with the guard rather than being generated independently.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.183094293561184,
+          "v": 0.35
+        },
+        {
+          "t": 0.18370460787305462,
+          "v": 0.85
+        },
+        {
+          "t": 0.18919743667989014,
+          "v": 1
+        },
+        {
+          "t": 0.3682636557827281,
+          "v": 0.857
+        },
+        {
+          "t": 0.4525480622520598,
+          "v": 0.44
+        },
+        {
+          "t": 0.547268843454379,
+          "v": 0.214
+        },
+        {
+          "t": 0.6894110466890448,
+          "v": 0.107
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.183094293561184,
+          "v": 0.35
+        },
+        {
+          "t": 0.18370460787305462,
+          "v": 0.85
+        },
+        {
+          "t": 0.18919743667989014,
+          "v": 1
+        },
+        {
+          "t": 0.3682636557827281,
+          "v": 0.857
+        },
+        {
+          "t": 0.4525480622520598,
+          "v": 0.44
+        },
+        {
+          "t": 0.547268843454379,
+          "v": 0.214
+        },
+        {
+          "t": 0.6894110466890448,
+          "v": 0.107
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "amplitude envelope (alternate)",
+      "usedBy": "instr 1: p28 = 7 (alternate per-voice amplitude envelope).",
+      "usage": [
+        {
+          "parameter": "p28 (amp)",
+          "i1Events": 42
+        }
+      ],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "amplitude envelope (alternate): p28 (amp) in 42 i1 events. instr 1: p28 = 7 (alternate per-voice amplitude envelope)."
+    },
+    {
+      "id": 8,
+      "line": 271,
+      "genType": 27,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0",
+        "0",
+        "2071",
+        "0.135",
+        "3279",
+        "0.270",
+        "3712",
+        "0.416",
+        "3889",
+        "0.827",
+        "4580",
+        "0.949",
+        "5270",
+        "0.998",
+        "6478",
+        "1",
+        "7253",
+        "0.916",
+        "8113",
+        "0.7",
+        "10093",
+        "0.365",
+        "11557",
+        "0.234",
+        "16384",
+        "0"
+      ],
+      "rawNumericList": [
+        0,
+        0,
+        2071,
+        0.135,
+        3279,
+        0.27,
+        3712,
+        0.416,
+        3889,
+        0.827,
+        4580,
+        0.949,
+        5270,
+        0.998,
+        6478,
+        1,
+        7253,
+        0.916,
+        8113,
+        0.7,
+        10093,
+        0.365,
+        11557,
+        0.234,
+        16384,
+        0
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-breakpoints",
+      "normalizationFactor": 1,
+      "samplingNote": "GEN 27 stores the given y values exactly at their x positions, with linear interpolation in between. All three GEN 27 tables end at x = size-1 = 16384, which is the guard point (a copy of the previous sample), so the final breakpoint coincides with the guard rather than being generated independently.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.12639609398840404,
+          "v": 0.135
+        },
+        {
+          "t": 0.20012206286237413,
+          "v": 0.27
+        },
+        {
+          "t": 0.22654867256637168,
+          "v": 0.416
+        },
+        {
+          "t": 0.23735123588648155,
+          "v": 0.827
+        },
+        {
+          "t": 0.2795239548367409,
+          "v": 0.949
+        },
+        {
+          "t": 0.32163564235581327,
+          "v": 0.998
+        },
+        {
+          "t": 0.39536161122978336,
+          "v": 1
+        },
+        {
+          "t": 0.4426609703997559,
+          "v": 0.916
+        },
+        {
+          "t": 0.49514800122062863,
+          "v": 0.7
+        },
+        {
+          "t": 0.61599023497101,
+          "v": 0.365
+        },
+        {
+          "t": 0.7053402502288678,
+          "v": 0.234
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.12639609398840404,
+          "v": 0.135
+        },
+        {
+          "t": 0.20012206286237413,
+          "v": 0.27
+        },
+        {
+          "t": 0.22654867256637168,
+          "v": 0.416
+        },
+        {
+          "t": 0.23735123588648155,
+          "v": 0.827
+        },
+        {
+          "t": 0.2795239548367409,
+          "v": 0.949
+        },
+        {
+          "t": 0.32163564235581327,
+          "v": 0.998
+        },
+        {
+          "t": 0.39536161122978336,
+          "v": 1
+        },
+        {
+          "t": 0.4426609703997559,
+          "v": 0.916
+        },
+        {
+          "t": 0.49514800122062863,
+          "v": 0.7
+        },
+        {
+          "t": 0.61599023497101,
+          "v": 0.365
+        },
+        {
+          "t": 0.7053402502288678,
+          "v": 0.234
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 0
+        }
+      ],
+      "role": "unused",
+      "usedBy": "no reference in the score or orchestra: never selected by p28..p31; instr 99 reads tables 1 and 9; instr 999 reads table 2. Leftover/alternate GEN 27 table.",
+      "usage": [],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "unused. no reference in the score or orchestra: never selected by p28..p31; instr 99 reads tables 1 and 9; instr 999 reads table 2. Leftover/alternate GEN 27 table."
+    },
+    {
+      "id": 9,
+      "line": 272,
+      "genType": 7,
+      "declaredSize": 16385,
+      "rawTokens": [
+        "0",
+        "16384",
+        "1"
+      ],
+      "rawNumericList": [
+        0,
+        16384,
+        1
+      ],
+      "usableSamples": 16384,
+      "guardPointIndex": 16384,
+      "csoundPostNormalized": true,
+      "shape": "linear-segments",
+      "normalizationFactor": 1,
+      "values": [
+        0,
+        1
+      ],
+      "durations": [
+        16384
+      ],
+      "trailingValue": 1,
+      "totalDuration": 16384,
+      "zeroFill": null,
+      "samplingNote": "GEN 7 stores n samples for a segment of duration n; the segment target is attained at the following position. The final ordinate falls on position size-1 (the guard point) and is not stored, so the last stored sample is one interpolation step short of it. With totalDuration < size-1 the remaining samples are zero-filled.",
+      "breakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 1
+        }
+      ],
+      "effectiveBreakpoints": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.9999389685688129,
+          "v": 1
+        }
+      ],
+      "role": "0->1 ramp (dead code)",
+      "usedBy": "instr 99: arev1 poscil p5-p4, 1/p3, 9. arev1 is computed but never used afterwards, so f9 has no audible role in this reconstruction.",
+      "usage": [],
+      "usageNote": "i1 event counts are computed from the parsed score; the orchestra references were verified by reading instr 1 / instr 99 / instr 999.",
+      "comment": "0->1 ramp (dead code). instr 99: arev1 poscil p5-p4, 1/p3, 9. arev1 is computed but never used afterwards, so f9 has no audible role in this reconstruction."
+    }
+  ]
+}

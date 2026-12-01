@@ -59,7 +59,7 @@
   const performanceLock=new Compartment();
   const performanceEffect=StateEffect.define<{from:number;to:number;key:string}[]>();
   const performanceMarks=StateField.define<DecorationSet>({create:()=>Decoration.none,update(value,tr){value=value.map(tr.changes);for(const effect of tr.effects)if(effect.is(performanceEffect))value=Decoration.set(effect.value.filter(slot=>slot.from>=0&&slot.to>slot.from&&slot.to<=tr.state.doc.length).map(slot=>Decoration.mark({class:'syno-performance-value',attributes:{title:slot.key}}).range(slot.from,slot.to)),true);return value;},provide:field=>EditorView.decorations.from(field)});
-  $effect(()=>{const enabled=session.performanceMode&&active,anchor=session.performanceAnchor,source=session.source;if(view)view.dispatch({effects:[performanceLock.reconfigure(EditorState.readOnly.of(enabled)),performanceEffect.of(enabled?performanceSlots(source,anchor).map((slot,i)=>({...slot,key:PLAY_KEYS[i].join(' / ')})):[])]});});
+  $effect(()=>{const enabled=session.performanceMode&&active,anchor=session.performanceAnchor,source=session.source,mixerOpen=session.mixerMode;if(view)view.dispatch({effects:[performanceLock.reconfigure(EditorState.readOnly.of(enabled)),performanceEffect.of(enabled?performanceSlots(source,anchor,PLAY_KEYS.length,mixerOpen).map((slot,i)=>({...slot,key:PLAY_KEYS[i].join(' / ')})):[])]});});
   function selection(){if(!view)return;const range=view.state.selection.main;const line=view.state.doc.lineAt(range.head);void play(range.empty?line.text:view.state.sliceDoc(range.from,range.to),range.empty?line.from:range.from,range.empty?'line':'selection');}
   onMount(()=>{
     view=new EditorView({parent:host,state:EditorState.create({doc:source,extensions:[
@@ -108,7 +108,7 @@
   });
   $effect(()=>{
     const ids=session.activeIds;const score=session.applied;const dirty=session.dirty;const running=session.playing&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
-    if(view){const ranges=running&&!dirty&&score?score.events.filter(e=>ids.includes(e.id)).flatMap(e=>e.traces):[];
+    if(view){const ranges=running&&!(active&&dirty)&&score?score.events.filter(e=>ids.includes(e.id)).flatMap(e=>e.traces):[];
       const unique=[...new Map(ranges.map(r=>[`${r.from}:${r.to}`,r])).values()];view.dispatch({effects:activeEffect.of(unique)});}
   });
   let followed=-1;

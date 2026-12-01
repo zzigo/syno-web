@@ -29,6 +29,12 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Effects-paths.syn','Control paths · through the middle','Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper'],
  ['A-capsule-motif.syn','A · detached inheritance','A whole motif inside each maternal/daughter capsule · N/U/D'],
  ['autocode/08-A-rhythmic-birth.syn','A& · rhythmic and timbral births','Proportional daughter rhythm · probability rests · related new timbres'],
+ ['autocode/09-Development-stages.syn','09 · Development (stages)','Ontogenetic growth with !&dpsk and free &[directive](...)'],
+ ['autocode/10-Formal-macroform.syn','10 · Formal macroform (;&)','Agentic formal branching via ;&[directive] and living ;&'],
+ ['autocode/11-Parametric-time-agent.syn','11 · Parametric & time (&)','In-place agentic loci on time \'& and parameters f& p& i&'],
+ ['autocode/12-Lyrics-seed-directive.syn','12 · Lyrics & seed directive','Inline l_[seed words &[instruction]] lyric realization with vocoder'],
+ ['autocode/13-Hydra-audiovisual-agent.syn','13 · Hydra audiovisual (&)','Co-evolving !vh h&[directive][...] shader + free musical scope'],
+ ['autocode/14-Section-dynamic-agents.syn','14 · Dynamic section &N\'T[...]','Per-section &3[prompt] and &2\'5[prompt] regimes saved in the patch'],
  ['spatial/07-Room-organism.syn','07 · Biome in a room','Metres / room-shaped growth / physical bodies + contour'],
  ['spatial/08-Raw-path.syn','08 · Four wires, three places','Multi-hop raw p / co-located speakers retain separate IDs'],
  ['spatial/09-Layout-desk.syn','09 · Layout desk','Stereo / raw rings / surround / overhead presets · compare roles'],
@@ -43,6 +49,16 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Random-choices.syn','Random · exact choices and ranges','Space = comma / colon = continuous / frequency, time and controls'],
  ['buses/04-Shared-duration.syn','Shared duration · seven tones','One bus gesture / missing gates inherit / written durations retained'],
  ['pieces/Studie-II-Hajdu.syn','Studie II · Hajdu → syNo','380 mixture events / 1,900 sinusoids / shared chamber / ~2:56'],
+ ['pieces/1977-Stria/examples/01-Parallel-FM.syn','Stria 01 · Parallel FM','Two modulators summed into one carrier · analysis'],
+ ['pieces/1977-Stria/examples/02-Nested-FM.syn','Stria 02 · Nested FM','Colon cascades inside a parallel group · five oscillators'],
+ ['pieces/1977-Stria/examples/03-Golden-Spectrum.syn','Stria 03 · Golden spectrum','uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz'],
+ ['pieces/1977-Stria/examples/04-GEN-Time-Warp.syn','Stria 04 · GEN time warping','[func;attack,decay] LINEN pointer and an arbitrary pointer function'],
+ ['pieces/1977-Stria/examples/05-Frequency-Skew.syn','Stria 05 · Frequency skew','One multiplier moves the whole FM graph · contrast with carrier vibrato'],
+ ['pieces/1977-Stria/examples/06-T466-Reference.syn','Stria 06 · T466-1 reference','Baudouin Table 3 element · documented mapping · four raw gains'],
+ ['pieces/1977-Stria/examples/07-Quadraphony.syn','Stria 07 · Quadraphony','Four independent output gains · historical FL/FR/RR/RL values'],
+ ['pieces/1977-Stria/examples/08-Recursive-Event.syn','Stria 08 · Recursive event','EVENT2 relationships as an L-system · not the recovered SAIL source'],
+ ['pieces/1977-Stria/examples/09-Historical-Reverb.syn','Stria 09 · Historical reverb','Send structure and section timing · topology not reproduced'],
+ ['pieces/1977-Stria/examples/10-Quadraphony-stereo.syn','Stria 10 · Stereo fallback','The same two golden modulators without a speaker layout'],
  ['tunings/16-Absolute-Hz.syn','Absolute Hz · one table','u[f ...] / exact discrete frequencies / indexed voices / growth'],
  ['pieces/After-Studie-I.syn','After Studie I · spectral miniature','Original procedural study / pure sine spectra / 42 s / not a score reconstruction'],
  ['pieces/After-Studie-II.syn','After Studie II · tape apparatus','Five-tone mixtures / hear only the chamber tail / original schedule'],
@@ -142,6 +158,21 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['L-tree.syn','L · Tree','Bracketed grammar · branching noise and FM · 25°'],
  ['L-leaf.syn','L · Leaf','Bilateral veins · spine and tips · noise / complex timbres · 55°'],
  ['L-rewriting.syn','L-system','L · rewriting / musical bindings'],
+ ['L-spectral-branching.syn','L · Spectral branching','Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate'],
+ ['L-rhythmic-contraction.syn','L · Rhythmic contraction','Taper 0.55 drives geometric & temporal contraction via $len'],
+ ['L-spatial-differentiation.syn','L · Spatial differentiation','Canopy $x -> pan / $y -> Hz / $heading -> FM index'],
+ ['L-fm-complexity.syn','L · FM complexity','Cumulative $path & $depth drive FM modulation'],
+ ['L-multi-species.syn','L · Multi-species','Trunk F, branch B and leaf C with morphogenetic bindings'],
+ ['L-correlated-morphology.syn','L · Correlated morphology','$order, $depth, $len, $x & deterministic seeded $rand'],
+ ['rhythm/talea/01-Talea-isorhythm.syn','01 · Talea isorhythm','Decoupled color & talea (x X . _) with )N sugar, weights & \'5n modulor'],
+ ['rhythm/talea/02-Voice-talea.syn','02 · Voice talea','l_[hello world] vocoder sliced by \'[(x [x .])10]\'.1n with seeded carrier & pan sweep'],
+ ['rhythm/talea/03-Clefs-drums-and-isorhythm.syn','03 · Clefs, drum FX & cyclic talea','[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / \'n3 triplet'],
+ ['conditional-randomness/01-Talea-and-drums.syn','01 · Talea & drums','?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)'],
+ ['conditional-randomness/02-Discrete-notes.syn','02 · Discrete notes','[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests'],
+ ['conditional-randomness/03-Harmonic-chords.syn','03 · Harmonic chords','Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)'],
+ ['conditional-randomness/04-Experimental-electronics.syn','04 · Experimental electronics','Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps'],
+ ['Rhythm-euclid-masks.syn','Rhythm · Euclid & masks','\'[5, 8] Bjorklund / \'[16] regular grid / \'[1 0 1 1 0 1] binary mask'],
+ ['Chords-articulations.syn','Chords · Articulations & local FX','\'strum.02 / \'pad / local cd.3r4 modifiers / sequence glissando'],
  ['Shepard-continuous.syn','Shepard descent','Six overlapping voices · logarithmic glide'],
  ['Feedback-circuit.syn','Feedback circuit','Shared stereo return · bounded self-oscillation'],
  ['Feedback-two-bands.syn','No-input · two bands','Independent returns · drive · cross-coupled delays'],
@@ -161,11 +192,11 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':file.startsWith('chords/')?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('sequences/')||file.startsWith('rhythm/'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('pieces/1977-Stria/')?'Stria 1977':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
-for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn')?{loop:file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
+for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn'||category==='Stria 1977')?{loop:category!=='Stria 1977'&&file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
 const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 presets.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');
@@ -182,5 +213,7 @@ if(start>0&&end>start){
   const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const section={chapter:7,chapterTitle:'Filters, Effects, Buses & Feedback Circuits',title:'Feedback desk · minimal comment/uncomment cases',html:'<h3>Feedback desk · start with one line</h3><p>One editable source file, 16 small cases. Copy it to the Editor; comment the active line and uncomment the case you want. The library opens this desk with Loop off.</p><p><a href="/library/Feedback-primer.syn" download="Feedback-primer.syn">Get the single .syn file</a></p><pre>'+escape(primer)+'</pre>'};
   const index=help.findIndex(s=>s.title===section.title);if(index<0)help.push(section);else help[index]=section;
+  const condSection={chapter:6,chapterTitle:'Stochastic Processes & Mutation',title:'Conditional randomness · ?[…] and ?N[…] (sometimes / sometimesBy)',html:'<h3>Conditional randomness · ?[…] and ?N[…]</h3><p><code>?[…]</code> applies a transformation block with 50% probability (<code>sometimes</code>); <code>?1[…]</code> … <code>?9[…]</code> apply 10% … 90% (<code>sometimesBy</code>), and <code>?0.25[…]</code> accepts exact probabilities 0–1. Chain multiple blocks freely (<code>?4[o-1]?2[d0.25p-0.8]</code>).</p><p>On sequences and sounds, each step or intact chord rolls independently; on parenthesized groups <code>(…)?4[…]</code>, buses <code>{…}?4[…]</code> and named calls, one shared roll governs the whole cycle/execution (<code>someCyclesBy</code>), including transposing <code>{…}g…</code> feedback waveguide delays.</p><p>Supported tokens inside <code>[…]</code>: <code>o-1</code> / <code>o+1</code> (octaves / sample speed), <code>o*0.5</code> / <code>o*1.5</code> (ratios), <code>o220</code> / <code>oC3</code> (target pitch), <code>~</code> (silence), <code>.</code> (staccato), <code>\'*0.5</code> / <code>\'0.15</code> (gate), <code>X</code> (accent), <code>v</code> / <code>v*1.5</code> / <code>v+2</code>, <code>s/t/a/q</code> (waveform swap), <code>:s110</code> + <code>i8</code> / <code>i+4</code> + <code>w8</code> (FM or sample vocoding), <code>p</code>, <code>f</code> / <code>fh</code> / <code>fb</code> / <code>f[a o u]</code>, <code>d</code>, <code>r</code>, <code>h</code>, <code>e</code>. Active conditional blocks glow in the editor on the exact steps where they fire. See category <b>Conditional randomness</b> in Library and <code>docs/conditional-randomness/</code>.</p><pre>s[(hh)8]\'n8?[o-1]?2[d0.15p-0.7]v1.8\ns[c/d fm7 bb7+ eb6]\'[x . X _]?4[o+1r6,9]?3[f[a o u]]v1.1\n({n1v0.03\'0.02e0}d0.013g0.95f6x0.4v1.1\'1.8)?[o+1]</pre>'};
+  const condIdx=help.findIndex(s=>s.title===condSection.title);if(condIdx<0)help.push(condSection);else help[condIdx]=condSection;
   await writeIfChanged(helpPath,helpSource.slice(0,start)+JSON.stringify(help,null,2)+helpSource.slice(end));
 }

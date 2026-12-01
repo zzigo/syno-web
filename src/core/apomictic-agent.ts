@@ -5,7 +5,7 @@ import type {MutationRegion} from './mutation';
 import type {NoteEvent} from './types';
 interface Daughter {parent:number;shift:number;level:number;onset:number;duration:number;rhythm?:number[];rest?:number;timbre?:'s'|'t'|'a'|'q'|'n1'|'n2'|'n3';index?:number|number[];filter?:number|number[];pan?:number|number[]}
 /** The model composes parameters, never punctuation or an edit index. */
-export function parseDaughter(text:string):unknown|undefined {try{const value=JSON.parse(text);return value&&typeof value==='object'?value.daughter:undefined;}catch{return undefined;}}
+export function parseDaughter(text:string):unknown|undefined {try{const value=JSON.parse(text);if(!value||typeof value!=='object'||Array.isArray(value))return undefined;if(value.daughter!==undefined)return value.daughter;if('parent'in value&&'shift'in value&&'level'in value)return value;return undefined;}catch{return undefined;}}
 export function apomicticParents(source:string,region:MutationRegion,seed:number){
  const events=compile(source,seed).events.filter(e=>e.from>=region.from&&e.to<=region.to&&e.wave!=='i'&&e.feedbackBus===undefined);
  return [...new Map(events.map(e=>[`${e.from}:${e.to}`,e])).values()];

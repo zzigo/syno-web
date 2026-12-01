@@ -1,0 +1,12 @@
+# 1977-STRIA · STUDY 09 · HISTORICAL REVERB — analysis and approximation
+# The 2010 reference uses three serial all-pass stages, four parallel comb
+# filters and four modulated vdelay output lines, with per-section reverb
+# calls. syNo's reverb is a shared convolution send, so this study reproduces
+# the SEND STRUCTURE (dry distance, four channel gains, one common tail,
+# section-dependent decay) and not the historical topology.
+!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]
+!t[Historical reverb · send structure and section timing]
+#T0 · 9 s room
+s1000:[s2618i2 s1618i1]p[o8.82 1.8 0 0]r5,9v2'6
+#T286 · delayed tails from the lower synthesis rate (documented artifact)
+s1000:[s1618i2 s2618i1]p[o8.82 1.8 0 0]r5,12v2'6

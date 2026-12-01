@@ -1,0 +1,10 @@
+# 1977-STRIA · STUDY 08 · RECURSIVE EVENT — original analytical study
+# EVENT2's documented behaviour: children inherit the parent onset, contract
+# duration, start from the parent frequency and stay inside one golden
+# pseudo-octave; the recovered MEM files use recursion limits 0 or 1.
+# This is an L-system demonstration of those RELATIONSHIPS, not the recovered
+# SAIL procedure (COMP.SAI and the .MEM files remain missing).
+!vl
+!t[Recursive event · contraction inside one golden pseudo-octave]
+cell=s*:s*i*v*p*e0'*
+L212:F F>F[+F]F @F=cell$depth[1000:1618],$depth[1618:2618],$depth[1:8],$len[.5:3],$x[-.6:.6],$len[.25:1.2]

@@ -1,20 +1,26 @@
-import {chordRanges} from './chords';
+import {chordRanges,isMusicalSharp} from './chords';
 import type {Ramp} from './types';
 export type SequenceMode='continuous'|'articulated'|'spatial';
 export interface ScrubStep {pos:number;hold?:number;speed?:number;rest?:boolean}
 export interface SampleSpec {repo?:string;name:string;index?:number;url?:string;scrub?:ScrubStep[]}
-export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number}
+export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number}
 export interface Sequence {cells:Cell[];layers?:Cell[][]}
 export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}
 export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.sample||c.children&&hasSamples({cells:c.children})||c.layers?.some(l=>hasSamples({cells:l})))||!!sequence?.layers?.some(l=>hasSamples({cells:l}));}
-export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;at:number;dur:number;index:number;layer?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number}
+export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
  const leaves:SeqLeaf[]=[];let serial=0;
  const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
   const list=cells.flatMap(cell=>[...(spatial?Array.from({length:cell.gap??0},()=>({rest:true} as Cell)):[]),cell]);
-  if(!list.length)throw Error('A sequence cannot be empty.');let time=at;const unit=nested?span/list.length:step;
+  if(!list.length)throw Error('A sequence cannot be empty.');
   const rotated=list.map((_,i)=>list[((i-shift)%list.length+list.length)%list.length]);
+  const hasWeights=rotated.some(c=>c.weight!==undefined&&c.weight!==1);
+  const totalWeight=hasWeights?rotated.reduce((sum,c)=>sum+(c.weight??1),0):rotated.length;
+  const layerSpan=nested?span:(rotated.length*step);
+  let time=at;
   for(const cell of rotated){
+    const w=cell.weight??1;
+    const unit=nested?(hasWeights?(w/totalWeight)*span:(span/list.length)):(hasWeights?(w/totalWeight)*layerSpan:step);
     if(cell.layers?.length&&cell.layers.length>1){
       for(let li=0;li<cell.layers.length;li++)walkLayer(cell.layers[li],time,unit,true,li);
     }else if(cell.children){
@@ -31,7 +37,13 @@ export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift
    const totalSpan=baseLength*step;
    for(let li=0;li<sequence.layers.length;li++)walkLayer(sequence.layers[li],0,totalSpan,true,li);
  }else{
-   walkLayer(sequence.cells,0,0,false,0);
+   const hasWeights=sequence.cells.some(c=>c.weight!==undefined&&c.weight!==1);
+   if(hasWeights){
+     const totalSpan=sequence.cells.length*step;
+     walkLayer(sequence.cells,0,totalSpan,true,0);
+   }else{
+     walkLayer(sequence.cells,0,0,false,0);
+   }
  }
  leaves.sort((a,b)=>a.at-b.at||a.index-b.index);
  return leaves;
@@ -49,7 +61,7 @@ export function traverseNodes<T extends {id:number;parent:number|null;x:number;y
 /** Replace score-level behavior messages; local expression modes remain scoped. */
 export function setSequenceMessage(source:string,mode:'sc'|'sa'|'sx'){
  let depth=0,comment=false,result='';const chords=chordRanges(source);
- for(let i=0;i<source.length;i++){const c=source[i];if(c==='\n')comment=false;if(c==='#'&&!chords.some(r=>i>=r.from&&i<r.to))comment=true;
+ for(let i=0;i<source.length;i++){const c=source[i];if(c==='\n')comment=false;if(c==='#'&&!isMusicalSharp(source,i,depth>0)&&!chords.some(r=>i>=r.from&&i<r.to))comment=true;
   if(!comment){if('([{'.includes(c))depth++;if(')]}'.includes(c))depth--;if(depth===0&&/^!s[cax]\b/.test(source.slice(i))){i+=2;continue;}}
   result+=c;
  }
@@ -93,4 +105,186 @@ export function euclideanPattern(k: number, n: number, rotation = 0): boolean[] 
   const flat = pattern.flat();
   const rotated = flat.map((_, i) => flat[((i - rotation) % n + n) % n]);
   return rotated.map(v => v === 1);
+}
+
+export interface TaleaStepNode {
+  kind: 'hit' | 'accent' | 'rest' | 'tie' | 'random';
+  weight: number;
+  staccato?: boolean;
+  chance?: number;
+  from?: number;
+  to?: number;
+  children?: TaleaStepNode[];
+}
+
+export interface FlatTaleaStep {
+  kind: 'hit' | 'accent' | 'rest' | 'tie' | 'random';
+  dur: number;
+  offset: number;
+  staccato?: boolean;
+  chance?: number;
+  from?: number;
+  to?: number;
+}
+
+/**
+ * Parses a Talea pattern string (e.g. `(x x .)4  x . x . [x .]`, `X . x. x_ ?`)
+ * Supported tokens:
+ *   `x` / `1`: normal attack (takes next Color event)
+ *   `X`: accented attack (markedly louder)
+ *   `x.` / `X.`: staccato attack (shortened gate within the full step slot)
+ *   `x_` / `X_`: attack followed immediately by a tied step (or standalone `_` / `-` tie)
+ *   `.` / `~` / `0`: rest / silence (when standalone)
+ *   `?` / `?1..9`: probabilistic hit (50% default, or 10%..90%)
+ *   `( ... )N`: repeat group N times
+ *   `[ ... ]`: subdivide one beat
+ *   `x'3`: local duration weight of 3
+ */
+export function parseTaleaPattern(text: string, baseOffset = 0): TaleaStepNode[] {
+  let p = 0;
+  function parseSeq(): TaleaStepNode[] {
+    const list: TaleaStepNode[] = [];
+    while (p < text.length) {
+      while (p < text.length && /[\s,]/.test(text[p])) p++;
+      if (p >= text.length) break;
+
+      if (text[p] === '[') {
+        const openAt = p++;
+        let depth = 1;
+        const start = p;
+        while (p < text.length && depth > 0) {
+          if (text[p] === '[') depth++;
+          else if (text[p] === ']') {
+            depth--;
+            if (depth === 0) break;
+          }
+          p++;
+        }
+        const inner = text.slice(start, p);
+        if (p < text.length && text[p] === ']') p++;
+        let weight = 1;
+        if (text[p] === "'") {
+          p++;
+          const m = text.slice(p).match(/^\d+(?:\.\d+)?/);
+          if (m) { weight = Number(m[0]); p += m[0].length; }
+        }
+        const sub = parseTaleaPattern(inner, baseOffset + start);
+        list.push({ kind: 'hit', weight, children: sub, from: baseOffset + openAt, to: baseOffset + p });
+      } else if (text[p] === '(') {
+        p++;
+        let depth = 1;
+        const start = p;
+        while (p < text.length && depth > 0) {
+          if (text[p] === '(') depth++;
+          else if (text[p] === ')') {
+            depth--;
+            if (depth === 0) break;
+          }
+          p++;
+        }
+        const inner = text.slice(start, p);
+        if (p < text.length && text[p] === ')') p++;
+        let rep = 1;
+        const repM = text.slice(p).match(/^\d+/);
+        if (repM) { rep = Number(repM[0]); p += repM[0].length; }
+        let weight = 1;
+        if (text[p] === "'") {
+          p++;
+          const m = text.slice(p).match(/^\d+(?:\.\d+)?/);
+          if (m) { weight = Number(m[0]); p += m[0].length; }
+        }
+        const sub = parseTaleaPattern(inner, baseOffset + start);
+        for (let r = 0; r < rep; r++) {
+          for (const item of sub) {
+            list.push({ ...item, weight: item.weight * weight });
+          }
+        }
+      } else {
+        const tokStart = p;
+        const ch = text[p++];
+        let kind: TaleaStepNode['kind'] = 'hit';
+        let staccato = false;
+        let chance: number | undefined;
+        if (ch === 'X') kind = 'accent';
+        else if (ch === 'x' || ch === '1') kind = 'hit';
+        else if (ch === '?') {
+          kind = 'random';
+          const dMatch = text.slice(p).match(/^[1-9](?!\d)/);
+          if (dMatch) {
+            chance = Number(dMatch[0]) / 10;
+            p += 1;
+          } else {
+            chance = 0.5;
+          }
+        }
+        else if (ch === '.' || ch === '~' || ch === '0') kind = 'rest';
+        else if (ch === '_' || ch === '-') kind = 'tie';
+        else continue;
+
+        // Attached dot directly after x / X / ? => staccato articulation on this step!
+        if ((kind === 'hit' || kind === 'accent' || kind === 'random') && text[p] === '.') {
+          staccato = true;
+          p++;
+        }
+
+        const tokEnd = p;
+        let rep = 1;
+        if (text[p] === ')') {
+          p++;
+          const repM = text.slice(p).match(/^\d+/);
+          if (repM) { rep = Number(repM[0]); p += repM[0].length; }
+        }
+        let weight = 1;
+        if (text[p] === "'") {
+          p++;
+          const m = text.slice(p).match(/^\d+(?:\.\d+)?/);
+          if (m) { weight = Number(m[0]); p += m[0].length; }
+        }
+        for (let r = 0; r < rep; r++) {
+          list.push({
+            kind,
+            weight,
+            ...(staccato ? { staccato: true } : {}),
+            ...(chance !== undefined ? { chance } : {}),
+            from: baseOffset + tokStart,
+            to: baseOffset + tokEnd,
+          });
+        }
+      }
+    }
+    return list;
+  }
+  return parseSeq();
+}
+
+export function taleaTopWeight(nodes: TaleaStepNode[]): number {
+  return nodes.reduce((sum, n) => sum + (n.weight || 1), 0);
+}
+
+/**
+ * Flattens hierarchical Talea nodes into timed steps across `totalDur`.
+ */
+export function flattenTaleaPattern(nodes: TaleaStepNode[], totalDur: number, offset = 0): FlatTaleaStep[] {
+  const totalWeight = nodes.reduce((sum, n) => sum + (n.weight || 1), 0);
+  if (!totalWeight) return [];
+  const result: FlatTaleaStep[] = [];
+  let curr = offset;
+  for (const n of nodes) {
+    const stepDur = ((n.weight || 1) / totalWeight) * totalDur;
+    if (n.children && n.children.length) {
+      result.push(...flattenTaleaPattern(n.children, stepDur, curr));
+    } else {
+      result.push({
+        kind: n.kind,
+        dur: stepDur,
+        offset: curr,
+        ...(n.staccato ? { staccato: true } : {}),
+        ...(n.chance !== undefined ? { chance: n.chance } : {}),
+        ...(n.from !== undefined ? { from: n.from } : {}),
+        ...(n.to !== undefined ? { to: n.to } : {}),
+      });
+    }
+    curr += stepDur;
+  }
+  return result;
 }

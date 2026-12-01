@@ -1,0 +1,5 @@
+# L · SPATIAL DIFFERENTIATION / canopy coordinates shape stereo field and pitch / seed 3181
+# Horizontal position pans left-to-right; height raises pitch; heading modulates timbre.
+!vl
+canopy=t*:s82.5i*p*v*r*e0242'*
+L345:F F>F[+F][-F]F @F=canopy$y[165:990],$heading[0.5:6],$x[-1:1],$len[0.3:1.8],$path[1:5],$len[.07:.24]

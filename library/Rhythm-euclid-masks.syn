@@ -1,0 +1,6 @@
+# RHYTHM · EUCLID & MASKS / Bjorklund distributions and binary gates / seed 3181
+# '[k, n] Euclidean pulses, '[16] regular grid, '[1 0 1 1 0 1] binary mask.
+!b124 !sa
+s[bd cb sd]'[5, 8]'2v4
+s[hh oh]'[16]'2v2
+s[cp]'[1 0 1 1 0 1]'2v3

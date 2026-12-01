@@ -1,5 +1,6 @@
 import { OrfClient } from '@orf/client';
 import type { ChatCompletionRequest } from '@orf/core';
+import { HYDRA_MINI_MANUAL } from '../core/accretion';
 export const orf = new OrfClient({ baseUrl: '/api/ai' });
 export interface InstalledModel { id: string; name: string; isCloud: boolean; parameterSize?:string }
 export async function localModels(signal?: AbortSignal): Promise<InstalledModel[]> {
@@ -24,8 +25,9 @@ Example: G N24 U0.08 D1 followed by s110v3e0254'0.2.
 L-system syntax: define aa=s220v2'0.2 and bb=t330v2'0.2 before L4 A>AB B>A @A=aa @B=bb. L uses 0–16 generations; the first rule symbol is the default axiom. @ bindings invoke existing expressions, including numeric arguments, e.g. @A=tone220.\nDo not use F, E, I, B, C, P, T or the corpus dialect: they are not implemented.
 Intensity contour v0>1>0'10 takes 10 seconds total, half rise and half fall. Untimed v0>1>0 has 2-second rise/fall and no hold. v0'1000>1'100>0'1000 rises for 1000 seconds, holds 100, falls for 1000. e0 bypasses ADSR. All times are seconds.\nDo not output JavaScript, HTML, markdown or prose. Return only a complete valid syNo score. Use at most 64 growth generations per population and 512 compiled events; preserve the requested named expressions. Sequences: !b100 !sa s[n1 2 3 -1 +2 --1]'n8, one n marks one-based tuned positions, +/- prefixes shift octaves. s[110 220] is Hz. Nested [] subdivides cells, ~ rests, !sx treats extra spaces as rests, !sc is a continuous voice. Tuning u31/uJMA/uHEX/uBPJ/u[0 100 400], root o110, scoped within definitions. Step-time transitions 'n8>n16 are supported. Compact A234 = N4 U1/3 D1.3889. Growth defaults to @pov (X pan, Y frequency, Z intensity); an explicit p holds manual pan. XYZ targets are p/o/v/f/r/h/d/i/g/_. g is an XYZ tonal generator morph only, not a sound modifier: G453@gov s110v3i2e0254'0.65 maps X to harmonic family, Y to frequency, Z to intensity. Its 0..9 bank interpolates s/t/a/q then all 16 FM waveform pairs, preserving explicit modulation Hz/index or defaulting to frequency/4 and i1. Noise/input retain their own sources. Feedback g remains return gain. G234 (contents) scopes static growth; G234& (contents) or A& (contents) marks agentic rewriting. L& (definitions and L rules) mutates the grammar itself. Legacy (contents)G marks local mutation, (contents)&G AI mutation; do not add suffixes unless asked. Input i1, id0.3, ih3 with !i1=(0.9); do not add microphone input unless explicitly requested.`;
 export function proposalRequest(model:string,source:string,instruction:string,signal:AbortSignal):ChatCompletionRequest {
+  const needsHydra=source.includes('h[')||/hydra/i.test(instruction);
   return {model,domain:'universal-studio',stream:true,temperature:.35,maxTokens:1024,think:false,signal,
     metadata:{integration:'syno-lab',purpose:'score-proposal'},
-    messages:[{role:'system',content:LANGUAGE_GUIDE},{role:'user',content:`Current score:\n${source}\n\nRequested change: ${instruction}`}]};
+    messages:[{role:'system',content:needsHydra?`${LANGUAGE_GUIDE}\n\n${HYDRA_MINI_MANUAL}`:LANGUAGE_GUIDE},{role:'user',content:`Current score:\n${source}\n\nRequested change: ${instruction}`}]};
 }
 export {extractScore} from './agent-score';

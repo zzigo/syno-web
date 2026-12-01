@@ -1,0 +1,9 @@
+# 1977-STRIA · STUDY 02 · NESTED FM — analytical demonstration
+# Colon inside a parallel group keeps cascade semantics: each new operator
+# modulates the frequency of the previous oscillator, not the carrier.
+!t[Nested FM · Stria study 02]
+!b60
+#five oscillators: 1000 ← 1618 ← 618, plus 2618
+s1000:[s1618i2:s618i3 s2618i1]v2'6
+#five oscillators: 1000 ← 1618, and 1000 ← 2618 ← {618, 382}
+s1000:[s1618i2 s2618:[s618i1 s382i2]i1]v2'6

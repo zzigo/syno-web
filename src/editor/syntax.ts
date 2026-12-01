@@ -1,5 +1,6 @@
-import {chordRanges,chordTokens,parseChord} from '../core/chords';
-import {lyricRanges} from '../core/lyrics';
+import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
+import {hydraRanges} from '../core/hydra';
+import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
 import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
 import type {Range} from '@codemirror/state';
@@ -11,11 +12,321 @@ export interface SyntaxSpan {
   cls: string;
 }
 
+function maskBracketComments(body: string): string {
+  let out = '';
+  for (let j = 0; j < body.length; j++) {
+    if (body[j] === '#' && !(j >= 1 && /[a-gA-G.]/.test(body[j - 1]))) {
+      const nl = body.indexOf('\n', j);
+      const end = nl < 0 ? body.length : nl;
+      out += ' '.repeat(end - j);
+      j = end - 1;
+      continue;
+    }
+    out += body[j];
+  }
+  return out;
+}
+
 export function sequenceTokens(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
+  const hydras = hydraRanges(source);
   let depth = 0, start = -1;
+  const processBracket = (bStart: number, bEnd: number, hasClosingBracket: boolean) => {
+    const isMorph = /\$(?:x|y|z|depth|len|heading|path|order|rand)$/.test(source.slice(0, bStart));
+    const isRhythm = bStart > 0 && source[bStart - 1] === '\'';
+    const beforeBracket = source.slice(0, bStart);
+    const condHead = beforeBracket.match(/\?((?:\d+(?:\.\d*)?|\.\d+)?)$/);
+    const rawBody = source.slice(bStart + 1, bEnd);
+    const body = maskBracketComments(rawBody);
+    const isCondMod = !!condHead && (
+      condHead[1].length > 0 ||
+      (!(/(?:^|[\s(=])(?:\d+(?:\.\d*)?)?\?$/).test(beforeBracket) &&
+        !/^\s*(?:[-+]?(?:\d|\.\d)|:)/.test(body) &&
+        /^\s*[~.X'o:ivpfdrehwstaq]/.test(body))
+    );
+    if (isMorph) {
+      for (const m of body.matchAll(/-?(?:\d+(?:\.\d*)?|\.\d+)|:/g)) {
+        const tokenAt = bStart + 1 + m.index!;
+        spans.push({ from: tokenAt, to: tokenAt + m[0].length, cls: m[0] === ':' ? 'syno-punctuation' : 'syno-number' });
+      }
+      return;
+    }
+    if (isCondMod && condHead) {
+      const qAt = bStart - condHead[0].length;
+      spans.push({ from: qAt, to: qAt + 1, cls: 'syno-clef' });
+      if (condHead[1].length > 0) {
+        spans.push({ from: qAt + 1, to: bStart, cls: 'syno-number' });
+      }
+      spans.push({ from: bStart, to: bStart + 1, cls: 'syno-clef' });
+      for (const m of body.matchAll(/(f\[[aeiou\s,]+\]|fh|fb)|((?<=o)[a-gA-G][#b]?-?\d+(?:\.\d+)?)|(-?(?:\d+(?:\.\d*)?|\.\d+))|([vX])|(~)|(\.(?!\d))|([opfdrihwe'])|([staq])|([:*/+><,\[\]-])/g)) {
+        const tok = m[0];
+        const at = bStart + 1 + m.index!;
+        if (m[1]) {
+          if (tok.startsWith('f[')) {
+            spans.push({ from: at, to: at + 1, cls: 'syno-modifier' });
+            spans.push({ from: at + 1, to: at + tok.length, cls: 'syno-pitch' });
+          } else {
+            spans.push({ from: at, to: at + tok.length, cls: 'syno-modifier' });
+          }
+        } else if (m[2]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-note' });
+        } else if (m[3]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-number' });
+        } else if (m[4]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-intensity' });
+        } else if (m[5] || m[6]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-timeshift' });
+        } else if (m[7]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-modifier' });
+        } else if (m[8]) {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-atom' });
+        } else {
+          spans.push({ from: at, to: at + tok.length, cls: 'syno-punctuation' });
+        }
+      }
+      if (hasClosingBracket) spans.push({ from: bEnd, to: bEnd + 1, cls: 'syno-clef' });
+      return;
+    }
+    if (isRhythm) {
+      for (const m of body.matchAll(/(pad|block|alberti|strum|up|down|rev(?:erse)?|pal(?:indrome)?)|([xX]\.|[xX]_|\?\d?|[xX10._~-])|(\d+(?:\.\d*)?|\.\d+)|(['()\[\]])/gi)) {
+        const token = m[0];
+        const tokenAt = bStart + 1 + m.index!;
+        if (m[1]) {
+          spans.push({ from: tokenAt, to: tokenAt + token.length, cls: 'syno-modifier' });
+        } else if (m[2]) {
+          if (token === 'x.' || token === 'X.') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: token[0] === 'X' ? 'syno-intensity' : 'syno-atom' });
+            spans.push({ from: tokenAt + 1, to: tokenAt + 2, cls: 'syno-timeshift' });
+          } else if (token === 'x_' || token === 'X_') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: token[0] === 'X' ? 'syno-intensity' : 'syno-atom' });
+            spans.push({ from: tokenAt + 1, to: tokenAt + 2, cls: 'syno-modifier' });
+          } else if (token[0] === '?') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+            if (token.length > 1) {
+              spans.push({ from: tokenAt + 1, to: tokenAt + token.length, cls: 'syno-number' });
+            }
+          } else if (token === 'X') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-intensity' });
+          } else if (token === 'x' || token === '1') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-atom' });
+          } else if (token === '.' || token === '0' || token === '~') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
+          } else if (token === '_' || token === '-') {
+            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-modifier' });
+          }
+        } else if (m[3]) {
+          spans.push({ from: tokenAt, to: tokenAt + token.length, cls: 'syno-number' });
+        } else if (m[4]) {
+          spans.push({ from: tokenAt, to: tokenAt + token.length, cls: token === '\'' ? 'syno-modifier' : 'syno-punctuation' });
+        }
+      }
+      return;
+    }
+    let hasRepo = false;
+    let clef: 'auto' | 'chord' | 'note' | 'midi' | 'degree' = 'auto';
+    let tokenIdx = 0;
+    for (const m of body.matchAll(/(?:[^\s,\[\]()]|\)\d+)+/g)) {
+      const raw = m[0];
+      const tokenAt = bStart + 1 + m.index!;
+      const afterBody = body.slice(m.index! + raw.length);
+      const currentIdx = tokenIdx++;
+
+      // Leading chord-list clef [c ...]
+      if (currentIdx === 0 && raw === 'c' && /^\s+\S/.test(afterBody)) {
+        spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+        clef = 'chord';
+        continue;
+      }
+      // Mid-sequence or leading MIDI clef [m 60 62]
+      if (raw === 'm') {
+        spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+        clef = 'midi';
+        continue;
+      }
+      // Switch back to chord clef [m 60 c dm]
+      if (raw === 'c' && clef === 'midi' && /^\s+[^\s,\]]/.test(afterBody)) {
+        spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+        clef = 'chord';
+        continue;
+      }
+      // Note clef [n c4 d4], LilyPond octave clef [n4 c d], or scale-degree clef [n 1 3 5] / [n1 3 5]
+      if (/^n(-?\d+)?$/.test(raw)) {
+        if (/^\s+(?:[\[(~]\s*)*[+-]*[a-gA-G](?![a-z_]*\/)/.test(afterBody)) {
+          spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-clef' });
+          clef = 'note';
+          continue;
+        }
+        if (raw === 'n' && /^\s+(?:[\[(~]\s*)*[\d+-?*]/.test(afterBody)) {
+          spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+          clef = 'degree';
+          continue;
+        }
+        if (currentIdx === 0 && /^n\d+$/.test(raw)) {
+          spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-clef' });
+          spans.push({ from: tokenAt + 1, to: tokenAt + raw.length, cls: 'syno-pitch' });
+          clef = 'degree';
+          continue;
+        }
+      }
+
+      if (/^github:[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(raw) || /^https?:\/\//.test(raw)) {
+        hasRepo = true;
+        spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-repo' });
+        continue;
+      }
+      if (raw.startsWith('@')) {
+        hasRepo = true;
+        spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-name' });
+        continue;
+      }
+      if (raw === '~') {
+        spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
+        continue;
+      }
+      let workingRaw = raw;
+      const repMatch = workingRaw.match(/\)(\d+)$/);
+      if (repMatch) {
+        workingRaw = workingRaw.slice(0, repMatch.index!);
+      }
+      const weightMatch = workingRaw.match(/'(\d+(?:\.\d*)?|\.\d+)$/);
+      if (weightMatch) {
+        workingRaw = workingRaw.slice(0, weightMatch.index!);
+      }
+
+      // Check pure chord BEFORE stripping local modifiers (e.g. eb/f, g/f#, c.#9), then check chord + modifiers (e.g. db/f.d.3, cd.3)
+      let pureChord = false;
+      if (!hasRepo && !STANDARD_DRUMS.has(workingRaw.split(':')[0].toLowerCase()) && !workingRaw.includes(':')) {
+        try { parseChord(workingRaw); pureChord = true; } catch {}
+      }
+      const extracted = pureChord
+        ? { base: workingRaw, modsList: [] as ReturnType<typeof extractLocalCellModifiers>['modsList'] }
+        : extractLocalCellModifiers(workingRaw);
+      const { base, modsList } = extracted;
+
+      // Distinguish owner/repo (yaxu/clean-breaks) from slash chords with or without local FX (db/f.d.3, g/f#, ab/g'3)
+      if (!pureChord && workingRaw.includes('/')) {
+        let baseIsChord = false;
+        try { parseChord(base); baseIsChord = true; } catch {}
+        if (!baseIsChord && clef !== 'chord' && /^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(workingRaw)) {
+          hasRepo = true;
+          spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-repo' });
+          continue;
+        }
+      }
+          const baseAt = tokenAt;
+          const midiInline = base.match(/^m(-?\d+(?:\.\d+)?)$/);
+          const noteInline = !STANDARD_DRUMS.has(base.toLowerCase()) ? base.match(/^n([+-]*[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?)$/) : null;
+
+          if (!hasRepo && clef !== 'chord' && /^(?:[xX][._]?|\.|_)$/.test(base)) {
+            if (base === '.') {
+              spans.push({ from: baseAt, to: baseAt + 1, cls: 'syno-punctuation' });
+            } else if (base === '_') {
+              spans.push({ from: baseAt, to: baseAt + 1, cls: 'syno-modifier' });
+            } else {
+              spans.push({ from: baseAt, to: baseAt + 1, cls: base[0] === 'X' ? 'syno-intensity' : 'syno-atom' });
+              if (base.length === 2) {
+                spans.push({ from: baseAt + 1, to: baseAt + 2, cls: base[1] === '.' ? 'syno-timeshift' : 'syno-modifier' });
+              }
+            }
+          } else if (midiInline) {
+            spans.push({ from: baseAt, to: baseAt + 1, cls: 'syno-clef' });
+            spans.push({ from: baseAt + 1, to: baseAt + base.length, cls: 'syno-midi' });
+            clef = 'midi';
+          } else if (noteInline && (clef !== 'chord' || /\d|[#b]|[+-]/.test(noteInline[1]))) {
+            spans.push({ from: baseAt, to: baseAt + 1, cls: 'syno-clef' });
+            spans.push({ from: baseAt + 1, to: baseAt + base.length, cls: 'syno-note' });
+            clef = 'note';
+          } else {
+            const sweepMatch = base.match(/^(.+?)([><])(.+)$/);
+            if (sweepMatch) {
+              const p1 = sweepMatch[1], arrow = sweepMatch[2], p2 = sweepMatch[3];
+              const partCls = (part: string) => {
+                if (clef === 'note') return 'syno-note';
+                if (clef === 'midi') return 'syno-midi';
+                if (clef === 'degree') return 'syno-pitch';
+                try { parseChord(part); return 'syno-pitch'; } catch {}
+                return 'syno-frequency';
+              };
+              spans.push({ from: baseAt, to: baseAt + p1.length, cls: partCls(p1) });
+              spans.push({ from: baseAt + p1.length, to: baseAt + p1.length + arrow.length, cls: 'syno-punctuation' });
+              spans.push({ from: baseAt + p1.length + arrow.length, to: baseAt + base.length, cls: partCls(p2) });
+            } else if (clef === 'note') {
+              if (!STANDARD_DRUMS.has(base.split(':')[0].toLowerCase()) && /^[+-]*[a-gA-G][#b]?(?:-?\d+(?:\.\d+)?)?$/.test(base)) {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-note' });
+              } else {
+                let isChord = false;
+                try { parseChord(base); isChord = true; } catch {}
+                if (isChord) {
+                  spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-pitch' });
+                  clef = 'chord';
+                } else {
+                  spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
+                }
+              }
+            } else if (clef === 'midi') {
+              if (/^-?\d+(?:\.\d+)?$/.test(base)) {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-midi' });
+              } else {
+                let isChord = false;
+                try { parseChord(base); isChord = true; } catch {}
+                if (isChord) {
+                  spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-pitch' });
+                  clef = 'chord';
+                } else {
+                  spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
+                }
+              }
+            } else if (clef === 'degree') {
+              spans.push({ from: baseAt, to: baseAt + base.length, cls: /^(?:[+]+|[-]+)?\d+$/.test(base) ? 'syno-pitch' : 'syno-atom' });
+            } else {
+              let isChord = false;
+              if (!hasRepo && !STANDARD_DRUMS.has(base.split(':')[0].toLowerCase()) && !base.includes(':')) {
+                try { parseChord(base); isChord = true; } catch {}
+              }
+              if (isChord) {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-pitch' });
+              } else if (hasRepo || STANDARD_DRUMS.has(base.split(':')[0].toLowerCase()) || base.includes(':')) {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
+              } else if (/^n\d+$/.test(base)) {
+                spans.push({ from: baseAt, to: baseAt + 1, cls: 'syno-clef' });
+                spans.push({ from: baseAt + 1, to: baseAt + base.length, cls: 'syno-pitch' });
+              } else if (/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(base)) {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-frequency' });
+              } else {
+                spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
+              }
+            }
+          }
+          for (const item of modsList) {
+            if (item.dotOffset !== undefined) {
+              spans.push({ from: tokenAt + item.dotOffset, to: tokenAt + item.dotOffset + 1, cls: 'syno-timeshift' });
+            }
+            const modFrom = tokenAt + item.offset;
+            const valFrom = tokenAt + item.valOffset;
+            const valEnd = tokenAt + item.endOffset;
+            spans.push({ from: modFrom, to: valFrom, cls: item.mod === 'v' ? 'syno-intensity' : 'syno-modifier' });
+            spans.push({ from: valFrom, to: valEnd, cls: 'syno-number' });
+          }
+          if (weightMatch) {
+            const wAt = tokenAt + weightMatch.index!;
+            spans.push({ from: wAt, to: wAt + 1, cls: 'syno-modifier' });
+            spans.push({ from: wAt + 1, to: wAt + weightMatch[0].length, cls: 'syno-number' });
+          }
+          if (repMatch) {
+            const rAt = tokenAt + repMatch.index!;
+            spans.push({ from: rAt, to: rAt + 1, cls: 'syno-punctuation' });
+            spans.push({ from: rAt + 1, to: rAt + repMatch[0].length, cls: 'syno-number' });
+          }
+    }
+  };
+
   for (let i = 0; i < source.length; i++) {
-    if (source[i] === '#') {
+    const h = hydras.find(r => i >= r.from && i < r.to);
+    if (h) {
+      i = h.to - 1;
+      continue;
+    }
+    if (source[i] === '#' && !isMusicalSharp(source, i, depth > 0)) {
       const end = source.indexOf('\n', i);
       if (end < 0) break;
       i = end;
@@ -23,8 +334,19 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
     }
     const literal = source.slice(i).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];
     if (literal) {
-      const end = source.indexOf(']', i + literal.length);
+      const end = literal[0] === 'l' ? scanLyricLiteral(source, i + literal.length - 1).end : source.indexOf(']', i + literal.length);
       i = end < 0 ? source.length : end;
+      continue;
+    }
+    const dirHead = source[i] === '&' ? source.slice(i).match(AGENT_DIRECTIVE_HEAD_RE)?.[0] : undefined;
+    if (dirHead) {
+      let d = 1, j = i + dirHead.length;
+      while (j < source.length && d > 0) {
+        if (source[j] === '[') d++;
+        else if (source[j] === ']') d--;
+        if (d > 0) j++;
+      }
+      i = d === 0 ? j : source.length;
       continue;
     }
     if (source[i] === '[') {
@@ -32,66 +354,15 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
       depth++;
     } else if (source[i] === ']') {
       depth--;
-      if (depth === 0 && start >= 0) {
-        const body = source.slice(start + 1, i);
-        let hasRepo = false;
-        for (const m of body.matchAll(/[^\s,\[\]()]+/g)) {
-          if (/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(m[0])) {
-            hasRepo = true;
-            break;
-          }
-        }
-        for (const m of body.matchAll(/[^\s,\[\]()]+/g)) {
-          const raw = m[0];
-          const tokenAt = start + 1 + m.index!;
-          if (/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(raw) || /^https?:\/\//.test(raw)) {
-            let isChord = false;
-            try { parseChord(raw); isChord = true; } catch {}
-            spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: isChord ? 'syno-pitch' : 'syno-repo' });
-            continue;
-          }
-          if (raw.startsWith('@')) {
-            spans.push({ from: tokenAt, to: tokenAt + raw.length, cls: 'syno-name' });
-            continue;
-          }
-          if (raw === '~') {
-            spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
-            continue;
-          }
-          const { base, modsList } = extractLocalCellModifiers(raw);
-          const baseAt = tokenAt;
-          const sweepMatch = base.match(/^(.+?)([><])(.+)$/);
-          if (sweepMatch) {
-            const p1 = sweepMatch[1], arrow = sweepMatch[2], p2 = sweepMatch[3];
-            let c1 = 'syno-frequency', c2 = 'syno-frequency';
-            try { parseChord(p1); c1 = 'syno-pitch'; } catch {}
-            try { parseChord(p2); c2 = 'syno-pitch'; } catch {}
-            spans.push({ from: baseAt, to: baseAt + p1.length, cls: c1 });
-            spans.push({ from: baseAt + p1.length, to: baseAt + p1.length + arrow.length, cls: 'syno-punctuation' });
-            spans.push({ from: baseAt + p1.length + arrow.length, to: baseAt + base.length, cls: c2 });
-          } else {
-            let isChord = false;
-            try { parseChord(base); isChord = true; } catch {}
-            if (isChord) {
-              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-pitch' });
-            } else if (hasRepo || STANDARD_DRUMS.has(base.split(':')[0].toLowerCase()) || base.includes(':')) {
-              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
-            } else if (/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(base)) {
-              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-frequency' });
-            } else {
-              spans.push({ from: baseAt, to: baseAt + base.length, cls: 'syno-atom' });
-            }
-          }
-          for (const item of modsList) {
-            const modFrom = tokenAt + item.offset;
-            const valFrom = modFrom + 1;
-            spans.push({ from: modFrom, to: valFrom, cls: item.mod === 'v' ? 'syno-intensity' : 'syno-modifier' });
-            spans.push({ from: valFrom, to: tokenAt + raw.length, cls: 'syno-number' });
-          }
-        }
+      if (depth <= 0) {
+        if (depth === 0 && start >= 0) processBracket(start, i, true);
+        depth = 0;
         start = -1;
       }
     }
+  }
+  if (depth > 0 && start >= 0) {
+    processBracket(start, source.length, false);
   }
   return spans;
 }
@@ -134,14 +405,69 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const articSpans = unbracketedArticTokens(source);
   const customSpans = [...seqSpans, ...articSpans];
 
-  // h[] material: Hydra functions, $signals and numbers inside a literal visual range.
+  // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
-    if (range.kind !== 'hydra' || range.to <= fromOffset || range.from >= toOffset) continue;
+    if (range.to <= fromOffset || range.from >= toOffset) continue;
+    if (range.kind === 'directive') {
+      const bOpen = range.bracketFrom ?? source.indexOf('[', range.from);
+      const openEnd = bOpen >= range.from ? Math.min(range.to, bOpen + 1) : Math.min(range.to, range.from + 2);
+      // Highlight & as syno-agent, optional modifiers (3, '5) as number/modifier, and [ as syno-agent
+      if (bOpen > range.from + 1) {
+        if (range.from + 1 > fromOffset && range.from < toOffset) spans.push({ from: Math.max(fromOffset, range.from), to: Math.min(toOffset, range.from + 1), cls: 'syno-agent' });
+        const mods = source.slice(range.from + 1, bOpen);
+        for (const mm of mods.matchAll(/(')|([bn])|(\d+(?:\.\d*)?|\.\d+)|([dae])/g)) {
+          const mAt = range.from + 1 + mm.index!, mEnd = mAt + mm[0].length;
+          if (mEnd > fromOffset && mAt < toOffset) {
+            spans.push({ from: Math.max(fromOffset, mAt), to: Math.min(toOffset, mEnd), cls: mm[3] ? 'syno-number' : 'syno-modifier' });
+          }
+        }
+        if (bOpen + 1 > fromOffset && bOpen < toOffset) spans.push({ from: Math.max(fromOffset, bOpen), to: Math.min(toOffset, bOpen + 1), cls: 'syno-agent' });
+      } else if (openEnd > fromOffset && range.from < toOffset) {
+        spans.push({ from: Math.max(fromOffset, range.from), to: Math.min(toOffset, openEnd), cls: 'syno-agent' });
+      }
+      const hasClose = source[range.to - 1] === ']';
+      const innerEnd = hasClose ? range.to - 1 : range.to;
+      if (innerEnd > openEnd && innerEnd > fromOffset && openEnd < toOffset) spans.push({ from: Math.max(fromOffset, openEnd), to: Math.min(toOffset, innerEnd), cls: 'syno-directive' });
+      if (hasClose && range.to > fromOffset && innerEnd < toOffset) spans.push({ from: Math.max(fromOffset, innerEnd), to: Math.min(toOffset, range.to), cls: 'syno-agent' });
+      continue;
+    }
+    if (range.kind !== 'hydra') {
+      if (source[range.from] === 'l') {
+        const openAt = source.indexOf('[', range.from);
+        if (openAt >= 0 && openAt < range.to) {
+          for (const d of scanLyricLiteral(source, openAt).directives) {
+            if (d.to <= fromOffset || d.from >= toOffset) continue;
+            spans.push({ from: Math.max(fromOffset, d.from), to: Math.min(toOffset, d.from + 2), cls: 'syno-agent' });
+            if (d.to - 1 > d.from + 2) spans.push({ from: Math.max(fromOffset, d.from + 2), to: Math.min(toOffset, d.to - 1), cls: 'syno-directive' });
+            spans.push({ from: Math.max(fromOffset, d.to - 1), to: Math.min(toOffset, d.to), cls: 'syno-agent' });
+          }
+        }
+      }
+      continue;
+    }
     const body = source.slice(range.from, range.to);
-    for (const m of body.matchAll(/^h\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*/g)) {
-      const at = range.from + m.index!, token = m[0];
+    const twoBracket = body.match(/^h&(\[[^\]]*\])(\[)/);
+    let bodyStart = 0;
+    if (twoBracket) {
+      const ampAt = range.from + 1, dirEnd = range.from + 2 + twoBracket[1].length;
+      if (ampAt + 2 > fromOffset && range.from < toOffset) spans.push({ from: Math.max(fromOffset, range.from), to: Math.min(toOffset, range.from + 1), cls: 'syno-message' });
+      if (dirEnd > fromOffset && ampAt < toOffset) {
+        spans.push({ from: Math.max(fromOffset, ampAt), to: Math.min(toOffset, ampAt + 2), cls: 'syno-agent' });
+        if (dirEnd - 1 > ampAt + 2) spans.push({ from: Math.max(fromOffset, ampAt + 2), to: Math.min(toOffset, dirEnd - 1), cls: 'syno-directive' });
+        spans.push({ from: Math.max(fromOffset, dirEnd - 1), to: Math.min(toOffset, dirEnd), cls: 'syno-agent' });
+      }
+      bodyStart = 2 + twoBracket[1].length;
+    }
+    for (const m of body.slice(bodyStart).matchAll(/^h&?\[|^\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*/g)) {
+      const at = range.from + bodyStart + m.index!, token = m[0];
       if (at + token.length <= fromOffset || at >= toOffset) continue;
-      const cls = token === 'h[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
+      if (token === 'h&[') {
+        spans.push({ from: Math.max(fromOffset, at), to: Math.min(toOffset, at + 1), cls: 'syno-message' });
+        spans.push({ from: Math.max(fromOffset, at + 1), to: Math.min(toOffset, at + 2), cls: 'syno-agent' });
+        spans.push({ from: Math.max(fromOffset, at + 2), to: Math.min(toOffset, at + 3), cls: 'syno-message' });
+        continue;
+      }
+      const cls = token === 'h[' || token === '[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
       spans.push({ from: Math.max(fromOffset, at), to: Math.min(toOffset, at + token.length), cls: `syno-${cls}` });
     }
   }
@@ -158,14 +484,20 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|#.*$|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!v[pclsfth]|!mon|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-]`, 'gm');
+  const regex = new RegExp(`§|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!v[pclsfth]|!mon|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
     const s = m[0], at = fromOffset + m.index!;
     if (literals.some(r => at >= r.from && at < r.to) || customSpans.some(r => at >= r.from && at < r.to)) continue;
+    if (/^o[a-gA-G]/.test(s)) {
+      spans.push({ from: at, to: at + 1, cls: 'syno-modifier' });
+      spans.push({ from: at + 1, to: at + s.length, cls: 'syno-note' });
+      continue;
+    }
+    if (s[0] === '#' && isMusicalSharp(source, at)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = role && role.kind !== 'value' ? role.kind : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   return spans.sort((a, b) => a.from - b.from || a.to - b.to);

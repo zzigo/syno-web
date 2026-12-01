@@ -47,21 +47,52 @@ const SOURCE_INITS=new Set(['initCam','initScreen','initImage','initVideo']);
 const ARRAY_METHODS=new Set(['fast','smooth','ease','offset','fit']);
 export class HydraError extends Error{constructor(public from:number,public to:number,message:string){super(message);}}
 
-/** Finds h[...] at statement starts. Brackets balance; # and // comments inside the body are skipped. */
-export function hydraRanges(source:string){
-  const ranges:{from:number;to:number;text:string}[]=[];
+export interface HydraRange {from:number;to:number;text:string;bodyFrom:number;agent?:boolean;directive?:string}
+
+/** Finds h[...] or h&[...][...] at statement starts. Brackets balance; # and // comments inside the body are skipped. */
+export function hydraRanges(source:string):HydraRange[]{
+  const ranges:HydraRange[]=[];
+  const scanBracket=(openAt:number)=>{
+    let depth=0;
+    for(let i=openAt;i<source.length;i++){
+      const d=source[i];
+      if(d==='#'||(d==='/'&&source[i+1]==='/')){const line=source.indexOf('\n',i);if(line<0)break;i=line;continue;}
+      if(d==='[')depth++;else if(d===']'&&--depth===0)return i;
+    }
+    return -1;
+  };
   for(let at=0;at<source.length;at++){
     const c=source[at];
     if(c==='#'){const end=source.indexOf('\n',at);if(end<0)break;at=end;continue;}
-    if(c!=='h'||source[at+1]!=='['||(at>0&&!/[\s\\]/.test(source[at-1])))continue;
-    let depth=0,end=-1;
-    for(let i=at+1;i<source.length;i++){
-      const d=source[i];
-      if(d==='#'||(d==='/'&&source[i+1]==='/')){const line=source.indexOf('\n',i);if(line<0)break;i=line;continue;}
-      if(d==='[')depth++;else if(d===']'&&--depth===0){end=i;break;}
+    if(c!=='h'||(at>0&&!/[\s\\]/.test(source[at-1])))continue;
+    const isPlain=source[at+1]==='[';
+    const isAgent=source[at+1]==='&'&&source[at+2]==='[';
+    if(!isPlain&&!isAgent)continue;
+    const firstOpen=isAgent?at+2:at+1;
+    const firstEnd=scanBracket(firstOpen);
+    if(isAgent&&firstEnd>=0&&source[firstEnd+1]==='['){
+      const directive=source.slice(firstOpen+1,firstEnd).trim();
+      const secondOpen=firstEnd+1;
+      const secondEnd=scanBracket(secondOpen);
+      ranges.push({
+        from:at,
+        to:secondEnd<0?source.length:secondEnd+1,
+        text:source.slice(secondOpen+1,secondEnd<0?source.length:secondEnd),
+        bodyFrom:secondOpen+1-at,
+        agent:true,
+        ...(directive?{directive}:{})
+      });
+      at=secondEnd<0?source.length:secondEnd;
+    }else{
+      ranges.push({
+        from:at,
+        to:firstEnd<0?source.length:firstEnd+1,
+        text:source.slice(firstOpen+1,firstEnd<0?source.length:firstEnd),
+        bodyFrom:firstOpen+1-at,
+        ...(isAgent?{agent:true}:{})
+      });
+      at=firstEnd<0?source.length:firstEnd;
     }
-    ranges.push({from:at,to:end<0?source.length:end+1,text:source.slice(at+2,end<0?source.length:end)});
-    at=end<0?source.length:end;
   }
   return ranges;
 }

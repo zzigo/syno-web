@@ -1,0 +1,7 @@
+# L · MULTI-SPECIES / trunk, branch and leaf with morphogenetic bindings / seed 3181
+# Three botanical species share parameterized templates modulated by their geometry.
+!vl
+trunk=s110:s27.5i*v*p*e0243'*
+branch=t*:s82.5i*v*p*e0242'*
+leaf=n2v0>*>0f*p*e0'*
+L445:F F>F[+B]F[-B]F B>B[+C][-C] C>C @F=trunk$depth[1:4],$len[1:2.4],$x[-0.5:0.5],$len[.1:.22] @B=branch$y[220:660],$depth[0.5:5],$len[0.4:1.4],$x[-0.8:0.8],$len[.06:.16] @C=leaf$len[0.2:0.8],$depth[4:9],$x[-1:1],$len[.03:.08]

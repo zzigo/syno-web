@@ -59,11 +59,33 @@ export function albertiNotes(voicing:ChordVoicing){
  const pattern=(notes:number[],opposite=false)=>{const middle=notes[Math.floor((notes.length-1)/2)];return opposite?[notes.at(-1)!,notes[0],notes.at(-1)!,middle]:[notes[0],notes.at(-1)!,middle,notes.at(-1)!];};
  return {left:pattern(voicing.left),right:pattern(voicing.right,true)};
 }
+/** True when '#' at `at` is a sharp accidental (e.g. g/f#, f#m7, c.#9, nc#4, oF#2) rather than a comment. */
+export function isMusicalSharp(source:string,at:number,insideBracket?:boolean):boolean {
+ if(source[at]!=='#')return false;
+ if(at>=2&&source[at-2]==='o'&&/[a-gA-G]/.test(source[at-1]))return true;
+ if(!(at>=1&&/[a-gA-G.]/.test(source[at-1])))return false;
+ if(insideBracket!==undefined)return insideBracket;
+ let depth=0;
+ for(let i=0;i<at;i++){
+  const ch=source[i];
+  if(ch==='#'&&depth===0&&!(i>=2&&source[i-2]==='o'&&/[a-gA-G]/.test(source[i-1]))){
+   const nl=source.indexOf('\n',i);
+   if(nl<0||nl>=at)return false;
+   i=nl;continue;
+  }
+  const lit=source.slice(i).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];
+  if(lit){const end=source.indexOf(']',i+lit.length);if(end<0||end>=at)return false;i=end;continue;}
+  if(ch==='[')depth++;
+  else if(ch===']'&&depth>0)depth--;
+ }
+ return depth>0;
+}
+
 /** Protect accidentals from the ordinary # comment lexer, including unfinished lists. */
 export function chordRanges(source:string){
  const ranges:{from:number;to:number;selector:number}[]=[];
  for(let i=0;i<source.length;i++){
-  if(source[i]==='#'){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
+  if(source[i]==='#'&&!isMusicalSharp(source,i)){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
   const literal=source.slice(i).match(/^(?:l_?|!t(?:itle)?)\[/)?.[0];if(literal){const end=source.indexOf(']',i+literal.length);i=end<0?source.length:end;continue;}
   const prefix=source.slice(i).match(/^\[\s*c(?=[\s,\]])/);if(!prefix)continue;
   let depth=1,end=i+1;for(;end<source.length;end++){if(source[end]==='[')depth++;if(source[end]===']'&&!--depth)break;}

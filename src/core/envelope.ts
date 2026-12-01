@@ -1,4 +1,4 @@
-import {chordRanges} from './chords';
+import {chordRanges,isMusicalSharp} from './chords';
 import type {CompiledScore,NoteEvent} from './types';
 import {rampValueAt} from './curves';
 export interface EnvelopePoint {time:number;value:number}
@@ -9,7 +9,7 @@ export function adsrPoints(envelope:string,duration:number):EnvelopePoint[]{
  return [{time:0,value:0},{time:attack,value:1},{time:attack+decay,value:s/9},{time:Math.max(attack+decay,duration-release),value:s/9},{time:duration,value:0}];
 }
 export function cursorEvent(score:CompiledScore,source:string,cursor:number):NoteEvent|undefined{
- const start=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,end=source.indexOf('\n',cursor),lineEnd=end<0?source.length:end,comment=[...source.slice(start,lineEnd).matchAll(/#/g)].map(m=>start+m.index!).find(at=>!chordRanges(source).some(r=>at>=r.from&&at<r.to))??-1;
+ const start=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,end=source.indexOf('\n',cursor),lineEnd=end<0?source.length:end,comment=[...source.slice(start,lineEnd).matchAll(/#/g)].map(m=>start+m.index!).find(at=>!isMusicalSharp(source,at)&&!chordRanges(source).some(r=>at>=r.from&&at<r.to))??-1;
  if(comment>=start&&comment<=cursor&&comment<lineEnd)return;
  const candidates=score.events.filter(e=>e.from<=cursor&&cursor<=e.to||e.soundRange&&e.soundRange.from<=cursor&&cursor<=e.soundRange.to);
  if(candidates.length)return candidates.sort((a,b)=>(a.soundRange&&a.soundRange.from<=cursor&&cursor<=a.soundRange.to?a.soundRange.to-a.soundRange.from:a.to-a.from)-(b.soundRange&&b.soundRange.from<=cursor&&cursor<=b.soundRange.to?b.soundRange.to-b.soundRange.from:b.to-b.from))[0];

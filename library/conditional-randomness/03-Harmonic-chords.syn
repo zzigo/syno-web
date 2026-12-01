@@ -1,0 +1,7 @@
+# CONDITIONAL RANDOMNESS · 03 HARMONIC CHORDS / intact pad Talea + cycle-level (…)?4[...]
+# Simultaneous chord voices share one roll so harmonies transpose and filter as an intact block.
+# Wrapping a progression in (…)?4[...] applies one shared decision per full cycle (someCyclesBy).
+!b96
+s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6,9]?3[f[a o u]]v1.15p-0.15
+(t[cm9 ab7+ fm9 g7+9]'pad'2v0.85r4p0.2)?4[o-1fh380h4]
+s[n2 d f bb eb]'n1?3[o+1d0.5]v1.1e0264
