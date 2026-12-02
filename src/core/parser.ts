@@ -15,6 +15,7 @@ import {intensityContour,parameterContour,fitRampDuration,rampPeak,MAX_TIME_SECO
 import {deriveLSystem,type RewriteRule} from './lsystem';
 import type { VisualMode } from './visualization';
 import {hydraRanges,parseHydra,HydraError,type HydraProgram} from './hydra';
+import {parseWorld,WorldError,type World} from '../packages/world/model';
 import { createGenerator } from '../vendor/fold-generators.js';
 import {modalSpec,isModalMaterial,naturalModeCount,DEFAULT_STRIKE,type ModalMaterial} from './modal';
 import type { MutationAlgorithm, MutationRegion, MutationTarget } from './mutation';
@@ -155,6 +156,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
   | { kind: 'view'; mode: VisualMode }
   | { kind: 'hydra'; program: HydraProgram; mutation?: MutationRegion }
+  | { kind: 'world'; world: World }
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
@@ -1302,6 +1304,10 @@ class Reader {
         else nodes.push({kind:'bus',nodes:hasReturn?[circuit]:children,effects,duration:!hasReturn?circuit.duration:undefined,from,to:this.p});
       } else if(ch==='L'){
         nodes.push(this.lsystem());
+      } else if(ch==='x'&&this.text[this.p+1]==='['){
+        if(depth)this.error('x[] world material belongs at score level.');
+        try{const parsed=parseWorld(this.text,this.p);this.p=parsed.to;nodes.push({kind:'world',world:parsed.world,from,to:this.p});}
+        catch(error){if(error instanceof WorldError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
       } else if(ch==='h'&&(this.text[this.p+1]==='['||(this.text[this.p+1]==='&'&&this.text[this.p+2]==='['))){
         if(depth)this.error('h[] Hydra material belongs at score level; place it after a ; section to cue it in time.');
         const range=hydraRanges(this.text.slice(this.p))[0];if(!range||range.from!==0||this.text[this.p+range.to-1]!==']')this.error('Close the Hydra material with ].');
@@ -2425,13 +2431,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       for (const m of activeSectionAgents) m.sectionTime = [sectionStartT, Math.max(sectionStartT, endT)];
       activeSectionAgents = [];
     };
-    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
+    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
     for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
       let n = nodes[nodeIdx];
       const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
       if(n.kind==='sound'&&!n.gateExplicit&&inheritedGate!==undefined&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index].some(v=>v?.sequence)&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index,n.modulation,n.reverb,n.delay,n.wet,...(n.spatial?.values??[])].some(v=>v?.duration&&!v.followGate)){const duration=inheritedGate-base-n.offset;if(duration<.001)fail(n,'An inherited bus gate must end after the sound onset; give sequenced/repeated sounds their own times.');n={...n,duration,gateExplicit:true};}
-      if(n.kind==='speakers'||n.kind==='speakerPreset'||n.kind==='room')continue;
+      if(n.kind==='speakers'||n.kind==='speakerPreset'||n.kind==='room'||n.kind==='world')continue;
       if(n.kind==='title'){result.title=n.text;continue;}
       if(n.kind==='agent'){
         const prevSec=nodes.slice(0,nodeIdx).reverse().find((k):k is Ast&{kind:'section'}=>k.kind==='section');
@@ -3259,6 +3265,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   };
   try {
     const reader = new Reader(normalizeScoreSeparators(source)); const ast = reader.nodes();
+    const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
   for(const node of ast)if(node.kind==='definition'&&node.points)functions.set(node.name,node.points);
   const rooms=ast.filter((n):n is Ast&{kind:'room'}=>n.kind==='room');if(rooms.length>1)fail(rooms[1],'Declare one room per score.');if(rooms.length)result.room=rooms[0].room;
   const presetNodes=ast.filter((n):n is Ast&{kind:'speakerPreset'}=>n.kind==='speakerPreset');
@@ -3280,13 +3287,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
-      if(ast.filter(n=>!['view','hydra','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','world','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
       if(result.events.reduce((sum,e)=>sum+Math.ceil((e.durationRange?.[1]??e.dur)/result.period!),0)>48)fail({from:0,to:source.length},'Recurring overlap exceeds 48 voices.');
     }
-    if (!result.events.length && !allowSilence) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
+    if (!result.events.length && !allowSilence && !result.world) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
@@ -3295,7 +3302,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     return result;
   } catch (e) {
     if (!(e instanceof SyntaxIssue)) throw e;
-    return { ...result, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
+    return { ...result, world:undefined, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
   }
 }
 export async function sha256(text: string): Promise<string> {

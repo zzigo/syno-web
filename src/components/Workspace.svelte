@@ -4,6 +4,7 @@
   import { createDockview, themeDark, positionToDirection, type DockviewApi } from 'dockview';
   import 'dockview/dist/styles/dockview.css';
   import Editor from './Editor.svelte';import Growth from './Growth.svelte';import Events from './Events.svelte';import OrfPod from './OrfPod.svelte';import Help from './Help.svelte';
+  import WorldPod from './World.svelte';
   import type { PodId } from '../core/types';
   import { session,embedded,ensureEditorFile,activateEditorFile,addEditorFile,closeEditorFile,replaceSource } from '../state.svelte';
   import { nextUntitledEditorFile } from '../core/editor-files';
@@ -12,7 +13,7 @@
   let container:HTMLDivElement;let api:DockviewApi|undefined;
   let popouts:ReturnType<typeof createPopoutController>|undefined;
   export async function detach(){return popouts?.detach();}
-  const titles:Record<PodId,string>={editor:'EDITOR',fold:'FOLD',events:'EVENTS',agents:'AGENTS',help:'LANGUAGE / SHORTCUTS'};
+  const titles:Record<PodId,string>={editor:'EDITOR',fold:'FOLD',events:'EVENTS',agents:'AGENTS',help:'LANGUAGE / SHORTCUTS',world:'WORLD'};
   export function openFile(source:string,title:string,name:string,key?:string,seed?:number,loop?:boolean,mode:'replace'|'tab'|'split'='replace'){
     const reference=api?.getPanel(session.activeDocumentId)??api?.getPanel('editor');
     let id:string;
@@ -70,6 +71,7 @@
           if(options.name==='editor')instance=mount(Editor,{target:element,props:{documentId:params.params?.documentId??params.api.id}});
           else if(options.name==='fold')instance=mount(Growth,{target:element});
           else if(options.name==='events')instance=mount(Events,{target:element});
+          else if(options.name==='world')instance=mount(WorldPod,{target:element});
           else instance=mount(Help,{target:element});
         },dispose:()=>{if(instance)void unmount(instance);}};
       }

@@ -1,0 +1,9 @@
+# World 01 — spatial study
+x[
+  room0
+  cube[room0[.25,.5,.35]]
+  sphere[room0[.75,.5,.65],.5]
+  player[room0[.5,.5,.85]]
+  room1[6,3,6]
+  sphere[room1[.5,.5,.35],1]
+]
