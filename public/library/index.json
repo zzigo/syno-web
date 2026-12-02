@@ -147,7 +147,7 @@
   },
   {
     "name": "15 · Soli drumset, bass & pads",
-    "detail": "Discriminated drumset stems, bass and pads / Cmd+' § soloing",
+    "detail": "Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+' § soloing",
     "file": "rhythm/15-Soli-drumset.syn",
     "category": "Arpeggiators & sequences"
   },

@@ -3,7 +3,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
   ['rhythm/14-Strudel-layers.syn','14 · Strudel layers','Remote GitHub strudel.json repository samples / parallel polyphonic layer comma'],
-  ['rhythm/15-Soli-drumset.syn','15 · Soli drumset, bass & pads','Discriminated drumset stems, bass and pads / Cmd+\' § soloing'],
+  ['rhythm/15-Soli-drumset.syn','15 · Soli drumset, bass & pads','Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+\' § soloing'],
   ['effects/02-Tuning-root-pitches.syn','02 · Tuning root note names','oC3 / oC4 / oA220 / oEb3 / oF#2 root definitions with uMIN / uMAJ / uDOR'],
   ['effects/03-Strudel-triangle-study.syn','03 · Strudel triangle study','Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay'],
   ['effects/04-Bus-room-and-delay.syn','04 · Bus room & delay','Shared output bus {} with 12s cathedral tail and 250ms stereo delay'],
