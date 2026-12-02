@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://59271256.notation-review-27.pages.dev",
+  "deploymentUrl": "https://45dd7e0f.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -27,5 +27,5 @@
     ]
   },
   "deployedAt": "2026-12-02",
-  "deployedCommit": "11d7fea"
+  "deployedCommit": "1acfe69"
 }
