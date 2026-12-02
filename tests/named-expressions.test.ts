@@ -30,6 +30,20 @@ test('a named number value resolves in numeric positions',()=>{
   assert.equal(gain.events[0].volume.start,4);
 });
 
+test('a value can follow a tonal atom directly as its frequency',()=>{
+  const triangle=compile('freqOut=500\nafreqOut');
+  assert.deepEqual(triangle.diagnostics,[]);
+  assert.equal(triangle.events.length,1);
+  assert.equal(triangle.events[0].wave,'a');
+  assert.equal(triangle.events[0].freq.start,500);
+
+  const withSuffix=compile("freqOut=500\nafreqOut'2r5");
+  assert.deepEqual(withSuffix.diagnostics,[]);
+  assert.equal(withSuffix.events[0].freq.start,500);
+  assert.equal(withSuffix.events[0].dur,2);
+  assert.equal(withSuffix.events[0].reverb,5);
+});
+
 test('a named time value resolves as a gate at the current tempo',()=>{
   const source="pulsoGeneral = n2\n\ns100'pulsoGeneral";
   const s=compile(source);
@@ -61,4 +75,11 @@ test('definitions, call sites and value references are highlighted as names',()=
   assert.equal(names.filter(name=>name==='pulsoGeneral').length,2);
   const call=spans.find(span=>span.cls==='syno-name'&&span.from===source.indexOf('soundA100'));
   assert.ok(call);
+
+  const atomSource='freqOut=500\nafreqOut';
+  const atomSpans=syntaxSpans(atomSource);
+  const reference=atomSpans.find(span=>span.cls==='syno-name'&&span.from===atomSource.indexOf('afreqOut')+1);
+  assert.ok(reference);
+  assert.equal(atomSource.slice(reference!.from,reference!.to),'freqOut');
+  assert.ok(atomSpans.some(span=>span.cls==='syno-atom'&&span.from===atomSource.indexOf('afreqOut')));
 });

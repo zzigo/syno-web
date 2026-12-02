@@ -428,6 +428,15 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if (inCommentAt(source, at)) continue;
       expressionSpans.push({ from: at, to: at + name.length, cls: 'syno-name' });
     }
+    // A tonal atom can be followed directly by the value name: afreqOut.
+    const atomPattern = new RegExp(`(?<![A-Za-z0-9_])([staq])${escapeRegExp(name)}(?![A-Za-z_])`, 'g');
+    for (const match of source.matchAll(atomPattern)) {
+      const at = match.index!;
+      if (literals.some(range => at >= range.from && at < range.to)) continue;
+      if (inCommentAt(source, at)) continue;
+      expressionSpans.push({ from: at, to: at + 1, cls: 'syno-atom' });
+      expressionSpans.push({ from: at + 1, to: at + 1 + name.length, cls: 'syno-name' });
+    }
   }
   const customSpans = [...seqSpans, ...articSpans, ...expressionSpans];
 

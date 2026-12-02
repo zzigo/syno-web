@@ -209,6 +209,9 @@ class Reader {
     }
     return best;
   }
+  scalarAfterTonalAtom(name:string):boolean{
+    return name.length>1&&/^[staq]/.test(name)&&this.scalars.has(name.slice(1));
+  }
   timeText(raw:string,tempo:number):number{
     const m=raw.match(/^([nb])?(\d+(?:\.\d*)?|\.\d+)(?:\/(\d+(?:\.\d*)?|\.\d+))?$/);
     if(!m)this.error('Invalid stored time value.');
@@ -1330,7 +1333,7 @@ class Reader {
       } else {
         const delayed=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[a-z_][A-Za-z_]+)/);const offset=delayed?Number(delayed[0]):undefined;if(delayed)this.p+=delayed[0].length;
         const name = this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
-        if (name&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!/^l_(?:\[|&)/.test(this.text.slice(this.p))&&!/^i[vpfhrde][\d.?&]/.test(this.text.slice(this.p))) {
+        if (name&&!this.scalarAfterTonalAtom(name)&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!/^l_(?:\[|&)/.test(this.text.slice(this.p))&&!/^i[vpfhrde][\d.?&]/.test(this.text.slice(this.p))) {
           this.p += name.length;
           const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
           if (assignment) {
