@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ChevronDown, ChevronUp } from '@lucide/svelte';
   import { session, engine, navigateSection } from '../state.svelte';
-  import { buildNavigatorModel, navigatorCellAt, navigatorClock, navigatorPosition, type NavigatorLane } from '../core/navigator';
+  import { buildNavigatorModel, commentNavigatorSections, navigatorCellAt, navigatorClock, navigatorPosition } from '../core/navigator';
   import { sectionAtTime } from '../core/sections';
   import { jumpEditorTo } from '../editor/controller';
 
@@ -10,6 +10,8 @@
   const duration = $derived(Math.max(.001, model.duration));
   let hidden = $state<Set<string>>(new Set());
   const lanes = $derived(model.lanes.filter(lane => !hidden.has(lane.key)));
+  const marks = $derived(model.sections.length ? model.sections : commentNavigatorSections(session.source));
+  const compiledSections = $derived(model.sections.length > 0);
 
   let host: HTMLDivElement | undefined = $state();
   let body: HTMLDivElement | undefined = $state();
@@ -88,9 +90,15 @@
     const x = rect ? event.clientX - rect.left - 10 : 0;
     if (y <= axis + 2) {
       let nearest = -1, distance = Infinity;
-      model.sections.forEach((section, index) => { const delta = Math.abs(xOf(section.t) - x); if (delta < distance) { distance = delta; nearest = index; } });
-      const index = nearest >= 0 && distance <= 12 ? nearest : sectionAtTime(score, time);
-      if (index >= 0) navigateSection(0, index);
+      marks.forEach((section, index) => { const delta = Math.abs(xOf(section.t) - x); if (delta < distance) { distance = delta; nearest = index; } });
+      if (compiledSections) {
+        const index = nearest >= 0 && distance <= 12 ? nearest : sectionAtTime(score, time);
+        if (index >= 0) navigateSection(0, index);
+      } else if (nearest >= 0 && distance <= 12) {
+        const mark = marks[nearest];
+        jumpEditorTo(mark.from);
+        session.message = `NAVIGATOR · section ${mark.name} · ${navigatorClock(mark.t)}`;
+      }
       return;
     }
     const hit = navigatorCellAt({ ...model, lanes }, time);
@@ -148,10 +156,10 @@
             <text x={xOf(time) + 3} y={axis - 6} class="navigator-tick">{navigatorClock(time)}</text>
           {/each}
 
-          {#each model.sections as section, index (section.name + section.t)}
+          {#each marks as section, index (section.name + section.t)}
             <line x1={xOf(section.t)} y1={0} x2={xOf(section.t)} y2={height} stroke="#344b38" stroke-width="1" stroke-dasharray="1 3" />
             <text x={xOf(section.t) + 3} y={9} class="navigator-section">{section.name.slice(0, 18)}</text>
-            <rect x={xOf(section.t)} y={0} width={Math.max(8, xOf(model.sections[index + 1]?.t ?? duration) - xOf(section.t))} height={axis} fill="transparent">
+            <rect x={xOf(section.t)} y={0} width={Math.max(8, xOf(marks[index + 1]?.t ?? duration) - xOf(section.t))} height={axis} fill="transparent">
               <title>{section.name} · click the top band to select this section</title>
             </rect>
           {/each}

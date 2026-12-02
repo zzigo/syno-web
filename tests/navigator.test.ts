@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compile} from '../src/core/parser';
-import {buildNavigatorModel,navigatorCellAt,navigatorClock,navigatorPosition} from '../src/core/navigator';
+import {buildNavigatorModel,commentNavigatorSections,navigatorCellAt,navigatorClock,navigatorPosition} from '../src/core/navigator';
 
 test('navigator lanes follow voices and keep time-proportional cells',()=>{
   const score=compile("s220v3'0.5\n0.5t330v2'0.5");
@@ -64,6 +64,11 @@ test('the two written loop examples deploy into visible cells',()=>{
   assert.ok(gaps.every(gap=>gap>=0),'cells stay ordered and do not overlap');
   // the compact modulor also works with the second apostrophe
   assert.deepEqual(compile("s[100 200 300]'[x . x x]'4n").diagnostics,[]);
+});
+
+test('absolute-time scores expose their comment section headers',()=>{
+  const source='# T0 · origin 0 s\n0s220v1\n# T286 · origin 165 s\n165s220v1\n# Section: END · section origin 949 s';
+  assert.deepEqual(commentNavigatorSections(source).map(mark=>[mark.name,mark.t]),[['T0',0],['T286',165],['END',949]]);
 });
 
 test('clock formatting and empty scores are safe',()=>{

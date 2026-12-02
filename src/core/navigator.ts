@@ -62,6 +62,15 @@ export function buildNavigatorModel(score:CompiledScore):NavigatorModel{
   return {duration,lanes,sections,period,eventCount:count,voiceCount:lanes.length};
 }
 
+/** Absolute-time scores (e.g. generated Stria) carry sections as `# Name · origin 12 s` headers. */
+export function commentNavigatorSections(source:string):NavigatorSection[]{
+  const out:NavigatorSection[]=[];
+  const pattern=/^#\s*([A-Za-z0-9][\w .:-]{0,40}?)\s*·\s*(?:section\s+)?origin\s+(\d+(?:\.\d+)?)\s*s\b/gm;
+  let match:RegExpExecArray|null;
+  while((match=pattern.exec(source)))out.push({name:match[1].replace(/^Section:\s*/i,'').trim(),t:Number(match[2]),from:match.index});
+  return out;
+}
+
 export function navigatorCellAt(model:NavigatorModel,time:number):{lane:NavigatorLane;cell:NavigatorCell}|undefined{
   for(const lane of model.lanes){
     const cell=lane.cells.find(item=>time>=item.from-1e-9&&time<item.to-1e-9);
