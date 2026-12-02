@@ -1,7 +1,7 @@
 <script lang="ts">
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
-  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2 } from '@lucide/svelte';
+  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2 } from '@lucide/svelte';
   import FooterMore from './components/FooterMore.svelte';
   import SharePatch from './components/SharePatch.svelte';
   import {patchSnapshot,patchFromHash,embedOptions,type PatchSnapshot} from './core/shared-patch';
@@ -160,7 +160,7 @@
     };
   }).filter(g=>g.studies.length>0||g.subgroups?.length||matchesQuery(g.name)));
   const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length+(g.subgroups?.reduce((subAcc, s) => subAcc + s.studies.length, 0) ?? 0),0));
-  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'events' as PodId,label:'Event stream',key:'3',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'4',icon:Bot}];
+  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'score' as PodId,label:'Score notation',key:'3',icon:Music},{id:'events' as PodId,label:'Event stream',key:'4',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'5',icon:Bot}];
   const commands=$derived([
     ...(['sc','sa','sx'] as const).map((mode,index)=>({name:`Sequence behavior: ${['continuous','articulated','spatial'][index]}`,key:'',run:()=>{replaceSource(setSequenceMessage(session.source,mode),session.title);focusEditor();}})),
     {name:'Play / apply score',key:'⌘ ↵',run:()=>void play()},
@@ -219,7 +219,7 @@
     if(mod&&['p','k'].includes(e.key.toLowerCase())){e.preventDefault();togglePalette();}
     else if(mod&&e.key==='.'){e.preventDefault();stop();}
     else if(mod&&e.key==='Enter'&&!e.altKey){e.preventDefault();void play();}
-    else if(mod&&['1','2','3','4'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
+    else if(mod&&['1','2','3','4','5'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();}
     else if(mod&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();toggleLoop();}

@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>score probe</title>
+<body style="margin:0;background:#0d1712;color:#cde1bd;font:11px monospace">
+<div id="host"></div>
+<pre id="out" style="position:fixed;left:8px;bottom:6px;margin:0;opacity:.85">boot</pre>
+<script type="module">
+import {compile} from '/src/core/parser.ts';
+import {notationOf} from '/src/core/notation.ts';
+import {drawNotation} from '/src/visuals/score-svg.ts';
+try{
+  const query=new URLSearchParams(location.search).get('src');
+  const source=query??`!b72
+;intro
+gt=k*(82.41),12,*(0.2),n
+gt82.41,0.2'2.4v4r5
+0.8gt110,0.2'2.4v3.9r5
+;chords
+k[c am7 dm7 g7 c],12,0.2,n'strum.03'2v4r5
+;melody
+0gt329.63,0.25'1.4v4r5
+0.7gt392,0.25'1.4v3.8r5
+1.4gt440,0.2'1.4v3.8r5
+2.1gt392,0.2'1.4v3.7r5
+2.8gt329.63,0.2'1.8v3.9r5`;
+  const score=compile(source);
+  const model=notationOf(score);
+  const host=document.getElementById('host');
+  const layout=drawNotation(host,model,{width:960});
+  document.getElementById('out').textContent='RESULT '+JSON.stringify({notes:layout.notes.length,systems:layout.systems.length,height:layout.height,staves:model.staves.map(s=>[s.key,s.lanes.length]),exact:model.exact});
+  document.title='probe-ok';
+}catch(error){document.getElementById('out').textContent='ERR '+String(error&&error.stack||error);}
+</script>

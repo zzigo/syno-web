@@ -1,8 +1,20 @@
 # Score pod and performance techniques
 
-Status 2026-12-02: **planning only, no code yet.** This note decides how a
-staff-notation pod should work and how orchestral techniques (arco, pizz, sul
-tasto, sul ponticello) become notation. Nothing here is executable syntax.
+Status 2026-12-02: **first version implemented.** The pod exists (`SCORE`,
+Cmd/Ctrl+3), renders with VexFlow and has the two requested modes: **1 event**
+(the caret event, one bar) and **scroll** (the whole compiled score, system by
+system, following playback). LilyPond remains a future static export; the
+technique model below is still planning.
+
+![Score pod: the guitar study, scroll mode](score-pod.png)
+
+Implemented in `src/core/notation.ts` (projection), `src/visuals/score-svg.ts`
+(engraving) and `src/components/Score.svelte` (pod). Known limits of v1:
+sixteenth-note quantisation with an `≈` note when it moves a note, one staff
+per voice, overlapping lines drawn as extra voices on the same staff, clef
+chosen by ledger-line count (a guitar written in bass clef is possible), no
+ties across systems, no technique glyphs yet, and score-level `!b` changes are
+collapsed to one tempo.
 
 ## 1. What the pod is for
 
@@ -65,7 +77,7 @@ own stave; anonymous material becomes a grouped stave.
 - The pod is a view: it does not seek audio.
 - Whole-piece export (PNG/PDF) renders offscreen; the pod itself stays paginated.
 
-## 5. Technique model (violin first, 19-vl)
+## 5. Technique model (violin first, 19-vl) — planning, not implemented
 
 Three axes, and they are not the same kind of thing:
 
