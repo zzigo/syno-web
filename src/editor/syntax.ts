@@ -398,12 +398,38 @@ export function sampleTokens(source: string): {from: number; to: number}[] {
   return sequenceTokens(source).filter(s => s.cls === 'syno-atom');
 }
 
+function inCommentAt(source: string, at: number): boolean {
+  const start = source.lastIndexOf('\n', Math.max(0, at - 1)) + 1;
+  for (let i = start; i < at; i++) {
+    if (source[i] === '#' && !isMusicalSharp(source, i, false)) return true;
+  }
+  return false;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.length): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const literals = lyricRanges(source), roles = numberRoles(source);
   const seqSpans = sequenceTokens(source);
   const articSpans = unbracketedArticTokens(source);
-  const customSpans = [...seqSpans, ...articSpans];
+  // Named expressions: definitions (bare names, not the @ scalars) and every
+  // call/reference site get the same colour, including calls with arguments.
+  const expressionNames = [...new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_]+)[ \t]*=/g)].map(m => m[1]))]
+    .sort((a, b) => b.length - a.length);
+  const expressionSpans: SyntaxSpan[] = [];
+  for (const name of expressionNames) {
+    const pattern = new RegExp(`(?<![A-Za-z_])${escapeRegExp(name)}(?![A-Za-z_])`, 'g');
+    for (const match of source.matchAll(pattern)) {
+      const at = match.index!;
+      if (literals.some(range => at >= range.from && at < range.to)) continue;
+      if (inCommentAt(source, at)) continue;
+      expressionSpans.push({ from: at, to: at + name.length, cls: 'syno-name' });
+    }
+  }
+  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {

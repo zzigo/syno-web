@@ -1104,6 +1104,13 @@ s220v3[env;pointer]'12.319</pre><p>This is function composition, available to am
 </details>
 
 <details>
+<summary>Named values, calls & suffixes</summary>
+
+<h3>Named values</h3><p><code>freqOut=500</code> defines a reusable value. Use it wherever a number or time is expected: <code>s100f100&gt;freqOut</code>, <code>s100vgain</code> (any value that control accepts). <code>pulso=n2</code> stores a musical duration (unit <code>n</code> or <code>b</code>, resolved with the current tempo), so <code>s100'pulso</code> is a half-note gate. Define values before use. On the right side of <code>=</code>, a bare <code>n2</code>/<code>b2</code> is read as a duration; write the noise atom inline when you mean the sound. The older <code>@name=value</code> spelling keeps working, and the <code>@</code> form also accepts sample repositories.</p><h3>Calls and suffixes</h3><p><code>soundA=s*</code> defines an instrument; <code>soundA100</code> calls it. Effects and operations attach directly to the call, exactly as on a sound: <code>soundA100r5</code>, <code>soundA100v4p-0.2</code>, <code>soundA100f100&gt;800</code>, <code>soundA100'2</code>, <code>soundA100e0253</code>. Suffixes apply to every event the call produces. Do not put a space between the call and its suffix: a space starts a new parallel action. The suffixes are the usual <code>v p f/fh/fb h d r i e w ' %</code> controls.</p><p class="muted">Definitions, call sites and value references are highlighted with the same lavender name colour, including calls with written arguments such as <code>soundA100</code>.</p>
+
+</details>
+
+<details>
 <summary>Golden-ratio tunings · uGOL9 and uGOL18</summary>
 
 <h3>Golden pseudo-octave</h3><p>φ = (1+√5)/2 ≈ 1.6180339887. Its pseudo-octave is 1200·log2(φ) ≈ 833.0903 cents. <code>uGOL9</code> divides it into nine equal steps and <code>uGOL18</code> into eighteen; positions in <code>[n …]</code> and growth follow the active table.</p><pre>uGOL9

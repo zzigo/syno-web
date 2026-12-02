@@ -127,6 +127,7 @@ export interface ConditionalSpec extends Range {
   envelope?: string;
 }
 type FmOperatorAst={wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
+interface CallSuffix{volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
   | {kind:'rest';nodes:Ast[];chance:number}
@@ -145,8 +146,8 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[] }
-  | { kind: 'call'; name: string; args: number[];offset?:number }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:{kind:'number'|'time';value?:number;raw?:string} }
+  | { kind: 'call'; name: string; args: number[];offset?:number; suffix?:CallSuffix }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
 class SyntaxIssue extends Error { constructor(public from: number, public to: number, message: string) { super(message); } }
@@ -177,6 +178,7 @@ export const STANDARD_DRUMS = new Set([
 class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;
   aliases = new Map<string, string>();
+  scalars = new Map<string,{kind:'number'|'time';value?:number;raw?:string}>();
   sampleDefs = new Map<string, string[]>();
   constructor(private text: string) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
@@ -187,6 +189,65 @@ class Reader {
       else if (this.peek() === '#') { while (this.p < this.text.length && this.peek() !== '\n') this.p++; }
       else break;
     }
+  }
+  scalarDefinition(): {kind:'number'|'time';value?:number;raw?:string} | undefined {
+    const rest=this.text.slice(this.p);
+    const numeric=rest.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?=[ \t]*(?:#|\n|$))/);
+    if(numeric){this.p+=numeric[0].length;return {kind:'number',value:Number(numeric[1])};}
+    const time=rest.match(/^([nb](?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?|\.\d+)?)(?=[ \t]*(?:#|\n|$))/);
+    if(time){this.p+=time[0].length;return {kind:'time',raw:time[1]};}
+    return undefined;
+  }
+  scalarAt(position=this.p): {name:string;scalar:{kind:'number'|'time';value?:number;raw?:string}} | undefined {
+    const rest=this.text.slice(position);
+    let best:{name:string;scalar:{kind:'number'|'time';value?:number;raw?:string}}|undefined;
+    for(const [name,scalar] of this.scalars){
+      if(!rest.startsWith(name))continue;
+      const next=rest[name.length]??'';
+      if(/[A-Za-z_]/.test(next))continue;
+      if(!best||name.length>best.name.length)best={name,scalar};
+    }
+    return best;
+  }
+  timeText(raw:string,tempo:number):number{
+    const m=raw.match(/^([nb])?(\d+(?:\.\d*)?|\.\d+)(?:\/(\d+(?:\.\d*)?|\.\d+))?$/);
+    if(!m)this.error('Invalid stored time value.');
+    let value=Number(m[2]);if(m[3]!==undefined){const denominator=Number(m[3]);if(!(denominator>0))this.error('Time denominator must be positive.');value/=denominator;}
+    if(m[1]==='b')value*=60/tempo;
+    else if(m[1]==='n'){if(!(value>0))this.error('Note value must be positive.');const isTuplet=m[3]===undefined&&Number.isInteger(value)&&value>=3&&(value&(value-1))!==0;value=(isTuplet?1/value:4/value)*60/tempo;}
+    if(!(value>=0&&value<=MAX_TIME_SECONDS))this.error('Time must fit within 86400 seconds.');return value;
+  }
+  callSuffix():CallSuffix|undefined{
+    const suffix:CallSuffix={};let any=false;
+    for(;;){
+      const op=this.peek();
+      if(!op||!/[vpfhdrie'%w]/.test(op))break;
+      this.p++;any=true;
+      if(op==='v'){const volume=this.intensity();suffix.volume=volume.setting;if(volume.gate!==undefined)suffix.duration=volume.gate;}
+      else if(op==='p'){const pan=this.panValue();suffix.pan=pan.setting;}
+      else if(op==='f'){
+        let ftype:'lowpass'|'highpass'|'bandpass'='lowpass';
+        if(this.peek()==='h'){this.p++;ftype='highpass';}
+        else if(this.peek()==='b'){this.p++;ftype='bandpass';}
+        if(ftype==='lowpass'&&this.peek()==='['&&this.isVowelList())suffix.vowels=this.vowelList();
+        else{
+          suffix.filter=this.value(9,undefined,[0,20000]);suffix.filterType=ftype;
+          if(ftype==='bandpass'&&this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Bandpass Q must be between 0 and 36.');suffix.filterQ=q;}
+        }
+      }
+      else if(op==='h')suffix.chop=this.value(1);
+      else if(op==='d')suffix.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
+      else if(op==='r'){suffix.reverb=this.value(1);if(this.peek()===','){this.p++;const room=this.number();if(room!==undefined)suffix.roomSize=room;}}
+      else if(op==='i')suffix.index=this.value(1,undefined,[0,20]);
+      else if(op==='e'){
+        if(this.peek()==='0'&&!/\d/.test(this.text[this.p+1]??'')){this.p++;suffix.envelope='off';}
+        else{const digits=this.text.slice(this.p).match(/^\d{4}(?!\d)/)?.[0];if(!digits)this.error('Envelope requires four digits, e.g. e0253.');suffix.envelope=digits;this.p+=4;}
+      }
+      else if(op==="'")suffix.duration=this.time();
+      else if(op==='%')suffix.skew=this.value(0,undefined,[-1,1]);
+      else if(op==='w')suffix.wet=this.value(9,undefined,[0,9]);
+    }
+    return any?suffix:undefined;
   }
   number(required = true): number | undefined {
     if (this.peek() === '@' && /^[a-zA-Z0-9_-]/.test(this.text[this.p + 1] ?? '')) {
@@ -207,6 +268,13 @@ class Reader {
           ? 'Unknown variable @' + written + '; define it with @' + written + ' = 0.13.'
           : 'Variable @' + name + ' holds "' + target + '", not a number.');
       }
+      return undefined;
+    }
+    const scalar=this.scalarAt();
+    if(scalar){
+      this.p+=scalar.name.length;
+      if(scalar.scalar.kind==='number')return scalar.scalar.value!;
+      if(required)this.error(`${scalar.name} is a time value; use it in a time position, e.g. '${scalar.name}.`);
       return undefined;
     }
     const m = this.text.slice(this.p).match(/^-?(?:\d+(?:\.\d*)?|\.\d+)/);
@@ -481,6 +549,12 @@ class Reader {
     return steps;
   }
   time(tempo=this.tempo){
+    const scalar=this.scalarAt();
+    if(scalar){
+      this.p+=scalar.name.length;
+      if(scalar.scalar.kind==='number')return scalar.scalar.value!;
+      return this.timeText(scalar.scalar.raw!,tempo);
+    }
     const unit=this.peek();if(unit==='b'||unit==='n')this.p++;
     let value=this.number()!;
     let hasRatio=false;
@@ -1261,7 +1335,10 @@ class Reader {
           const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
           if (assignment) {
             if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');
-            this.p+=assignment[0].length;this.spaces(); const before = this.parameter; this.parameter = 0;
+            this.p+=assignment[0].length;this.spaces();
+            const scalar=this.scalarDefinition();
+            if(scalar){this.scalars.set(name,scalar);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,scalar});this.spaces();continue;}
+            const before = this.parameter; this.parameter = 0;
             let children: Ast[];let collection:Sequence|undefined;
             if(this.peek()==='['){const gclose=this.text.indexOf(']',this.p);if(gclose>this.p&&/^\[[^\]]*\d\s*:\s*-?[\d.]/.test(this.text.slice(this.p,gclose+1))){if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');this.p++;const pts:{t:number;v:number}[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;const t=this.number()!;while(/\s/.test(this.peek()))this.p++;if(this.peek()!==':')this.error('A function point is time:value, e.g. amp=[0:0 5:1 511:0].');this.p++;while(/\s/.test(this.peek()))this.p++;const v=this.number()!;pts.push({t,v});if(pts.length>64)this.error('A function has at most 64 points.');}if(this.peek()!==']')this.error('Close the function with ].');this.p++;if(pts.length<2)this.error('A function needs at least two time:value points.');if(pts.some((q,i)=>i&&q.t<pts[i-1].t))this.error('Function times must be non-decreasing.');if(pts.at(-1)!.t<=pts[0].t)this.error('A function must span a positive time range.');nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,points:pts});this.spaces();continue;}if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
             else
@@ -1295,7 +1372,8 @@ class Reader {
             const args: number[] = []; const first = this.number(false);
             if (first !== undefined) args.push(first);
             while (this.peek() === ',') { this.p++; args.push(this.number()!); }
-            nodes.push({ kind: 'call', name, args, offset,from, to: this.p });
+            const suffix=this.callSuffix();
+            nodes.push({ kind: 'call', name, args, offset,from, to: this.p,...(suffix?{suffix}:{}) });
           }
         } else {if(delayed)this.p=from;nodes.push(this.sound(depth));}
       }
@@ -2387,16 +2465,73 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if (n.kind === 'call') {
         const def = defs.get(n.name); if (!def) fail(n, `Unknown variable '${n.name}'.`);
+        if(def!.scalar)fail(n,`${n.name} is a value, not a musical call; use it as a number or time, e.g. f100>${n.name} or '${n.name}.`);
         if(def!.collection)fail(n,'A pitch collection is played inside a chord list: s[c '+n.name+'].');
         if(def!.points)fail(n,n.name+' is a function; apply it to a parameter, e.g. v4['+n.name+'].');
         if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const callSoli = isSoli || !!def!.soli;
-        const firstNamed=result.events.length;
+        const finishBefore=finish,firstNamed=result.events.length;
         try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,{...n,soli:callSoli},depth+1,callSoli));}
         finally{({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
-        for(const event of result.events.slice(firstNamed))event.voiceName??=n.name;continue;
+        const added=result.events.slice(firstNamed);
+        if(n.suffix){
+          const suffix=n.suffix;
+          for(const event of added){
+            if(suffix.duration!==undefined)event.dur=suffix.duration;
+            if(suffix.volume){
+              const ramp=fitCondRamp(resolve(suffix.volume,n.args,n),suffix.volume,event.dur);
+              if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>9))fail(n,'Call suffix volume must be 0–9.');
+              event.volume=ramp;
+            }
+            if(suffix.pan){
+              const ramp=fitCondRamp(resolve(suffix.pan,n.args,n),suffix.pan,event.dur);
+              if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Call suffix pan must be -1 to 1.');
+              event.pan=ramp;
+            }
+            if(suffix.vowels)event.vowels=suffix.vowels;
+            if(suffix.filter){
+              const ramp=fitCondRamp(resolve(suffix.filter,n.args,n),suffix.filter,event.dur);
+              if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>20000))fail(n,'Call suffix filter must be 0–9 or 20–20000 Hz.');
+              event.filter=ramp;event.filterType=suffix.filterType&&suffix.filterType!=='lowpass'?suffix.filterType:undefined;event.filterQ=suffix.filterQ;
+            }
+            if(suffix.delay){
+              const ramp=fitCondRamp(resolve(suffix.delay,n.args,n),suffix.delay,event.dur);
+              if([ramp.start,ramp.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Call suffix delay must be 0.001–9 seconds.');
+              event.delay=ramp;
+            }
+            if(suffix.chop){
+              const ramp=fitCondRamp(resolve(suffix.chop,n.args,n),suffix.chop,event.dur);
+              if([ramp.start,ramp.end].some(v=>v<0||v>9))fail(n,'Call suffix chopper h must be 0–9.');
+              event.chop=ramp.start;event.chopRamp=ramp.duration?ramp:undefined;
+            }
+            if(suffix.reverb){
+              const ramp=fitCondRamp(resolve(suffix.reverb,n.args,n),suffix.reverb,event.dur);
+              if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>9))fail(n,'Call suffix reverb r must be 0–9.');
+              event.reverb=Math.max(ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[]));event.reverbRamp=ramp.duration?ramp:undefined;
+              if(suffix.roomSize!==undefined)event.roomSize=suffix.roomSize;
+            }
+            if(suffix.index){
+              const ramp=fitCondRamp(resolve(suffix.index,n.args,n),suffix.index,event.dur);
+              if([ramp.start,ramp.end].some(v=>v<0||v>20))fail(n,'Call suffix FM index i must be 0–20.');
+              event.index=ramp;
+            }
+            if(suffix.wet){
+              const ramp=fitCondRamp(resolve(suffix.wet,n.args,n),suffix.wet,event.dur);
+              if([ramp.start,ramp.end].some(v=>v<0||v>9))fail(n,'Call suffix vocoder blend w must be 0–9.');
+              event.vocoderMix=ramp;
+            }
+            if(suffix.skew){
+              const ramp=fitCondRamp(resolve(suffix.skew,n.args,n),suffix.skew,event.dur);
+              if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Call suffix skew amount must be -1 to 1.');
+              event.skew=mapRamp(ramp,value=>Math.max(.01,1+value));
+            }
+            if(suffix.envelope)event.envelope=suffix.envelope;
+          }
+          if(added.length)finish=Math.max(finishBefore,...added.map(event=>event.t+event.dur));
+        }
+        for(const event of added)event.voiceName??=n.name;continue;
       }
       if (n.kind === 'loop') {
         if(n.mutation)pushMutation(n.mutation);
