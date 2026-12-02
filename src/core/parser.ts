@@ -127,6 +127,7 @@ export interface ConditionalSpec extends Range {
   envelope?: string;
 }
 type FmOperatorAst={wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
+type ScalarDef={kind:'number';value:number}|{kind:'time';raw:string}|{kind:'value';base:number;direction:'>'|'<'|'^';target?:number;hasParam:boolean};
 interface CallSuffix{volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
@@ -146,7 +147,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:{kind:'number'|'time';value?:number;raw?:string} }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:ScalarDef }
   | { kind: 'call'; name: string; args: number[];offset?:number; suffix?:CallSuffix }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
@@ -178,7 +179,7 @@ export const STANDARD_DRUMS = new Set([
 class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;
   aliases = new Map<string, string>();
-  scalars = new Map<string,{kind:'number'|'time';value?:number;raw?:string}>();
+  scalars = new Map<string,ScalarDef>();
   sampleDefs = new Map<string, string[]>();
   constructor(private text: string) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
@@ -190,17 +191,42 @@ class Reader {
       else break;
     }
   }
-  scalarDefinition(): {kind:'number'|'time';value?:number;raw?:string} | undefined {
+  scalarDefinition(): ScalarDef | undefined {
     const rest=this.text.slice(this.p);
-    const numeric=rest.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?=[ \t]*(?:#|\n|$))/);
-    if(numeric){this.p+=numeric[0].length;return {kind:'number',value:Number(numeric[1])};}
-    const time=rest.match(/^([nb](?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?|\.\d+)?)(?=[ \t]*(?:#|\n|$))/);
-    if(time){this.p+=time[0].length;return {kind:'time',raw:time[1]};}
-    return undefined;
+    if(!rest.length)return undefined;
+    const brace=rest.match(/^\{([^{}]*)\}/);
+    let body:string, consumed:number;
+    if(brace){
+      const tail=rest.slice(brace[0].length);
+      if(!/^[ \t]*(?:#.*)?(?:\n|$)/.test(tail))return undefined;
+      body=brace[1].trim();consumed=brace[0].length;
+    }else{
+      const newline=rest.indexOf('\n');
+      const lineEnd=newline<0?rest.length:newline;
+      const line=rest.slice(0,lineEnd);
+      const hash=line.indexOf('#');
+      body=(hash<0?line:line.slice(0,hash)).trim();consumed=lineEnd;
+    }
+    const num='[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)';
+    const parse=(text:string):ScalarDef|undefined=>{
+      let m=text.match(new RegExp('^('+num+')$'));
+      if(m)return {kind:'number',value:Number(m[1])};
+      m=text.match(/^([nb](?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?|\.\d+)?)$/);
+      if(m)return {kind:'time',raw:m[1]};
+      m=text.match(new RegExp('^('+num+')\\s*([><^])\\s*\\*\\s*('+num+')?$'));
+      if(m)return {kind:'value',base:Number(m[1]),direction:m[2] as '>'|'<'|'^',hasParam:true,target:m[3]!==undefined?Number(m[3]):undefined};
+      m=text.match(new RegExp('^('+num+')\\s*([><^])\\s*('+num+')$'));
+      if(m)return {kind:'value',base:Number(m[1]),direction:m[2] as '>'|'<'|'^',hasParam:false,target:Number(m[3])};
+      return undefined;
+    };
+    const parsed=parse(body);
+    if(!parsed)return undefined;
+    this.p+=consumed;
+    return parsed;
   }
-  scalarAt(position=this.p): {name:string;scalar:{kind:'number'|'time';value?:number;raw?:string}} | undefined {
+  scalarAt(position=this.p): {name:string;scalar:ScalarDef} | undefined {
     const rest=this.text.slice(position);
-    let best:{name:string;scalar:{kind:'number'|'time';value?:number;raw?:string}}|undefined;
+    let best:{name:string;scalar:ScalarDef}|undefined;
     for(const [name,scalar] of this.scalars){
       if(!rest.startsWith(name))continue;
       const next=rest[name.length]??'';
@@ -277,6 +303,7 @@ class Reader {
     if(scalar){
       this.p+=scalar.name.length;
       if(scalar.scalar.kind==='number')return scalar.scalar.value!;
+      if(scalar.scalar.kind==='value')this.error(`${scalar.name} is a control value; use it where a frequency or control is expected.`);
       if(required)this.error(`${scalar.name} is a time value; use it in a time position, e.g. '${scalar.name}.`);
       return undefined;
     }
@@ -556,6 +583,7 @@ class Reader {
     if(scalar){
       this.p+=scalar.name.length;
       if(scalar.scalar.kind==='number')return scalar.scalar.value!;
+      if(scalar.scalar.kind==='value')this.error(`${scalar.name} is a control value, not a time; use it as a frequency or control.`);
       return this.timeText(scalar.scalar.raw!,tempo);
     }
     const unit=this.peek();if(unit==='b'||unit==='n')this.p++;
@@ -960,6 +988,30 @@ class Reader {
     return {cells:validLayers[0],...(validLayers.length>1?{layers:validLayers}:{})};
   }
   value(fallback: number,onRandom?:(part:number)=>Value,bounds:[number,number]=[0,9]): Setting {
+    const named=this.scalarAt();
+    if(named&&named.scalar.kind==='value'){
+      const spec=named.scalar;this.p+=named.name.length;
+      let target=spec.target;
+      if(spec.hasParam){
+        if(this.peek()==='('){
+          this.p++;const first=this.number(false);if(first!==undefined)target=first;
+          while(/\s/.test(this.peek())&&this.peek())this.p++;
+          if(this.peek()!==')')this.error(`Close ${named.name}(…) with ).`);
+          this.p++;
+        }else{
+          const argument=this.number(false);if(argument!==undefined)target=argument;
+        }
+        if(target===undefined)this.error(`${named.name} needs an argument, e.g. ${named.name}500.`);
+      }else if(/^[\d.]/.test(this.peek())||this.peek()==='('){
+        this.error(`${named.name} takes no arguments; define its parameter with ${named.name.split('=')[0]}=…>*… .`);
+      }
+      let start=spec.base,end=target!;
+      if(spec.direction==='<'){[start,end]=[end,start];}
+      const setting:Setting={value:start,end,duration:2,followGate:true};
+      if(spec.direction==='^')setting.exponential=true;
+      if(this.peek()==="'"&&this.text[this.p+1]!=='?'&&this.text[this.p+1]!=='&'){this.p++;setting.duration=this.time();setting.followGate=false;}
+      return setting;
+    }
     if(this.peek()==='['){const sequence=this.sequence(0,false,false,false,false,']',bounds[1]===20000);if((hasChords(sequence)||hasSamples(sequence))&&bounds[1]!==20000&&bounds[1]!==3)this.error('Chord and sample lists belong to a tonal sound frequency or noise resonator.');return {value:fallback,sequence};}
     const random:([number,number]|undefined)[]=[];let part=0;const read = (): Value => {
       const index=part++;if(onRandom&&this.peek()==='?')return onRandom(index);if(this.peek()==='?'){const spec=this.randomSpec(bounds);if('choices'in spec)return {choices:spec.choices};random[index]=spec.range;return fallback;}

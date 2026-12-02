@@ -44,6 +44,33 @@ test('a value can follow a tonal atom directly as its frequency',()=>{
   assert.equal(withSuffix.events[0].reverb,5);
 });
 
+test('a value definition can carry a default argument and become a function',()=>{
+  const defaultCall=compile('freq=500>*100\nafreq');
+  assert.deepEqual(defaultCall.diagnostics,[]);
+  assert.equal(defaultCall.events.length,1);
+  assert.equal(defaultCall.events[0].wave,'a');
+  assert.equal(defaultCall.events[0].freq.start,500);
+  assert.equal(defaultCall.events[0].freq.end,100);
+
+  const passed=compile('freq=500>*100\nsfreq200');
+  assert.deepEqual(passed.diagnostics,[]);
+  assert.equal(passed.events[0].wave,'s');
+  assert.equal(passed.events[0].freq.start,500);
+  assert.equal(passed.events[0].freq.end,200);
+
+  const parenthesised=compile('freq=500>*100\nafreq(300)');
+  assert.deepEqual(parenthesised.diagnostics,[]);
+  assert.equal(parenthesised.events[0].freq.end,300);
+
+  const fixed=compile('freqOut={500>100}\nafreqOut');
+  assert.deepEqual(fixed.diagnostics,[]);
+  assert.equal(fixed.events[0].freq.start,500);
+  assert.equal(fixed.events[0].freq.end,100);
+
+  const required=compile('freq=500>*\nafreq');
+  assert.ok(required.diagnostics.some(diagnostic=>/needs an argument/.test(diagnostic.message)));
+});
+
 test('a named time value resolves as a gate at the current tempo',()=>{
   const source="pulsoGeneral = n2\n\ns100'pulsoGeneral";
   const s=compile(source);
