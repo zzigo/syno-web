@@ -1,39 +1,38 @@
-# PHYSICS 02 — the sonaja itself: four bronze keys shaken on a ring.
-# Each key keeps its own inharmonic mode set; the RATTLE is not a waveform but
-# an IMPACT STREAM. Keys are struck at irregular intervals, so their decaying
-# modes pile up into shimmer. Impact times are written, not random, so the
-# result is identical on every backend for a given seed.
-# Shorter gates than the solo key: a shaken key is damped by the hand.
+# PHYSICS 02 — the sonaja: bronze keys shaken on a ring.
+#
+# The rattle is not a waveform and not a parameter: it is an IMPACT STREAM.
+# Each impact excites one key; the rings overlap into shimmer. Impact times are
+# written, so the same score and seed always produce the same shake.
+#
+# THE SEVEN PARAMETERS OF THE INSTRUMENT, all used below:
+#   1  f0        key length / pitch        k466 / k554 / k622 / k740
+#   2  modes     partials that ring        k466,5
+#   3  material  bronze b / steel s / glass g / wood w      k466,5,b
+#   4  strike    where the key is hit      k466,5,0.22
+#   5  ring      T60 of the fundamental    '0.9   (the gate; higher modes shorter)
+#   6  velocity  how hard it is hit        v2.4
+#   7  density   impacts per second        the written shake: 8 impacts in 0.36 s
+#
+# THE DISCRETE EQUIVALENT of one impact at 466 Hz, five modes, struck at 22%,
+# ring 0.9 s, velocity 3:
+#   {s466v0.76^0.001'0.9e0
+#    s1285v0.83^0.001'0.59e0
+#    s2518v0.61^0.001'0.44e0
+#    s4163v0.22^0.001'0.36e0
+#    s6221v0.17^0.001'0.30e0}
+# A rattle is that block repeated at every impact time — which is why the
+# instrument earns a voice: 8 impacts × 5 modes = 40 oscillators per shake.
 !b104
-decay=[0:1 25:.37 50:.14 75:.05 100:.018]
-
-keyA=({
-s466v3[decay]'1.10e0
-s1284v2.2[decay]'0.80e0
-s2518v1.5[decay]'0.55e0
-s4163v1[decay]'0.40e0
-})
-keyB=({
-s554v3[decay]'1.00e0
-s1527v2.2[decay]'0.72e0
-s2994v1.5[decay]'0.50e0
-s4949v1[decay]'0.36e0
-})
-keyC=({
-s622v3[decay]'0.92e0
-s1714v2.2[decay]'0.66e0
-s3362v1.5[decay]'0.46e0
-s5557v1[decay]'0.33e0
-})
-keyD=({
-s740v3[decay]'0.84e0
-s2040v2.2[decay]'0.60e0
-s4000v1.5[decay]'0.42e0
-s6610v1[decay]'0.30e0
-})
-
-# One shake: ten impacts, irregular spacing, keys in a non-repeating order.
-shake=(0.keyA 0.055keyB 0.10keyC 0.145keyA 0.19keyD 0.225keyC 0.27keyB 0.315keyA 0.355keyD 0.40keyC)
-
-;three-shakes
-(shake)3
+keyA=(k466,5,0.22,b'1.1v3)
+keyB=(k554,5,0.22,b'1.0v2.7)
+keyC=(k622,5,0.22,b'0.9v2.4)
+keyD=(k740,5,0.22,b'0.8v2.2)
+shake=(0keyA 0.045keyB 0.09keyC 0.13keyA 0.165keyD 0.2keyC 0.235keyB 0.265keyA)
+;single
+k466,5,0.22,b'1.6v3r5
+;shakes
+(shake)2
+0.72(shake)2
+1.44(shake)2
+;density
+(shake)4

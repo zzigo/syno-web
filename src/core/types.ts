@@ -2,7 +2,11 @@ import type { LSystemTrace } from './lsystem';
 import type { VisualMode } from './visualization';
 export interface Range { from: number; to: number }
 export interface Diagnostic extends Range { message: string }
-export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i';
+export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k';
+/** The four tonal atoms; a modulator or carrier must be one of these. */
+export type TonalWave = 's' | 't' | 'a' | 'q';
+/** A struck body's modes, relative to the sounding f0 and to the event gate. */
+export interface ModalMode {ratio:number;amp:number;decay:number}
 export interface Ramp { start: number; end: number; duration: number; exponential?:boolean;step?:boolean; points?:{time:number;value:number}[] }
 export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;capsule?:import('./apomixis').Capsule;trajectory?:{x:number;y:number;z:number}[] }
 export interface BusEffect {spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
@@ -10,7 +14,7 @@ export interface OutputBus extends Range {id:number;t:number;dur:number;tail:num
 export interface FeedbackCircuit extends Range { id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
-export interface FmOperator {wave:Exclude<Wave,'n'|'i'>;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
+export interface FmOperator {wave:TonalWave;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
 export interface NoteEvent extends Range {
   soli?: boolean;
   sample?:import('./sequences').SampleSpec;
@@ -24,8 +28,8 @@ export interface NoteEvent extends Range {
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
   voiceName?:string;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
-  wave: Wave; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
-  vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Ramp;index:Ramp}[]; fmModulators?:FmOperator[]; skew?:Ramp; conv?:import('./sequences').SampleSpec; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; index: Ramp; traces: Range[]; node?: GrowthNode;
+  wave: Wave; modal?: {modes:ModalMode[]}; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
+  vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Ramp;index:Ramp}[]; fmModulators?:FmOperator[]; skew?:Ramp; conv?:import('./sequences').SampleSpec; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}

@@ -1,0 +1,63 @@
+# MUSIC 05 — sonaja study: the key rack as a drum kit.
+# The same body, read at different lengths and velocities, becomes four roles:
+#   wood at 110 Hz is a low drum (short ring, no pitch),
+#   wood at 294 is a shaker,
+#   bronze at 466-740 are the bells,
+#   glass at 880 and up is the high shimmer.
+# A sub sine carries the pulse; delay and reverb glue the impacts.
+# There is no sample anywhere: every sound is a struck body or an oscillator.
+#
+# THE DISCRETE VERSION of the low drum (wood, 110 Hz, 0.15 s):
+#   {s110v0.74^0.001'0.15e0 s303v0.81^0.001'0.05e0 s594v0.59^0.001'0.02e0}
+!b120
+!t[Sonaja study]
+uJMA o110
+
+# Four roles of one family.
+drum=(0k110,w'0.15v3.6 0.5k110,w'0.14v3.2 1k110,w'0.15v3.4 1.5k110,w'0.13v3)
+bass=(0s55v2.2'0.2e0011 0.5s55v1.8'0.18e0011 1s55v2.1'0.2e0011 1.5s82.5v1.8'0.18e0011)
+shaker=(0k294,w'0.12v1.5 0.25k294,w'0.1v1.2 0.5k294,w'0.12v1.4 0.75k294,w'0.1v1.1
+        1k294,w'0.12v1.5 1.25k294,w'0.1v1.2 1.5k294,w'0.12v1.4 1.75k294,w'0.1v1.1)
+bells=(0.5k466'0.25v2.6r3 1.25k554'0.22v2.4r3 1.75k622'0.25v2.3r3)
+bellsB=(0.5k466'0.3v2.6 1k554'0.25v2.4 1.5k740'0.25v2.3 1.75k622'0.25v2.2)
+high=(0k880,g'0.5v1.6r5 0.5k1109,g'0.45v1.4r5 1k1319,g'0.4v1.3r5 1.5k1109,g'0.45v1.4r5)
+# The full shake for the break.
+shake=(0k466'1.1v2.8 0.045k554'1v2.6 0.09k622'0.9v2.4 0.13k466'1v2.5
+       0.165k740'0.8v2.2 0.2k622'0.9v2.4 0.235k554'1v2.3 0.265k466'1.1v2.6)
+# Pad with FM shimmer.
+pad=({s220:s110i1.5v0'2>0.6'10>0'2e0r6
+      s275:s137.5i1.2v0'2>0.5'10>0'2e0r6
+      s330:s165i1.4v0'2>0.45'10>0'2e0r6})
+
+;intro
+(drum)2
+(bells)2
+0k110,w'0.15v3.6d0.25r4
+0.5k466'0.8v2.4d0.25r4
+
+;groove
+(drum)4
+(bass)4
+(shaker)4
+(bells)4
+
+;break
+(shake)4
+0.5(shake)4
+(pad)
+
+;climax
+(drum)4
+(bass)4
+(shaker)4
+(bellsB)4
+(high)4
+(pad)
+
+;outro
+drum
+0.25k110,w'0.15v3.4
+0.5k466'2.4v2.6r7
+1k740'2v2.4r7
+1.5{0k880,g'2v2r7
+     0.1k1109,g'1.8v1.8r7}

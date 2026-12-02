@@ -42,7 +42,7 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
       condHead[1].length > 0 ||
       (!(/(?:^|[\s(=])(?:\d+(?:\.\d*)?)?\?$/).test(beforeBracket) &&
         !/^\s*(?:[-+]?(?:\d|\.\d)|:)/.test(body) &&
-        /^\s*[~.X'o:ivpfdrehwstaq]/.test(body))
+        /^\s*[~.X'o:ivpfdrehwstaqk]/.test(body))
     );
     if (isMorph) {
       for (const m of body.matchAll(/-?(?:\d+(?:\.\d*)?|\.\d+)|:/g)) {
@@ -58,7 +58,7 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
         spans.push({ from: qAt + 1, to: bStart, cls: 'syno-number' });
       }
       spans.push({ from: bStart, to: bStart + 1, cls: 'syno-clef' });
-      for (const m of body.matchAll(/(f\[[aeiou\s,]+\]|fh|fb)|((?<=o)[a-gA-G][#b]?-?\d+(?:\.\d+)?)|(-?(?:\d+(?:\.\d*)?|\.\d+))|([vX])|(~)|(\.(?!\d))|([opfdrihwe'])|([staq])|([:*/+><,\[\]-])/g)) {
+      for (const m of body.matchAll(/(f\[[aeiou\s,]+\]|fh|fb)|((?<=o)[a-gA-G][#b]?-?\d+(?:\.\d+)?)|(-?(?:\d+(?:\.\d*)?|\.\d+))|([vX])|(~)|(\.(?!\d))|([opfdrihwe'])|([staqk])|([:*/+><,\[\]-])/g)) {
         const tok = m[0];
         const at = bStart + 1 + m.index!;
         if (m[1]) {
@@ -532,7 +532,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     }
     if (s[0] === '#' && isMusicalSharp(source, at)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqn]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   return spans.sort((a, b) => a.from - b.from || a.to - b.to);

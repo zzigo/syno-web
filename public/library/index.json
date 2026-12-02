@@ -737,16 +737,40 @@
   },
   {
     "name": "Bronze key · free–free bar modes",
-    "detail": "inharmonic bar modes 1 : 2.756 : 5.404 : 8.933 : 13.34 / strike position removes even modes",
+    "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
     "file": "physics/01-Bronze-key.syn",
     "category": "Physical models",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Key rattle · impact stream",
-    "detail": "four inharmonic keys / written impact times / a sonaja of impacts, not a waveform",
+    "name": "Key chorale · a piece",
+    "detail": "just keys, rattle, pad and bass / four sections / Loop off",
+    "file": "physics/04-Key-chorale.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Key rattle · the seven parameters",
+    "detail": "f0 · modes · material · strike · ring · velocity · density / a sonaja of impacts",
     "file": "physics/02-Key-rattle.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Materials · bronze steel glass wood",
+    "detail": "one geometry, four dampings / the same key as clang, ring, bell and knock",
+    "file": "physics/03-Materials.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Sonaja study · a piece",
+    "detail": "the key rack as a drum kit / wood drums, bronze bells, glass shimmer / five sections",
+    "file": "physics/05-Sonaja-study.syn",
     "category": "Physical models",
     "loop": false,
     "seed": 3181

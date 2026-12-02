@@ -23,6 +23,7 @@ export function audibleIdentity(event:NoteEvent,processing?:unknown){
   subModulators:event.subModulators?.map(s=>({wave:s.wave,freq:ramp(s.freq),index:ramp(s.index)})),
   sample:event.sample,conv:event.conv,
   generatorMix:event.generatorMix,spatial:event.spatial,lyrics:event.lyrics,vocoderMix:ramp(event.vocoderMix),inputChannel:event.inputChannel,
+  modal:event.modal?.modes.map(m=>({ratio:m.ratio,amp:m.amp,decay:m.decay})),
   waveOptions:event.waveOptions,freqRange:event.freqRange,freqEndRange:event.freqEndRange,freqRandomSweep:event.freqRandomSweep||undefined,
   durationRange:event.durationRange,durationChoices:event.durationChoices,panRandom:event.panRandom,restGates:event.restGates};
  const baseJson=JSON.parse(JSON.stringify(identity,(_key,value)=>typeof value==='number'?Number(agentNumber(value)):value));

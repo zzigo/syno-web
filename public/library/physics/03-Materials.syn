@@ -1,0 +1,28 @@
+# PHYSICS 03 — one geometry, four materials.
+# The bar ratios are the same for every material: a bronze key and a steel key
+# of the same length have the same modes. What changes is DAMPING — how fast
+# each mode radiates its energy away — and how many modes survive before the
+# body turns into a click.
+#   bronze  T60 falls gently with mode number, six modes
+#   steel   falls even more gently: it rings on
+#   glass   nearly free modes, five, very long
+#   wood    falls fast, three modes, a knock
+#
+# THE DISCRETE VERSION of the first bar (bronze, 3 s, five modes):
+#   {s588v0.74^0.001'3e0 s1621v0.81^0.001'1.96e0 s3177v0.59^0.001'1.48e0
+#    s5253v0.21^0.001'1.2e0 s7846v0.17^0.001'1.01e0}
+# Change the exponents' decay times and you have the steel version; delete the
+# top two lines and shorten the decays and you have wood.
+!b84
+;bronze
+k588,6'3v3r3
+;steel
+k588,6,s'3v3r3
+;glass
+k588,g'3v3r3
+;wood
+k588,w'1.2v3r2
+;strike-positions
+k588,6,0.2'2.4v2.8r3
+k588,6,0.5'2.4v2.8r3
+k588,6,0.33'2.4v2.8r3

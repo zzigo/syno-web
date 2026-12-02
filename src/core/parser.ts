@@ -16,8 +16,9 @@ import {deriveLSystem,type RewriteRule} from './lsystem';
 import type { VisualMode } from './visualization';
 import {hydraRanges,parseHydra,HydraError,type HydraProgram} from './hydra';
 import { createGenerator } from '../vendor/fold-generators.js';
+import {modalSpec,isModalMaterial,naturalModeCount,DEFAULT_STRIKE,type ModalMaterial} from './modal';
 import type { MutationAlgorithm, MutationRegion, MutationTarget } from './mutation';
-import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, FmOperator, NoteEvent, Ramp, Range, Wave } from './types';
+import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, FmOperator, NoteEvent, Ramp, Range, TonalWave, Wave } from './types';
 
 export interface LocalModifiers {
   delay?: number;
@@ -106,8 +107,8 @@ export interface ConditionalSpec extends Range {
   pitchHz?: number;
   durMul?: number;
   durSet?: number;
-  wave?: Exclude<Wave, 'n' | 'i'>;
-  modulator?: { wave: Exclude<Wave, 'n' | 'i'>; freq: Setting };
+  wave?: TonalWave;
+  modulator?: { wave: TonalWave; freq: Setting };
   index?: Setting;
   indexAdd?: number;
   indexMul?: number;
@@ -126,7 +127,7 @@ export interface ConditionalSpec extends Range {
   chop?: Setting;
   envelope?: string;
 }
-type FmOperatorAst={wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
+type FmOperatorAst={wave:TonalWave;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
 type ScalarDef={kind:'number';value:number}|{kind:'time';raw:string}|{kind:'value';base:number;direction:'>'|'<'|'^';target?:number;hasParam:boolean};
 interface CallSuffix{volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting}
 type Ast = Range & { soli?: boolean } & (
@@ -138,7 +139,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: Exclude<Wave,'n'|'i'>; subModulators?:{wave:Exclude<Wave,'n'|'i'>;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:number;strike?:number}; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
@@ -432,7 +433,7 @@ class Reader {
         if (!mod || !'staq'.includes(mod)) this.error('Conditional FM expects :s, :t, :a or :q.');
         this.p++;
         const modFreq = this.value(110, undefined, [20, 12000]);
-        spec.modulator = { wave: mod as Exclude<Wave, 'n' | 'i'>, freq: modFreq };
+        spec.modulator = { wave: mod as TonalWave, freq: modFreq };
       } else if (op === 'i') {
         if (this.peek() === '*' || this.peek() === '/') {
           const mulOp = this.peek(); this.p++;
@@ -1512,18 +1513,21 @@ class Reader {
     const values:Value[]=[read()],times:(number|undefined)[]=[],directions:string[]=[];
     const time=()=>{if(this.peek()!=="'"||this.text[this.p+1]==='?'||this.text[this.p+1]==='&')return undefined;this.p++;return this.time();};
     times.push(time());
-    while(this.peek()==='>'||this.peek()==='<'){
+    while(this.peek()==='>'||this.peek()==='<'||this.peek()==='^'){
       if(values.length>=16)this.error('Intensity contours support at most 16 values.');
       directions.push(this.peek());this.p++;values.push(read());times.push(time());
     }
     if(values.length===1){const setting:Setting={value:values[0]};this.functionApply(setting);if(setting.func)return {setting};return {setting,gate:times[0]};}
+    const exponential=directions.includes('^');
+    if(exponential&&(directions.length!==1||values.length!==2))
+      this.error('Exponential ^ is a two-value intensity ramp, e.g. v3^0.01 or v0.01^3; use > between multipoint values.');
     if(directions.includes('<')){
       if(values.length!==2)this.error('Use > between multipoint intensity values; < is supported for two-value ramps.');
       [values[0],values[1]]=[values[1],values[0]];
     }
     let duration:number;
     try{duration=intensityContour(values.map(()=>0),times).duration;}catch(error){this.error(error instanceof Error?error.message:String(error));}
-    return {setting:{value:values[0],end:values.at(-1),duration:duration!,followGate:times.every(t=>t===undefined),contour:{values,times}}};
+    return {setting:{value:values[0],end:values.at(-1),duration:duration!,followGate:times.every(t=>t===undefined),...(exponential?{exponential:true}:{}),contour:{values,times}}};
   }
   lsystem():Ast {
     const from=this.p++;const digits=this.text.slice(this.p).match(/^\d+/)?.[0];let iterations=this.number(false)??4,packedAngle:number|undefined,taper:number|undefined;if(digits?.length===3){iterations=Number(digits[0]);packedAngle=5+Number(digits[1])*10;taper=.45+Number(digits[2])*.05;}let axiom:string|undefined;
@@ -1594,7 +1598,7 @@ class Reader {
     if(!wave||!'staq'.includes(wave))this.error('FM operators use the sound atoms s, t, a or q.');
     this.p++;
     const freq=this.value(100,undefined,[20,12000]);
-    const node:FmOperatorAst={wave:wave as Exclude<Wave,'n'|'i'>,freq,index:{value:1}};
+    const node:FmOperatorAst={wave:wave as TonalWave,freq,index:{value:1}};
     while(this.peek()&&!/[\s,\]]/.test(this.peek())){
       const op=this.peek();this.p++;
       if(op==='i')node.index=this.value(1,undefined,[0,20]);
@@ -1633,7 +1637,7 @@ class Reader {
       lyrics={text:spoken,vocoder:this.peek()===':',...(captions?{captions:true}:{})};
       if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
     }
-    let wave=lyrics&&!lyrics.vocoder?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;
+    let wave=lyrics&&!lyrics.vocoder?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;let modalMaterial:ModalMaterial|undefined;
     if(lyrics&&!lyrics.vocoder){ /* Literal voice uses the ordinary effect suffixes. */ }else if(this.peek()==='?'){
       this.p++;waveOptions=['s','t','a','q'];
       if(/^\[\s*[staq](?:[\s,]|\])/.test(this.text.slice(this.p))){
@@ -1647,7 +1651,10 @@ class Reader {
         if(!waveOptions.length)this.error('A timbre choice needs at least one sound atom.');
       }
       wave=waveOptions[0];
-    }else{if (!'staqni'.includes(wave)||!wave)this.error(`Expected s, t, a, q, n, i or ?; found '${wave||'end of score'}'.`);this.p++;}
+    }else{
+      if (!'staqnik'.includes(wave)||!wave)this.error(`Expected s, t, a, q, n, i, k or ?; found '${wave||'end of score'}'.`);
+      this.p++;
+    }
     const ranges:([number,number]|undefined)[]=[];const frequencyFrom=this.p;
     let freq:Setting;
     if((!lyrics||lyrics.vocoder)&&this.peek()==='&'){
@@ -1656,6 +1663,7 @@ class Reader {
     }else{
       freq=this.value(wave==='n'||wave==='i'?1:440,part=>{
         if(wave==='n'||wave==='i')this.error('Random Hz frequency requires a tonal oscillator.');
+        if(wave==='k')this.error('A struck body needs one fixed frequency; write one k per key.');
         const spec=this.randomSpec([55,1760],[20,20000]);if('choices'in spec){ranges[part]=undefined;return {choices:spec.choices};}ranges[part]=spec.range;return 440;
       },wave==='n'?[1,3]:wave==='i'?[1,8]:[20,20000]);
     }
@@ -1663,15 +1671,32 @@ class Reader {
     if(freq.contour&&ranges.some(Boolean)){freq.contour.ranges=ranges;freq.contour.logarithmic=true;}
     const frequencyText=this.text.slice(frequencyFrom,this.p);if(!freq.contour&&frequencyText.includes('<')){const first=ranges[0];ranges[0]=ranges[1];ranges[1]=first;}
     const freqRange=freq.contour?undefined:ranges[0],freqEndRange=freq.contour?undefined:ranges[1],freqRandomSweep=(!!freqRange||!!freqEndRange)&&freq.end!==undefined,freqSweepFollowsGate=freqRandomSweep&&!frequencyText.includes("'");
+    if(wave==='k'&&freq.end!==undefined)this.error('A struck body keeps its pitch; no frequency sweep. Write each key separately.');
+    let modalModes:number|undefined,modalStrike:number|undefined;
+    // k<f0>[,<modes>][,<strike>][,<material>] — numbers fill modes then strike,
+    // a letter picks the material: b bronze (default), s steel, g glass, w wood.
+    while(wave==='k'&&this.peek()===','){
+      this.p++;
+      if(modalMaterial===undefined&&isModalMaterial(this.peek())){modalMaterial=this.peek() as ModalMaterial;this.p++;continue;}
+      const value=this.number();
+      if(value===undefined)this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w), e.g. k588,5,0.3,g.');
+      if(modalModes===undefined&&Number.isInteger(value)){
+        if(value<1||value>16)this.error('Struck body mode count is an integer 1–16.');
+        modalModes=value;
+      }else if(modalStrike===undefined&&value>=0&&value<=1){
+        modalStrike=value;
+      }else this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w).');
+    }
     let explicitDuration=false;
-    const result: Ast & {kind:'sound'} = { kind: 'sound', lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
-      index: { value: 1 }, volume: { value: wave==='i'?9:3 }, pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'?'off':'0253', reverb: {value:0} };
+    const result: Ast & {kind:'sound'} = { kind: 'sound', ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
+      index: { value: 1 }, volume: { value: wave==='i'?9:3 }, pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='k'?'off':'0253', reverb: {value:0} };
     let fmDepth=0;
     while (this.p < this.text.length && !/\s|#|~|[)}]/.test(this.peek())) {
       const op = this.peek(); this.p++;
       if(op==='&'){this.p--;captureParamAgent('free',undefined,'&');continue;}
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
+        if(result.wave==='k')this.error('A struck body is not an FM carrier; write the modes directly with k<f0>,<modes>.');
         if(this.peek()==='['){
           if(result.conv)this.error('One impulse response per sound.');
           if(this.looksLikeFmGroup()){
@@ -1686,9 +1711,9 @@ class Reader {
         if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon, or :[repo ir] for convolution.');
         this.p++;
         const modFreq=this.peek()==='&'?(captureParamAgent('freq'),{value:110}):this.value(100,undefined,[20,12000]);
-        if(!result.modulation){ result.modulatorWave=mod as Exclude<Wave,'n'|'i'>; result.modulation=modFreq; fmDepth=1; }
+        if(!result.modulation){ result.modulatorWave=mod as TonalWave; result.modulation=modFreq; fmDepth=1; }
         else if(hasSamples(result.freq.sequence)||lyrics?.vocoder){ this.error('A sampled or lyric carrier takes one : voice; cascade FM is for tonal sounds.'); }
-        else { (result.subModulators??=[]).push({wave:mod as Exclude<Wave,'n'|'i'>,freq:modFreq,index:{value:1}}); fmDepth++; if(result.subModulators.length>2)this.error('FM cascade is at most four operators: carrier and three : modulators.'); }
+        else { (result.subModulators??=[]).push({wave:mod as TonalWave,freq:modFreq,index:{value:1}}); fmDepth++; if(result.subModulators.length>2)this.error('FM cascade is at most four operators: carrier and three : modulators.'); }
       } else if (op === 'o') {
         const noteMatch=this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
         let noteHz: number | null = null;
@@ -1905,6 +1930,7 @@ class Reader {
         if (result.roomSize !== undefined && (result.roomSize < 0.05 || result.roomSize > 60)) this.error('Reverb roomsize must be 0.05–60 seconds.');
       }
       else if (op === '%') {
+        if(result.wave==='k')this.error('Frequency skew does not apply to a struck body.');
         if(this.peek()==='&')this.error('Frequency skew takes one value, sweep or GEN function, not an agent.');
         result.skew=this.value(0,undefined,[-1,1]);
         if(result.skew.sequence)this.error('Frequency skew takes one value, sweep or GEN function.');
@@ -2053,7 +2079,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   const resolve = (s: Setting, args: number[], n: Range): Ramp => {
     const get = (v: Value) => settingValue(v,args);
     if(s.func)return functionRamp(s,args,n,(n as unknown as {duration?:number}).duration);
-    if(s.contour){try{const c=s.contour,values=c.values.map((v,i)=>{const range=c.ranges?.[i]??s.random?.[i];if(range){result.randomTimeSource=source;const id=1000000+parameterDraw++;return c.logarithmic?frequencyForCycle(range,result.seed,id,cycle):durationForCycle(range,result.seed,id,cycle);}return get(v);});if(c.bounds&&values.some(v=>v<c.bounds![0]||v>c.bounds![1]))fail(n,'A contour waypoint is outside the parameter range.');return c.control?parameterContour(values,c.times,c.reverse,s.exponential):intensityContour(values,c.times);}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}}
+    if(s.contour){try{const c=s.contour,values=c.values.map((v,i)=>{const range=c.ranges?.[i]??s.random?.[i];if(range){result.randomTimeSource=source;const id=1000000+parameterDraw++;return c.logarithmic?frequencyForCycle(range,result.seed,id,cycle):durationForCycle(range,result.seed,id,cycle);}return get(v);});if(c.bounds&&values.some(v=>v<c.bounds![0]||v>c.bounds![1]))fail(n,'A contour waypoint is outside the parameter range.');if(c.control)return parameterContour(values,c.times,c.reverse,s.exponential);const ramp=intensityContour(values,c.times);if(!s.exponential)return ramp;if(!(ramp.start>0&&ramp.end>0))fail(n,'Exponential intensity ^ needs positive endpoints.');return {...ramp,exponential:true};}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}}
     let start = get(s.value), end = s.end === undefined ? start : get(s.end);if(s.random){result.randomTimeSource=source;const id=1000000+parameterDraw++;if(s.random[0])start=durationForCycle(s.random[0],result.seed,id,cycle);end=s.end===undefined?start:s.random[1]?durationForCycle(s.random[1],result.seed^0xabc,id,cycle):end;}
     if (!Number.isFinite(start) || !Number.isFinite(end)) fail(n, 'Missing function argument.');
     if(s.exponential&&!(start>0&&end>0))fail(n,'Exponential sweep ^ needs positive endpoints.');
@@ -3026,7 +3052,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(n.conditionals?.length&&result.events.length>first){
           applyConditionalSpecs(first,result.feedback.length,n.conditionals,args,false,n);
         }
-        if(sequenceMode==='continuous'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
+        if(sequenceMode==='continuous'&&n.wave!=='k'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
           const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},exprRange:call?{from:call.from,to:call.to}:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
             if(values.some(v=>v===undefined))continue;
@@ -3055,6 +3081,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const modulation = n.modulation && resolve(n.modulation, args, n);
       const subModulators = n.subModulators?.map(s=>({wave:s.wave,freq:resolve(s.freq,args,n),index:resolve(s.index,args,n)}));
       if((n.wave==='n'||n.wave==='i')&&modulation)fail(n,'FM with a noise carrier is not implemented. Use s, t, a or q.');
+      if(n.wave==='k'&&(modulation||n.fmModulators||n.skew||n.sample||n.lyrics))fail(n,'A struck body takes no FM, skew, sample or lyrics; use k<f0>,<modes>,<strike>.');
       const wet=(n.lyrics?.vocoder||(n.sample&&n.modulation))?resolve(n.wet??{value:9},args,n):undefined;if(wet&&[wet.start,wet.end].some(v=>v<0||v>9))fail(n,'Vocoder blend w must be 0–9.');
       const index=resolve(n.index,args,n);if([index.start,index.end].some(value=>value<0||value>20))fail(n,'FM index i must be between 0 and 20.');
       if (modulation && [modulation.start,modulation.end].some(v=>v<.1||v>12000)) fail(n,'FM modulator frequency must be 0.1–12000 Hz.');
@@ -3065,13 +3092,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const randomRange=n.freqRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
         const randomEndRange=n.freqEndRange?.map(f=>Math.min(20000,f*ratio)) as [number,number]|undefined;
         if(n.fmModulators&&countFmOperators(n.fmModulators)>16)fail(n,'An FM graph holds at most 16 oscillators.');
-        if(n.fmModulators&&(n.wave==='n'||n.wave==='i'))fail(n,'FM graphs are for tonal carriers.');
+        if(n.fmModulators&&(n.wave==='n'||n.wave==='i'||n.wave==='k'))fail(n,'FM graphs are for tonal carriers.');
         const legacyFmGraph = n.skew && modulation ? (()=>{let last:FmOperator={wave:n.modulatorWave||'s',freq:modulation!,index:fitCondRamp(index,n.index,duration)};const root=last;for(let i=0;i<(subModulators?.length??0);i++){const sub=subModulators![i],setting=n.subModulators![i];const node:FmOperator={wave:sub.wave,freq:sub.freq,index:fitCondRamp(sub.index,setting.index,duration)};last.modulators=[node];last=node;}return [root];})() : undefined;
         const fmModulators=n.fmModulators?.map(op=>resolveFmOperator(op,args,n,duration))??legacyFmGraph;
         const skewValue=n.skew?resolve(n.skew,args,n):undefined;
         if(skewValue&&[skewValue.start,skewValue.end,...(skewValue.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Frequency skew S is a multiplier around 0: keep values between -1 and 1.');
-        if(skewValue&&(n.wave==='n'||n.wave==='i'))fail(n,'Frequency skew applies to tonal oscillator graphs.');
-        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
+        if(skewValue&&(n.wave==='n'||n.wave==='i'||n.wave==='k'))fail(n,'Frequency skew applies to tonal oscillator graphs.');
+        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.modal?{modal:modalSpec(n.modal.material,n.modal.modes??naturalModeCount(n.modal.material),n.modal.strike??DEFAULT_STRIKE)}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
@@ -3102,7 +3129,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             else if(target==='i')e.index=rampFor((_,u)=>u*20);
           }
         }
-        if(node&&tuning&&!n.chord&&n.wave!=='n'&&n.wave!=='i'){e.freq={...e.freq,start:quantizeHz(e.freq.start,tuning,root),end:quantizeHz(e.freq.end,tuning,root),...(e.freq.points?{points:e.freq.points.map(p=>({...p,value:quantizeHz(p.value,tuning!,root)}))}:{})};}
+        if(node&&tuning&&!n.chord&&n.wave!=='n'&&n.wave!=='i'&&n.wave!=='k'){e.freq={...e.freq,start:quantizeHz(e.freq.start,tuning,root),end:quantizeHz(e.freq.end,tuning,root),...(e.freq.points?{points:e.freq.points.map(p=>({...p,value:quantizeHz(p.value,tuning!,root)}))}:{})};}
         if(node&&n.chord){const allowed=[...new Set([...n.chord.tones,n.chord.bass])];const snap=(hz:number)=>{const midi=69+12*Math.log2(hz/440),notes=allowed.flatMap(t=>Array.from({length:10},(_,octave)=>12*(octave+1)+t));const note=notes.reduce((best,note)=>Math.abs(note-midi)<Math.abs(best-midi)?note:best);return 440*2**((note-69)/12);};e.freq={...e.freq,start:snap(e.freq.start),end:snap(e.freq.end),points:e.freq.points?.map(p=>({...p,value:snap(p.value)}))};}
         if(node?.capsule&&e.modulation){const start=e.freq.start/freq.start,end=e.freq.end/freq.end;e.modulation={...e.modulation,start:Math.min(12000,e.modulation.start*start),end:Math.min(12000,e.modulation.end*end),points:e.modulation.points?.map(p=>({...p,value:Math.min(12000,p.value*start)}))};}
         const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet,n.skew].some(s=>s?.contour?.control||s?.func);

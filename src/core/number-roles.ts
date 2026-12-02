@@ -12,13 +12,15 @@ export function numberRoles(source:string):NumberRole[]{
   if(c===']'){stack.pop();i++;continue;}
   if(c==="'"){role='value';time=true;i++;continue;}
   if(c==='*'){const reference=source.slice(i+1).match(/^\d+/);i+=1+(reference?.[0].length??0);continue;}
+  // k588,5,0.3: after a struck body's frequency the list carries counts, not Hz.
+  if(c===','&&role==='frequency'){role='value';i++;continue;}
   const number=source.slice(i).match(/^(?:[+]+|[-]+)?(?:\d+(?:\.\d*)?|\.\d+)/);
   if(number){const end=i+number[0].length,nxt=source[end]??'',after=source[end+1]??'',prev=i>0?source[i-1]:'';
    const shift=!stack.length&&(nxt==='('||nxt==='{'||(/[a-z_]/.test(nxt)&&/[A-Za-z_]/.test(after)&&(i===0||/[\s(]/.test(prev))));
    result.push({from:i,to:end,kind:shift?'timeshift':(stack.at(-1)??role),text:number[0]});i=end;continue;}
   if(stack.at(-1)==='pitch'&&c==='n'){i++;continue;}
   const name=source.slice(i).match(/^[a-z_][A-Za-z_]+/);if(name){i+=name[0].length;role='value';time=false;continue;}
-  if('staqo'.includes(c)&&/[\d?[*.]/.test(source[i+1]??'')){role='frequency';time=false;}
+  if('staqok'.includes(c)&&/[\d?[*.]/.test(source[i+1]??'')){role='frequency';time=false;}
   else if(/[vpefrhdigwNUD%]/.test(c)){role='value';time=false;}
   else if(c==='n'&&!time)role='value';
   else if(/\s/.test(c)&&!stack.length){role='value';time=false;}

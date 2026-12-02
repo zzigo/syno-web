@@ -416,7 +416,7 @@ function deriveSoundLabel(raw: string, defName?: string): string {
   if (defName) return defName.slice(0, 8);
   const clean = raw.replace(/^(?:\d+(?:\.\d*)?|\.\d+)/, '');
   if (/^l_?(?:\[|&)/.test(clean)) return 'vox';
-  const bracketMatch = clean.match(/^([staqn?])(?:\[[staq\s,]+\])?\[([^\]]*)\]/);
+  const bracketMatch = clean.match(/^([staqnk?])(?:\[[staq\s,]+\])?\[([^\]]*)\]/);
   if (bracketMatch) {
     const wave = bracketMatch[1];
     const inner = bracketMatch[2].trim();
@@ -432,7 +432,7 @@ function deriveSoundLabel(raw: string, defName?: string): string {
     if (/^n-?\d*(?:\s|$)/.test(inner)) return `${wave}[${tokens.slice(0, 2).join(' ')}]`.slice(0, 7);
     return `${wave}[${tokens[0] ?? ''}]`.slice(0, 7);
   }
-  const head = clean.match(/^(?:\?\[[staq\s,]+\]|[staqni?])(?:\d+(?:\.\d*)?)?/)?.[0] ?? clean.slice(0, 5);
+  const head = clean.match(/^(?:\?\[[staq\s,]+\]|[staqnik?])(?:\d+(?:\.\d*)?)?/)?.[0] ?? clean.slice(0, 5);
   return head.replace(/\s+/g, '').slice(0, 7);
 }
 
@@ -987,7 +987,7 @@ export function parseMixerChannels(source: string): MixerChannel[] {
             else headP = Math.max(headP, readNumericClause(source, scanText, headP).end);
           }
         }
-      } else if (scanText[headP] === '?' || 'staqni'.includes(scanText[headP] || '')) {
+      } else if (scanText[headP] === '?' || 'staqnik'.includes(scanText[headP] || '')) {
         if (scanText[headP] === '?') {
           headP++;
           if (scanText[headP] === '[' && /^\[\s*[staq](?:[\s,]|\])/.test(source.slice(headP))) {
@@ -996,6 +996,7 @@ export function parseMixerChannels(source: string): MixerChannel[] {
         } else {
           headP++;
         }
+        const struckBody = scanText[headP - 1] === 'k';
         if (scanText[headP] === '[') {
           headP = skipBalanced(scanText, headP, '[', ']');
         } else if (scanText[headP] === '&') {
@@ -1003,6 +1004,12 @@ export function parseMixerChannels(source: string): MixerChannel[] {
           if (scanText[headP] === '[') headP = skipBalanced(scanText, headP, '[', ']');
         } else {
           headP = Math.max(headP, readNumericClause(source, scanText, headP).end);
+        }
+        // A struck body carries k<f0>[,<modes>][,<strike>][,<material>].
+        while (struckBody && scanText[headP] === ',') {
+          headP++;
+          if ('bsgw'.includes(scanText[headP] || '')) headP++;
+          else headP = Math.max(headP, readNumericClause(source, scanText, headP).end);
         }
       } else {
         p = tokEnd;

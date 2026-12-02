@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Modal voice offline verification</title>
+<body style="background:#101815;color:#cee2c0;font:12px ui-monospace,monospace"><button id="run">Render key, centre strike, rattle, discrete equivalent</button><pre id="report">Ready.</pre>
+<script type="module">
+import {AudioEngine} from '/src/audio/engine.ts';
+import {compile} from '/src/core/parser.ts';
+const report=document.querySelector('#report');
+const cases=[
+ {name:'key 588, bronze, v3',source:"k588'3.2v3e0",seconds:3.6},
+ {name:'key 588 struck at the centre',source:"k588,6,0.5'3.2v3e0",seconds:3.6},
+ {name:'rattle, eight impacts twice',source:"(0k466'1.1v2.6 0.045k554'1v2.4 0.09k622'0.9v2.2 0.13k466'1v2.5)2",seconds:3.4},
+ {name:'discrete equivalent (six sines, ^)',source:"{s588v0.76^0.001'3.2e0 s1621v0.83^0.001'2.09e0 s3177v0.61^0.001'1.57e0 s5253v0.22^0.001'1.28e0 s7846v0.17^0.001'1.08e0 s10959v0.41^0.001'0.94e0}",seconds:3.6},
+];
+report.textContent='Rendering…';
+const out=[];
+for(const test of cases){
+ try{
+  const ctx=new OfflineAudioContext(2,Math.ceil(48000*test.seconds),48000);
+  const Original=window.AudioContext;window.AudioContext=function(){return ctx;};ctx.resume=()=>Promise.resolve();
+  const engine=new AudioEngine(),score=compile(test.source);
+  if(score.diagnostics.length)throw Error(score.diagnostics[0].message);
+  await engine.start(score);window.AudioContext=Original;
+  const buffer=await ctx.startRendering();
+  const data=buffer.getChannelData(0);let peak=0;
+  for(const value of data)peak=Math.max(peak,Math.abs(value));
+  const windowRms=(at)=>{const from=Math.floor(at*48000),to=Math.min(data.length,from+4800);let sum=0;for(let i=from;i<to;i++)sum+=data[i]*data[i];return +Math.sqrt(sum/Math.max(1,to-from)).toFixed(5);};
+  out.push({case:test.name,peak:+peak.toFixed(4),early:windowRms(.2),late:windowRms(2.4)});
+  engine.stop();
+ }catch(error){out.push({case:test.name,error:String(error&&error.message||error)});}
+}
+report.textContent=JSON.stringify({complete:true,out},null,2);
+</script>
+</body>

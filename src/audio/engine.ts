@@ -570,6 +570,45 @@ if(this.randomSource&&!this.queuedScore){
     }else if(event.inputChannel){
       const tap=ctx.createGain();tap.gain.setValueAtTime(0,ctx.currentTime);const channel=this.inputChannels[event.inputChannel-1];channel?.connect(tap);nodes.push(tap);let timer:ReturnType<typeof setTimeout>|undefined;
       const proxy={connect:tap.connect.bind(tap),disconnect:tap.disconnect.bind(tap),onended:null as (()=>void)|null,start:(when:number)=>tap.gain.setValueAtTime(1,when),stop:(when:number)=>{tap.gain.setValueAtTime(0,when);if(timer)clearTimeout(timer);timer=setTimeout(()=>{try{channel?.disconnect(tap);}catch{}proxy.onended?.();},Math.max(0,when-ctx.currentTime)*1000);}};source=proxy as unknown as AudioScheduledSourceNode;
+    }else if (event.wave==='k'&&event.modal){
+      // A struck body. The compiler supplies the mode table (ratio / amplitude /
+      // decay relative to the gate); the engine multiplies the ratios by the
+      // sounding f0 and each decay by the event's gate. Each mode is one sine
+      // with its own exponential T60, plus a short contact transient.
+      const body=ctx.createGain();body.gain.value=1;
+      const clock=ctx.createConstantSource();clock.offset.value=0;
+      const oscillators:{osc:OscillatorNode;ratio:number}[]=[];
+      for(const mode of event.modal.modes){
+        const osc=ctx.createOscillator();osc.type='sine';
+        osc.frequency.setValueAtTime(Math.min(20000,mode.ratio*event.freq.start),at);
+        const peak=Math.max(1e-4,mode.amp);
+        const decay=Math.max(.01,event.dur*mode.decay);
+        const g=ctx.createGain();
+        g.gain.setValueAtTime(peak,at);
+        g.gain.exponentialRampToValueAtTime(peak*.001,at+decay);
+        osc.connect(g).connect(body);
+        oscillators.push({osc,ratio:mode.ratio});
+        nodes.push(osc,g);
+      }
+      // Contact noise: the strike itself, 3 ms, seeded by score and event.
+      const clickLength=Math.max(2,Math.round(ctx.sampleRate*.003));
+      const clickBuffer=ctx.createBuffer(1,clickLength,ctx.sampleRate);
+      const clickRandom=rng((this.score!.seed+event.id*7919)>>>0),clickData=clickBuffer.getChannelData(0);
+      for(let i=0;i<clickLength;i++){const t=i/clickLength;clickData[i]=(clickRandom()*2-1)*(1-t)**3;}
+      const click=ctx.createBufferSource();click.buffer=clickBuffer;
+      const contact=ctx.createBiquadFilter();contact.type='highpass';contact.frequency.value=Math.min(9000,Math.max(300,event.freq.start*2));
+      const contactGain=ctx.createGain();contactGain.gain.value=.22;
+      click.connect(contact).connect(contactGain).connect(body);
+      nodes.push(body,clock,click,contact,contactGain);
+      const proxy={
+        connect:body.connect.bind(body),disconnect:body.disconnect.bind(body),
+        start:(when:number)=>{clock.start(when);click.start(when);for(const {osc} of oscillators)osc.start(when);},
+        stop:(when:number)=>{clock.stop(when);for(const {osc} of oscillators)try{osc.stop(when);}catch{}},
+        onended:null as (()=>void)|null,
+      };
+      clock.onended=()=>proxy.onended?.();
+      source=proxy as unknown as AudioScheduledSourceNode;
+      updates.push((next,now)=>{if(next.freq.start===event.freq.start)return;for(const {osc,ratio} of oscillators)osc.frequency.setTargetAtTime(Math.min(20000,ratio*next.freq.start),now,.01);});
     }else if (event.wave==='n') {
       const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*Math.min(2,event.dur)),ctx.sampleRate);
       const data=buffer.getChannelData(0),random=rng((this.score!.seed+event.id*997)>>>0);
