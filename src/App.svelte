@@ -106,8 +106,26 @@
       });
     }
 
+    // Pieces: two subfolders for the multi-file collections (Stria and the
+    // Elektronische Studien), every other piece stays a direct entry.
+    const pieceStudies = presets.filter(p => p.category === 'Pieces');
+    if (pieceStudies.length) {
+      const direct = pieceStudies.filter(p => !p.group).slice().sort((a,b)=>naturalCompare(a.name,b.name));
+      const folders = new Map<string, StudyPreset[]>();
+      for (const study of pieceStudies) {
+        if (!study.group) continue;
+        const list = folders.get(study.group) ?? [];
+        list.push(study);
+        folders.set(study.group, list);
+      }
+      const subgroups = [...folders.entries()]
+        .sort((a,b)=>naturalCompare(a[0],b[0]))
+        .map(([name, studies]) => ({ name, studies: studies.slice().sort((a,b)=>naturalCompare(a.name,b.name)) }));
+      groups.push({ name: 'Pieces', studies: direct, subgroups });
+    }
+
     // Other categories
-    const otherCategories = [...new Set(presets.map(p => p.category ?? 'Synthesis'))].filter(c => c !== 'Chords' && !c.startsWith('Chords / '));
+    const otherCategories = [...new Set(presets.map(p => p.category ?? 'Synthesis'))].filter(c => c !== 'Chords' && !c.startsWith('Chords / ') && c !== 'Pieces');
     for (const name of otherCategories) {
       const studies = presets.filter(p => (p.category ?? 'Synthesis') === name).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
       groups.push({ name, studies });
@@ -307,7 +325,7 @@
       <div class="scene-caption" aria-hidden="true"><span>FOLD / {session.visualization==='parameters'?'PARAMETERS · @XYZ':session.visualization==='spatial'?'SPEAKERS · '+(session.score.speakers?.length??0)+' OUTPUTS':session.visualization==='stocky'?'STOCKY · SCORE':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(session.score.generator||'SOUND').toUpperCase()}</span><span>{session.score.events.length} events · seed {session.seed}</span></div>
     </section>
     {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
-      <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder="Search 139+ studies…" bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
+      <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder={`Search ${presets.length}+ studies…`} bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
       <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<div class="patch-row"><button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button><div class="patch-actions"><button class="patch-action-btn" onclick={(e)=>startEditPatch(patch,e)} title="Edit patch details" aria-label={`Edit ${patch.title}`}><Pencil size={12}/></button><button class="patch-action-btn delete" onclick={(e)=>removeLocalPatch(patch.id,e)} title="Delete patch" aria-label={`Delete ${patch.title}`}><Trash2 size={12}/></button></div></div>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
       {#each filteredStudyGroups as group}
         <details class="study-folder" open={!!librarySearch||undefined}>

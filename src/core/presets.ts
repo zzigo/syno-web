@@ -1,5 +1,5 @@
 import {libraryStudies} from './library.generated';
-export interface StudyPreset {name:string;detail:string;code:string;file?:string;category?:string;loop?:boolean;seed?:number}
+export interface StudyPreset {name:string;detail:string;code:string;file?:string;category?:string;group?:string;loop?:boolean;seed?:number}
 export const presets:StudyPreset[] = [
  ...libraryStudies,
  {name:'Reverb range',category:'Effects',detail:'Dry / r1 / r4 / r9 · spaced impulses',code:`# REVERB RANGE\n# Turn LOOP off to hear the last tail decay.\ns440v4e0092'0.25r0\n2s440v4e0092'0.25r1\n5s440v4e0092'0.25r4\n10s440v4e0092'0.25r9`},
