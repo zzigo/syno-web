@@ -110,3 +110,49 @@ test('the engine builds one oscillator per mode with exponential T60s',async()=>
   assert.ok(ctx.sources.some(n=>n.buffer&&n!==oscillators[0]));
  }finally{engine.stop();globalThis.AudioContext=original;}
 });
+
+// ---------------------------------------------------------------- strings
+
+test('a plucked string is harmonic, with the pluck-position law',()=>{
+ const s=compile("k330,8,0.2,n");assert.deepEqual(s.diagnostics,[]);
+ const modes=s.events[0].modal!.modes;
+ assert.deepEqual(modes.map(m=>m.ratio),[1,2,3,4,5,6,7,8]);
+ // |sin(n·π·x)|/n²: a strike at the bridge cannot silence the low partials,
+ // it only weakens them — that is why sul ponticello is bright.
+ const bridge=compile("k330,8,0.08,n").events[0].modal!.modes.map(m=>m.amp);
+ const middle=compile("k330,8,0.25,n").events[0].modal!.modes.map(m=>m.amp);
+ assert.ok(bridge[0]<middle[0]);
+ assert.ok(bridge[3]/bridge[0]>middle[3]/middle[0],'bridge is brighter');
+});
+
+test('a node at the pluck point silences the modes that have it',()=>{
+ const centre=compile("k330,8,0.5,n").events[0].modal!.modes.map(m=>m.amp);
+ assert.ok(centre[1]<1e-12);assert.ok(centre[3]<1e-12);assert.ok(centre[5]<1e-12);
+ const fifth=compile("k330,8,0.2,n").events[0].modal!.modes.map(m=>m.amp);
+ assert.ok(fifth[4]<1e-12,'one fifth along the string nulls mode 5');
+});
+
+test('nylon damps faster than steel and strings keep 12 and 16 natural modes',()=>{
+ const nylon=compile("k110,12,0.2,n").events[0].modal!.modes;
+ const steel=compile("k110,16,0.2,t").events[0].modal!.modes;
+ assert.equal(nylon.length,12);assert.equal(steel.length,16);
+ assert.ok(steel[5].decay>nylon[5].decay,'steel rings longer in the highs');
+ assert.ok(Math.abs(nylon[1].decay-2**-1.35)<1e-9,'nylon loss exponent is the measured 1.35');
+});
+
+test('a string instrument is a sound function with parameters and defaults',()=>{
+ const source="gt=k*(82.41),12,*(0.2),n\ngt\ngt110,0.05";
+ const s=compile(source);assert.deepEqual(s.diagnostics,[]);
+ assert.equal(s.events.length,2);
+ assert.ok(Math.abs(s.events[0].freq.start-82.41)<1e-9);
+ const wide=compile("gt=k*,12,*,n\ngt110,0.08").events[0].modal!.modes;
+ assert.ok(wide[0].amp<compile("gt=k*,12,*,n\ngt110,0.4").events[0].modal!.modes[0].amp);
+});
+
+test('a chord list strums the same bodies',()=>{
+ const s=compile("k[c am7],12,0.2,n'strum.02'2v4");
+ assert.deepEqual(s.diagnostics,[]);
+ assert.equal(s.events.length,5);
+ assert.deepEqual(s.events.map(e=>+(e.t).toFixed(2)),[0,0.02,0.04,0.06,0.08]);
+ for(const event of s.events){assert.equal(event.wave,'k');assert.equal(event.modal!.modes.length,12);assert.equal(event.modal!.modes[1].ratio,2);}
+});

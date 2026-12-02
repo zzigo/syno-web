@@ -14,7 +14,8 @@
  *             a node there, and radiation falls gently with mode number.
  */
 
-export type ModalMaterial = 'b' | 's' | 'g' | 'w';
+export type ModalMaterial = 'b' | 's' | 'g' | 'w' | 'n' | 't';
+export type ModalFamily = 'bar' | 'string';
 
 export interface ModalMode {
   /** Frequency relative to the written f0. */
@@ -37,6 +38,8 @@ export const MODAL_RATIOS: number[] = BETA.map(beta => (beta / BETA[0]) ** 2);
 
 interface Material {
   name: string;
+  /** A bar is struck and inharmonic; a string is plucked and harmonic. */
+  family: ModalFamily;
   /** How fast the ring falls away with mode number: decay_n = ratio_n ** -q. */
   loss: number;
   /** Modes the material naturally shows before it turns to a click. */
@@ -44,16 +47,21 @@ interface Material {
 }
 
 const MATERIALS: Record<ModalMaterial, Material> = {
-  b: { name: 'bronze', loss: 0.42, natural: 6 },
-  s: { name: 'steel', loss: 0.22, natural: 6 },
-  g: { name: 'glass', loss: 0.12, natural: 5 },
-  w: { name: 'wood', loss: 1.1, natural: 3 },
+  b: { name: 'bronze', family: 'bar', loss: 0.42, natural: 6 },
+  s: { name: 'steel', family: 'bar', loss: 0.22, natural: 6 },
+  g: { name: 'glass', family: 'bar', loss: 0.12, natural: 5 },
+  w: { name: 'wood', family: 'bar', loss: 1.1, natural: 3 },
+  // Plucked strings. The loss exponent is the one measured in the webTar
+  // guitar model (damping ∝ n^1.35 for nylon), so a written gate is the T60
+  // of the fundamental and every partial dies at n^-1.35 of it.
+  n: { name: 'nylon', family: 'string', loss: 1.35, natural: 12 },
+  t: { name: 'string steel', family: 'string', loss: 1.1, natural: 16 },
 };
 
 export const MODAL_MATERIALS = MATERIALS;
 
 export function isModalMaterial(value: string): value is ModalMaterial {
-  return value === 'b' || value === 's' || value === 'g' || value === 'w';
+  return value in MATERIALS;
 }
 
 /** A material's natural mode count, used when the score does not write one. */
@@ -71,13 +79,19 @@ export const DEFAULT_STRIKE = 0.22;
  * @param strike   where the body is hit, 0..1 along its length
  */
 export function modalSpec(material: ModalMaterial, count: number, strike: number): ModalSpec {
-  const { loss } = MATERIALS[material];
+  const { loss, family } = MATERIALS[material];
   const n = Math.max(1, Math.min(16, Math.round(count)));
   const x = Math.max(0.02, Math.min(0.98, strike));
   const modes: ModalMode[] = [];
   for (let i = 0; i < n; i++) {
-    const ratio = MODAL_RATIOS[i];
-    const excitation = Math.abs(Math.sin((i + 1) * Math.PI * x)) / Math.sqrt(i + 1);
+    // A string's modes are harmonic; its pluck position excites mode n with
+    // |sin(n·π·x)|/n², the classic plucked-string coefficient (the amplitude
+    // cannot vanish at the bridge, only the low partials weaken, which is why
+    // sul ponticello is bright).
+    const ratio = family === 'string' ? i + 1 : MODAL_RATIOS[i];
+    const excitation = family === 'string'
+      ? Math.abs(Math.sin((i + 1) * Math.PI * x)) / (i + 1) ** 2
+      : Math.abs(Math.sin((i + 1) * Math.PI * x)) / Math.sqrt(i + 1);
     const decay = Math.max(0.05, Math.min(1, ratio ** -loss));
     modes.push({ ratio, amp: excitation, decay });
   }

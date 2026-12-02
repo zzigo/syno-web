@@ -149,7 +149,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:number;strike?:number}; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
@@ -1682,20 +1682,26 @@ class Reader {
     const frequencyText=this.text.slice(frequencyFrom,this.p);if(!freq.contour&&frequencyText.includes('<')){const first=ranges[0];ranges[0]=ranges[1];ranges[1]=first;}
     const freqRange=freq.contour?undefined:ranges[0],freqEndRange=freq.contour?undefined:ranges[1],freqRandomSweep=(!!freqRange||!!freqEndRange)&&freq.end!==undefined,freqSweepFollowsGate=freqRandomSweep&&!frequencyText.includes("'");
     if(wave==='k'&&freq.end!==undefined)this.error('A struck body keeps its pitch; no frequency sweep. Write each key separately.');
-    let modalModes:number|undefined,modalStrike:number|undefined;
+    let modalModes:Value|undefined,modalStrike:Value|undefined;
     // k<f0>[,<modes>][,<strike>][,<material>] — numbers fill modes then strike,
     // a letter picks the material: b bronze (default), s steel, g glass, w wood.
     while(wave==='k'&&this.peek()===','){
       this.p++;
       if(modalMaterial===undefined&&isModalMaterial(this.peek())){modalMaterial=this.peek() as ModalMaterial;this.p++;continue;}
+      if(this.peek()==='*'){
+        const parameter=this.parameterValue();
+        if(modalModes===undefined)modalModes=parameter;else if(modalStrike===undefined)modalStrike=parameter;
+        else this.error('A modal body takes modes, strike and material only; leave a * default in the definition for each.');
+        continue;
+      }
       const value=this.number();
-      if(value===undefined)this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w), e.g. k588,5,0.3,g.');
+      if(value===undefined)this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w/n/t), e.g. k588,5,0.3,g.');
       if(modalModes===undefined&&Number.isInteger(value)){
         if(value<1||value>16)this.error('Struck body mode count is an integer 1–16.');
         modalModes=value;
       }else if(modalStrike===undefined&&value>=0&&value<=1){
         modalStrike=value;
-      }else this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w).');
+      }else this.error('Struck body parameters are k<f0>,<modes>,<strike>,<material> (b/s/g/w/n/t).');
     }
     let explicitDuration=false;
     const result: Ast & {kind:'sound'} = { kind: 'sound', ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
@@ -3129,7 +3135,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const skewValue=n.skew?resolve(n.skew,args,n):undefined;
         if(skewValue&&[skewValue.start,skewValue.end,...(skewValue.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Frequency skew S is a multiplier around 0: keep values between -1 and 1.');
         if(skewValue&&(n.wave==='n'||n.wave==='i'||n.wave==='k'))fail(n,'Frequency skew applies to tonal oscillator graphs.');
-        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.modal?{modal:modalSpec(n.modal.material,n.modal.modes??naturalModeCount(n.modal.material),n.modal.strike??DEFAULT_STRIKE)}:{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
+        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.modal?(()=>{const count=n.modal!.modes===undefined?naturalModeCount(n.modal!.material):Math.round(settingValue(n.modal!.modes,args));const strike=n.modal!.strike===undefined?DEFAULT_STRIKE:settingValue(n.modal!.strike,args);if(!(count>=1&&count<=16))fail(n,'A struck body keeps 1–16 modes.');if(!(strike>=0&&strike<=1))fail(n,'A struck body strike position is 0–1.');return {modal:modalSpec(n.modal!.material,count,strike)};})():{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,

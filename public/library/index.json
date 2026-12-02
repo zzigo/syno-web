@@ -742,6 +742,15 @@
     "seed": 3181
   },
   {
+    "name": "18-gt · classical guitar",
+    "detail": "physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords",
+    "file": "orchestral/06-plunged/18-gt.syn",
+    "category": "Orchestral instruments",
+    "group": "06 plunged",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Bronze key · free–free bar modes",
     "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
     "file": "physics/01-Bronze-key.syn",

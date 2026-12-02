@@ -127,8 +127,20 @@
     // Other categories
     const otherCategories = [...new Set(presets.map(p => p.category ?? 'Synthesis'))].filter(c => c !== 'Chords' && !c.startsWith('Chords / ') && c !== 'Pieces');
     for (const name of otherCategories) {
-      const studies = presets.filter(p => (p.category ?? 'Synthesis') === name).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
-      groups.push({ name, studies });
+      const studies = presets.filter(p => (p.category ?? 'Synthesis') === name);
+      // A category may carry its own subfolders (the orchestral instrument families).
+      const folders = new Map<string, StudyPreset[]>();
+      for (const study of studies) {
+        if (!study.group) continue;
+        const list = folders.get(study.group) ?? [];
+        list.push(study);
+        folders.set(study.group, list);
+      }
+      const subgroups = [...folders.entries()]
+        .sort((a,b)=>naturalCompare(a[0],b[0]))
+        .map(([label, list]) => ({ name: label, studies: list.slice().sort((a,b)=>naturalCompare(a.name,b.name)) }));
+      const direct = studies.filter(p => !p.group).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
+      groups.push({ name, studies: direct, ...(subgroups.length ? { subgroups } : {}) });
     }
     return groups;
   })();

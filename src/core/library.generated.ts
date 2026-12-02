@@ -862,6 +862,16 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "18-gt · classical guitar",
+    "detail": "physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords",
+    "file": "orchestral/06-plunged/18-gt.syn",
+    "code": "# 18-gt · classical guitar\n#\n# A plucked string is a modal body. Its modes are HARMONIC (f0, 2·f0, 3·f0 …)\n# and the pluck excites mode n with |sin(n·π·x)| / n², where x is the pluck\n# position — 0 is the bridge, 1 is the nut. Near the bridge the low partials\n# weaken and the attack turns bright (sul ponticello); near the soundhole it\n# rounds out. Higher modes die as n^-1.35 of the gate, so the written gate is\n# the T60 of the fundamental, exactly as in the webTar guitar model this comes\n# from. `n` is nylon, `t` is steel.\n#\n# The instrument is a sound function: gt<f0>,<pluck position>, then the usual\n# suffix (gate, velocity, reverb, pan …). The 82.41 default is the low E.\ngt=k*(82.41),12,*(0.2),n\n#\n# THE DISCRETE VERSION of one plucked string, with no modal body at all:\n# one sine per mode and one exponential T60 per sine (^ is the exponential\n# direction), e.g. for 82.41 Hz at x = 0.2 with a 3 s gate:\n#   {s82.41v0.42^0.001'3e0 s164.8v0.17^0.001'1.17e0 s247.2v0.08^0.001'0.69e0\n#    s329.6v0.03^0.001'0.48e0 s412.1v0.02^0.001'0.36e0 s494.5v0.01^0.001'0.29e0}\n!b72\n;pluck-position\ngt82.41,0.08'3v4r6\n1.1gt82.41,0.2'3v4r6\n2.2gt82.41,0.5'3v4r6\n;open-strings\n0gt82.41,0.2'3.5v4r5\n0.35gt110,0.2'3.5v3.9r5\n0.7gt146.83,0.2'3.5v3.8r5\n1.05gt196,0.2'3.5v3.7r5\n1.4gt246.94,0.2'3.5v3.6r5\n1.75gt329.63,0.2'3.5v3.6r5\n;strum\nk[c am7 dm7 g7 c],12,0.2,n'strum.03'2v4r5\n;melody\n0gt329.63,0.25'1.4v4r5\n0.7gt392,0.25'1.4v3.8r5\n1.4gt440,0.2'1.4v3.8r5\n2.1gt392,0.2'1.4v3.7r5\n2.8gt329.63,0.2'1.8v3.9r5\n;ponticello\nk[c am7],12,0.06,n'strum.02'2v4r5\n2.5k[c am7],12,0.35,n'strum.02'2v4r5\n",
+    "category": "Orchestral instruments",
+    "group": "06 plunged",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Bronze key · free–free bar modes",
     "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
     "file": "physics/01-Bronze-key.syn",
