@@ -736,6 +736,22 @@
     "seed": 3181
   },
   {
+    "name": "Bronze key · free–free bar modes",
+    "detail": "inharmonic bar modes 1 : 2.756 : 5.404 : 8.933 : 13.34 / strike position removes even modes",
+    "file": "physics/01-Bronze-key.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Key rattle · impact stream",
+    "detail": "four inharmonic keys / written impact times / a sonaja of impacts, not a waveform",
+    "file": "physics/02-Key-rattle.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "01 · Parallel FM",
     "detail": "Two modulators summed into one carrier · analysis",
     "file": "pieces/1977-John-Chowning-Stria/examples/01-Parallel-FM.syn",

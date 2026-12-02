@@ -1,0 +1,33 @@
+# PHYSICS 01 — one bronze key, heard as a STRUCK BODY, not as a tone.
+# A free–free bar is inharmonic: its modes sit at
+#   1 : 2.7568 : 5.4039 : 8.9329 : 13.344   times f0
+# (the squared ratios of the free–free beam constants 4.730 / 7.853 / 10.996 /
+# 14.137 / 17.279). That is why a key does not sound like a note: no octave,
+# no fifth, just a metallic cluster.
+# Higher modes are also damped faster, so every mode gets its own gate while
+# all of them share one decay SHAPE. decay is a GEN table: normalised, with no
+# intrinsic duration; v3[decay] scales it and stretches it to that mode's gate.
+!b90
+decay=[0:1 25:.37 50:.14 75:.05 100:.018]
+
+# Struck near one end (x ≈ 0.2 L): all five modes are excited.
+keyEdge=({
+s588v3[decay]'2.2e0
+s1621v2.2[decay]'1.5e0
+s3178v1.5[decay]'1e0
+s5253v1[decay]'0.7e0
+s7846v.6[decay]'0.5e0
+})
+
+# Struck at the centre (x = 0.5 L): every EVEN mode has a node there, so the
+# spectrum loses modes 2 and 4 and the same key turns hollow — a bell, not a clang.
+keyCentre=({
+s588v3[decay]'2.2e0
+s3178v2[decay]'1e0
+s7846v1[decay]'0.7e0
+})
+
+;edge
+keyEdge
+;centre
+keyCentre

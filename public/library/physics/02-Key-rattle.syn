@@ -1,0 +1,39 @@
+# PHYSICS 02 — the sonaja itself: four bronze keys shaken on a ring.
+# Each key keeps its own inharmonic mode set; the RATTLE is not a waveform but
+# an IMPACT STREAM. Keys are struck at irregular intervals, so their decaying
+# modes pile up into shimmer. Impact times are written, not random, so the
+# result is identical on every backend for a given seed.
+# Shorter gates than the solo key: a shaken key is damped by the hand.
+!b104
+decay=[0:1 25:.37 50:.14 75:.05 100:.018]
+
+keyA=({
+s466v3[decay]'1.10e0
+s1284v2.2[decay]'0.80e0
+s2518v1.5[decay]'0.55e0
+s4163v1[decay]'0.40e0
+})
+keyB=({
+s554v3[decay]'1.00e0
+s1527v2.2[decay]'0.72e0
+s2994v1.5[decay]'0.50e0
+s4949v1[decay]'0.36e0
+})
+keyC=({
+s622v3[decay]'0.92e0
+s1714v2.2[decay]'0.66e0
+s3362v1.5[decay]'0.46e0
+s5557v1[decay]'0.33e0
+})
+keyD=({
+s740v3[decay]'0.84e0
+s2040v2.2[decay]'0.60e0
+s4000v1.5[decay]'0.42e0
+s6610v1[decay]'0.30e0
+})
+
+# One shake: ten impacts, irregular spacing, keys in a non-repeating order.
+shake=(0.keyA 0.055keyB 0.10keyC 0.145keyA 0.19keyD 0.225keyC 0.27keyB 0.315keyA 0.355keyD 0.40keyC)
+
+;three-shakes
+(shake)3

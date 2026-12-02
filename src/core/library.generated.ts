@@ -855,6 +855,24 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Bronze key · free–free bar modes",
+    "detail": "inharmonic bar modes 1 : 2.756 : 5.404 : 8.933 : 13.34 / strike position removes even modes",
+    "file": "physics/01-Bronze-key.syn",
+    "code": "# PHYSICS 01 — one bronze key, heard as a STRUCK BODY, not as a tone.\n# A free–free bar is inharmonic: its modes sit at\n#   1 : 2.7568 : 5.4039 : 8.9329 : 13.344   times f0\n# (the squared ratios of the free–free beam constants 4.730 / 7.853 / 10.996 /\n# 14.137 / 17.279). That is why a key does not sound like a note: no octave,\n# no fifth, just a metallic cluster.\n# Higher modes are also damped faster, so every mode gets its own gate while\n# all of them share one decay SHAPE. decay is a GEN table: normalised, with no\n# intrinsic duration; v3[decay] scales it and stretches it to that mode's gate.\n!b90\ndecay=[0:1 25:.37 50:.14 75:.05 100:.018]\n\n# Struck near one end (x ≈ 0.2 L): all five modes are excited.\nkeyEdge=({\ns588v3[decay]'2.2e0\ns1621v2.2[decay]'1.5e0\ns3178v1.5[decay]'1e0\ns5253v1[decay]'0.7e0\ns7846v.6[decay]'0.5e0\n})\n\n# Struck at the centre (x = 0.5 L): every EVEN mode has a node there, so the\n# spectrum loses modes 2 and 4 and the same key turns hollow — a bell, not a clang.\nkeyCentre=({\ns588v3[decay]'2.2e0\ns3178v2[decay]'1e0\ns7846v1[decay]'0.7e0\n})\n\n;edge\nkeyEdge\n;centre\nkeyCentre\n",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Key rattle · impact stream",
+    "detail": "four inharmonic keys / written impact times / a sonaja of impacts, not a waveform",
+    "file": "physics/02-Key-rattle.syn",
+    "code": "# PHYSICS 02 — the sonaja itself: four bronze keys shaken on a ring.\n# Each key keeps its own inharmonic mode set; the RATTLE is not a waveform but\n# an IMPACT STREAM. Keys are struck at irregular intervals, so their decaying\n# modes pile up into shimmer. Impact times are written, not random, so the\n# result is identical on every backend for a given seed.\n# Shorter gates than the solo key: a shaken key is damped by the hand.\n!b104\ndecay=[0:1 25:.37 50:.14 75:.05 100:.018]\n\nkeyA=({\ns466v3[decay]'1.10e0\ns1284v2.2[decay]'0.80e0\ns2518v1.5[decay]'0.55e0\ns4163v1[decay]'0.40e0\n})\nkeyB=({\ns554v3[decay]'1.00e0\ns1527v2.2[decay]'0.72e0\ns2994v1.5[decay]'0.50e0\ns4949v1[decay]'0.36e0\n})\nkeyC=({\ns622v3[decay]'0.92e0\ns1714v2.2[decay]'0.66e0\ns3362v1.5[decay]'0.46e0\ns5557v1[decay]'0.33e0\n})\nkeyD=({\ns740v3[decay]'0.84e0\ns2040v2.2[decay]'0.60e0\ns4000v1.5[decay]'0.42e0\ns6610v1[decay]'0.30e0\n})\n\n# One shake: ten impacts, irregular spacing, keys in a non-repeating order.\nshake=(0.keyA 0.055keyB 0.10keyC 0.145keyA 0.19keyD 0.225keyC 0.27keyB 0.315keyA 0.355keyD 0.40keyC)\n\n;three-shakes\n(shake)3\n",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "01 · Parallel FM",
     "detail": "Two modulators summed into one carrier · analysis",
     "file": "pieces/1977-John-Chowning-Stria/examples/01-Parallel-FM.syn",
