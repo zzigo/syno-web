@@ -44,6 +44,31 @@ test('a value can follow a tonal atom directly as its frequency',()=>{
   assert.equal(withSuffix.events[0].reverb,5);
 });
 
+test('a sound function can carry default arguments',()=>{
+  const allDefaults=compile('soundA=s*(440)v*(3)\nsoundA');
+  assert.deepEqual(allDefaults.diagnostics,[]);
+  assert.equal(allDefaults.events[0].freq.start,440);
+  assert.equal(allDefaults.events[0].volume.start,3);
+
+  const firstOnly=compile('soundA=s*(440)v*(3)\nsoundA100');
+  assert.deepEqual(firstOnly.diagnostics,[]);
+  assert.equal(firstOnly.events[0].freq.start,100);
+  assert.equal(firstOnly.events[0].volume.start,3);
+
+  const both=compile('soundA=s*(440)v*(3)\nsoundA100,5');
+  assert.deepEqual(both.diagnostics,[]);
+  assert.equal(both.events[0].freq.start,100);
+  assert.equal(both.events[0].volume.start,5);
+
+  const skipFirst=compile('soundA=s*(440)v*(3)\nsoundA,5');
+  assert.deepEqual(skipFirst.diagnostics,[]);
+  assert.equal(skipFirst.events[0].freq.start,440);
+  assert.equal(skipFirst.events[0].volume.start,5);
+
+  const required=compile('soundA=s*v*\nsoundA100');
+  assert.ok(required.diagnostics.some(diagnostic=>/argument 2 has no default/.test(diagnostic.message)));
+});
+
 test('a value definition can carry a default argument and become a function',()=>{
   const defaultCall=compile('freq=500>*100\nafreq');
   assert.deepEqual(defaultCall.diagnostics,[]);

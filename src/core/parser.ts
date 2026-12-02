@@ -147,8 +147,8 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:ScalarDef }
-  | { kind: 'call'; name: string; args: number[];offset?:number; suffix?:CallSuffix }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:ScalarDef }
+  | { kind: 'call'; name: string; args: (number|undefined)[];offset?:number; suffix?:CallSuffix }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
 class SyntaxIssue extends Error { constructor(public from: number, public to: number, message: string) { super(message); } }
@@ -180,6 +180,7 @@ class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;
   aliases = new Map<string, string>();
   scalars = new Map<string,ScalarDef>();
+  paramDefaults:(number|undefined)[]=[];
   sampleDefs = new Map<string, string[]>();
   constructor(private text: string) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
@@ -313,9 +314,19 @@ class Reader {
     const n = Number(m[0]); if (!Number.isFinite(n)) this.error('Number must be finite.');
     return n;
   }
-  parameterValue():{parameter:number} {
-    this.p++;const reference=this.number(false);
-    if(reference!==undefined){if(!Number.isInteger(reference)||reference<1||reference>this.parameter)this.error('Parameter references *1, *2 ... must refer to an already opened argument.');return {parameter:reference-1};}
+  parameterValue():{parameter:number;default?:number} {
+    this.p++;
+    if(this.peek()==='('){
+      this.p++;const value=this.number()!;
+      while(/\s/.test(this.peek())&&this.peek())this.p++;
+      if(this.peek()!==')')this.error('Close a default argument with ), e.g. *(440).');
+      this.p++;const index=this.parameter++;this.paramDefaults[index]=value;return {parameter:index,default:value};
+    }
+    const reference=this.number(false);
+    if(reference!==undefined){
+      if(!Number.isInteger(reference)||reference<1||reference>this.parameter)this.error('Parameter references *1, *2 ... must refer to an already opened argument. Write a default as *(440).');
+      return {parameter:reference-1};
+    }
     return {parameter:this.parameter++};
   }
   randomSpec(defaults:[number,number],legal:[number,number]=defaults):RandomSpec {
@@ -1393,7 +1404,7 @@ class Reader {
             this.p+=assignment[0].length;this.spaces();
             const scalar=this.scalarDefinition();
             if(scalar){this.scalars.set(name,scalar);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,scalar});this.spaces();continue;}
-            const before = this.parameter; this.parameter = 0;
+            const before = this.parameter; this.parameter = 0; this.paramDefaults = [];
             let children: Ast[];let collection:Sequence|undefined;
             if(this.peek()==='['){const gclose=this.text.indexOf(']',this.p);if(gclose>this.p&&/^\[[^\]]*\d\s*:\s*-?[\d.]/.test(this.text.slice(this.p,gclose+1))){if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');this.p++;const pts:{t:number;v:number}[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;const t=this.number()!;while(/\s/.test(this.peek()))this.p++;if(this.peek()!==':')this.error('A function point is time:value, e.g. amp=[0:0 5:1 511:0].');this.p++;while(/\s/.test(this.peek()))this.p++;const v=this.number()!;pts.push({t,v});if(pts.length>64)this.error('A function has at most 64 points.');}if(this.peek()!==']')this.error('Close the function with ].');this.p++;if(pts.length<2)this.error('A function needs at least two time:value points.');if(pts.some((q,i)=>i&&q.t<pts[i-1].t))this.error('Function times must be non-decreasing.');if(pts.at(-1)!.t<=pts[0].t)this.error('A function must span a positive time range.');nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,points:pts});this.spaces();continue;}if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
             else
@@ -1421,12 +1432,13 @@ class Reader {
               }
               children = [this.sound(depth)];
             }
-            const parameters = this.parameter; this.parameter = before;
-            nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters,collection });
+            const parameters = this.parameter; const defaults = this.paramDefaults; this.parameter = before;
+            nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters, defaults, collection });
           } else {
-            const args: number[] = []; const first = this.number(false);
-            if (first !== undefined) args.push(first);
-            while (this.peek() === ',') { this.p++; args.push(this.number()!); }
+            const args: (number|undefined)[] = [];
+            if(this.peek()===',')args.push(undefined);
+            else { const first = this.number(false); if (first !== undefined) args.push(first); }
+            while (this.peek() === ',') { this.p++; args.push(this.number(false)); }
             const suffix=this.callSuffix();
             nodes.push({ kind: 'call', name, args, offset,from, to: this.p,...(suffix?{suffix}:{}) });
           }
@@ -2523,12 +2535,19 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(def!.scalar)fail(n,`${n.name} is a value, not a musical call; use it as a number or time, e.g. f100>${n.name} or '${n.name}.`);
         if(def!.collection)fail(n,'A pitch collection is played inside a chord list: s[c '+n.name+'].');
         if(def!.points)fail(n,n.name+' is a function; apply it to a parameter, e.g. v4['+n.name+'].');
-        if (n.args.length !== def!.parameters) fail(n, `${n.name} expects ${def!.parameters} arguments.`);
+        if (n.args.length > def!.parameters) fail(n, `${n.name} takes ${def!.parameters} arguments; ${n.args.length} were written.`);
+        const callArgs:number[]=[];
+        for(let index=0;index<def!.parameters;index++){
+          const written=n.args[index];
+          if(written!==undefined)callArgs.push(written);
+          else if(def!.defaults?.[index]!==undefined)callArgs.push(def!.defaults[index]!);
+          else fail(n,`${n.name} expects ${def!.parameters} arguments; argument ${index+1} has no default.`);
+        }
         if(autoSections.has(n)&&!(result.sections??[]).some(s=>s.t===base)) (result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to,implicit:true,definition:{from:def!.from,to:def!.to}});
         const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const callSoli = isSoli || !!def!.soli;
         const finishBefore=finish,firstNamed=result.events.length;
-        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),n.args,{...n,soli:callSoli},depth+1,callSoli));}
+        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),callArgs,{...n,soli:callSoli},depth+1,callSoli));}
         finally{({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         const added=result.events.slice(firstNamed);
         if(n.suffix){
@@ -2536,49 +2555,49 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           for(const event of added){
             if(suffix.duration!==undefined)event.dur=suffix.duration;
             if(suffix.volume){
-              const ramp=fitCondRamp(resolve(suffix.volume,n.args,n),suffix.volume,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.volume,callArgs,n),suffix.volume,event.dur);
               if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>9))fail(n,'Call suffix volume must be 0–9.');
               event.volume=ramp;
             }
             if(suffix.pan){
-              const ramp=fitCondRamp(resolve(suffix.pan,n.args,n),suffix.pan,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.pan,callArgs,n),suffix.pan,event.dur);
               if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Call suffix pan must be -1 to 1.');
               event.pan=ramp;
             }
             if(suffix.vowels)event.vowels=suffix.vowels;
             if(suffix.filter){
-              const ramp=fitCondRamp(resolve(suffix.filter,n.args,n),suffix.filter,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.filter,callArgs,n),suffix.filter,event.dur);
               if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>20000))fail(n,'Call suffix filter must be 0–9 or 20–20000 Hz.');
               event.filter=ramp;event.filterType=suffix.filterType&&suffix.filterType!=='lowpass'?suffix.filterType:undefined;event.filterQ=suffix.filterQ;
             }
             if(suffix.delay){
-              const ramp=fitCondRamp(resolve(suffix.delay,n.args,n),suffix.delay,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.delay,callArgs,n),suffix.delay,event.dur);
               if([ramp.start,ramp.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Call suffix delay must be 0.001–9 seconds.');
               event.delay=ramp;
             }
             if(suffix.chop){
-              const ramp=fitCondRamp(resolve(suffix.chop,n.args,n),suffix.chop,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.chop,callArgs,n),suffix.chop,event.dur);
               if([ramp.start,ramp.end].some(v=>v<0||v>9))fail(n,'Call suffix chopper h must be 0–9.');
               event.chop=ramp.start;event.chopRamp=ramp.duration?ramp:undefined;
             }
             if(suffix.reverb){
-              const ramp=fitCondRamp(resolve(suffix.reverb,n.args,n),suffix.reverb,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.reverb,callArgs,n),suffix.reverb,event.dur);
               if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v<0||v>9))fail(n,'Call suffix reverb r must be 0–9.');
               event.reverb=Math.max(ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[]));event.reverbRamp=ramp.duration?ramp:undefined;
               if(suffix.roomSize!==undefined)event.roomSize=suffix.roomSize;
             }
             if(suffix.index){
-              const ramp=fitCondRamp(resolve(suffix.index,n.args,n),suffix.index,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.index,callArgs,n),suffix.index,event.dur);
               if([ramp.start,ramp.end].some(v=>v<0||v>20))fail(n,'Call suffix FM index i must be 0–20.');
               event.index=ramp;
             }
             if(suffix.wet){
-              const ramp=fitCondRamp(resolve(suffix.wet,n.args,n),suffix.wet,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.wet,callArgs,n),suffix.wet,event.dur);
               if([ramp.start,ramp.end].some(v=>v<0||v>9))fail(n,'Call suffix vocoder blend w must be 0–9.');
               event.vocoderMix=ramp;
             }
             if(suffix.skew){
-              const ramp=fitCondRamp(resolve(suffix.skew,n.args,n),suffix.skew,event.dur);
+              const ramp=fitCondRamp(resolve(suffix.skew,callArgs,n),suffix.skew,event.dur);
               if([ramp.start,ramp.end,...(ramp.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Call suffix skew amount must be -1 to 1.');
               event.skew=mapRamp(ramp,value=>Math.max(.01,1+value));
             }
