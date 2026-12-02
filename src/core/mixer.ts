@@ -19,6 +19,8 @@ export interface MixerChannel {
   id: string;
   label: string;
   kind: 'sound' | 'bus' | 'feedback';
+  /** Instrument fader: one channel shared by every call of a parameterised named definition. */
+  group?: boolean;
   from: number;
   to: number;
   stmtFrom: number;
@@ -440,6 +442,216 @@ function lineBoundsAt(source: string, pos: number): { lineFrom: number; lineTo: 
   return { lineFrom, lineTo: nl < 0 ? source.length : nl };
 }
 
+interface MixerDefinition {
+  name: string;
+  /** Start of the `name = …` statement. */
+  stmtFrom: number;
+  bodyFrom: number;
+  bodyTo: number;
+  /** Number of plain `*` placeholders opened by the body, i.e. the definition's arity. */
+  parameterCount: number;
+  /** 1-based argument index written as the volume by `v*` / `v*N[fn]`, when present. */
+  volumeArg?: number;
+}
+
+/** All `*` placeholders in a definition body in textual order; plain `*` opens the next argument, `*N` reuses one. */
+function mixerBodyStars(text: string, from: number, to: number): { pos: number; arg: number; plain: boolean }[] {
+  const stars: { pos: number; arg: number; plain: boolean }[] = [];
+  let opened = 0;
+  for (let i = from; i < to; i++) {
+    if (text[i] !== '*') continue;
+    const reference = text.slice(i + 1, to).match(/^\d+/);
+    if (reference) stars.push({ pos: i, arg: Number(reference[0]), plain: false });
+    else {
+      opened++;
+      stars.push({ pos: i, arg: opened, plain: true });
+    }
+  }
+  return stars;
+}
+
+/** Skip a group/bus processor tail such as `(…)v*` or `{…}v3r2` without crossing the next statement. */
+function skipDefinitionTail(text: string, pos: number): number {
+  let p = pos;
+  while (p < text.length && !/[\s;)}]/.test(text[p])) {
+    if (text[p] === '[') p = skipBalanced(text, p, '[', ']');
+    else p++;
+  }
+  return p;
+}
+
+/** Prepass: top-level `name = <body>` definitions with their body range and parameter arity. */
+function collectMixerDefinitions(scanText: string): MixerDefinition[] {
+  const defs: MixerDefinition[] = [];
+  const len = scanText.length;
+  let depth = 0;
+  for (let i = 0; i < len; i++) {
+    const ch = scanText[i];
+    if (ch === '(' || ch === '{' || ch === '[') {
+      depth++;
+      continue;
+    }
+    if (ch === ')' || ch === '}' || ch === ']') {
+      if (depth > 0) depth--;
+      continue;
+    }
+    if (depth !== 0 || !/[a-z_]/.test(ch)) continue;
+    // A definition must start a token: not the tail of an identifier, onset number, or @variable.
+    if (i > 0 && /[A-Za-z0-9_@]/.test(scanText[i - 1])) continue;
+    const ident = scanText.slice(i).match(/^[a-z_][A-Za-z_]+/);
+    if (!ident) continue;
+    const name = ident[0];
+    const afterName = i + name.length;
+    const assignment = scanText.slice(afterName).match(/^[ \t]*=/);
+    if (!assignment) continue;
+    let p = afterName + assignment[0].length;
+    while (p < len && /\s/.test(scanText[p])) p++;
+    const bodyFrom = p;
+    let scanStars = false;
+    if (p < len && scanText[p] === '[') {
+      // Pitch collection or GEN time table: no parameters.
+      p = skipBalanced(scanText, p, '[', ']');
+    } else if (p < len && scanText[p] === '"') {
+      // Sample alias: one or more quoted URLs, no parameters.
+      while (p < len && scanText[p] === '"') {
+        const close = scanText.indexOf('"', p + 1);
+        p = close < 0 ? len : close + 1;
+        while (p < len && /[ \t]/.test(scanText[p])) p++;
+        if (scanText[p] === ',') {
+          p++;
+          while (p < len && /[ \t]/.test(scanText[p])) p++;
+        }
+      }
+    } else if (p < len && (scanText[p] === '(' || scanText[p] === '{')) {
+      const close = scanText[p] === '(' ? ')' : '}';
+      p = skipBalanced(scanText, p, scanText[p] as '(' | '{', close);
+      p = skipDefinitionTail(scanText, p);
+      scanStars = true;
+    } else if (p < len) {
+      const repo = scanText.slice(p).match(/^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+(?=[\s;\n)]|$)/);
+      if (repo) p += repo[0].length;
+      else {
+        // Single-expression body (`s*:s*i*[amp]v*`).
+        while (p < len && !/[\s;)}]/.test(scanText[p])) {
+          if (scanText[p] === '[' || scanText[p] === '{' || scanText[p] === '(') {
+            const open = scanText[p] as '[' | '{' | '(';
+            p = skipBalanced(scanText, p, open, open === '[' ? ']' : open === '{' ? '}' : ')');
+          } else p++;
+        }
+        scanStars = true;
+      }
+    }
+    const bodyTo = p;
+    let parameterCount = 0;
+    let volumeArg: number | undefined;
+    if (scanStars && bodyTo > bodyFrom) {
+      const stars = mixerBodyStars(scanText, bodyFrom, bodyTo);
+      parameterCount = stars.reduce((total, star) => total + (star.plain ? 1 : 0), 0);
+      if (parameterCount > 0) {
+        for (let k = bodyFrom; k < bodyTo - 1; k++) {
+          if (scanText[k] !== 'v' || scanText[k + 1] !== '*') continue;
+          // `v` must be a modifier, not the tail of an identifier (e.g. a sample name).
+          if (k > bodyFrom && /[A-Za-z_]/.test(scanText[k - 1])) continue;
+          const reference = scanText.slice(k + 2, bodyTo).match(/^\d+/);
+          const arg = reference ? Number(reference[0]) : stars.find(star => star.pos === k + 1)?.arg;
+          if (arg && arg >= 1 && arg <= parameterCount) volumeArg = arg;
+          break;
+        }
+      }
+    }
+    defs.push({ name, stmtFrom: i, bodyFrom, bodyTo, parameterCount, volumeArg });
+    if (bodyTo > i) i = bodyTo - 1;
+  }
+  return defs;
+}
+
+/** Read a call's comma-separated arguments, keeping bracket/paren/brace groups balanced. */
+function scanMixerCallArgs(text: string, start: number): { from: number; to: number; text: string }[] | undefined {
+  const len = text.length;
+  let p = start;
+  while (p < len && (text[p] === ' ' || text[p] === '\t')) p++;
+  const args: { from: number; to: number; text: string }[] = [];
+  for (;;) {
+    const from = p;
+    let depth = 0;
+    while (p < len) {
+      const c = text[p];
+      if (c === '[' || c === '(' || c === '{') depth++;
+      else if (c === ']' || c === ')' || c === '}') {
+        if (depth === 0) break;
+        depth--;
+      } else if (depth === 0 && (c === ',' || c === ';' || c === '#' || /\s/.test(c))) break;
+      p++;
+    }
+    if (p === from || depth !== 0) return undefined;
+    args.push({ from, to: p, text: text.slice(from, p) });
+    let q = p;
+    while (q < len && (text[q] === ' ' || text[q] === '\t')) q++;
+    if (text[q] !== ',') break;
+    p = q + 1;
+  }
+  return args;
+}
+
+const MIXER_ARG_NUMBER_RE = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/** Every literal-argument call of a definition, with the span of the argument written as its volume. */
+function findMixerDefinitionCalls(scanText: string, def: MixerDefinition): { from: number; to: number; text: string; value: number }[] {
+  const calls: { from: number; to: number; text: string; value: number }[] = [];
+  if (!def.volumeArg) return calls;
+  const len = scanText.length;
+  let at = 0;
+  while (at < len) {
+    const idx = scanText.indexOf(def.name, at);
+    if (idx < 0) break;
+    at = idx + def.name.length;
+    // Skip section labels, config words, @variables and longer identifiers.
+    if (idx > 0 && /[A-Za-z_@;!]/.test(scanText[idx - 1])) continue;
+    if (at < len && /[A-Za-z_]/.test(scanText[at])) continue;
+    if (/^[ \t]*=/.test(scanText.slice(at))) continue;
+    const args = scanMixerCallArgs(scanText, at);
+    if (!args || args.length !== def.parameterCount) continue;
+    if (!args.every(arg => MIXER_ARG_NUMBER_RE.test(arg.text))) continue;
+    const volume = args[def.volumeArg - 1];
+    if (!volume) continue;
+    const value = Number(volume.text);
+    if (!Number.isFinite(value)) continue;
+    calls.push({ from: volume.from, to: volume.to, text: volume.text, value });
+  }
+  return calls;
+}
+
+/** Compact 0–9 volume text for instrument faders: at most three decimals, no trailing zeros. */
+function formatMixerGroupVolume(value: number): string {
+  const clamped = Math.max(0, Math.min(9, value));
+  const rounded = Number(clamped.toFixed(3));
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+/**
+ * Scale every call argument of a parameterised instrument by the same ratio.
+ * Written as one right-to-left pass so earlier spans stay valid.
+ */
+export function updateMixerGroupVolume(source: string, channel: MixerChannel, nextValue: number): { source: string; text: string } {
+  if (!Number.isFinite(nextValue)) return { source, text: channel.volume.text };
+  const text = formatMixerGroupVolume(nextValue);
+  const current = channel.volume.value;
+  const target = Math.max(0, Math.min(9, nextValue));
+  const ratio = current === 0 ? undefined : target / current;
+  const spans = [...channel.volume.allSpans].sort((a, b) => b.from - a.from);
+  let updated = source;
+  for (const span of spans) {
+    const raw = source.slice(span.from, span.to);
+    if (!MIXER_ARG_NUMBER_RE.test(raw)) continue;
+    const existing = Number(raw);
+    if (!Number.isFinite(existing) || existing < 0 || existing > 9) continue;
+    const value = ratio === undefined ? target : existing * ratio;
+    if (!Number.isFinite(value)) continue;
+    updated = updated.slice(0, span.from) + formatMixerGroupVolume(value) + updated.slice(span.to);
+  }
+  return { source: updated, text };
+}
+
 export function parseMixerChannels(source: string): MixerChannel[] {
   if (!source.trim()) return [];
   const literals = lyricRanges(source);
@@ -701,11 +913,47 @@ export function parseMixerChannels(source: string): MixerChannel[] {
           p = rhsEnd;
           continue;
         }
-        // Plain macro call (no own `v` modifier)
+        // Plain macro call. Current grammar has no call-level processors, but a call
+        // that does carry an explicit v/pan/effect chain must still expose a channel
+        // instead of being silently skipped. Leave plain argument calls untouched.
         p = afterIdent;
         while (p < regionTo && !/\s|;|\)|}/.test(scanText[p])) {
           if (scanText[p] === '[') p = skipBalanced(scanText, p, '[', ']');
           else p++;
+        }
+        if (p > afterIdent) {
+          let argsEnd = afterIdent;
+          for (;;) {
+            const variable = scanText.slice(argsEnd).match(/^@[A-Za-z0-9_-]+/);
+            const numeric = scanText.slice(argsEnd).match(NUM_RE);
+            const token = variable ?? numeric;
+            if (!token) break;
+            argsEnd += token[0].length;
+            if (scanText[argsEnd] !== ',') break;
+            argsEnd++;
+          }
+          // Only a real argument list followed by a processor chain can be a call channel;
+          // this keeps stray identifiers inside agent/group bodies out of the mixer.
+          const callMods = argsEnd > afterIdent ? parseModifierChain(source, scanText, argsEnd, p, false) : undefined;
+          if (callMods?.volume) {
+            const { lineFrom, lineTo } = lineBoundsAt(source, exprFrom);
+            channels.push({
+              id: `ch-${channels.length}-${exprFrom}`,
+              label: deriveSoundLabel(source.slice(exprFrom, p), ident),
+              kind: 'sound',
+              from: exprFrom,
+              to: p,
+              stmtFrom,
+              lineFrom,
+              lineTo,
+              muted: isMutedAt(exprFrom),
+              solo,
+              volume: callMods.volume,
+              pan: callMods.pan,
+              effects: callMods.effects,
+              meterKeys: [`${exprFrom}:${p}`],
+            });
+          }
         }
         continue;
       }
@@ -796,6 +1044,58 @@ export function parseMixerChannels(source: string): MixerChannel[] {
   };
 
   scanRegion(0, scanText.length, false);
+
+  // Instrument faders: one shared channel per parameterised definition, ordered by its
+  // first call. Existing channels keep their order and their literal-v semantics.
+  const definitions = collectMixerDefinitions(scanText);
+  if (definitions.length) {
+    const grouped: { orderPos: number; channel: MixerChannel }[] = [];
+    for (const def of definitions) {
+      if (!def.volumeArg || def.parameterCount < 1) continue;
+      if (channels.some(channel => channel.defName === def.name)) continue;
+      const calls = findMixerDefinitionCalls(scanText, def);
+      if (!calls.length) continue;
+      const first = calls[0];
+      const { lineFrom, lineTo } = lineBoundsAt(source, def.stmtFrom);
+      grouped.push({
+        orderPos: first.from,
+        channel: {
+          id: `def-${def.name}`,
+          label: `${def.name} · inst`,
+          kind: 'sound',
+          group: true,
+          from: def.bodyFrom,
+          to: def.bodyTo,
+          stmtFrom: def.stmtFrom,
+          lineFrom,
+          lineTo,
+          defName: def.name,
+          muted: isMutedAt(def.stmtFrom),
+          solo: false,
+          volume: {
+            kind: 'volume',
+            tag: 'v',
+            from: first.from,
+            to: first.to,
+            text: first.text,
+            value: first.value,
+            min: 0,
+            max: 9,
+            log: false,
+            allSpans: calls.map(call => ({ from: call.from, to: call.to })),
+          },
+          effects: [],
+          meterKeys: [],
+        },
+      });
+    }
+    grouped.sort((a, b) => a.orderPos - b.orderPos);
+    for (const { orderPos, channel } of grouped) {
+      const at = channels.findIndex(existing => existing.from > orderPos);
+      if (at < 0) channels.push(channel);
+      else channels.splice(at, 0, channel);
+    }
+  }
   return channels;
 }
 

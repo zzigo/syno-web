@@ -1,9 +1,9 @@
 import test from'node:test';import assert from'node:assert/strict';import{readFileSync,existsSync}from'node:fs';import{homedir}from'node:os';import{join}from'node:path';import{compile}from'../src/core/parser';import{presets}from'../src/core/presets';
-const source=readFileSync(new URL('../library/pieces/Studie-II-Hajdu.syn',import.meta.url),'utf8');
+const source=readFileSync(new URL('../library/pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn',import.meta.url),'utf8');
 test('Hajdu realization is compact, has 380 five-sine objects and preserves high components',()=>{
  const s=compile(source);assert.deepEqual(s.diagnostics,[]);assert.equal(s.events.length,1900);assert.equal(s.duration,175.527);assert.equal(s.outputBuses.length,1);assert.deepEqual(s.outputBuses[0].effects.map(e=>e.kind),['reverb','volume']);assert.ok(Math.max(...s.events.map(e=>e.freq.start))>17249);assert.ok(source.length<20000);
  const groups=new Map<number,typeof s.events>();for(const e of s.events)groups.set(e.from,[...groups.get(e.from)??[],e]);assert.equal(groups.size,380);assert.ok([...groups.values()].every(events=>events.length===5));
- assert.equal(presets.find(p=>p.file==='pieces/Studie-II-Hajdu.syn')?.category,'Pieces');assert.ok(presets.some(p=>p.file==='pieces/After-Studie-II.syn'));
+ assert.equal(presets.find(p=>p.file==='pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn')?.category,'Pieces');assert.ok(presets.some(p=>p.file==='pieces/2026-syNo-After-Studie-II/After-Studie-II.syn'));
 });
 const local=process.env.HAJDU_MAX_PATH??join(homedir(),"Library/Application Support/Cycling '74/Max 9/Examples/synths/very-special-guest/stockhausen-studie-II.maxpat");
 test('all translated pitches, dynamics, gates, onsets and family counts match the supplied Max event table',{skip:!existsSync(local)},()=>{

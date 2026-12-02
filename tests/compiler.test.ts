@@ -12,7 +12,12 @@ test('retains v1 sound atom, sweep, pan and ADSR semantics',()=>{
   assert.deepEqual(e.freq,{start:100,end:300,duration:1});assert.deepEqual(e.pan,{start:-1,end:1,duration:1});assert.equal(e.envelope,'9159');assert.equal(e.reverb,3);
 });
 test('presets compile with bounded finite values',()=>{
-  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0);assert.ok(s.duration<=240);for(const e of s.events){assert.ok(Number.isFinite(e.t));assert.ok(Number.isFinite(e.freq.start));assert.ok(e.dur>0);}}
+  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0);
+    // The full Stria reconstruction is deliberately 949 s; every other preset
+    // stays inside the four-minute browsing bound.
+    const bound=p.file==='pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn'?960:240;
+    assert.ok(s.duration<=bound,`${p.name}: ${s.duration}s`);
+    for(const e of s.events){assert.ok(Number.isFinite(e.t));assert.ok(Number.isFinite(e.freq.start));assert.ok(e.dur>0);}}
 });
 test('whitespace is parallel, offsets displace, finite loops repeat group duration',()=>{
   const s=compile("s220'1 0.5t330'1 (s440'0.25)4");assert.equal(s.events.length,6);

@@ -8,7 +8,7 @@ import {
   getCase,
   runVerification,
   RELATIVE_TOLERANCE,
-} from '../library/pieces/1977-Stria/tools/verify-spectrum.mjs';
+} from '../library/pieces/1977-John-Chowning-Stria/tools/verify-spectrum.mjs';
 
 const closeTo = (actual: number, expected: number, tolerance: number, label: string) => {
   const error = Math.abs(actual - expected);

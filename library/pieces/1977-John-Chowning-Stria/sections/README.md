@@ -14,6 +14,10 @@ self-contained native syNo score, timed from its own section origin:
 | `T754G.syn` | 47 | 110 s |
 | `END.syn` | 27 | 144 s |
 
+Every emitted number is display-rounded to **3 decimals** by default (integers
+print without `.0`, `-0` becomes `0`); the exact extraction stays in `../data/`.
+Add `--precision 12` or `--exact` to regenerate the unrounded scores.
+
 The complete arrangement (absolute times, 383 elements, 949 s) is
 [`../Stria-CCRMA.syn`](../Stria-CCRMA.syn). Sections overlap in the original, so
 they are not a partition: T286→T466 +4 s, T466→T610 +1 s, T610→T754G +1 s,
@@ -23,7 +27,7 @@ complete score to hear the arrangement.
 Do not edit these files by hand: regenerate them with
 
 ```sh
-node ../tools/import-csound.mjs /tmp/stria/stria-reference.csd --write
+node ../tools/import-csound.mjs /tmp/stria/stria-reference.csd --write   # default precision 3
 node ../tools/verify-reconstruction.mjs /tmp/stria/stria-reference.csd
 ```
 

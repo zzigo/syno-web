@@ -1609,6 +1609,21 @@ class Reader {
             } catch {
               this.p = saveP;
             }
+          } else if (/^(?:n\d|b\d|\d+(?:\.\d+)?[nb](?![A-Za-z0-9]))/.test(this.text.slice(this.p))) {
+            // Compact form without the second apostrophe: '[...]8n / '[...]n8.
+            const saveP = this.p;
+            try {
+              if (/^[nb]/.test(this.peek())) {
+                modulor = this.time();
+              } else {
+                const num = this.number(false);
+                if (num !== undefined && this.peek() === 'n') { this.p++; modulor = (4 / num) * (60 / this.tempo); }
+                else if (num !== undefined && this.peek() === 'b') { this.p++; modulor = num * (60 / this.tempo); }
+                else { this.p = saveP; }
+              }
+            } catch {
+              this.p = saveP;
+            }
           }
 
           const transforms: RhythmTransform[] = [];

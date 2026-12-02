@@ -272,7 +272,7 @@ The DNS record `syno.zztt.org` (A → 46.225.154.68) must be DNS-only for the ve
 
 ## Licensing and provenance
 
-New syNo instrument code: [0BSD](LICENSE). Reused generators, gateway SDK, runtimes, encoders and historical score-derived material retain their original terms: read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The historical Studie II translation is not relicensed as new 0BSD score data. The private repository does not imply permission to publish third-party historical score material independently. The `library/pieces/1977-Stria/` folder is a research reconstruction of John Chowning's *Stria* (1977) after Kevin Dahan's public Csound realisation; the musical work and the reconstruction remain their authors' and no recording is redistributed. Read [its provenance note](library/pieces/1977-Stria/PROVENANCE.md) and [technical report](library/pieces/1977-Stria/RECONSTRUCTION.md) before republishing.
+New syNo instrument code: [0BSD](LICENSE). Reused generators, gateway SDK, runtimes, encoders and historical score-derived material retain their original terms: read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The historical Studie II translation is not relicensed as new 0BSD score data. The private repository does not imply permission to publish third-party historical score material independently. The `library/pieces/1977-John-Chowning-Stria/` folder is a research reconstruction of John Chowning's *Stria* (1977) after Kevin Dahan's public Csound realisation; the musical work and the reconstruction remain their authors' and no recording is redistributed. Read [its provenance note](library/pieces/1977-John-Chowning-Stria/PROVENANCE.md) and [technical report](library/pieces/1977-John-Chowning-Stria/RECONSTRUCTION.md) before republishing.
 
 ## Full in-app reference
 
@@ -1109,6 +1109,20 @@ s220v3[env;pointer]'12.319</pre><p>This is function composition, available to am
 <h3>Golden pseudo-octave</h3><p>φ = (1+√5)/2 ≈ 1.6180339887. Its pseudo-octave is 1200·log2(φ) ≈ 833.0903 cents. <code>uGOL9</code> divides it into nine equal steps and <code>uGOL18</code> into eighteen; positions in <code>[n …]</code> and growth follow the active table.</p><pre>uGOL9
 o1000
 s[n1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The historical rounded ratio 1.618 and explicitly stored frequencies are distinct: write <code>u[…]:1.618/1</code> for the rounded period, or an absolute <code>u[f …]</code> table for stored Hz. Nothing is requantized to 12-EDO.</p>
+
+</details>
+
+<details>
+<summary>NAVIGATOR · whole-piece overview</summary>
+
+<h3>NAVIGATOR · the piece at a glance</h3><p>The band above the editor code is a Reaper-style overview of the whole compiled score, fitted to the available width. Each row is one voice: named instruments (<code>voiceName</code>, e.g. the five <code>vlna</code> variants of Stria) get their own colour and a legend chip; anonymous sounds are grouped by oscillator family (sine, triangle, saw, square, noise, input).</p><h4>What it shows</h4><ul><li><b>Cells</b>: one block per event, positioned and sized in real score seconds. A stepped pitch list such as <code>s[100 200 300]'2</code> is split at each step, so you can see how the list deploys over its gate; articulated cells (<code>'[x . x x]'4n</code>) appear as separate blocks with their pauses visible.</li><li><b>Sections</b>: dashed vertical lines with the <code>;name</code> label and a clickable top band.</li><li><b>Loop / period</b>: when the score declares a recurring root period, alternating bands mark each cycle and the period length is shown in the header. The written cells are never compressed or quantised: only the drawing has a 1.2 px minimum per cell, so tiny atoms remain visible.</li><li><b>Playhead</b>: the lime line follows the sounding score while playing (section auditions are drawn at their absolute position in the piece).</li></ul><h4>Navigation</h4><p>Click a cell to jump the editor caret to its notation and select the containing section. Click the top band to audition/select a section (uses the existing section queue). Focus the band and use ← / → to move between sections. Hover a cell for its voice and time range. Click legend chips to hide/show a voice; <b>show all</b> restores them. The chevron collapses the band; the state is remembered in this browser.</p><p class="muted">The navigator is a reading aid, not a second transport: it does not seek the audio clock. Jumping to source follows the existing editor selection and playback semantics.</p>
+
+</details>
+
+<details>
+<summary>Mixer · instrument faders for parameterised calls</summary>
+
+<h3>Mixer · named instruments</h3><p>Cmd/Ctrl+M opens the direct mixer. Ordinary generators appear when they carry an explicit <code>v</code>. A reusable instrument whose volume is an <b>argument</b> (<code>vl=s*:[s*i*]v*[amp]'*</code>) now appears as one <b>instrument fader</b> per definition: dragging it scales the volume argument of every call of that instrument proportionally, preserving the written relative dynamics. The channel is labelled with the definition name; meter, mute and solo are not defined for a shared instrument fader.</p><p>This is how a piece written as hundreds of identical calls (Stria's 383 <code>vlna</code> elements) becomes mixable without turning each call into its own strip. Per-call <code>v</code> clauses still create their own channels as before; calls that opt into an explicit modifier chain keep that behaviour.</p>
 
 </details>
 <!-- SYNO_HELP_END -->

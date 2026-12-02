@@ -1,4 +1,4 @@
-VERIFY.txt — regenerated artifacts for library/pieces/1977-Stria/
+VERIFY.txt — regenerated artifacts for library/pieces/1977-John-Chowning-Stria/
 The reference .csd is fetched, not committed; this file records the exact
 command and stdout used to regenerate data/{gen-tables,section-timing,score-stats,t466-reference}.json.
 

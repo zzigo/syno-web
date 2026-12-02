@@ -18,7 +18,7 @@ for i,(at,dur,freqs,levels) in enumerate(rows):
   attack=min(.12+.019*j,length*.2);release=min(.25+.021*j,length*.3);hold=length-attack-release
   text.append(f"{fmt(at+offset)}s{freq}v0'{fmt(attack)}>{fmt(level)}'{fmt(hold)}>0'{fmt(release)}e0p0")
  text.append('')
-(root/'library/pieces/After-Studie-I.syn').write_text('\n'.join(text)+'\n')
+(root/'library/pieces/2026-syNo-After-Studie-I/After-Studie-I.syn').write_text('\n'.join(text)+'\n')
 
 # A new sequence of fifteen objects, on a mathematical lattice rather than a copied score.
 text=['# AFTER STUDIE II / five-tone tape apparatus / original procedural miniature.', '# Reference: the instrument-construction research of Antonio de Sousa Dias.', '# https://github.com/asousadias/Stockhausen_ElektronischStudie2_1954', '# This is NOT his score excerpt and NOT a complete reconstruction of Studie II.', '# Frequencies derive independently from 100 * 5^(k/25); five mixture widths.', '# Five 55.5 ms sine slices excite a reverb; every dry slice ends at 277.5 ms.', '# Each output contour remains exactly ZERO through at least 350 ms.', '# Consequently only the chamber tail is heard. Reverb is the material, not decoration.', '# syNo r9 uses its existing synthetic 6.65 s stereo IR, not the historical 10 s chamber.', '# New onsets, envelopes and object order below are composed for this syNo miniature.', '# Loop OFF. Source/provenance: docs/historical-studies.md.','']
@@ -40,4 +40,4 @@ for i,index in enumerate(roots):
  text.append(f"# OBJECT {i+1:02} / lattice step {index}, mixture spacing {width}.")
  text.append(name+','.join([fmt(freqs[0]),*[fmt(f) for f in freqs[1:]],*[fmt(v) for v in levels]]))
  if i<14:text.append(';'+(['0.35','0.8','0.15','0.55','0.25'][i%5]))
-(root/'library/pieces/After-Studie-II.syn').write_text('\n'.join(text)+'\n')
+(root/'library/pieces/2026-syNo-After-Studie-II/After-Studie-II.syn').write_text('\n'.join(text)+'\n')

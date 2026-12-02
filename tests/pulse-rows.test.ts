@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import{readFileSync}from'node:fs';import{compile}from'../src/core/parser';
-const source=readFileSync(new URL('../library/pieces/Pulse-rows.syn',import.meta.url),'utf8'),bar=4*60/170,form=source.slice(0,source.indexOf('# PLAY THE FORM'));
+const source=readFileSync(new URL('../library/pieces/2026-syNo-Pulse-rows/Pulse-rows.syn',import.meta.url),'utf8'),bar=4*60/170,form=source.slice(0,source.indexOf('# PLAY THE FORM'));
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 test('Pulse rows is a finite 48-bar form, with one-bar instrument rows and a four-bar riser',()=>{
  const score=compile(source);assert.deepEqual(score.diagnostics,[]);close(score.duration,48*bar);assert.ok(score.events.length>500&&score.events.length<2048);

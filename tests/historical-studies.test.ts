@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{compile,eventData}from'../src/core/parser';import{rampValueAt}from'../src/core/curves';
-const read=(name:string)=>readFileSync(new URL('../library/pieces/'+name+'.syn',import.meta.url),'utf8');
+const read=(name:string)=>readFileSync(new URL('../library/pieces/2026-syNo-'+name+'/'+name+'.syn',import.meta.url),'utf8');
 test('After Studie I is a new forty-two second additive form with independently shaped pure components',()=>{
  const source=read('After-Studie-I'),s=compile(source);assert.deepEqual(s.diagnostics,[]);assert.equal(s.duration,42);assert.equal(s.events.length,44);assert.ok(s.events.every(e=>e.wave==='s'&&!e.modulation&&e.envelope==='off'&&e.volume.points?.at(-1)?.value===0));assert.deepEqual(eventData(s),eventData(compile(source)));
 });
@@ -9,5 +9,5 @@ test('After Studie II admits only chamber tails after the five dry slices have f
 });
 
 test('Reich remains a rotating transport-loop piece after the folder move',async()=>{
- const {presets}=await import('../src/core/presets');const p=presets.find(p=>p.file==='pieces/Reich-future.syn');assert.equal(p?.category,'Pieces');assert.equal(p?.loop,true);assert.deepEqual(compile(p!.code).diagnostics,[]);assert.ok(p!.code.includes('!f6:48 reichp 1'));assert.ok(!presets.some(p=>p.file==='sequences/Reich-future.syn'));
+ const {presets}=await import('../src/core/presets');const p=presets.find(p=>p.file==='pieces/2026-syNo-Reich-future/Reich-future.syn');assert.equal(p?.category,'Pieces');assert.equal(p?.loop,true);assert.deepEqual(compile(p!.code).diagnostics,[]);assert.ok(p!.code.includes('!f6:48 reichp 1'));assert.ok(!presets.some(p=>p.file==='sequences/Reich-future.syn'));
 });

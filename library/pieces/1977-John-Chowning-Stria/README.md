@@ -53,7 +53,7 @@ missing.
 | [sources/source-links.json](sources/source-links.json) | every URL checked, with status, retrieval date and rights |
 | `sections/T0.syn … END.syn` | six native section scores, each self-contained from its origin |
 | `Stria-CCRMA.syn` | complete native arrangement, 383 elements, 949 s |
-| `examples/` | ten studies: language features and historical fragments (also in Library → Stria 1977) |
+| `examples/` | ten studies: language features and historical fragments (also in Library, category Pieces) |
 | `data/` | GEN tables, section timing, statistics, T466 reference, spectrum check |
 | `tools/` | `import-csound.mjs`, `parse-score.mjs`, `verify-reconstruction.mjs`, `verify-spectrum.mjs` |
 

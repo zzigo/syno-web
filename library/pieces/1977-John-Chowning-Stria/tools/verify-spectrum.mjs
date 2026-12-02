@@ -304,7 +304,7 @@ function buildReport(results) {
   const passed = results.filter((result) => result.passes).length;
   const maxRelativeError = Math.max(...results.map((result) => result.comparison.maxRelativeError));
   return {
-    tool: 'library/pieces/1977-Stria/tools/verify-spectrum.mjs',
+    tool: 'library/pieces/1977-John-Chowning-Stria/tools/verify-spectrum.mjs',
     generatedBy: 'node tools/verify-spectrum.mjs',
     scope: SCOPE,
     validates: 'LANGUAGE GRAPH SEMANTICS AND MATHEMATICS ONLY — not the Web Audio implementation. The engine sums the same deviations, but this reference renderer is an offline mathematical check and is not bit-identical to the engine.',

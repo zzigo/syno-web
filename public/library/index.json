@@ -738,7 +738,7 @@
   {
     "name": "After Studie I · spectral miniature",
     "detail": "Original procedural study / pure sine spectra / 42 s / not a score reconstruction",
-    "file": "pieces/After-Studie-I.syn",
+    "file": "pieces/2026-syNo-After-Studie-I/After-Studie-I.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -746,7 +746,7 @@
   {
     "name": "After Studie II · tape apparatus",
     "detail": "Five-tone mixtures / hear only the chamber tail / original schedule",
-    "file": "pieces/After-Studie-II.syn",
+    "file": "pieces/2026-syNo-After-Studie-II/After-Studie-II.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -754,7 +754,7 @@
   {
     "name": "Cancion integrada · song architecture",
     "detail": "120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers",
-    "file": "pieces/Cancion-integrada.syn",
+    "file": "pieces/2026-syNo-Cancion-integrada/Cancion-integrada.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -762,7 +762,7 @@
   {
     "name": "Confluencias",
     "detail": "Six parts · 4:00 · 3–10 voices · play once",
-    "file": "pieces/Confluencias.syn",
+    "file": "pieces/2026-syNo-Confluencias/Confluencias.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -770,7 +770,7 @@
   {
     "name": "Corte Cero",
     "detail": "2:00 · 160 BPM · evolving feedback / sub pressure · play once",
-    "file": "pieces/Corte-cero.syn",
+    "file": "pieces/2026-syNo-Corte-cero/Corte-cero.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -778,7 +778,7 @@
   {
     "name": "Oneiric · full yaxu breaks",
     "detail": "2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once",
-    "file": "pieces/Oneiric-yaxu.syn",
+    "file": "pieces/2026-syNo-Oneiric-yaxu/Oneiric-yaxu.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -786,7 +786,7 @@
   {
     "name": "Pulse rows · drum-and-bass primer",
     "detail": "170 BPM / instrument rows / intro → groove → breaks → drops → outro",
-    "file": "pieces/Pulse-rows.syn",
+    "file": "pieces/2026-syNo-Pulse-rows/Pulse-rows.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -794,7 +794,7 @@
   {
     "name": "Reich · future",
     "detail": "Two Dorian cells · timed rotations of reichp",
-    "file": "pieces/Reich-future.syn",
+    "file": "pieces/2026-syNo-Reich-future/Reich-future.syn",
     "category": "Pieces",
     "loop": true,
     "seed": 3181
@@ -802,7 +802,95 @@
   {
     "name": "Soft machines · lyric song",
     "detail": "2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions",
-    "file": "pieces/Soft-machines.syn",
+    "file": "pieces/2026-syNo-Soft-machines/Soft-machines.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 01 · Parallel FM",
+    "detail": "Two modulators summed into one carrier · analysis",
+    "file": "pieces/1977-John-Chowning-Stria/examples/01-Parallel-FM.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 02 · Nested FM",
+    "detail": "Colon cascades inside a parallel group · five oscillators",
+    "file": "pieces/1977-John-Chowning-Stria/examples/02-Nested-FM.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 03 · Golden spectrum",
+    "detail": "uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz",
+    "file": "pieces/1977-John-Chowning-Stria/examples/03-Golden-Spectrum.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 04 · GEN time warping",
+    "detail": "[func;attack,decay] LINEN pointer and an arbitrary pointer function",
+    "file": "pieces/1977-John-Chowning-Stria/examples/04-GEN-Time-Warp.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 05 · Frequency skew",
+    "detail": "One multiplier moves the whole FM graph · contrast with carrier vibrato",
+    "file": "pieces/1977-John-Chowning-Stria/examples/05-Frequency-Skew.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 06 · T466-1 reference",
+    "detail": "Baudouin Table 3 element · documented mapping · four raw gains",
+    "file": "pieces/1977-John-Chowning-Stria/examples/06-T466-Reference.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 07 · Quadraphony",
+    "detail": "Four independent output gains · historical FL/FR/RR/RL values",
+    "file": "pieces/1977-John-Chowning-Stria/examples/07-Quadraphony.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 08 · Recursive event",
+    "detail": "EVENT2 relationships as an L-system · not the recovered SAIL source",
+    "file": "pieces/1977-John-Chowning-Stria/examples/08-Recursive-Event.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 09 · Historical reverb",
+    "detail": "Send structure and section timing · topology not reproduced",
+    "file": "pieces/1977-John-Chowning-Stria/examples/09-Historical-Reverb.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · 10 · Stereo fallback",
+    "detail": "The same two golden modulators without a speaker layout",
+    "file": "pieces/1977-John-Chowning-Stria/examples/10-Quadraphony-stereo.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Stria · complete reconstruction",
+    "detail": "383 elements · 949 s · four raw outputs · the full piece",
+    "file": "pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -810,7 +898,7 @@
   {
     "name": "Studie II · Hajdu → syNo",
     "detail": "380 mixture events / 1,900 sinusoids / shared chamber / ~2:56",
-    "file": "pieces/Studie-II-Hajdu.syn",
+    "file": "pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -920,86 +1008,6 @@
     "detail": "Stereo / raw rings / surround / overhead presets · compare roles",
     "file": "spatial/09-Layout-desk.syn",
     "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 01 · Parallel FM",
-    "detail": "Two modulators summed into one carrier · analysis",
-    "file": "pieces/1977-Stria/examples/01-Parallel-FM.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 02 · Nested FM",
-    "detail": "Colon cascades inside a parallel group · five oscillators",
-    "file": "pieces/1977-Stria/examples/02-Nested-FM.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 03 · Golden spectrum",
-    "detail": "uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz",
-    "file": "pieces/1977-Stria/examples/03-Golden-Spectrum.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 04 · GEN time warping",
-    "detail": "[func;attack,decay] LINEN pointer and an arbitrary pointer function",
-    "file": "pieces/1977-Stria/examples/04-GEN-Time-Warp.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 05 · Frequency skew",
-    "detail": "One multiplier moves the whole FM graph · contrast with carrier vibrato",
-    "file": "pieces/1977-Stria/examples/05-Frequency-Skew.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 06 · T466-1 reference",
-    "detail": "Baudouin Table 3 element · documented mapping · four raw gains",
-    "file": "pieces/1977-Stria/examples/06-T466-Reference.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 07 · Quadraphony",
-    "detail": "Four independent output gains · historical FL/FR/RR/RL values",
-    "file": "pieces/1977-Stria/examples/07-Quadraphony.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 08 · Recursive event",
-    "detail": "EVENT2 relationships as an L-system · not the recovered SAIL source",
-    "file": "pieces/1977-Stria/examples/08-Recursive-Event.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 09 · Historical reverb",
-    "detail": "Send structure and section timing · topology not reproduced",
-    "file": "pieces/1977-Stria/examples/09-Historical-Reverb.syn",
-    "category": "Stria 1977",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Stria 10 · Stereo fallback",
-    "detail": "The same two golden modulators without a speaker layout",
-    "file": "pieces/1977-Stria/examples/10-Quadraphony-stereo.syn",
-    "category": "Stria 1977",
     "loop": false,
     "seed": 3181
   },

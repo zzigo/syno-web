@@ -8,6 +8,12 @@
  *   node tools/import-csound.mjs --fetch --write
  *   node tools/import-csound.mjs /tmp/stria/stria-reference.csd --stdout T466
  *   node tools/import-csound.mjs /tmp/stria/stria-reference.csd --verify
+ *   node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write --precision 6
+ *   node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write --exact
+ *
+ * Display precision: every emitted number is rounded to --precision decimals
+ * (default 3, so 0.0557108233095435 prints as 0.056). --precision 12 or
+ * --exact disables rounding and reproduces the original full-precision files.
  *
  * Output (default: sections/):
  *   T0.syn T286.syn T466.syn T610.syn T754G.syn END.syn   (self-contained, local time)
@@ -48,10 +54,38 @@ const VARIANTS = [
   { amp: 7, ia: 3, name: 'vlbb' },
 ];
 
+// ---- display precision -----------------------------------------------------
+// The extraction keeps full double precision in data/. The emitted native scores
+// are display-rounded for legibility; 12 or more decimals is exact mode, which
+// reproduces the pre-precision output byte-for-byte.
+export const DEFAULT_PRECISION = 3;
+export const EXACT_PRECISION = 12;
+let displayPrecision = DEFAULT_PRECISION;
+
+export function setPrecision(value = DEFAULT_PRECISION) {
+  if (value === 'exact' || value === Infinity) {
+    displayPrecision = EXACT_PRECISION;
+    return displayPrecision;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw Error(`--precision needs a non-negative integer, got ${value}`);
+  }
+  displayPrecision = parsed;
+  return displayPrecision;
+}
+
+export const getPrecision = () => displayPrecision;
+
 export const n = (value) => {
   if (!Number.isFinite(value)) throw Error(`Not a number: ${value}`);
+  if (displayPrecision < EXACT_PRECISION) {
+    // Round, trim trailing zeros, print integers without .0 and normalise -0.
+    const rounded = Number(value.toFixed(displayPrecision));
+    return String(rounded === 0 ? 0 : rounded);
+  }
   const text = String(value).replace('e+', 'e');
-  return text;
+  return text === '-0' ? '0' : text;
 };
 
 function parseGenTables(lines) {
@@ -238,12 +272,16 @@ let sections_sha = REFERENCE_SHA256;
 
 function main() {
   const args = process.argv.slice(2);
+  const option = (name) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : null; };
+  const valueOptions = new Set(['--precision', '--stdout', '--dir']);
   const fetchMode = args.includes('--fetch');
   const write = args.includes('--write');
   const verify = args.includes('--verify');
-  const stdoutSection = args.includes('--stdout') ? args[args.indexOf('--stdout') + 1] : null;
-  const pathArg = args.find((arg) => !arg.startsWith('--') && arg !== stdoutSection);
-  const outDir = args.includes('--dir') ? args[args.indexOf('--dir') + 1] : DEFAULT_OUT;
+  const stdoutSection = option('--stdout');
+  const outDir = option('--dir') ?? DEFAULT_OUT;
+  if (args.includes('--exact')) setPrecision('exact');
+  else if (option('--precision') !== null) setPrecision(option('--precision'));
+  const pathArg = args.find((arg, index) => !arg.startsWith('--') && !valueOptions.has(args[index - 1]));
 
   let text;
   if (fetchMode) {
@@ -266,6 +304,7 @@ function main() {
 
   const summary = built.map((item) => `${item.name}: ${item.count} events, ${item.text.length} chars`);
   console.log(`Reference: ${sections_source}\nSHA-256: ${sections_sha}`);
+  console.log(getPrecision() >= EXACT_PRECISION ? 'Display precision: exact (unrounded)' : `Display precision: ${getPrecision()} decimals`);
   console.log(summary.join('\n'));
   console.log(`Stria-CCRMA.syn: ${score.events.length} events, ${full.length} chars`);
   if (verify) {

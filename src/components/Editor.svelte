@@ -13,6 +13,7 @@
   import {scoreColors as colors} from '../editor/syntax';
   import type { VisualMode } from '../core/visualization';
   import { ChevronDown } from '@lucide/svelte';
+  import Navigator from './Navigator.svelte';
   import { registerEditor, changeNumber } from '../editor/controller';
   let {documentId='editor'}:{documentId?:string}=$props();
   const active=$derived(session.activeDocumentId===documentId);
@@ -119,6 +120,7 @@
 
     <div class="visual-select"><select aria-label="Right-side visualization" title="Visual messages: !vc / !vp / !vf / !vl / !vs / !vt / !vh" value={session.visualization} onchange={(event)=>chooseVisualization(event.currentTarget.value as VisualMode)}><option value="cube">fold · room</option><option value="parameters">parameters · @XYZ</option><option value="phyllotaxis">phyllotaxis</option><option value="lsystem">branches</option><option value="stocky">stocky · score</option><option value="spatial">spatial · speakers</option><option value="hydra">hydra · h[]</option></select><ChevronDown size={10} aria-hidden="true"/></div>
   </div>
+  <Navigator />
   <div class="editor-body">
     <div class="editor-host" data-wrap={wrapMode} style:--score-width={wrapMode===1?'70vw':'30vw'} bind:this={host}></div>
     <button type="button" class="editor-orbit-zone" class:panning={camera.panMode} style:pointer-events={session.draggingPod?'none':undefined} style:width={wrapMode===1?'30%':wrapMode===2?'70%':'43%'} use:visualDrag aria-label="Orbit the embedded FOLD view" title="Drag to rotate · pinch to zoom · Shift+drag / Shift+scroll to pan"></button>

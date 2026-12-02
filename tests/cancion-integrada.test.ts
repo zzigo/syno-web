@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compile,eventData} from '../src/core/parser';
 
-const source=readFileSync(new URL('../library/pieces/Cancion-integrada.syn',import.meta.url),'utf8');
+const source=readFileSync(new URL('../library/pieces/2026-syNo-Cancion-integrada/Cancion-integrada.syn',import.meta.url),'utf8');
 
 test('Cancion integrada is an 80-bar song at 120 BPM with six balanced sections and zero diagnostics',()=>{
  const score=compile(source);

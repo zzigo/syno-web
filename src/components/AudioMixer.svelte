@@ -11,6 +11,7 @@
     toggleMixerMuteInSource,
     toggleMixerSoloInSource,
     toggleMonitorInSource,
+    updateMixerGroupVolume,
     type MixerChannel,
     type MixerParam
   } from '../core/mixer';
@@ -81,9 +82,15 @@
     if (!queuedSpan) return;
     const { channelIndex, role, fxIndex, unit } = queuedSpan;
     queuedSpan = undefined;
-    const param = resolveParam(channels[channelIndex], role, fxIndex);
+    const channel = channels[channelIndex];
+    const param = resolveParam(channel, role, fxIndex);
     if (!param) return;
     const val = mixerParamValueAt(param, unit);
+    if (channel.group && role === 'volume') {
+      // Instrument faders scale every call argument; the whole document is validated before commit.
+      applyMixerDocument(updateMixerGroupVolume(session.source, channel, val).source, 'structural');
+      return;
+    }
     const text = formatMixerParam(param, val);
     applyMixerSpan(param.from, param.to, text);
   }
@@ -166,11 +173,16 @@
   }
 
   function stepParam(channelIndex: number, role: 'volume' | 'pan' | 'fx', fxIndex: number, dir: number, fine = false) {
-    const param = resolveParam(channels[channelIndex], role, fxIndex);
+    const channel = channels[channelIndex];
+    const param = resolveParam(channel, role, fxIndex);
     if (!param) return;
     const step = fine ? 0.01 : 0.05;
     const nextUnit = Math.max(0, Math.min(1, mixerParamPosition(param) + dir * step));
     const val = mixerParamValueAt(param, nextUnit);
+    if (channel.group && role === 'volume') {
+      applyMixerDocument(updateMixerGroupVolume(session.source, channel, val).source, 'structural');
+      return;
+    }
     applyMixerSpan(param.from, param.to, formatMixerParam(param, val));
   }
 
@@ -238,7 +250,7 @@
     <div class="mixer-body">
       <div class="mixer-strips">
         {#if channels.length === 0}
-          <p class="mixer-empty">Add explicit <code>v</code> to any generator (e.g. <code>s220v4</code>, <code>&#123;…&#125;v5</code>) to expose its mixer strip.</p>
+          <p class="mixer-empty">Add explicit <code>v</code> to any generator (e.g. <code>s220v4</code>, <code>&#123;…&#125;v5</code>) to expose its mixer strip. A named instrument with <code>v*</code> (e.g. <code>inst=s*v*</code>) gets one INST fader for all its calls.</p>
         {/if}
 
         {#each channels as ch, idx (ch.id)}
@@ -327,14 +339,15 @@
 
             <div
               class="fader-line"
+              class:inst-fader={ch.group}
               role="slider"
               tabindex="0"
-              aria-label={`${ch.label} volume`}
+              aria-label={ch.group ? `${ch.label} instrument volume` : `${ch.label} volume`}
               aria-orientation="vertical"
               aria-valuemin={0}
               aria-valuemax={9}
               aria-valuenow={ch.volume.value}
-              title={`v${ch.volume.text} · drag ↑↓`}
+              title={ch.group ? `v${ch.volume.text} · instrument fader · scales every call argument` : `v${ch.volume.text} · drag ↑↓`}
               onpointerdown={e => startFaderDrag(e, idx)}
               onpointermove={moveFaderDrag}
               onpointerup={endDrag}
@@ -362,24 +375,31 @@
               onclick={() => jumpEditorTo(ch.from)}
             >{ch.label}</button>
 
-            <div class="ms-row" role="group" aria-label={`${ch.label} mute and solo`}>
-              <button
-                type="button"
-                class="ms-btn mute-btn"
-                class:lit={ch.muted}
-                aria-pressed={ch.muted}
-                title={ch.muted ? 'Unmute line (remove #)' : 'Mute line (# comment)'}
-                onclick={() => toggleMute(ch)}
-              >M</button>
-              <button
-                type="button"
-                class="ms-btn solo-btn"
-                class:lit={ch.solo}
-                aria-pressed={ch.solo}
-                title={ch.solo ? 'Clear § solo' : 'Solo generator (§)'}
-                onclick={() => toggleSolo(ch)}
-              >S</button>
-            </div>
+            {#if ch.group}
+              <span
+                class="inst-badge"
+                title="instrument fader · scales every call argument (per-call mute/solo not available)"
+              >INST</span>
+            {:else}
+              <div class="ms-row" role="group" aria-label={`${ch.label} mute and solo`}>
+                <button
+                  type="button"
+                  class="ms-btn mute-btn"
+                  class:lit={ch.muted}
+                  aria-pressed={ch.muted}
+                  title={ch.muted ? 'Unmute line (remove #)' : 'Mute line (# comment)'}
+                  onclick={() => toggleMute(ch)}
+                >M</button>
+                <button
+                  type="button"
+                  class="ms-btn solo-btn"
+                  class:lit={ch.solo}
+                  aria-pressed={ch.solo}
+                  title={ch.solo ? 'Clear § solo' : 'Solo generator (§)'}
+                  onclick={() => toggleSolo(ch)}
+                >S</button>
+              </div>
+            {/if}
           </div>
         {/each}
       </div>
@@ -736,6 +756,30 @@
   .solo-btn.lit {
     border-color: #e6be46;
     color: #ffd043;
+  }
+
+  .inst-badge {
+    width: 100%;
+    height: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    box-sizing: border-box;
+    border: 1px solid #2b4a56;
+    color: #8fc4d6;
+    font-size: 7px;
+    letter-spacing: 0.08em;
+    cursor: help;
+  }
+
+  .fader-line.inst-fader .wire-cap {
+    border-color: #8fc4d6;
+  }
+
+  .fader-line.inst-fader:hover .wire-cap,
+  .fader-line.inst-fader:focus-visible .wire-cap {
+    border-color: #c8ecf7;
   }
 
   .master-strip {

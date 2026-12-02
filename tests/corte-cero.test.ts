@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compile,eventData} from '../src/core/parser';
 import {presets} from '../src/core/presets';
-const source=readFileSync(new URL('../library/pieces/Corte-cero.syn',import.meta.url),'utf8');
+const source=readFileSync(new URL('../library/pieces/2026-syNo-Corte-cero/Corte-cero.syn',import.meta.url),'utf8');
 test('Corte Cero lasts two minutes and sends every excitation through a return circuit',()=>{
  const s=compile(source,3181);assert.deepEqual(s.diagnostics,[]);assert.ok(Math.abs(s.duration-120)<1e-9);
  assert.equal(s.feedback.length,16);assert.equal(s.outputBuses.length,20);assert.ok(s.events.every(e=>e.feedbackBus!==undefined));
  assert.deepEqual(s.feedback.filter(c=>c.band).map(c=>Math.round(c.t)),[0,30,60,90]);
  assert.deepEqual(eventData(s),eventData(compile(source,3181)));
- const preset=presets.find(p=>p.file==='pieces/Corte-cero.syn');assert.equal(preset?.category,'Pieces');assert.equal(preset?.loop,false);
+ const preset=presets.find(p=>p.file==='pieces/2026-syNo-Corte-cero/Corte-cero.syn');assert.equal(preset?.category,'Pieces');assert.equal(preset?.loop,false);
 });
 test('the 160 BPM grid spans eighty beats per block while bandwidth, space and gates transform',()=>{
  const s=compile(source);for(const c of s.feedback.filter(c=>c.band)){

@@ -233,7 +233,7 @@ not the score horizon.
 
 | Csound | syNo | Calibration / note |
 | --- | --- | --- |
-| `p2` onset, `p3` duration | onset prefix, `'` gate | seconds, exact printed values |
+| `p2` onset, `p3` duration | onset prefix, `'` gate | seconds; display-rounded (see §Display precision) |
 | `p4` amp × `p15` distance | GEN amplitude magnitude `v*[…]` | calibrated `v = amp·distance/100`; a constant system gain, not a measured level |
 | `p5` Fc | carrier frequency | exact |
 | `p6` FmA, `p9` FmB | parallel operator frequencies | exact |
@@ -242,21 +242,32 @@ not the score horizon.
 | `p12` attack, `p13` decay | `[function;attack,decay]` | same four-region pointer as `kndx` |
 | `p14` skew, `p29` GEN | `%*[skewFn;attack,decay]` | factor `1 + p14·F6(t)`; effective F6 |
 | `p16` reverb send | `r = 9·p16` | approximate; syNo reverb is a shared convolution send |
-| `p22…p25` channel gains | `p[o g1 g2 g3 g4]`, `g = 9·p` | exact to printed precision; 9 = unity |
+| `p22…p25` channel gains | `p[o g1 g2 g3 g4]`, `g = 9·p` | display-rounded; 9 = unity |
 | `p28` amp GEN, `p30` ia GEN | five `vlna` variants | combos: (F2,F3) 284, (F2,F2) 30, (F7,F3) 37, (F7,F2) 5, (F2,F5) 27 |
 
 The importer emits one 17-argument definition per variant and one call per
-element, e.g.:
+element, e.g. at the default display precision:
 
 ```
 vlaa=s*:[s*i*>*[genb;*,*] s*i*>*[genc;*5,*6]]%*[gene;*5,*6]v*[gena;*5,*6]p[o* * * *]'*r*
-0vlaa2618,4235.924,0.0557108233095435,0.222843293238174,1.38481795297358,2.30572189170102,4235.924,0,1.02284329323817,0.00603328971269218,0.5054785934567828,0.7421308393319532,8.969350133499777,0,0,6.92408976486792,1.3499999999999999
+0vlaa2618,4235.924,0.056,0.223,1.385,2.306,4235.924,0,1.023,0.006,0.505,0.742,8.969,0,0,6.924,1.35
 ```
 
-This keeps every historical number (no rounding to one or two decimals) while
-making the score readable and reproducible. The parser's score-size guard was
-raised from 64 000 to 262 144 characters so the complete 98 704-character score
-can be compiled; nothing else about the limit changed.
+### Display precision
+
+The readable scores are rounded to **3 decimals** for legibility — at most
+0.0005 absolute in Hz, seconds, index or gain per emitted number. The exact
+extraction is not rounded: it stays in `data/` (`t466-reference.json`,
+`section-timing.json`, the GEN tables) and remains the authority for every
+number in this report. Regenerate full precision at any time with
+`--precision 12` (or `--exact`), which reproduces the original unrounded output
+byte-for-byte.
+
+`Stria-CCRMA.syn` is registered in the Library (category **Pieces**, Loop OFF)
+so the complete reconstruction can be opened from the browser; the six section
+scores are deliberately not registered. The rounded complete score is 42 193
+characters (the unrounded one was 98 704); the parser's score-size guard remains
+262 144 characters.
 
 ## 5. Regenerating
 
@@ -265,8 +276,10 @@ can be compiled; nothing else about the limit changed.
 curl -L https://raw.githubusercontent.com/TheSoundofAIOSR/csound-web/main/stria.csd -o /tmp/stria/stria-reference.csd
 
 node tools/import-csound.mjs /tmp/stria/stria-reference.csd --verify
-node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write   # sections + Stria-CCRMA.syn
-node tools/verify-reconstruction.mjs /tmp/stria/stria-reference.csd   # byte-identical + counts
+node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write   # readable scores, default precision 3
+node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write --precision 6   # finer display
+node tools/import-csound.mjs /tmp/stria/stria-reference.csd --write --exact         # unrounded
+node tools/verify-reconstruction.mjs /tmp/stria/stria-reference.csd   # byte-identical (same precision) + counts
 node tools/verify-spectrum.mjs                                         # FM spectrum mathematics
 npm test                                                              # includes tests/stria-reconstruction.test.ts
 ```
@@ -282,7 +295,10 @@ npm test                                                              # includes
 - T466-1 fields (frequency, both modulator frequencies, both GEN indices at t=0,
   skew delta, channel gains, reverb, duration) are asserted against the reference.
 - The generated files are byte-identical to a fresh import from the pinned
-  reference (checked by `tools/verify-reconstruction.mjs`).
+  reference at the same display precision (checked by
+  `tools/verify-reconstruction.mjs`); every reported value is asserted from the
+  rounded display form with a ≤0.001 s tolerance, while the data JSON keeps the
+  unrounded extraction.
 - FM spectrum (`tools/verify-spectrum.mjs`, `data/spectrum-check.json`): the
   stationary parallel-FM spectrum is compared against `Jn(I1)·Jm(I2)` products
   with complex summation of coincident partials, using an independent

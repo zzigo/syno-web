@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compile,eventData} from '../src/core/parser';
 import {presets} from '../src/core/presets';
-const source=readFileSync(new URL('../library/pieces/Confluencias.syn',import.meta.url),'utf8');
+const source=readFileSync(new URL('../library/pieces/2026-syNo-Confluencias/Confluencias.syn',import.meta.url),'utf8');
 test('Confluencias has six forty-second parts and stays between three and ten principal voices',()=>{
  const score=compile(source,3181);assert.deepEqual(score.diagnostics,[]);assert.equal(score.duration,240);assert.equal(score.lSystems[0].word,'ABCDEF');
  const voices=[...score.events.filter(e=>e.feedbackBus===undefined).map(e=>({t:e.t,end:e.t+e.dur,weight:1})),...score.feedback.map(c=>({t:c.t,end:c.t+c.dur,weight:c.band?2:1}))];
@@ -26,5 +26,5 @@ test('the climax contains a five-voice synchronous unison and recurring homorhyt
 });
 test('named growth expressions restore the caller controls instead of colouring later sections',()=>{
  const s=compile("grow=(G N2 s110'0.1) grow t220'1");assert.deepEqual(s.diagnostics,[]);assert.equal(s.events.filter(e=>e.wave==='t').length,1);assert.equal(s.events.find(e=>e.wave==='t')?.node,undefined);
- const preset=presets.find(p=>p.file==='pieces/Confluencias.syn');assert.equal(preset?.category,'Pieces');assert.equal(preset?.loop,false);assert.equal(preset?.seed,3181);
+ const preset=presets.find(p=>p.file==='pieces/2026-syNo-Confluencias/Confluencias.syn');assert.equal(preset?.category,'Pieces');assert.equal(preset?.loop,false);assert.equal(preset?.seed,3181);
 });

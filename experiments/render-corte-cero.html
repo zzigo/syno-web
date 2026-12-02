@@ -5,7 +5,7 @@ import {compile} from '/src/core/parser.ts';
 import {AudioEngine} from '/src/audio/engine.ts';
 import {createFeedbackCircuit} from '/src/audio/feedback.ts';
 import {createOutputBus} from '/src/audio/output-bus.ts';
-const source=await (await fetch('/library/pieces/Corte-cero.syn')).text(),score=compile(source,3181);
+const source=await (await fetch('/library/pieces/2026-syNo-Corte-cero/Corte-cero.syn')).text(),score=compile(source,3181);
 const report=document.querySelector('#report'),button=document.querySelector('#render');
 report.textContent=JSON.stringify({ready:!score.diagnostics.length,duration:score.duration,notes:score.events.length,diagnostics:score.diagnostics},null,2);button.disabled=!!score.diagnostics.length;
 button.onclick=async()=>{button.disabled=true;report.textContent='Rendering the complete score offline, including effect tails…';try{

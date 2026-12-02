@@ -48,22 +48,23 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Named-sections.syn','Three rooms · named sections','!t title / ;intro / Cmd brackets / Stocky score / F follow'],
  ['Random-choices.syn','Random · exact choices and ranges','Space = comma / colon = continuous / frequency, time and controls'],
  ['buses/04-Shared-duration.syn','Shared duration · seven tones','One bus gesture / missing gates inherit / written durations retained'],
- ['pieces/Studie-II-Hajdu.syn','Studie II · Hajdu → syNo','380 mixture events / 1,900 sinusoids / shared chamber / ~2:56'],
- ['pieces/1977-Stria/examples/01-Parallel-FM.syn','Stria 01 · Parallel FM','Two modulators summed into one carrier · analysis'],
- ['pieces/1977-Stria/examples/02-Nested-FM.syn','Stria 02 · Nested FM','Colon cascades inside a parallel group · five oscillators'],
- ['pieces/1977-Stria/examples/03-Golden-Spectrum.syn','Stria 03 · Golden spectrum','uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz'],
- ['pieces/1977-Stria/examples/04-GEN-Time-Warp.syn','Stria 04 · GEN time warping','[func;attack,decay] LINEN pointer and an arbitrary pointer function'],
- ['pieces/1977-Stria/examples/05-Frequency-Skew.syn','Stria 05 · Frequency skew','One multiplier moves the whole FM graph · contrast with carrier vibrato'],
- ['pieces/1977-Stria/examples/06-T466-Reference.syn','Stria 06 · T466-1 reference','Baudouin Table 3 element · documented mapping · four raw gains'],
- ['pieces/1977-Stria/examples/07-Quadraphony.syn','Stria 07 · Quadraphony','Four independent output gains · historical FL/FR/RR/RL values'],
- ['pieces/1977-Stria/examples/08-Recursive-Event.syn','Stria 08 · Recursive event','EVENT2 relationships as an L-system · not the recovered SAIL source'],
- ['pieces/1977-Stria/examples/09-Historical-Reverb.syn','Stria 09 · Historical reverb','Send structure and section timing · topology not reproduced'],
- ['pieces/1977-Stria/examples/10-Quadraphony-stereo.syn','Stria 10 · Stereo fallback','The same two golden modulators without a speaker layout'],
+ ['pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn','Studie II · Hajdu → syNo','380 mixture events / 1,900 sinusoids / shared chamber / ~2:56'],
+ ['pieces/1977-John-Chowning-Stria/examples/01-Parallel-FM.syn','Stria · 01 · Parallel FM','Two modulators summed into one carrier · analysis'],
+ ['pieces/1977-John-Chowning-Stria/examples/02-Nested-FM.syn','Stria · 02 · Nested FM','Colon cascades inside a parallel group · five oscillators'],
+ ['pieces/1977-John-Chowning-Stria/examples/03-Golden-Spectrum.syn','Stria · 03 · Golden spectrum','uGOL9 / uGOL18 pseudo-octave · two golden modulators on 550 Hz'],
+ ['pieces/1977-John-Chowning-Stria/examples/04-GEN-Time-Warp.syn','Stria · 04 · GEN time warping','[func;attack,decay] LINEN pointer and an arbitrary pointer function'],
+ ['pieces/1977-John-Chowning-Stria/examples/05-Frequency-Skew.syn','Stria · 05 · Frequency skew','One multiplier moves the whole FM graph · contrast with carrier vibrato'],
+ ['pieces/1977-John-Chowning-Stria/examples/06-T466-Reference.syn','Stria · 06 · T466-1 reference','Baudouin Table 3 element · documented mapping · four raw gains'],
+ ['pieces/1977-John-Chowning-Stria/examples/07-Quadraphony.syn','Stria · 07 · Quadraphony','Four independent output gains · historical FL/FR/RR/RL values'],
+ ['pieces/1977-John-Chowning-Stria/examples/08-Recursive-Event.syn','Stria · 08 · Recursive event','EVENT2 relationships as an L-system · not the recovered SAIL source'],
+ ['pieces/1977-John-Chowning-Stria/examples/09-Historical-Reverb.syn','Stria · 09 · Historical reverb','Send structure and section timing · topology not reproduced'],
+ ['pieces/1977-John-Chowning-Stria/examples/10-Quadraphony-stereo.syn','Stria · 10 · Stereo fallback','The same two golden modulators without a speaker layout'],
+ ['pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn','Stria · complete reconstruction','383 elements · 949 s · four raw outputs · the full piece'],
  ['tunings/16-Absolute-Hz.syn','Absolute Hz · one table','u[f ...] / exact discrete frequencies / indexed voices / growth'],
- ['pieces/After-Studie-I.syn','After Studie I · spectral miniature','Original procedural study / pure sine spectra / 42 s / not a score reconstruction'],
- ['pieces/After-Studie-II.syn','After Studie II · tape apparatus','Five-tone mixtures / hear only the chamber tail / original schedule'],
- ['pieces/Soft-machines.syn','Soft machines · lyric song','2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions'],
- ['pieces/Cancion-integrada.syn','Cancion integrada · song architecture','120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers'],
+ ['pieces/2026-syNo-After-Studie-I/After-Studie-I.syn','After Studie I · spectral miniature','Original procedural study / pure sine spectra / 42 s / not a score reconstruction'],
+ ['pieces/2026-syNo-After-Studie-II/After-Studie-II.syn','After Studie II · tape apparatus','Five-tone mixtures / hear only the chamber tail / original schedule'],
+ ['pieces/2026-syNo-Soft-machines/Soft-machines.syn','Soft machines · lyric song','2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions'],
+ ['pieces/2026-syNo-Cancion-integrada/Cancion-integrada.syn','Cancion integrada · song architecture','120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers'],
  ['lyrics/04-Cinema.syn','Cinema · yellow lyric subtitles','l_ / synchronized verse cues / raw-to-vocoder w blend'],
  ['buses/01-Output-desk.syn','Output desk · named functions','Eight minimal chains / comment-uncomment / explicit feedback'],
  ['buses/02-Parallel-machines.syn','Parallel machines · nested chains','Three instruments / independent branches / shared output mix'],
@@ -71,7 +72,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['lyrics/01-Voice.syn','Voice · first verse','Local Kokoro / literal text / timed phrase / effects'],
  ['lyrics/02-Singing.syn','Singing · continuous verse','One verse across a tuned carrier melody / vocoder'],
  ['lyrics/03-Written-prosody.syn','Written prosody · word by word','Exact word or syllable gates / musical figures / relative waits'],
- ['pieces/Pulse-rows.syn','Pulse rows · drum-and-bass primer','170 BPM / instrument rows / intro → groove → breaks → drops → outro'],
+ ['pieces/2026-syNo-Pulse-rows/Pulse-rows.syn','Pulse rows · drum-and-bass primer','170 BPM / instrument rows / intro → groove → breaks → drops → outro'],
  ['PLAY-values.syn','PLAY · keyboard and touch','Cmd E / Q-A pairs / eleven values from cursor / custom faders'],
  ['Sections.syn','Sections · ; and relative waits','Parallel growths / finite repetitions / next section / overlapping tails'],
  ['G-generator-morph.syn','Generator morph · @g','Ordered harmonic blends · s/t/a/q and all 16 FM pairs'],
@@ -135,12 +136,12 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['sequences/Articulated.syn','Arpeggiator','!sa · one ADSR per step'],
  ['sequences/Tuplets.syn','Nested tuplets','Three inside one pulse · note-value durations'],
  ['sequences/Spatial.syn','Spatial score','!sx · spaces as silent steps'],
- ['pieces/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
+ ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
  ['Growth-compact.syn','Growth writing','Compact and precise controls · XYZ routing · DFS / BFS'],
  ['L-compact.syn','L · compact','Three digits · generations / angle / taper'],
- ['pieces/Confluencias.syn','Confluencias','Six parts · 4:00 · 3–10 voices · play once'],
- ['pieces/Corte-cero.syn','Corte Cero','2:00 · 160 BPM · evolving feedback / sub pressure · play once'],
- ['pieces/Oneiric-yaxu.syn','Oneiric · full yaxu breaks','2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once'],
+ ['pieces/2026-syNo-Confluencias/Confluencias.syn','Confluencias','Six parts · 4:00 · 3–10 voices · play once'],
+ ['pieces/2026-syNo-Corte-cero/Corte-cero.syn','Corte Cero','2:00 · 160 BPM · evolving feedback / sub pressure · play once'],
+ ['pieces/2026-syNo-Oneiric-yaxu/Oneiric-yaxu.syn','Oneiric · full yaxu breaks','2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once'],
  ['advanced/01-Functions.syn','Functions · reusable GEN time tables','name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered'],
  ['advanced/02-Sample-vocoder.syn','Sample vocoder · break drives a carrier','s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone'],
  ['advanced/03-After-Fracture.syn','After Fracture · three-operator cascade FM','carrier:mod:sub nested FM / GEN envelopes on both indices / play once'],
@@ -192,11 +193,11 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
  ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
 ];
-const categoryFor=file=>file.startsWith('pieces/1977-Stria/')?'Stria 1977':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('Input-')?'Input':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
-for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn'||category==='Stria 1977')?{loop:category!=='Stria 1977'&&file==='pieces/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
+for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...((category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn')?{loop:file==='pieces/2026-syNo-Reich-future/Reich-future.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
 const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 presets.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');

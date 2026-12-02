@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {compile,MAX_EVENTS} from '../src/core/parser';
 
-const DIR='library/pieces/1977-Stria';
+const DIR='library/pieces/1977-John-Chowning-Stria';
 const SECTIONS:['T0'|'T286'|'T466'|'T610'|'T754G'|'END',number,number,number][]=[
   ['T0',44,0,165],['T286',98,0,256],['T466',91,0,144],['T610',76,0,144],['T754G',47,0,110],['END',27,0,144],
 ];
@@ -16,7 +16,7 @@ test('every generated section score compiles natively and keeps its count and ex
     const score=compile(read(path));
     assert.deepEqual(score.diagnostics,[],name);
     assert.equal(score.events.length,count,name);
-    assert.ok(Math.abs(score.duration-extent)<1e-6,`${name} spans ${score.duration}`);
+    assert.ok(Math.abs(score.duration-extent)<1e-3,`${name} spans ${score.duration}`);
     assert.ok(score.events.every(event=>event.fmModulators?.length===2),`${name}: two parallel modulators per element`);
     assert.ok(score.events.every(event=>event.skew!==undefined),`${name}: graph skew per element`);
     assert.ok(score.events.every(event=>event.spatial?.mode==='outputs'&&event.spatial.values.length===4),`${name}: four raw outputs`);
@@ -28,7 +28,7 @@ test('the complete arrangement compiles to 383 elements over 949 seconds',()=>{
   const score=compile(read(`${DIR}/Stria-CCRMA.syn`));
   assert.deepEqual(score.diagnostics,[]);
   assert.equal(score.events.length,383);
-  assert.ok(Math.abs(score.duration-949)<1e-6,`duration ${score.duration}`);
+  assert.ok(Math.abs(score.duration-949)<1e-3,`duration ${score.duration}`);
   assert.ok(score.events.length<MAX_EVENTS);
   // maximum polyphony measured on half-open intervals, ends before starts
   const edges=score.events.flatMap(event=>[[event.t,1],[event.t+event.dur,-1]] as [number,number][]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -40,19 +40,21 @@ test('the complete arrangement compiles to 383 elements over 949 seconds',()=>{
 test('T466-1 matches Baudouin Table 3 through the documented mapping',()=>{
   const score=compile(read(`${DIR}/sections/T466.syn`));
   const first=score.events[0];
-  assert.ok(Math.abs(first.dur-12.318894847309)<1e-12);
+  // Display precision 3: the readable score carries rounded values, not the
+  // 15-digit extraction (which stays exactly as measured in data/).
+  assert.ok(Math.abs(first.dur-12.319)<1e-3,`duration ${first.dur}`);
   assert.equal(first.freq.start,1000);
   assert.equal(first.fmModulators![0].freq.start,2618);
   assert.equal(first.fmModulators![1].freq.start,1618);
   // affine GEN index: F3(0)=1 -> ia2, F3(end)=0 -> ia1
-  assert.ok(Math.abs(first.fmModulators![0].index.start-1.02306118025447)<1e-12);
-  assert.ok(Math.abs(first.fmModulators![0].index.end-0.255765295063616)<1e-12);
+  assert.ok(Math.abs(first.fmModulators![0].index.start-1.023)<1e-3);
+  assert.ok(Math.abs(first.fmModulators![0].index.end-0.256)<1e-3);
   // skew factor = 1 + p14 * F6(0) with Csound-normalized F6(0) = -1
-  assert.ok(Math.abs(first.skew!.start-(1-0.015691835407634))<1e-12);
-  assert.equal(first.spatial!.values.map(value=>+value.start.toFixed(6)).join(','),'8.818766,1.797044,0,0');
+  assert.ok(Math.abs(first.skew!.start-0.984)<1e-3);
+  assert.equal(first.spatial!.values.map(value=>+value.start.toFixed(6)).join(','),'8.819,1.797,0,0');
   assert.ok(Math.abs(first.reverb-0.45)<1e-12);
-  // the published fixture separates v = amp x distance / 100
-  assert.ok(first.volume.points!.some(point=>Math.abs(point.value-0.773061180254465)<1e-9),'the volume GEN peaks at amp x distance / 100');
+  // the published fixture separates v = amp x distance / 100 (display rounded)
+  assert.ok(first.volume.points!.some(point=>Math.abs(point.value-0.773)<5e-4),'the volume GEN peaks at amp x distance / 100');
 });
 
 test('the standalone reference example reproduces the same element',()=>{
