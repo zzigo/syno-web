@@ -515,9 +515,9 @@ export const libraryStudies = [
   },
   {
     "name": "02 · Discrete notes",
-    "detail": "[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests",
+    "detail": "[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains",
     "file": "conditional-randomness/02-Discrete-notes.syn",
-    "code": "# CONDITIONAL RANDOMNESS · 02 DISCRETE NOTES / [n4 ...] [n ...] [m ...] + 'n3 triplets\n# Independent per-note probability chains: timbre swap, octave leaps, staccato (.) and rests (~).\n!b116 !sa\ns[n4 c d f g a +c]'n8?3[o+1a f1800r4]?2[.]v1.6p-0.25e0142\nt[m 60 62 65 67 69]'n3?4[o-1d0.34p0.65]?2[~]v1.35r3e0132\na[n d2 a2 c3 f2]'n2?3[o+1f900h3]v1.1f450r2\n",
+    "code": "# CONDITIONAL RANDOMNESS · 02 DISCRETE NOTES / [n4 ...] [n ...] [m ...] + 'n3 triplets\n# Independent per-note probability chains: timbre swap, octave leaps, staccato (.) and rests (~).\n!b116 !sa\ns[n4 c d f g a +c]'n4?3[o+1a f1800r4]?2[.]v5.6p-0.25e0142r6\nt[m (60 62 65 67 69)2]'n.5?4[o-1d0.34p0.65]?2[~]v5.35r3e0132r6\na[n d2 a2 c3 f2]'n2?3[o+1f1>8h3d.1]v5.1f450r2r6\n",
     "category": "Conditional randomness"
   },
   {

@@ -443,7 +443,7 @@
   },
   {
     "name": "02 · Discrete notes",
-    "detail": "[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests",
+    "detail": "[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains",
     "file": "conditional-randomness/02-Discrete-notes.syn",
     "category": "Conditional randomness"
   },

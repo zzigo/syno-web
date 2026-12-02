@@ -169,7 +169,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['rhythm/talea/02-Voice-talea.syn','02 · Voice talea','l_[hello world] vocoder sliced by \'[(x [x .])10]\'.1n with seeded carrier & pan sweep'],
  ['rhythm/talea/03-Clefs-drums-and-isorhythm.syn','03 · Clefs, drum FX & cyclic talea','[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / \'n3 triplet'],
  ['conditional-randomness/01-Talea-and-drums.syn','01 · Talea & drums','?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)'],
- ['conditional-randomness/02-Discrete-notes.syn','02 · Discrete notes','[n4 ...] & [m ...] triplets with ?3[o+1a f1800], ?2[.] staccato & ?2[~] rests'],
+ ['conditional-randomness/02-Discrete-notes.syn','02 · Discrete notes','[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains'],
  ['conditional-randomness/03-Harmonic-chords.syn','03 · Harmonic chords','Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)'],
  ['conditional-randomness/04-Experimental-electronics.syn','04 · Experimental electronics','Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps'],
  ['Rhythm-euclid-masks.syn','Rhythm · Euclid & masks','\'[5, 8] Bjorklund / \'[16] regular grid / \'[1 0 1 1 0 1] binary mask'],
