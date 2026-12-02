@@ -9,10 +9,8 @@
   import { history, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands';
   import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
   import { setDiagnostics } from '@codemirror/lint';
-  import { session,activateEditorFile, updateSource, play, stop, chooseVisualization,updateContext,requestEditorUpdate,togglePerformance,toggleLoop } from '../state.svelte';
+  import { session,activateEditorFile, updateSource, play, stop,updateContext,requestEditorUpdate,togglePerformance,toggleLoop } from '../state.svelte';
   import {scoreColors as colors} from '../editor/syntax';
-  import type { VisualMode } from '../core/visualization';
-  import { ChevronDown } from '@lucide/svelte';
   import Navigator from './Navigator.svelte';
   import { registerEditor, changeNumber } from '../editor/controller';
   let {documentId='editor'}:{documentId?:string}=$props();
@@ -116,11 +114,7 @@
   $effect(()=>{const enabled=session.followTime,running=session.playing,ids=session.activeIds,score=session.applied;if(!enabled||!running){followed=-1;return;}if(!view||session.playbackDocumentId!==documentId||!score||active&&session.dirty)return;const event=score.events.find(e=>ids.includes(e.id));if(!event)return;const from=Math.min(event.from,view.state.doc.length),line=view.state.doc.lineAt(from).number;if(line!==followed){followed=line;view.dispatch({effects:EditorView.scrollIntoView(from,{y:'center',yMargin:50})});}});
 </script>
 <div class="editor-pod">
-  <div class="editor-meta"><span class="editor-state" class:changed={session.dirty}>{session.mutationVisual?(session.mutationVisual.agent?'AGENT':'GROWTH')+(session.mutationVisual.settled?' SETTLING':' WRITING'):session.pendingHotEdit?(session.loop?'NEXT LOOP':'NEXT PLAY'):session.dirty?'UNAPPLIED EDITS':session.playing?(session.playbackOwner==='editor'?'LIVE':'AGENT'):'READY'}</span>
-
-    <div class="visual-select"><select aria-label="Right-side visualization" title="Visual messages: !vc / !vp / !vf / !vl / !vs / !vt / !vh" value={session.visualization} onchange={(event)=>chooseVisualization(event.currentTarget.value as VisualMode)}><option value="cube">fold · room</option><option value="parameters">parameters · @XYZ</option><option value="phyllotaxis">phyllotaxis</option><option value="lsystem">branches</option><option value="stocky">stocky · score</option><option value="spatial">spatial · speakers</option><option value="hydra">hydra · h[]</option></select><ChevronDown size={10} aria-hidden="true"/></div>
-  </div>
-  <Navigator />
+  {#if session.navigatorOpen}<Navigator />{/if}
   <div class="editor-body">
     <div class="editor-host" data-wrap={wrapMode} style:--score-width={wrapMode===1?'70vw':'30vw'} bind:this={host}></div>
     <button type="button" class="editor-orbit-zone" class:panning={camera.panMode} style:pointer-events={session.draggingPod?'none':undefined} style:width={wrapMode===1?'30%':wrapMode===2?'70%':'43%'} use:visualDrag aria-label="Orbit the embedded FOLD view" title="Drag to rotate · pinch to zoom · Shift+drag / Shift+scroll to pan"></button>

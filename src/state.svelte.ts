@@ -25,6 +25,7 @@ export const session = $state({
   editorFiles:initialFiles as EditorFile[],activeDocumentId:initialFile?.id??'editor',fileName:initialFile?.name??'score.syn',playbackDocumentId:'editor',playbackFileName:'score.syn',playbackScore:undefined as CompiledScore|undefined,selectedSection:-1,pendingSection:undefined as string|undefined,
   contextCommand:undefined as ContextCommand|undefined,helpFocus:undefined as {section:string;request:number}|undefined,
   followTime:false,performanceMode:false,performanceAnchor:0,performancePulse:-1,
+  navigatorOpen:(()=>{try{return localStorage.getItem('syno.lab.navigator')==='true';}catch{return false;}})(),
   mixerMode:false,mixerHeight:164,masterMeters:{mode:'ST' as 'ST'|'SPAT',levels:[0,0] as number[]},channelMeters:{} as Record<string,number>,
   updateMode:(()=>{try{return updateMode(localStorage.getItem(UPDATE_MODE_KEY));}catch{return 'manual' as UpdateMode;}})(),
   defaultModel:(()=>{try{return localStorage.getItem(DEFAULT_MODEL_KEY)||DEFAULT_MODEL;}catch{return DEFAULT_MODEL;}})(),
@@ -177,3 +178,4 @@ export function navigateSection(direction:number,target?:number){
 }
 
 export function toggleFollowTime(){session.followTime=!session.followTime;window.dispatchEvent(new Event('syno:follow-time'));session.message=session.followTime?'Follow current time · on':'Follow current time · off';}
+export function toggleNavigator(){session.navigatorOpen=!session.navigatorOpen;try{localStorage.setItem('syno.lab.navigator',String(session.navigatorOpen));}catch{}session.message=session.navigatorOpen?'NAVIGATOR · whole-piece overview on':'NAVIGATOR hidden';}
