@@ -18,7 +18,7 @@ Kokoro-JS 1.2.1 and the Kokoro-82M-v1.0 ONNX model use Apache-2.0 terms. Transfo
 
 ## Studie II score data / Georg Hajdu realization
 
-`library/pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn` translates the 380-row score table in the user's installed Max example `stockhausen-studie-II.maxpat`. Real-time version: Georg Hajdu, with Les Stuck, Sven Bey, Thorsten Floth, Catrin Groth and Ulrike Luttmann; thanks Werner Funk. Source score notice: 1954 Stockhausen Verlag; the Max example states “Used with permission.” This provenance statement does not relicense score-derived data under 0BSD or assert a separate permission grant to syNo. No Max UI/assets or Max DSP source is distributed. See `docs/hajdu-studie-ii.md` and its hash manifest for scope and sonic differences.
+`library/pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn` translates the 380-row score table in the user's installed Max example `stockhausen-studie-II.maxpat`. Real-time version: Georg Hajdu, with Les Stuck, Sven Bey, Thorsten Floth, Catrin Groth and Ulrike Luttmann; thanks Werner Funk. Source score notice: 1954 Stockhausen Verlag; the Max example states “Used with permission.” This provenance statement does not relicense score-derived data under 0BSD or assert a separate permission grant to syNo. No Max UI/assets or Max DSP source is distributed. See `docs/hajdu-studie-ii.md` and its hash manifest for scope and sonic differences.
 
 ## Optional native multichannel probe
 

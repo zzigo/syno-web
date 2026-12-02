@@ -36,7 +36,7 @@ for row in rows:
  text.append(f" {fmt(onset_ms/1000)}{['ma','mb','mc','md','me'][mixture-1]}"+','.join(fmt(a) for a in args))
  onset_ms+=delta_ms
 text+=['}r4v3','']
-out=root/'library/pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn';out.write_text('\n'.join(text))
+out=root/'library/pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn';out.write_text('\n'.join(text))
 active=peak=0
 for _,delta in sorted(boundaries):active+=delta;peak=max(peak,active)
 metadata={'source':'Max 9 / very-special-guest / stockhausen-studie-II.maxpat','realization':'Georg Hajdu','scoreCopyright':'1954 Stockhausen Verlag','sourcePatchSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'scoreDataSha256':hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),'eventCount':len(rows),'sineComponents':len(rows)*5,'mixtureCounts':families,'lastOnsetSeconds':onset_ms/1000,'durationSeconds':end_ms/1000,'peakMixtures':peak,'peakSineComponents':peak*5,'outputSourceBytes':out.stat().st_size,'differences':['standard e0090 instead of Max line~ 21ms onset / noteoff edge behavior','standard StereoPanner mixture positions instead of Max MIDI panning implementation','shared synthetic convolution r4 instead of yafr2','uniform syNo output trim v3 and standard master limiter']}

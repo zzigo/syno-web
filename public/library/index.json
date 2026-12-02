@@ -736,22 +736,6 @@
     "seed": 3181
   },
   {
-    "name": "After Studie I · spectral miniature",
-    "detail": "Original procedural study / pure sine spectra / 42 s / not a score reconstruction",
-    "file": "pieces/2026-syNo-After-Studie-I/After-Studie-I.syn",
-    "category": "Pieces",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "After Studie II · tape apparatus",
-    "detail": "Five-tone mixtures / hear only the chamber tail / original schedule",
-    "file": "pieces/2026-syNo-After-Studie-II/After-Studie-II.syn",
-    "category": "Pieces",
-    "loop": false,
-    "seed": 3181
-  },
-  {
     "name": "Cancion integrada · song architecture",
     "detail": "120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers",
     "file": "pieces/2026-syNo-Cancion-integrada/Cancion-integrada.syn",
@@ -771,6 +755,30 @@
     "name": "Corte Cero",
     "detail": "2:00 · 160 BPM · evolving feedback / sub pressure · play once",
     "file": "pieces/2026-syNo-Corte-cero/Corte-cero.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Elektronische Studien · After I (original syNo study)",
+    "detail": "Original procedural study / pure sine spectra / 42 s / not a score reconstruction",
+    "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/After-Studie-I.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Elektronische Studien · After II (original syNo study)",
+    "detail": "Five-tone mixtures / hear only the chamber tail / original schedule",
+    "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/After-Studie-II.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Elektronische Studien · II · Hajdu realization",
+    "detail": "380 mixture events / 1,900 sinusoids / shared chamber / ~2:56",
+    "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -891,14 +899,6 @@
     "name": "Stria · complete reconstruction",
     "detail": "383 elements · 949 s · four raw outputs · the full piece",
     "file": "pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn",
-    "category": "Pieces",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Studie II · Hajdu → syNo",
-    "detail": "380 mixture events / 1,900 sinusoids / shared chamber / ~2:56",
-    "file": "pieces/1954-Karlheinz-Stockhausen-Studie-II/Studie-II-Hajdu.syn",
     "category": "Pieces",
     "loop": false,
     "seed": 3181

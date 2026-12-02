@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';import{readFileSync}from'node:fs';import{compile,eventData}from'../src/core/parser';import{rampValueAt}from'../src/core/curves';
-const read=(name:string)=>readFileSync(new URL('../library/pieces/2026-syNo-'+name+'/'+name+'.syn',import.meta.url),'utf8');
+const read=(name:string)=>readFileSync(new URL('../library/pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/'+name+'.syn',import.meta.url),'utf8');
 test('After Studie I is a new forty-two second additive form with independently shaped pure components',()=>{
  const source=read('After-Studie-I'),s=compile(source);assert.deepEqual(s.diagnostics,[]);assert.equal(s.duration,42);assert.equal(s.events.length,44);assert.ok(s.events.every(e=>e.wave==='s'&&!e.modulation&&e.envelope==='off'&&e.volume.points?.at(-1)?.value===0));assert.deepEqual(eventData(s),eventData(compile(source)));
 });

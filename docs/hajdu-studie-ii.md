@@ -1,6 +1,6 @@
 # Studie II — Hajdu → syNo
 
-This is a separate translation of the 380-row score table in the user's installed Max 9 example, `Examples/synths/very-special-guest/stockhausen-studie-II.maxpat`. The existing **After Studie I** and **After Studie II** remain original procedural miniatures.
+This file lives in the consolidated [Elektronische Studien folder](../library/pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/README.md) together with the two original After studies. It is a separate translation of the 380-row score table in the user's installed Max 9 example, `Examples/synths/very-special-guest/stockhausen-studie-II.maxpat`. The existing **After Studie I** and **After Studie II** remain original procedural miniatures.
 
 Real-time realization: **Georg Hajdu**, assisted by Les Stuck, Sven Bey, Thorsten Floth, Catrin Groth and Ulrike Luttmann; special thanks to Werner Funk. The source example credits **1954 Stockhausen Verlag** and states “Used with permission.” That source statement is retained as provenance; it does not grant a new syNo license to the score data. Imported score-derived data are excluded from the new code's 0BSD license. No Max UI, images or DSP implementation is bundled.
 
