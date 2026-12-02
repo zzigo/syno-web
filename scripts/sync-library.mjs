@@ -135,6 +135,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['sequences/Continuous.syn','Continuous timbre','!sc · living voice · independent parameter lengths'],
  ['sequences/Articulated.syn','Arpeggiator','!sa · one ADSR per step'],
  ['sequences/Tuplets.syn','Nested tuplets','Three inside one pulse · note-value durations'],
+ ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
  ['sequences/Spatial.syn','Spatial score','!sx · spaces as silent steps'],
  ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
  ['Growth-compact.syn','Growth writing','Compact and precise controls · XYZ routing · DFS / BFS'],

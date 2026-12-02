@@ -170,6 +170,12 @@
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "Per-cell effects · sweeps inside a step",
+    "detail": "40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells",
+    "file": "sequences/Per-cell-effects.syn",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Rhythm · Euclid & masks",
     "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
     "file": "Rhythm-euclid-masks.syn",

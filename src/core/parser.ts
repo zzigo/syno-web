@@ -7,7 +7,7 @@ import {validateSpeakers,type Speaker,type SpatialPan} from './spatial';
 import {randomBracket,type RandomSpec} from './random-brackets';
 import {lyricDuration,stripScoreComments,splitLyricSyllables,scanLyricLiteral} from './lyrics';
 import {parseTuning,degreeHz,quantizeHz,type Tuning} from './tuning';
-import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,parseTaleaPattern,flattenTaleaPattern,taleaTopWeight,type Sequence,type Cell,type SequenceMode} from './sequences';
+import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,parseTaleaPattern,flattenTaleaPattern,taleaTopWeight,type Sequence,type Cell,type SequenceMode,type ModifierSweeps} from './sequences';
 import {turtleGeometry,computeSegmentMorphology,MORPH_SOURCES,type MorphSource} from './lsystem-turtle';
 import {durationForCycle,frequencyForCycle,panForCycle,frequencyRampForCycle,timbreForCycle} from './timbre';
 import {echoTail,reverbSeconds,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS} from '../audio/effects';
@@ -27,6 +27,8 @@ export interface LocalModifiers {
   volume?: number;
   pan?: number;
   chop?: number;
+  /** Modifiers that move during the cell: 40f9>1, 40p-1<1, 40v3^6. */
+  sweep?: ModifierSweeps;
 }
 
 export interface LocalModifierSpan {
@@ -43,11 +45,13 @@ export function extractLocalCellModifiers(raw: string): { base: string; modifier
   const modifiers: LocalModifiers = {};
   const modsList: LocalModifierSpan[] = [];
   while (true) {
-    const m = s.match(/(\.)?([vrfphd])(-?(?:\d+(?:\.\d*)?|\.\d+))$/);
+    const m = s.match(/(\.)?([vrfphd])(-?(?:\d+(?:\.\d*)?|\.\d+))(?:(>|<|\^)(-?(?:\d+(?:\.\d*)?|\.\d+)))?$/);
     if (!m) break;
     const hasDot = !!m[1];
     const mod = m[2];
     const valStr = m[3];
+    const direction = m[4];
+    const endStr = m[5];
     const matchIndex = m.index!;
     const prefix = s.slice(0, matchIndex);
     if (!prefix || (!hasDot && prefix.endsWith('/'))) break;
@@ -63,13 +67,19 @@ export function extractLocalCellModifiers(raw: string): { base: string; modifier
       try { parseChord(s); isChord = true; } catch {}
       if (isChord) break;
     }
-    const val = Number(valStr);
+    let val = Number(valStr), end = endStr === undefined ? undefined : Number(endStr);
+    // < is the reverse spelling, ^ reaches the end exponentially.
+    if (end !== undefined && direction === '<') { const swap = val; val = end; end = swap; }
     if (mod === 'd') modifiers.delay = val;
     else if (mod === 'r') modifiers.reverb = val;
     else if (mod === 'f') modifiers.filter = val;
     else if (mod === 'v') modifiers.volume = val;
     else if (mod === 'p') modifiers.pan = val;
     else if (mod === 'h') modifiers.chop = val;
+    if (end !== undefined) {
+      const names: Record<string, keyof ModifierSweeps> = { d: 'delay', r: 'reverb', f: 'filter', v: 'volume', p: 'pan', h: 'chop' };
+      (modifiers.sweep ??= {})[names[mod]] = { end, ...(direction === '^' ? { exponential: true } : {}) };
+    }
     const modOffset = matchIndex + (hasDot ? 1 : 0);
     modsList.unshift({
       mod,
@@ -2810,12 +2820,14 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(leaf.rest){rest=true;break;}
             if(leaf.tie){noteLeaf=leaf;tie=true;break;}
             if(key==='freq'||!noteLeaf)noteLeaf=leaf;
-            if(leaf.delay!==undefined) copy.delay = { value: leaf.delay };
-            if(leaf.reverb!==undefined) copy.reverb = { value: leaf.reverb };
-            if(leaf.filter!==undefined) copy.filter = { value: leaf.filter };
-            if(leaf.volume!==undefined) copy.volume = { value: leaf.volume };
-            if(leaf.pan!==undefined) copy.pan = { value: leaf.pan };
-            if(leaf.chop!==undefined) copy.chop = { value: leaf.chop };
+            // A per-cell modifier that moves becomes a ramp across that cell.
+            const localRamp=(value:number|undefined,sweep:{end:number;exponential?:boolean}|undefined)=>{if(value===undefined)return undefined;if(!sweep)return {value};return {value,end:sweep.end,duration:Math.max(.001,end-time),...(sweep.exponential?{exponential:true}:{})};};
+            if(leaf.delay!==undefined) copy.delay = localRamp(leaf.delay,leaf.sweep?.delay)!;
+            if(leaf.reverb!==undefined) copy.reverb = localRamp(leaf.reverb,leaf.sweep?.reverb)!;
+            if(leaf.filter!==undefined) copy.filter = localRamp(leaf.filter,leaf.sweep?.filter)!;
+            if(leaf.volume!==undefined) copy.volume = localRamp(leaf.volume,leaf.sweep?.volume)!;
+            if(leaf.pan!==undefined) copy.pan = localRamp(leaf.pan,leaf.sweep?.pan)!;
+            if(leaf.chop!==undefined) copy.chop = localRamp(leaf.chop,leaf.sweep?.chop)!;
             if(leaf.sample){
               sample=leaf.sample;sampleLeaf=leaf;
               copy.sample=leaf.sample;copy.freq={value:220};
@@ -3054,13 +3066,32 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         }
         if(sequenceMode==='continuous'&&n.wave!=='k'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
           const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},exprRange:call?{from:call.from,to:call.to}:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
-          for(const key of fields){const points=events.map(e=>({time:e.t-start,value:key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start??0}));if(!points.length)continue;const values=events.map(e=>key==='chop'?e.chop??0:(e[key] as Ramp|undefined)?.start);
-            if(values.some(v=>v===undefined))continue;
-            if(events.length===1&&(events[0][key] as Ramp|undefined)?.end!==undefined&&(events[0][key] as Ramp|undefined)?.end!==(events[0][key] as Ramp|undefined)?.start){
-              (merged as unknown as Record<string,unknown>)[key]=events[0][key];
-            } else {
-              const ramp=stepped(points,duration);if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
+          // A per-cell delay or reverb cannot survive one continuous voice; say so
+          // instead of silently collapsing it to the first value.
+          const effectOf=(e:NoteEvent,key:'delay'|'reverb'):Ramp|undefined=>key==='delay'?e.delay:(e.reverbRamp??(e.reverb!==undefined?{start:e.reverb,end:e.reverb,duration:0}:undefined));
+          const droppedCellEffect=(['delay','reverb'] as const).some(key=>{const first=effectOf(events[0],key);return events.some(e=>{const value=effectOf(e,key);return value!==undefined&&value.start!==(first?.start??value.start);});});
+          if(droppedCellEffect)fail(n,'Per-cell delay/reverb need articulated mode !sa: a continuous sequence is one voice and cannot retrigger an echo. Write d/r on the sound, or add !sa.');
+          // Per-cell modifiers are honoured even when the sound has no sequence for them.
+          const cellFields=sequenceFields.filter(key=>!fields.includes(key)&&lists.some(list=>list.leaves.some(leaf=>(leaf as unknown as Record<string,unknown>)[key]!==undefined)));
+          const effectiveFields=[...fields,...cellFields];
+          const fallback=(key:string):number=>{const setting=(n as unknown as Record<string,Setting|undefined>)[key];return setting?resolve(setting,args,n).start:key==='pan'?0:key==='chop'?1:key==='filter'?20000:key==='index'?1:3;};
+          for(const key of effectiveFields){
+            const rampOf=(e:NoteEvent)=>(key==='chop'?e.chopRamp:e[key] as Ramp|undefined);
+            const base=fallback(key),values=events.map(e=>key==='chop'?(e.chop??base):(rampOf(e)?.start??base));
+            if(!values.length||values.some(v=>!Number.isFinite(v)))continue;
+            if(events.length===1&&rampOf(events[0])?.end!==undefined&&rampOf(events[0])?.end!==rampOf(events[0])?.start){
+              if(key==='chop'){merged.chopRamp=rampOf(events[0])!;merged.chop=rampOf(events[0])!.start;}else (merged as unknown as Record<string,unknown>)[key]=rampOf(events[0]);
+              continue;
             }
+            // A swept cell contributes its own interpolated segment inside the step.
+            const hasSweep=events.some(e=>{const ramp=rampOf(e);return !!ramp&&ramp.end!==ramp.start&&ramp.duration>0;});
+            const points:{time:number;value:number;step?:boolean;exponential?:boolean}[]=[];
+            events.forEach((event,index)=>{const ramp=rampOf(event),at=event.t-start;
+              points.push({time:at,value:values[index],...(hasSweep?{step:true}:{})});
+              if(hasSweep&&ramp&&ramp.end!==ramp.start&&ramp.duration>0)points.push({time:Math.min(duration,at+ramp.duration),value:ramp.end,step:false,...(ramp.exponential?{exponential:true}:{})});
+            });
+            const ramp=hasSweep?{start:points[0].value,end:points.at(-1)!.value,duration,points}:stepped(points,duration);
+            if(key==='chop'){merged.chop=ramp.start;merged.chopRamp=ramp;}else (merged as unknown as Record<string,unknown>)[key]=ramp;
           }
           if(events[0].t>start||events.some((e,i)=>i&&e.t>events[i-1].t+events[i-1].dur+1e-9)){const points=[{time:0,value:0}];for(const e of events){points.push({time:e.t-start,value:e.volume.start},{time:e.t-start+e.dur,value:0});}merged.volume=stepped(points,duration);}
           if(n.gateExplicit)for(const key of ['freq','pan','volume','filter','delay','index','modulation','chop','reverb'] as const){if(!n[key]?.followGate)continue;const field=key==='chop'?'chopRamp':key==='reverb'?'reverbRamp':key,ramp=merged[field] as Ramp|undefined;if(ramp)(merged as unknown as Record<string,unknown>)[field]={...ramp,duration,...(ramp.points?{points:ramp.points.map(p=>({...p,time:ramp.duration?p.time*duration/ramp.duration:0}))}:{})};}

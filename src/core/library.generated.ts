@@ -198,6 +198,13 @@ export const libraryStudies = [
     "category": "Arpeggiators & sequences"
   },
   {
+    "name": "Per-cell effects · sweeps inside a step",
+    "detail": "40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells",
+    "file": "sequences/Per-cell-effects.syn",
+    "code": "# LOCAL EFFECTS PER CELL — a modifier glued to a note applies to that cell only,\n# and can move across it:\n#   m 40f9        filter 9 for that step\n#   m 40f9>1      filter 9 → 1 across that step\n#   m 40p-1<1     pan 1 → -1   (< reverses, as everywhere)\n#   m 40f9^1      the same exponentially\n#   hh.f9>2       also on a sample or drum cell\n# In !sa every cell is its own voice, so per-cell delay and reverb work too.\n# In continuous mode (default) the steps become stepped ramps and a swept cell\n# interpolates inside its own step; per-cell delay/reverb then need !sa.\n!b104\n;swept-cell\na[m 33 40f9>1 45 40p-1<1]'0.3v4e0\n;long-sweep\na[m 33 40f9>2 45 40f2<9 33]'0.3v3f9e0\n;articulated\n!sa\na[m 33 40f9>1 45 40v3^7d0.05]'0.3v4e0\n;drums\n!sc\ns[bd sdp-1>1 hh.f9>3 bd]'0.25v5\n",
+    "category": "Arpeggiators & sequences"
+  },
+  {
     "name": "Rhythm · Euclid & masks",
     "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
     "file": "Rhythm-euclid-masks.syn",

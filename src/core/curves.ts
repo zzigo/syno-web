@@ -31,7 +31,7 @@ export function rampValueAt(ramp:import('./types').Ramp,time:number):number {
   if(ramp.points){
     let previous=ramp.points[0];
     for(const next of ramp.points.slice(1)){
-      if(time<next.time){if(ramp.step)return previous.value;const span=next.time-previous.time;return span>0?(ramp.exponential?previous.value*(next.value/previous.value)**((time-previous.time)/span):previous.value+(next.value-previous.value)*(time-previous.time)/span):next.value;}
+      if(time<next.time){if(next.step??ramp.step)return previous.value;const span=next.time-previous.time;const exponential=next.exponential??ramp.exponential;return span>0?(exponential?previous.value*(next.value/previous.value)**((time-previous.time)/span):previous.value+(next.value-previous.value)*(time-previous.time)/span):next.value;}
       previous=next;
     }
     return previous.value;
