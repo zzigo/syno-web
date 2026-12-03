@@ -170,7 +170,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['advanced/05-Convolution.syn','Convolution · the colon mirror','s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM'],
  ['advanced/06-Filters.syn','Filters · f / fh / fb + vowels','low/high/band-pass, 0..9 or Hz, sequenceable / f[a e i o u] formant filter'],
  ['advanced/07-Feedback-PM.syn','z · pulse PM and x · distortion','the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet'],
- ['advanced/08-Metal-solo.syn','22-mt · classic heavy metal solo','18-gt steel string through x / palm-muted gallops and power chords / pentatonic lead with big reverb and echo'],
+ ['advanced/08-Metal-solo.syn','22-mt · classic heavy metal solo','18-gt steel string through x / gallops and power chords / pentatonic lead / black-metal drum grid after Live Eternal'],
  ['physics/01-Bronze-key.syn','Bronze key · free–free bar modes','k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes'],
  ['physics/02-Key-rattle.syn','Key rattle · the seven parameters','f0 · modes · material · strike · ring · velocity · density / a sonaja of impacts'],
  ['physics/03-Materials.syn','Materials · bronze steel glass wood','one geometry, four dampings / the same key as clang, ring, bell and knock'],

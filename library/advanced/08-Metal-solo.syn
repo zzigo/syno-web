@@ -1,5 +1,10 @@
 # 22-mt · classic heavy metal solo
 #
+# The second half turns to black metal after Live Eternal (Laurens Inauen,
+# live-eternal.ch): BD/SD/HH/RD/CC/TM on a polyphonic sixteen-step bar, a
+# half-time variant with a tom fill, a blast bar, and a melody that indexes the
+# chord tones with the melody_pattern [0 6 5 0 5 6] over four tones.
+#
 # The 18-gt steel string, pushed through the x waveshaper: palm mutes, open
 # power chords, a pentatonic lead with the room and echo a metal solo wants.
 # Distortion x is the amp; the pluck position is the pickup.
@@ -65,3 +70,37 @@ bend=(0ld146.83 0.05ld164.81 0.12ld164.81)
 8.5ld1318.51'1.6r8
 ;outro
 0op82.41'2.4r8
+
+# ── black-metal grid · after Live Eternal (Laurens Inauen, live-eternal.ch) ──
+# BD / SD / HH / RD / CC / TM as a polyphonic 16-step bar, synthesised here
+# (kick = falling sine, the rest = filtered noise), no samples. A talea cell is
+# a 16th at 160 BPM, so 'n1 = 1.5 s = one bar; lines inside a section are
+# parallel, and the last bass note lands on the bar line so sections stay in time.
+bd=s55>41.2'0.11e0121
+sd=n1'0.1e0131fh1500
+hh=n1'0.03e0141fh7000
+rd=n1v2'0.4e0151fb6800,3
+cr=n1'0.7e0193fh3600r4
+tm=s164.81'0.12e0121
+
+;black
+0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh
+0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC)
+0op82.41'0.75 1.5op82.41'0.75 2.25op82.41'0.75
+
+;blast
+s55>41.2'0.11e0121'[x x x x x x x x x x x x x x x x]'n1
+n1'0.03e0141fh7000'[x x x x x x x x x x x x x x x x]'n1
+n1'0.1e0131fh1500'[. . . . x . . . . . . . x . . .]'n1
+n1'0.7e0193fh3600r4'[x . . . . . . . . . . . . . . .]'n1
+
+;half
+0bd 0.375hh 0.75sd 1.125hh 1.5bd 1.875hh 2.25sd 2.625hh
+0rd 0.375rd 0.75rd 1.125rd 1.5rd 1.875rd 2.25rd 2.625rd
+2.625tm 2.71875tm 2.8125tm 2.90625tm
+0op82.41'0.75 0.75op82.41'0.75 1.5op98'0.75 2.25op82.41'0.75
+
+;melody
+# the melody_pattern [0,6,5,0,5,6] over four tones -> 0 2 1 0 1 2, one chord per bar
+s[em9 cmaj7 g6 d]'arp3s021012'n1
+a[em9 cmaj7 g6 d]'bass'n1
