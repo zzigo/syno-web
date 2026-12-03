@@ -94,3 +94,18 @@ test('a named instrument takes a pitch list',()=>{
  assert.deepEqual(s.events.map(event=>[+event.t.toFixed(2),Math.round(event.freq.start)]),[[0,262],[0.31,294],[0.63,330]]);
  assert.equal(s.events.every(event=>event.scoreMark),true);
 });
+
+test('the arpeggio family is highlighted in amber with its parts tinted', async () => {
+  const {syntaxSpans} = await import('../src/editor/syntax');
+  const source = "s[cm]'arp5s014235?'n1 a[cm]'bass'n1\n# 'arp5s stays a comment";
+  const spans = syntaxSpans(source);
+  const slice = (from: number, to: number) => source.slice(from, to);
+  const byClass = (cls: string) => spans.filter(span => span.cls === cls).map(span => slice(span.from, span.to));
+  assert.deepEqual(byClass('syno-arp'), ["'arp"]);
+  assert.deepEqual(byClass('syno-arp-number'), ['5']);
+  assert.deepEqual(byClass('syno-arp-mode'), ['s']);
+  assert.deepEqual(byClass('syno-arp-order'), ['014235']);
+  assert.deepEqual(byClass('syno-arp-random'), ['?']);
+  assert.deepEqual(byClass('syno-arp-bass'), ["'bass"]);
+  assert.equal(spans.filter(span => span.cls.startsWith('syno-arp') && span.from > source.indexOf('#')).length, 0);
+});

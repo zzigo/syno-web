@@ -548,7 +548,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const cls = role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
-  return splitByAxis(spans.sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds));
+  return arpeggioSpans(source, splitByAxis(spans.sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
 }
 
 /** Subtle X/Y/Z colouring: the usual red/green/blue axis association.
@@ -635,6 +635,48 @@ function splitByAxis(spans: SyntaxSpan[], axis: Map<number, string>): SyntaxSpan
       }
     }
   }
+  return out.sort((a, b) => a.from - b.from || a.to - b.to);
+}
+
+/** Amber highlight for the arpeggio family: 'arp… and 'bass, with the parts of the
+ *  operator tinted by hue inside that amber (span number, mode letter, order, ?). */
+function arpeggioSpans(source: string, spans: SyntaxSpan[]): SyntaxSpan[] {
+  const tokens: { from: number; to: number; parts: { from: number; to: number; cls: string }[] }[] = [];
+  const add = (apostrophe: number, tokenStart: number, token: string, bracket = false) => {
+    const arp = token.startsWith('arp');
+    const parts: { from: number; to: number; cls: string }[] = [{ from: bracket ? tokenStart : apostrophe, to: tokenStart + (arp ? 3 : 4), cls: arp ? 'syno-arp' : 'syno-arp-bass' }];
+    if (arp) {
+      let i = 3;
+      const digits = (cls: string) => { const start = i; while (i < token.length && token[i] >= '0' && token[i] <= '9') i++; if (i > start) parts.push({ from: tokenStart + start, to: tokenStart + i, cls }); };
+      digits('syno-arp-number');
+      if (i < token.length && /[sdl]/.test(token[i])) { parts.push({ from: tokenStart + i, to: tokenStart + i + 1, cls: 'syno-arp-mode' }); i++; }
+      digits('syno-arp-order');
+      if (i < token.length && token[i] === '?') { parts.push({ from: tokenStart + i, to: tokenStart + i + 1, cls: 'syno-arp-random' }); i++; }
+      if (i < token.length) parts.push({ from: tokenStart + i, to: tokenStart + token.length, cls: 'syno-arp' });
+    }
+    tokens.push({ from: apostrophe, to: tokenStart + token.length, parts });
+  };
+  // Only colour real operators: the apostrophe must already be a punctuation span,
+  // which excludes comments, lyrics and titles that happen to contain the text.
+  const punctuation = new Set(spans.filter(span => span.cls === 'syno-punctuation' && source[span.from] === "'").map(span => span.from));
+  for (const match of source.matchAll(/'arp[a-z0-9?]*/gi)) {
+    const at = match.index!;
+    if (!punctuation.has(at)) continue;
+    add(at, at + 1, match[0].slice(1).toLowerCase());
+  }
+  for (const match of source.matchAll(/'\[\s*(arp[a-z0-9?]*)\s*\]/gi)) {
+    const at = match.index!;
+    if (!punctuation.has(at)) continue;
+    add(at, at + match[0].indexOf(match[1]), match[1].toLowerCase(), true);
+  }
+  for (const match of source.matchAll(/'bass(?![a-z])/gi)) {
+    const at = match.index!;
+    if (!punctuation.has(at)) continue;
+    add(at, at + 1, 'bass');
+  }
+  if (!tokens.length) return spans;
+  const out = spans.filter(span => !tokens.some(token => span.from < token.to && span.to > token.from));
+  for (const token of tokens) for (const part of token.parts) out.push({ from: part.from, to: part.to, cls: part.cls });
   return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 

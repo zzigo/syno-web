@@ -100,7 +100,7 @@ export function extractLocalCellModifiers(raw: string): { base: string; modifier
 export interface RhythmTransform {
   kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask' | 'talea';
   euclid?: { k: number; n: number; rotation?: number };
-  chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum' | 'arp'; delay?: number; arp?: ArpeggioSpec };
+  chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum' | 'arp' | 'bass'; delay?: number; arp?: ArpeggioSpec };
   regular?: { count: number };
   mask?: { bits: number[] };
   talea?: { raw: string; modulor?: number; rawOffset?: number };
@@ -1939,6 +1939,8 @@ class Reader {
                 innerP += tokenMatch[0].length;
                 if (token === 'pad' || token === 'block') {
                   transforms.push({ kind: 'chordArtic', chordArtic: { style: token as 'pad' | 'block' } });
+                } else if (token === 'bass') {
+                  transforms.push({ kind: 'chordArtic', chordArtic: { style: 'bass' } });
                 } else if (token === 'alberti') {
                   transforms.push({ kind: 'chordArtic', chordArtic: { style: 'alberti' } });
                 } else if (token === 'strum') {
@@ -1990,12 +1992,14 @@ class Reader {
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
-        const wordMatch = this.text.slice(this.p).match(/^(arp[a-z0-9?]*|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
+        const wordMatch = this.text.slice(this.p).match(/^(arp[a-z0-9?]*|bass|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
         if (wordMatch) {
           const fullWord = wordMatch[0];
           this.p += fullWord.length;
           const lower = fullWord.toLowerCase();
-          if (lower.startsWith('arp')) {
+          if (lower === 'bass') {
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'bass' } }];
+          } else if (lower.startsWith('arp')) {
             let spec: ArpeggioSpec;
             try {
               const read = readArpeggio(lower);
@@ -3052,6 +3056,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                 if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
                 emit([part], base + n.offset + time + noteOffset, args, call, depth + 1);
               }
+            } else if (artic === 'bass') {
+              // One held bass tone per chord, in the bass register: the slash bass or the root.
+              const midi = 36 + chord.bass;
+              const hz = 440 * 2 ** ((midi - 69) / 12);
+              const part = { ...copy, chord, freq: { value: hz }, duration: chordSpan, gateExplicit: true };
+              if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+              emit([part], base + n.offset + time, args, call, depth + 1);
             } else if (artic === 'arp') {
               // Arpeggio: the chord tones in the written order, one sixteenth-note attack grid.
               const arpSpec = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.arp ?? { span: 3, mode: 's' as const, random: false };

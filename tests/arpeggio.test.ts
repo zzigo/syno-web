@@ -68,6 +68,16 @@ test('the header preview finds the operator under the caret', () => {
   assert.equal(arpeggioAt(source, 0), undefined);
 });
 
+test("'bass holds one bass tone per chord in the bass register", () => {
+  const bass = compile("!b60\n{s[cm7 gm9 fm13]'arp5? a[cm7 gm9 fm13]'bass}").events.filter(event => event.wave === 'a');
+  assert.deepEqual(bass.map(event => [event.t, event.dur, Number(event.freq.start.toFixed(2))]), [[0, 4, 65.41], [4, 4, 98], [8, 4, 87.31]]);
+});
+
+test("'bass follows the slash bass and the written gate", () => {
+  const bass = compile("!b60\n{s[cm7/bb gm9]'arp5s'8 a[cm7/bb gm9]'bass'8}").events.filter(event => event.wave === 'a');
+  assert.deepEqual(bass.map(event => [event.t, event.dur, Number(event.freq.start.toFixed(2))]), [[0, 8, 116.54], [8, 8, 98]]);
+});
+
 test('the bracket operator form accepts the arpeggio', () => {
   assert.equal(compile("!b60\ns[cm]'[arp5s]").events.length, 16);
 });

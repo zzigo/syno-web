@@ -42,3 +42,7 @@ s[cm gm fm]'arp5s?
 # slower chords make the arpeggio breathe
 !b60
 s[c add9 fm9 g7+]'arp5l
+
+;<bass in sync>
+# repeat the chord list and the gate so both voices move together
+{ s[cm7 gm9 fm13]'arp5?'n1 a[cm7 gm9 fm13]'bass'n1 }r5v9f4>9>4

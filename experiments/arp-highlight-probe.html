@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>arp highlight</title>
+<style>body{margin:0;background:#0b1011;height:100vh}#app{height:100vh;width:820px}</style>
+<div id="app"></div>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import { replaceSource } from '/src/state.svelte.ts';
+import Editor from '/src/components/Editor.svelte';
+replaceSource("# CHORDS 11 — arpeggio orders\n!b60\n{s[cm7 gm9 fm13]'arp5?'n1\na[cm7 gm9 fm13]'bass'n1\n}r5v9f4>9>4\n\n'arp  straight up\n'arpd down\n'arp5l looped\n'arp5s014235 custom order\n'arp5s15? obbligato then random\n'arp5s? seeded random\n;[arp5s] bracket form\n",'arp highlight','arp.syn');
+mount(Editor,{target:document.getElementById('app')});
+</script>

@@ -195,5 +195,13 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .syno-world.syno-size{color:var(--size-world)}
 /* Arpeggio at the cursor: the header envelope viewer shows its attack train in amber. */
 .envelope-mini.arp .envelope-line{stroke:#ffd08a;stroke-width:1.05}
-.envelope-mini.arp .envelope-fill{fill:#ffd08a14}
+.envelope-mini.arp .envelope-dot{fill:#ffd08a}
 .envelope-mini.arp text{fill:#e2c48f}
+/* Arpeggio family at the cursor's operator: the envelope's amber, with the parts
+   of the operator tinted minimally by hue inside it. */
+.syno-arp{color:#ffd08a}
+.syno-arp-bass{color:#ffc98a}
+.syno-arp-mode{color:#f5bd72}
+.syno-arp-number{color:#d8b079}
+.syno-arp-order{color:#cfa975}
+.syno-arp-random{color:#ffe7ad}
