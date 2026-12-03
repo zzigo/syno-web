@@ -47,6 +47,8 @@ gives a different one. No `Math.random`.
 
 ## Header envelope viewer
 
+![arpeggio attack train in the header ADSR viewer](arpeggio-envelope.png)
+
 While the caret sits inside an `'arp` operator, the ADSR viewer in the header
 switches from the sounding envelope to the arpeggio: an **amber attack train**,
 one spike per attack of one cycle, with the operator name (`arp 5l`) and the
