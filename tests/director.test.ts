@@ -47,7 +47,7 @@ test('the dramatic curve in the prompt is read on the director clock',()=>{
 });
 test('x&[prompt] alone compiles to an empty stage that the director can fill',()=>{
   const score=compile(`!&dpsk\nx&[${prompt}]`);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);
-  assert.ok(score.world);assert.ok(score.duration>=8);
-  const region=score.mutations?.find(m=>m.target==='world');assert.ok(region?.agent);assert.equal(region?.directive,prompt);
+  assert.ok(score.world);assert.ok(score.duration>=8);assert.ok(score.events.length>0,'the empty stage sounds (dawn), so Play can start');
+  const region=score.mutations?.find(m=>m.target==='world');assert.ok(region?.agent);assert.equal(region?.directive,prompt);assert.equal(region?.interval,2);
   assert.equal(findBlock('nothing'),undefined);
 });
