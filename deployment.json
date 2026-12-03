@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://ceefac0d.notation-review-27.pages.dev",
+  "deploymentUrl": "https://91c6234d.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -20,8 +20,8 @@
     "deployedAt": "2026-12-03",
     "verified": [
       "index 200",
-      "per-path CSP (/, /hydra.html, /embed.html) with font-src data: for VexFlow",
-      "hashed assets and library JSON 200 (217 entries incl. world 13-17 and credits)",
+      "per-path CSP with font-src data: for VexFlow",
+      "library JSON 200 (218 entries incl. 17 credits and 09 live generative)",
       "all six shared logos 200 image/svg+xml; brand index identified:true",
       "/api/ai/v1/models 200 through the Pages function",
       "SPA fallback 200"
@@ -30,5 +30,5 @@
     "anonymousBuild": "npm run build: syno logo only, credits stripped from the Library, the film and the Help (scripts/anonymize-dist.mjs)"
   },
   "deployedAt": "2026-12-03",
-  "deployedCommit": "ed098a4"
+  "deployedCommit": "b27f51d"
 }
