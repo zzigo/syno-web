@@ -47,6 +47,23 @@ z[]j0~mi2'4                   the same, made explicit
 z[]j50~mi2'4                  a jump with no pulses: constant offset
 ```
 
+## Interpolation
+
+`j` takes a ramp over the event gate, like any continuous control:
+
+```
+z[4]j50>10'6                 50 → 10 Hz per pulse across six seconds
+z[4]j-50>50'6                from falling to rising through zero
+z[4]j0>100'6                 starts with no jump, opens to 100
+z[4]j100<0'6                 the reverse form: 100 → 0
+z[4]j10^200'8                exponential rise
+z[4 4.005]j50>10y1'6         ramp the jump with a one-second memory
+z[4]j50>10~i2'6              the phase part unchanged while the jump falls
+```
+
+The ramp is written after `j` and covers the whole gate; `'` stays the last
+suffix.
+
 ## Jump and memory together
 
 The jump is multiplied by the memory, so `y` decides the shape:

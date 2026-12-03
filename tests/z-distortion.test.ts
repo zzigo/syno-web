@@ -21,6 +21,23 @@ test('z takes fixed impulse rates and validates every parameter', () => {
   assert.match(compile("!b96\nz4,4.005,1,2,9'1").diagnostics[0].message, /feedback must be 0–1\.5/);
 });
 
+test('z jump and memory interpolate over the gate', () => {
+  const score = compile("!b96\nz[4 4.005]j50y3.5>1~i0.1>2'8");
+  assert.deepEqual(score.diagnostics, []);
+  const event = score.events[0];
+  assert.equal(event.pm?.jump, 50);
+  assert.deepEqual(event.pm?.leakRamp, { start: 3.5, end: 1, duration: 8 });
+  assert.equal(event.index.start, 0.1);
+  assert.equal(event.index.end, 2);
+  const rising = compile("!b96\nz[4]j-30>30'6").events[0];
+  assert.equal(rising.pm?.jumpRamp?.start, -30);
+  assert.equal(rising.pm?.jumpRamp?.end, 30);
+  const follow = compile("!b96\nz[4]y~1000>50'8").events[0];
+  assert.deepEqual(follow.pm?.leakRamp, { start: 1000, end: 50, duration: 8 });
+  assert.match(compile("!b96\nz[4]j9000>10'6").diagnostics[0].message, /8000/);
+  assert.match(compile("!b96\nz[4]y3.5>200000'6").diagnostics[0].message, /100000/);
+});
+
 test('z is not notated: it is a rate, not a pitch', () => {
   const score = compile("!b96\nz4,4.005'2");
   assert.equal(score.events[0].freq.start, 4);

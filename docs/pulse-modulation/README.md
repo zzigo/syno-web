@@ -14,11 +14,13 @@ pulses  →  memory  →  jump  →  carrier
 |---|---|---|
 | `z<Hz>` | carrier pitch | 0 Hz |
 | `z[4 4.005]` | pulse trains, one channel each, 0.01–2000 Hz, up to 8 | no pulses |
-| `j<Hz>` | jump: carrier += jump × memory, signed −8000…8000 | 50 with pulses, else 0 |
-| `y<T60>` | memory: leaky-integrator 60 dB time in seconds | 1000 s |
-| `y~<κ>` | memory that follows the loop: T60 = κ·\|loop\| | — |
+| `j<Hz>` | jump: carrier += jump × memory, signed −8000…8000; ramp `j50>10` | 50 with pulses, else 0 |
+| `y<T60>` | memory: leaky-integrator 60 dB time in seconds; ramp `y3.5>1` | 1000 s |
+| `y~<κ>` | memory that follows the loop: T60 = κ·\|loop\|; ramp `y~1000>50` | — |
 | `~` / `~m` / `~n` | phase-modulation source: loop / memory / seeded noise | none |
 | `i<index>` | phase-modulation index, 0–20, rampable (`i0>6`) | 1 |
+
+`j`, `y` and `i` interpolate over the event gate with the usual direction forms: `a>b` rises, `a<b` falls, `a^b` rises exponentially. They are scheduled into the worklet's AudioParams, so a ramp is sample-accurate and follows the gate.
 
 The same letters after a normal sound mean something else (`y` is not a sound
 suffix, `~` is a rest, `i` is FM index): the pulse-modulation reading only exists

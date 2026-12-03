@@ -40,6 +40,23 @@ z[4]j-50y2'8                  falling
 z[4]j50y0.05'6                a fast, short rise
 ```
 
+## Interpolation
+
+Both memory forms take a ramp over the gate:
+
+```
+z[4]y3.5>1'8                  T60 3.5 s → 1 s: the climb tightens
+z[4]y1>10'8                   T60 1 s → 10 s: the climb opens up
+z[4]y1000<10'8                reverse form
+z[4]y.4^8'8                   exponential change
+z[4]y~1000>50'8               loop-following: κ 1000 → 50
+z[4]y~50>1000'8               the other way
+z[4]j50y3.5>1'8               the user-facing case: jump plus tightening memory
+```
+
+The memory ramp is an AudioParam curve in the worklet, so it changes per block
+(128 samples) and stays in step with the gate.
+
 ## Following the loop
 
 ```

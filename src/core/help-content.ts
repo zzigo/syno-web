@@ -575,13 +575,13 @@ export const helpSections: HelpSection[] = [
     "chapter": 7,
     "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
     "title": "Pulse modulation · j · the jump",
-    "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
+    "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50>10'6\nz[4]j-50>50'6\nz[4]j10^200'8\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. A ramp over the gate is allowed: <code>j50&gt;10</code>, <code>j-50&gt;50</code>, <code>j10^200</code>. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
   },
   {
     "chapter": 7,
     "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
     "title": "Pulse modulation · y · the memory",
-    "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y~1000'10\nz[4]y~50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
+    "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y3.5>1'8\nz[4]y~1000'10\nz[4]y~1000>50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. Both forms take a ramp over the gate: <code>y3.5&gt;1</code>, <code>y~1000&gt;50</code>. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
   },
   {
     "chapter": 7,
@@ -984,13 +984,13 @@ export const helpChapters: HelpChapter[] = [
         "chapter": 7,
         "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
         "title": "Pulse modulation · j · the jump",
-        "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
+        "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50>10'6\nz[4]j-50>50'6\nz[4]j10^200'8\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. A ramp over the gate is allowed: <code>j50&gt;10</code>, <code>j-50&gt;50</code>, <code>j10^200</code>. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
       },
       {
         "chapter": 7,
         "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
         "title": "Pulse modulation · y · the memory",
-        "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y~1000'10\nz[4]y~50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
+        "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y3.5>1'8\nz[4]y~1000'10\nz[4]y~1000>50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. Both forms take a ramp over the gate: <code>y3.5&gt;1</code>, <code>y~1000&gt;50</code>. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
       },
       {
         "chapter": 7,

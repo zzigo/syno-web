@@ -7,7 +7,7 @@ export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k' | 'z';
 /** z, positional form: the SuperCollider tweet (worklet); see PulsePmSpec for the open form. */
 export interface FeedbackPmSpec { rate1:number; rate2:number; decay:number; pitch:number; feedback:number; drive:number; delaySamples:number }
 /** Open z voice: pulses → leaky memory → carrier jump, with phase modulation from a chosen source. */
-export interface PulsePmSpec { base:number; rates:number[]; jump:number; leak:number; follow:boolean; source:'none'|'self'|'memory'|'noise'; feedback:number; drive:number; delaySamples:number }
+export interface PulsePmSpec { base:number; rates:number[]; jump:number; leak:number; follow:boolean; source:'none'|'self'|'memory'|'noise'; feedback:number; drive:number; delaySamples:number; jumpRamp?:Ramp; leakRamp?:Ramp }
 /** The four tonal atoms; a modulator or carrier must be one of these. */
 export type TonalWave = 's' | 't' | 'a' | 'q';
 /** A struck body's modes, relative to the sounding f0 and to the event gate. */

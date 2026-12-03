@@ -757,9 +757,11 @@ if(this.randomSource&&!this.queuedScore){
       const workletNode=new AudioWorkletNode(ctx,'sc-tweet',{
         numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],
         processorOptions:{rates:spec.rates,follow:spec.follow,source:spec.source,seed:(event.id+1)*2654435761},
-        parameterData:{base:spec.base,jump:spec.jump,leak:spec.leak,beta:event.index.start,feedback:spec.feedback,drive:spec.drive,delaySamples:spec.delaySamples},
+        parameterData:{base:spec.base,jump:spec.jumpRamp?.start??spec.jump,leak:spec.leakRamp?.start??spec.leak,beta:event.index.start,feedback:spec.feedback,drive:spec.drive,delaySamples:spec.delaySamples},
       });
       const beta=workletNode.parameters.get('beta');if(beta&&spec.source!=='none')automate(beta,event.index,at);
+      const jumpParameter=workletNode.parameters.get('jump');if(jumpParameter&&spec.jumpRamp)automate(jumpParameter,spec.jumpRamp,at);
+      const leakParameter=workletNode.parameters.get('leak');if(leakParameter&&spec.leakRamp)automate(leakParameter,spec.leakRamp,at);
       const proxy={
         connect:workletNode.connect.bind(workletNode),
         disconnect:workletNode.disconnect.bind(workletNode),
@@ -773,7 +775,7 @@ if(this.randomSource&&!this.queuedScore){
         if(!next.pm&&!next.z)return;
         const parameters=workletNode.parameters,z=next.pm??pulsePmFromTweet(next.z!);
         const pairs:[string,number][]=[['base',z.base],['jump',z.jump],['leak',z.leak],['feedback',z.feedback],['drive',z.drive],['delaySamples',z.delaySamples]];
-        for(const [name,value] of pairs){const parameter=parameters.get(name);if(parameter)parameter.setValueAtTime(value,ctx.currentTime);}
+        for(const [name,value] of pairs){const parameter=parameters.get(name);if(!parameter)continue;if(name==='jump'&&z.jumpRamp){updateAutomation(parameter,z.jumpRamp,ctx.currentTime,0);continue;}if(name==='leak'&&z.leakRamp){updateAutomation(parameter,z.leakRamp,ctx.currentTime,0);continue;}parameter.setValueAtTime(value,ctx.currentTime);}
       });
       source=proxy as unknown as AudioScheduledSourceNode;
     } else {
