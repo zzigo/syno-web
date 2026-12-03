@@ -1,3 +1,5 @@
+import {lyricKey,lyricSpec,prosodyShape} from '../core/voices';
+import {pitchedBuffer,prosodyChain} from './lyric-prosody';
 import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer} from './sample-loader';
 import {probabilisticSilence} from '../core/silence';
 import {createSpatialPanner,connectStereoMonitor} from './spatial';
@@ -38,6 +40,15 @@ function skewDelta(ramp:Ramp):Ramp{
 // A negative scrub speed plays the file backwards. Web Audio has no negative
 // playbackRate, so we play a reversed copy of the buffer (cached per source).
 const reversedCache=new WeakMap<AudioBuffer,AudioBuffer>();
+// y · a glottal-flow periodic wave (1/n^1.6 harmonics): the source a vocal tract shapes.
+const vocalWaves=new WeakMap<BaseAudioContext,PeriodicWave>();
+function vocalWave(ctx:BaseAudioContext){
+ let wave=vocalWaves.get(ctx);
+ if(!wave){const harmonics=32,real=new Float32Array(harmonics+1),imag=new Float32Array(harmonics+1);
+  for(let n=1;n<=harmonics;n++)imag[n]=1/Math.pow(n,1.6);
+  wave=ctx.createPeriodicWave(real,imag);vocalWaves.set(ctx,wave);}
+ return wave;
+}
 function reversedBuffer(ctx:BaseAudioContext,buffer:AudioBuffer):AudioBuffer{
   const cached=reversedCache.get(buffer);if(cached)return cached;
   const rev=ctx.createBuffer(buffer.numberOfChannels,buffer.length,buffer.sampleRate);
@@ -105,15 +116,15 @@ async function ensureTwitterWorklet(context: BaseAudioContext): Promise<boolean>
 export class AudioEngine {
   private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();private stretchedLyricCache=new Map<string,AudioBuffer>();
   onVoiceStatus?:(message:string)=>void;
-  private lyricsReady(score:CompiledScore){return score.events.every(e=>!e.lyrics||this.lyricBuffers.has(e.lyrics.text));}
+  private lyricsReady(score:CompiledScore){return score.events.every(e=>!e.lyrics||this.lyricBuffers.has(lyricKey(e.lyrics)));}
   private async prepareLyrics(score:CompiledScore){
-    const texts=[...new Set(score.events.flatMap(e=>e.lyrics?[e.lyrics.text]:[]))];
-    for(const [index,text] of texts.entries()){
-      if(this.lyricBuffers.has(text))continue;
-      this.onVoiceStatus?.(`Voice ${index+1}/${texts.length} · preparing`);
-      const audio=await this.speech.synthesize(text,message=>this.onVoiceStatus?.(`Voice ${index+1}/${texts.length} · ${message.replace(/^Voice · /,'')}`));
+    const phrases=[...new Map(score.events.flatMap(e=>e.lyrics?[[lyricKey(e.lyrics),e.lyrics] as const]:[])).entries()];
+    for(const [index,[key,lyrics]] of phrases.entries()){
+      if(this.lyricBuffers.has(key))continue;
+      this.onVoiceStatus?.(`Voice ${index+1}/${phrases.length} · preparing`);
+      const audio=await this.speech.synthesize(lyrics.text,message=>this.onVoiceStatus?.(`Voice ${index+1}/${phrases.length} · ${message.replace(/^Voice · /,'')}`),lyricSpec(lyrics));
       const buffer=this.context!.createBuffer(1,audio.samples.length,audio.sampleRate);buffer.getChannelData(0).set(audio.samples);
-      if(this.lyricBuffers.size>=64)this.lyricBuffers.delete(this.lyricBuffers.keys().next().value!);this.lyricBuffers.set(text,buffer);
+      if(this.lyricBuffers.size>=64)this.lyricBuffers.delete(this.lyricBuffers.keys().next().value!);this.lyricBuffers.set(key,buffer);
     }
   }
 
@@ -636,15 +647,16 @@ if(this.randomSource&&!this.queuedScore){
       });
       }
     }else if(event.lyrics){
-      const buffer=this.lyricBuffers.get(event.lyrics.text);if(!buffer)return;
+      const buffer=this.lyricBuffers.get(lyricKey(event.lyrics));if(!buffer)return;
       const from=event.lyrics.from??0,to=event.lyrics.to??1;
       const speech=ctx.createBufferSource();
+      const shape=prosodyShape(event.lyrics.prosody);
       let playBuffer=buffer,offset=buffer.duration*from+age;
       if(typeof buffer.getChannelData==='function'&&typeof ctx.createBuffer==='function'){
-        const key=`${event.lyrics.text}:${from.toFixed(4)}:${to.toFixed(4)}:${original.dur.toFixed(4)}`;
+        const key=`${lyricKey(event.lyrics)}:${shape.pitch}:${from.toFixed(4)}:${to.toFixed(4)}:${original.dur.toFixed(4)}`;
         let stretched=this.stretchedLyricCache.get(key);
         if(!stretched){
-          stretched=stretchAudioSlice(ctx,buffer,from,to,original.dur);
+          stretched=stretchAudioSlice(ctx,pitchedBuffer(ctx,buffer,shape.pitch),from,to,original.dur);
           if(this.stretchedLyricCache.size>256)this.stretchedLyricCache.clear();
           this.stretchedLyricCache.set(key,stretched);
         }
@@ -653,13 +665,14 @@ if(this.randomSource&&!this.queuedScore){
       }
       speech.buffer=playBuffer;
       speech.playbackRate.value=1;nodes.push(speech);
-      let output:AudioNode=speech,carrier:OscillatorNode|undefined;
+      let output:AudioNode=speech,carrier:OscillatorNode|undefined;const prosodySources:AudioScheduledSourceNode[]=[];
+      if(event.lyrics.prosody?.length){const chain=prosodyChain(ctx,speech,shape);nodes.push(...chain.nodes);prosodySources.push(...chain.sources);output=chain.output;}
       if(event.lyrics.vocoder){
         carrier=ctx.createOscillator();carrier.setPeriodicWave(lyricCarrier(ctx,event.wave));this.ramp(carrier.frequency,event.freq,at,1);
-        const vocoder=lyricVocoder(ctx,speech,carrier),blend=vocoderBlend(ctx,speech,vocoder.output,event.vocoderMix??{start:9,end:9,duration:0},at);nodes.push(carrier,...vocoder.nodes,...blend.nodes);output=blend.output;updates.push((next,now,age)=>blend.update(next.vocoderMix??{start:9,end:9,duration:0},now,age));
+        const vocoder=lyricVocoder(ctx,output,carrier),blend=vocoderBlend(ctx,output,vocoder.output,event.vocoderMix??{start:9,end:9,duration:0},at);nodes.push(carrier,...vocoder.nodes,...blend.nodes);output=blend.output;updates.push((next,now,age)=>blend.update(next.vocoderMix??{start:9,end:9,duration:0},now,age));
         updates.push((next,now,age)=>updateAutomation(carrier!.frequency,next.freq,now,age));
       }
-      const proxy={connect:output.connect.bind(output),disconnect:output.disconnect.bind(output),onended:null as (()=>void)|null,start:(when:number)=>{speech.start(when,offset);carrier?.start(when);},stop:(when:number)=>{speech.stop(when);carrier?.stop(when);}};
+      const proxy={connect:output.connect.bind(output),disconnect:output.disconnect.bind(output),onended:null as (()=>void)|null,start:(when:number)=>{speech.start(when,offset);carrier?.start(when);for(const p of prosodySources)p.start(when);},stop:(when:number)=>{speech.stop(when);carrier?.stop(when);for(const p of prosodySources)p.stop(when);}};
       speech.onended=()=>proxy.onended?.();source=proxy as unknown as AudioScheduledSourceNode;
     }else if(event.inputChannel){
       const tap=ctx.createGain();tap.gain.setValueAtTime(0,ctx.currentTime);const channel=this.inputChannels[event.inputChannel-1];channel?.connect(tap);nodes.push(tap);let timer:ReturnType<typeof setTimeout>|undefined;
@@ -779,7 +792,17 @@ if(this.randomSource&&!this.queuedScore){
       });
       source=proxy as unknown as AudioScheduledSourceNode;
     } else {
-      const osc=ctx.createOscillator(),morph=event.generatorMix===undefined?undefined:generatorWaves(ctx,event.generatorMix);if(morph)osc.setPeriodicWave(morph.carrier);else osc.type=({s:'sine',t:'triangle',a:'sawtooth',q:'square'} as const)[event.wave as 's'|'t'|'a'|'q'];
+      const osc=ctx.createOscillator(),morph=event.generatorMix===undefined?undefined:generatorWaves(ctx,event.generatorMix);
+      if(morph)osc.setPeriodicWave(morph.carrier);
+      else if(event.wave==='y'){
+        // Vocal tract: glottal source, a light 5.2 Hz vibrato, then the vowel formant bank.
+        osc.setPeriodicWave(vocalWave(ctx));
+        const vibrato=ctx.createOscillator(),depth=ctx.createGain();
+        vibrato.type='sine';vibrato.frequency.value=5.2;depth.gain.value=Math.max(.2,event.freq.start*.004);
+        vibrato.connect(depth).connect(osc.frequency);vibrato.start(at);vibrato.stop(end);
+        nodes.push(vibrato,depth);
+      }
+      else osc.type=({s:'sine',t:'triangle',a:'sawtooth',q:'square'} as const)[event.wave as 's'|'t'|'a'|'q'];
       source=osc;
       // One shared skew signal multiplies every nominal frequency of the graph.
       let skewSource:ConstantSourceNode|undefined;

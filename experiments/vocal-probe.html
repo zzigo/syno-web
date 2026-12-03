@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>vocal tract offline render</title>
+<body style="background:#0b1011;color:#9fc0a8;font:12px monospace;padding:20px">
+<pre id="out">running…</pre>
+<script type="module">
+import { compile } from '/src/core/parser.ts';
+import { AudioEngine } from '/src/audio/engine.ts';
+const out = document.getElementById('out');
+try {
+  const source = new URLSearchParams(location.search).get('src') ?? "!b96\ny[a e i]220'2v4";
+  const score = compile(source);
+  if (score.diagnostics.length) throw new Error(score.diagnostics.map(d => d.message).join(' | '));
+  const engine = new AudioEngine();
+  const clip = await engine.render(score, false, 0.6);
+  const buffer = clip.buffer;
+  const ch = Math.min(2, buffer.numberOfChannels), frames = buffer.length, sr = buffer.sampleRate;
+  const view = new DataView(new ArrayBuffer(44 + frames * ch * 2));
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, 'RIFF'); view.setUint32(4, 36 + frames * ch * 2, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, ch, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * ch * 2, true); view.setUint16(32, ch * 2, true);
+  view.setUint16(34, 16, true); text(36, 'data'); view.setUint32(40, frames * ch * 2, true);
+  const data = [0, 1].slice(0, ch).map(c => buffer.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < frames; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); view.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2; }
+  const bytes = new Uint8Array(view.buffer);
+  let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const b64 = btoa(binary);
+  await fetch('http://127.0.0.1:5299/wav', { method: 'POST', body: b64, mode: 'no-cors' });
+  out.textContent = 'RENDERED ' + frames + ' frames, ' + ch + ' ch, ' + sr + ' Hz';
+} catch (error) { out.textContent = 'ERR ' + (error && error.stack || error); }
+</script>

@@ -2,7 +2,7 @@ import type { LSystemTrace } from './lsystem';
 import type { VisualMode } from './visualization';
 export interface Range { from: number; to: number }
 export interface Diagnostic extends Range { message: string }
-export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k' | 'z';
+export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k' | 'z' | 'y';
 
 /** z, positional form: the SuperCollider tweet (worklet); see PulsePmSpec for the open form. */
 export interface FeedbackPmSpec { rate1:number; rate2:number; decay:number; pitch:number; feedback:number; drive:number; delaySamples:number }
@@ -27,7 +27,7 @@ export interface NoteEvent extends Range {
   chord?:import('./chords').Chord;
   restGates?:{key:number;chance:number}[];
   spatial?:import('./spatial').SpatialPan;
-  lyrics?:{text:string;vocoder:boolean;captions?:boolean;from?:number;to?:number};
+  lyrics?:{text:string;vocoder:boolean;captions?:boolean;from?:number;to?:number;voice?:string;lang?:import('./voices').VoiceLang;prosody?:import('./voices').Prosody[]};
   inputChannel?:number;sequence?:{mode:'continuous'|'articulated'|'spatial';step:number;length:number;slot?:number;name?:string};gateLevel?:number;panRandom?:PanRandom;soundRange?:Range;exprRange?:Range;
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;

@@ -67,6 +67,13 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "vocal · a reduced singing tract",
+    "detail": "y[vowels]pitch / glottal source + vowel formant tract / minimal slice before the waveguide",
+    "file": "advanced/10-Vocal-tract.syn",
+    "code": "# 10 · Vocal tract · y\n#\n# Minimal singing-voice engine: a glottal-flow source (harmonics 1/n^1.6) with a\n# light 5.2 Hz vibrato, shaped by three vowel formant resonances — a reduced\n# vocal tract, not the full waveguide model (Pink Trombone / Chimera). Same atom\n# can host that model later; this slice is deliberately cheap: one oscillator,\n# one LFO, three bandpasses, no worklet.\n#\n#   y[a]220'2       vowels first, then the pitch; a e i o u; default vowel a\n#   y[a e i]220'2   a list glides the formants across the gate\n#   y220'2          vowel a, 220 Hz\n#\n# Loop off: each section is one example.\n;<one vowel>\ny[a]220'2v3r3\n;<vowel glide>\ny[a e i]220'2v3r2\n;<five vowels>\ny[a e i o u]196'2.5v3r3\n;<low voice>\ny[a o]110'2v3r3\n;<high voice>\ny[i e]440'2v3r2\n;<phrase>\n0y[a]220'0.5 0.5y[e]247'0.5 1y[i]262'0.7 1.7y[o]220'0.6 2.3y[u]196'0.9\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "z · pulse PM and x · distortion",
     "detail": "the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet",
     "file": "advanced/07-Feedback-PM.syn",

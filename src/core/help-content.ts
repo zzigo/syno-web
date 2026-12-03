@@ -606,6 +606,12 @@ export const helpSections: HelpSection[] = [
     "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
     "title": "Pulse modulation · the reference tweet",
     "html": "<h3>One configuration of the sentence, kept as a regression target</h3><pre>z[4 4.005]j50y~1000~i1'10      the tweet as commands\nz4,4.005,1000,50,1,1,64'10     the legacy positional form (same audio)</pre><p>The 140-character SuperCollider tweet is <b>not</b> the operator: it is one configuration (two trains, loop-following memory, jump 50, self phase modulation, x/(1+|x|) inside the loop). The sentence renders it bit-identically. What remains hard-wired is the loop itself — feedback 1, drive 1, one control block (64 samples) — exposed only by the legacy positional form; making those discrete needs new letters and is the next grammar step. Details: <code>docs/pulse-modulation/tweet.md</code>.</p>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+    "title": "Vocal tract · y · the minimal singing voice",
+    "html": "<h3>y is a minimal singing-voice engine</h3><pre>y[a]220'2\n!b96 y[a e i]220'2\n!b96 y[a e i o u]196'2.5v3r3\n!b96 y[a o]110'2\ny220'2</pre><p><b>y[vowels]&lt;Hz&gt;'seconds</b>: a glottal-flow source (harmonics 1/n^1.6) with a 5.2 Hz vibrato, shaped by three vowel formant resonances (F1/F2/F3 of a, e, i, o, u). Vowels come first: one to sixty-four steps, default a; the list spreads across the gate and steps the formants. The pitch is an ordinary frequency (20–20000 Hz); normal suffixes v/p/r/d/f, envelopes, named calls and growth apply. One oscillator, one LFO and three biquads per voice — no AudioWorklet, no per-sample JavaScript. This is the minimum slice of a physical vocal tract: no consonants, no breath, no tongue/jaw parameters; the full waveguide (Pink Trombone / Chimera) would replace the formant bank behind the same atom. See <code>docs/vocal-tract.md</code> and Library → Advanced processing → 10.</p>"
   }
 ];
 
@@ -1015,6 +1021,12 @@ export const helpChapters: HelpChapter[] = [
         "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
         "title": "Pulse modulation · the reference tweet",
         "html": "<h3>One configuration of the sentence, kept as a regression target</h3><pre>z[4 4.005]j50y~1000~i1'10      the tweet as commands\nz4,4.005,1000,50,1,1,64'10     the legacy positional form (same audio)</pre><p>The 140-character SuperCollider tweet is <b>not</b> the operator: it is one configuration (two trains, loop-following memory, jump 50, self phase modulation, x/(1+|x|) inside the loop). The sentence renders it bit-identically. What remains hard-wired is the loop itself — feedback 1, drive 1, one control block (64 samples) — exposed only by the legacy positional form; making those discrete needs new letters and is the next grammar step. Details: <code>docs/pulse-modulation/tweet.md</code>.</p>"
+      },
+      {
+        "chapter": 7,
+        "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+        "title": "Vocal tract · y · the minimal singing voice",
+        "html": "<h3>y is a minimal singing-voice engine</h3><pre>y[a]220'2\n!b96 y[a e i]220'2\n!b96 y[a e i o u]196'2.5v3r3\n!b96 y[a o]110'2\ny220'2</pre><p><b>y[vowels]&lt;Hz&gt;'seconds</b>: a glottal-flow source (harmonics 1/n^1.6) with a 5.2 Hz vibrato, shaped by three vowel formant resonances (F1/F2/F3 of a, e, i, o, u). Vowels come first: one to sixty-four steps, default a; the list spreads across the gate and steps the formants. The pitch is an ordinary frequency (20–20000 Hz); normal suffixes v/p/r/d/f, envelopes, named calls and growth apply. One oscillator, one LFO and three biquads per voice — no AudioWorklet, no per-sample JavaScript. This is the minimum slice of a physical vocal tract: no consonants, no breath, no tongue/jaw parameters; the full waveguide (Pink Trombone / Chimera) would replace the formant bank behind the same atom. See <code>docs/vocal-tract.md</code> and Library → Advanced processing → 10.</p>"
       }
     ]
   },

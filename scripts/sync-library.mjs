@@ -175,6 +175,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['advanced/07-Feedback-PM.syn','z · pulse PM and x · distortion','the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet'],
  ['advanced/08-Metal-solo.syn','22-mt · classic heavy metal solo','18-gt steel string through x / gallops and power chords / pentatonic lead / black-metal drum grid after Live Eternal'],
   ['advanced/09-Live-eternal-generative.syn','live · seeded black-metal grid','After Live Eternal / seeded ? choices and ~? ghosts / repeat counts / random chord-tone melody'],
+  ['advanced/10-Vocal-tract.syn','vocal · a reduced singing tract','y[vowels]pitch / glottal source + vowel formant tract / minimal slice before the waveguide'],
   ['pulse-modulation/01-Pulses.syn','PM 01 · pulses and carrier','z[rates] / one to eight trains / no pulses / stereo pairs'],
   ['pulse-modulation/02-Jump.syn','PM 02 · the jump','j signed ±Hz per pulse / defaults with and without pulses'],
   ['pulse-modulation/03-Memory.syn','PM 03 · the memory','y T60 seconds / y~ follows the loop / feeds the jump'],

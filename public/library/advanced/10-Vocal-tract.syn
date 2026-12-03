@@ -1,0 +1,25 @@
+# 10 · Vocal tract · y
+#
+# Minimal singing-voice engine: a glottal-flow source (harmonics 1/n^1.6) with a
+# light 5.2 Hz vibrato, shaped by three vowel formant resonances — a reduced
+# vocal tract, not the full waveguide model (Pink Trombone / Chimera). Same atom
+# can host that model later; this slice is deliberately cheap: one oscillator,
+# one LFO, three bandpasses, no worklet.
+#
+#   y[a]220'2       vowels first, then the pitch; a e i o u; default vowel a
+#   y[a e i]220'2   a list glides the formants across the gate
+#   y220'2          vowel a, 220 Hz
+#
+# Loop off: each section is one example.
+;<one vowel>
+y[a]220'2v3r3
+;<vowel glide>
+y[a e i]220'2v3r2
+;<five vowels>
+y[a e i o u]196'2.5v3r3
+;<low voice>
+y[a o]110'2v3r3
+;<high voice>
+y[i e]440'2v3r2
+;<phrase>
+0y[a]220'0.5 0.5y[e]247'0.5 1y[i]262'0.7 1.7y[o]220'0.6 2.3y[u]196'0.9

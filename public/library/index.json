@@ -58,6 +58,12 @@
     "seed": 3181
   },
   {
+    "name": "vocal · a reduced singing tract",
+    "detail": "y[vowels]pitch / glottal source + vowel formant tract / minimal slice before the waveguide",
+    "file": "advanced/10-Vocal-tract.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "z · pulse PM and x · distortion",
     "detail": "the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet",
     "file": "advanced/07-Feedback-PM.syn",

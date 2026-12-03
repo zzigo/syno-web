@@ -1,3 +1,5 @@
+import {ENV_PRESETS,type EnvName} from '../packages/world/env-presets';
+import {DEFAULT_SPEC,DEFAULT_VOICE,PROSODY,lyricVoiceTag,parseLang,parseVoice,resolveVoice,type Prosody,type VoiceLang} from './voices';
 import {simsModel} from '../packages/world/sims';
 import {parseChordExpression,resolveChordExpression,hasRandomChord} from './chord-expressions';
 import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
@@ -192,7 +194,9 @@ export const STANDARD_DRUMS = new Set([
   'bd','sd','sn','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
 ]);
 class Reader {
-  p = 0; parameter = 0;tempo=120;tempoExplicit=false;
+  p = 0; parameter = 0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}={};
+  /** Voice and language of one phrase; omitted for the default English voice. */
+  lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{})};}
   aliases = new Map<string, string>();
   scalars = new Map<string,ScalarDef>();
   paramDefaults:(number|undefined)[]=[];
@@ -1237,6 +1241,22 @@ class Reader {
         else if(command==='t'||command==='title'){if(depth)this.error('Piece titles belong at score level.');if(this.peek()!=='[')this.error('Use !t[Piece title].');this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the piece title with ].');const text=this.text.slice(this.p,end).trim();if(!text||text.length>200)this.error('A piece title needs 1–200 characters.');this.p=end+1;nodes.push({kind:'title',text,from,to:this.p});}
         else if(['sc','sa','sx'].includes(command!))nodes.push({kind:'config',mode:command==='sc'?'continuous':command==='sa'?'articulated':'spatial',from,to:this.p});
         else if(command==='i'){if(depth)this.error('Input gain declarations belong at score level.');const channel=this.number(false)??1;if(!Number.isInteger(channel)||channel<1||channel>8)this.error('Input channels are 1–8.');if(this.peek()!=='=')this.error('Use !i1=(0.9) for input trim.');this.p++;const paren=this.peek()==='(';if(paren)this.p++;const gain=this.number()!;if(paren){if(this.peek()!==')')this.error('Close input trim with ).');this.p++;}if(gain<0||gain>1)this.error('Input trim is 0–1.');nodes.push({kind:'config',input:{channel,gain},from,to:this.p});}
+        else if(command==='mood'){
+          while(this.peek()===' '||this.peek()==='=')this.p++;
+          const names=this.text.slice(this.p).match(/^[a-z]+(?:\/[a-z]+)?/i)?.[0];
+          if(!names)this.error(`Use !mood calm or !mood whisper/sad (${Object.keys(PROSODY).join(', ')}); !mood off clears it.`);
+          this.p+=names!.length;
+          if(names==='off'){const rest={...this.voiceDefaults};delete rest.prosody;this.voiceDefaults=rest;}
+          else{const tag=lyricVoiceTag('@/'+names);if(tag?.error)this.error(tag.error);this.voiceDefaults={...this.voiceDefaults,prosody:tag!.prosody};}
+        }
+        else if(command==='lang'||command==='voice'){
+          while(this.peek()===' '||this.peek()==='=')this.p++;
+          const name=this.text.slice(this.p).match(/^[a-z_-]+/i)?.[0];
+          if(!name)this.error(command==='lang'?`Use !lang es (${Object.keys(DEFAULT_VOICE).join(', ')}).`:'Use !voice dora, !voice heart or a full Kokoro id such as em_alex.');
+          this.p+=name!.length;
+          if(command==='lang'){const lang=parseLang(name!);if(!lang)this.error(`Unknown language '${name}'. Use ${Object.keys(DEFAULT_VOICE).join(', ')}.`);this.voiceDefaults={...this.voiceDefaults,lang};}
+          else{const voice=parseVoice(name!,this.voiceDefaults.lang);if(!voice)this.error(`Unknown voice '${name}'. Try heart, bella, michael, emma, george, dora, alex, siwis, sara, nicola.`);this.voiceDefaults={...this.voiceDefaults,voice};}
+        }
         else if(command==='b'){const bpm=this.number()!;if(!(bpm>=1&&bpm<=999))this.error('Tempo !b must be 1–999 BPM.');this.tempo=bpm;this.tempoExplicit=true;nodes.push({kind:'config',bpm,from,to:this.p});}
         else if(command==='f'){if(depth)this.error('Schedule future at score level.');const every=this.time();if(!(every>0))this.error('Future interval must be positive.');if(this.peek()!==':')this.error('Use !f6:48 name 1 (interval:count, target, shift).');this.p++;const count=this.number()!;if(!Number.isInteger(count)||count<1||count>128)this.error('Future count must be 1–128.');while(/[ \t]/.test(this.peek()))this.p++;const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];if(!name)this.error('Future needs a named expression.');this.p+=name!.length;while(/[ \t]/.test(this.peek()))this.p++;const shift=this.number()!;if(!Number.isInteger(shift))this.error('Future shift is an integer.');nodes.push({kind:'config',future:{name:name!,every,count,shift},from,to:this.p});}
         else if(command==='mon'){if(depth)this.error('Monitor colour !mon belongs at score level.');nodes.push({kind:'config',monitor:true,from,to:this.p});}
@@ -1684,7 +1704,7 @@ class Reader {
     if(/^l_?&/.test(this.text.slice(this.p))){
       const captions=this.text[this.p+1]==='_';this.p+=captions?2:1;
       captureParamAgent('lyrics','','l');
-      lyrics={text:'hum',vocoder:this.peek()===':',...(captions?{captions:true}:{})};
+      lyrics={text:'hum',vocoder:this.peek()===':',...(captions?{captions:true}:{}),...this.lyricVoice()};
       if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
     }else if(/^l_?\[/.test(this.text.slice(this.p))){
       const captions=this.text[this.p+1]==='_';const openIdx=this.p+(captions?2:1);
@@ -1695,11 +1715,12 @@ class Reader {
       for(const d of scanned.directives){
         pendingMutations.push({target:'lyrics',...(d.directive?{directive:d.directive}:{}),locus:{from:d.from,to:d.to},seedText:text,algorithm:'l'});
       }
-      const spoken=text||(scanned.directives.length?'hum':'');
+      const tag=lyricVoiceTag(text,this.voiceDefaults.lang);if(tag?.error)this.error(tag.error);
+      const spoken=(tag?tag.rest.trim():text)||(scanned.directives.length?'hum':'');
       if(!spoken||spoken.length>500)this.error('Lyrics need 1–500 characters, without nested brackets.');
       this.p=scanned.end+1;
       if(this.peek()==='&')captureParamAgent('lyrics',spoken,'l');
-      lyrics={text:spoken,vocoder:this.peek()===':',...(captions?{captions:true}:{})};
+      lyrics={text:spoken,vocoder:this.peek()===':',...(captions?{captions:true}:{}),...this.lyricVoice(tag)};
       if(lyrics.vocoder){this.p++;if(!this.peek()||!'staq'.includes(this.peek()))this.error('Use l[text]:s[notes], :t, :a or :q for a vocoder carrier.');}
     }
     let wave=lyrics&&!lyrics.vocoder?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;let modalMaterial:ModalMaterial|undefined;
@@ -1717,13 +1738,16 @@ class Reader {
       }
       wave=waveOptions[0];
     }else{
-      if (!'staqnikz'.includes(wave)||!wave)this.error(`Expected s, t, a, q, n, i, k, z or ?; found '${wave||'end of score'}'.`);
+      if (!'staqnikyz'.includes(wave)||!wave)this.error(`Expected s, t, a, q, n, i, k, z, y or ?; found '${wave||'end of score'}'.`);
       this.p++;
     }
     // s_[…] sends this line to the score, exactly like l_ marks a lyric for
     // captions: the marker sits between the atom and its arguments.
     const scoreMark=this.peek()==='_';
     if(scoreMark)this.p++;
+    // y · a vowel list right after the atom is the vocal-tract formant path, before the pitch.
+    let vocalVowels:string[]|undefined;
+    if(wave==='y'&&this.peek()==='['&&this.isVowelList())vocalVowels=this.vowelList();
     const ranges:([number,number]|undefined)[]=[];const frequencyFrom=this.p;
     let freq:Setting;
     // Open z: z<base>[rates…] then j/y/~/i/x suffixes. Legacy z<rate1>,<rate2>,… stays the tweet.
@@ -1792,7 +1816,7 @@ class Reader {
     }
     let explicitDuration=false;
     const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
-      index: { value: 1 }, volume: { value: wave==='i'?9:3 }, pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
+      index: { value: 1 }, volume: { value: wave==='i'?9:3 }, ...(wave==='y'?{vowels:vocalVowels??['a']}:{}), pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
     let fmDepth=0;
     while (this.p < this.text.length && !(pmSpec?/\s|#|[)}_]/:/\s|#|~|[)}_]/).test(this.peek())) {
       const op = this.peek(); this.p++;
@@ -2198,6 +2222,14 @@ function warpFunctionPoints(fn:FunctionPoints,warp:{attack?:number;decay?:number
  return out;
 }
 
+/** A built-in env[] soundscape as a definition; its ranges point at the x[] that asked for it. */
+function builtinEnvDefinition(name:EnvName,range:Range){
+  const nodes=new Reader(`${name}=${ENV_PRESETS[name].sound}`).nodes();
+  const relocate=(value:unknown):void=>{if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach(relocate);return;}
+    const node=value as Record<string,unknown>;if(typeof node.from==='number'&&typeof node.to==='number'){node.from=range.from;node.to=range.to;}for(const child of Object.values(node))relocate(child);};
+  relocate(nodes);
+  return nodes.find((node):node is Ast&{kind:'definition'}=>node.kind==='definition')!;
+}
 export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
   const canonical = /!sx(?:\s|$)/.test(stripped)?stripped.trim():stripped.trim().replace(/\s+/g,' ');
@@ -2583,6 +2615,15 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(result.events.slice(firstVoice).some(e=>e.spatial))fail(sound,'WORLD owns object placement; remove spatial p from the attached sound.');
             result.outputBuses[firstBus].worldProp=worldProp;if(binding.index!==undefined)result.outputBuses[firstBus].worldPart=binding.index;finish=Math.max(finish,stop);
           }
+        }
+        // env[]: each environment's soundscape, a named expression (the score's own, else the built-in), repeated through its segment.
+        for(const segment of n.world.env??[]){
+          const name=segment.preset,range={from:n.from,to:n.to};
+          if(!defs.has(name))defs.set(name,builtinEnvDefinition(name,range));
+          const call=(at:number)=>emit([{kind:'call',name,args:[],...range}],at,[],undefined,depth+1,isSoli);
+          const start=base+segment.at,first=call(start),chunk=first-start;
+          if(chunk>.05)for(let k=1;k<Math.round(segment.seconds/chunk);k++)call(start+k*chunk);
+          finish=Math.max(finish,start+segment.seconds);
         }
         continue;
       }
