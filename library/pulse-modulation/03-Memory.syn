@@ -1,0 +1,21 @@
+# PULSE MODULATION 03 · y, the memory
+#
+# The memory integrates the pulses (leaky integrator, 60 dB time). y<T60> is a
+# time in seconds, y~<κ> makes T60 = κ·|loop| so the shape follows the gate.
+# Default y1000 (the tweet).
+;<one millisecond>
+z[4]y0.001'3
+;<fifty ms>
+z[4]y0.05'3
+;<one second>
+z[4]y1'3
+;<ten seconds>
+z[4]y10'6
+;<tweet time>
+z[4]y1000'6
+;<follow loop>
+z[4]y~1000'6
+;<short follow>
+z[4]y~50'6
+;<memory and jump>
+z[4]j50y1'6

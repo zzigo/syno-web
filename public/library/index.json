@@ -1010,6 +1010,46 @@
     "seed": 3181
   },
   {
+    "name": "PM 01 · pulses and carrier",
+    "detail": "z[rates] / one to eight trains / no pulses / stereo pairs",
+    "file": "pulse-modulation/01-Pulses.syn",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 02 · the jump",
+    "detail": "j signed ±Hz per pulse / defaults with and without pulses",
+    "file": "pulse-modulation/02-Jump.syn",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 03 · the memory",
+    "detail": "y T60 seconds / y~ follows the loop / feeds the jump",
+    "file": "pulse-modulation/03-Memory.syn",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 04 · phase and index",
+    "detail": "~ self / ~m memory / ~n noise / i rampable",
+    "file": "pulse-modulation/04-Phase.syn",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 05 · the reference tweet",
+    "detail": "legacy positional vs open commands / same audio",
+    "file": "pulse-modulation/05-Reference-tweet.syn",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Mutable timbre",
     "detail": "Seeded choice per node · ?[s a]",
     "file": "Mutable-timbre.syn",

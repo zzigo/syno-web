@@ -1,0 +1,18 @@
+# PULSE MODULATION 04 · ~ and i, phase modulation
+#
+# ~ = the loop itself (the tweet), ~m = the memory, ~n = seeded noise.
+# Omitted ~ = no phase modulation. i<index> is 0–20 and rampable.
+;<index one>
+z[4]~i1'3
+;<deeper>
+z[4]~i4'3
+;<no pm>
+z[4]~i0'3
+;<memory source>
+z[4]~mi2'3
+;<noise source>
+z[4]~ni2'3
+;<index sweep>
+z[4]~i0>6'6
+;<phase alone>
+z330[]~ni2'3

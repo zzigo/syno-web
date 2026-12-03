@@ -1,0 +1,20 @@
+# PULSE MODULATION 02 · j, the jump
+#
+# j<Hz> adds jump × memory to the carrier on every pulse. Signed, −8000…8000.
+# Default 50 when pulses are written, 0 when there are none.
+;<default fifty>
+z[4]'3
+;<explicit>
+z[4]j50'3
+;<steeper>
+z[4]j100'3
+;<gentle>
+z[4]j10'3
+;<falling>
+z[4]j-50'3
+;<no jump>
+z[4]j0'3
+;<negative limit>
+z[4]j-8000'3
+;<jump and memory>
+z[4]j50y1'6

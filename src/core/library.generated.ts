@@ -1162,6 +1162,51 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "PM 01 · pulses and carrier",
+    "detail": "z[rates] / one to eight trains / no pulses / stereo pairs",
+    "file": "pulse-modulation/01-Pulses.syn",
+    "code": "# PULSE MODULATION 01 · pulses and carrier\n#\n# z<Hz>[r1 … r8]: a carrier and one to eight impulse trains (0.01–2000 Hz).\n# One channel per train: two sit hard left/right, more spread equal-power.\n# [] = no pulses. Rates are fixed; write another z instead of a sweep.\n# Loop off: each section is one example, then the next.\n;<one pulse>\nz[4]'3\n;<two trains>\nz[4 4.005]'3\n;<very slow>\nz[0.01]'3\n;<state>\nz[2000]'3\n;<carrier>\nz220[4]'3\n;<four trains>\nz55[1 2 3 4]'3\n;<no pulses>\nz330[]~ni2'2\n",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 02 · the jump",
+    "detail": "j signed ±Hz per pulse / defaults with and without pulses",
+    "file": "pulse-modulation/02-Jump.syn",
+    "code": "# PULSE MODULATION 02 · j, the jump\n#\n# j<Hz> adds jump × memory to the carrier on every pulse. Signed, −8000…8000.\n# Default 50 when pulses are written, 0 when there are none.\n;<default fifty>\nz[4]'3\n;<explicit>\nz[4]j50'3\n;<steeper>\nz[4]j100'3\n;<gentle>\nz[4]j10'3\n;<falling>\nz[4]j-50'3\n;<no jump>\nz[4]j0'3\n;<negative limit>\nz[4]j-8000'3\n;<jump and memory>\nz[4]j50y1'6\n",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 03 · the memory",
+    "detail": "y T60 seconds / y~ follows the loop / feeds the jump",
+    "file": "pulse-modulation/03-Memory.syn",
+    "code": "# PULSE MODULATION 03 · y, the memory\n#\n# The memory integrates the pulses (leaky integrator, 60 dB time). y<T60> is a\n# time in seconds, y~<κ> makes T60 = κ·|loop| so the shape follows the gate.\n# Default y1000 (the tweet).\n;<one millisecond>\nz[4]y0.001'3\n;<fifty ms>\nz[4]y0.05'3\n;<one second>\nz[4]y1'3\n;<ten seconds>\nz[4]y10'6\n;<tweet time>\nz[4]y1000'6\n;<follow loop>\nz[4]y~1000'6\n;<short follow>\nz[4]y~50'6\n;<memory and jump>\nz[4]j50y1'6\n",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 04 · phase and index",
+    "detail": "~ self / ~m memory / ~n noise / i rampable",
+    "file": "pulse-modulation/04-Phase.syn",
+    "code": "# PULSE MODULATION 04 · ~ and i, phase modulation\n#\n# ~ = the loop itself (the tweet), ~m = the memory, ~n = seeded noise.\n# Omitted ~ = no phase modulation. i<index> is 0–20 and rampable.\n;<index one>\nz[4]~i1'3\n;<deeper>\nz[4]~i4'3\n;<no pm>\nz[4]~i0'3\n;<memory source>\nz[4]~mi2'3\n;<noise source>\nz[4]~ni2'3\n;<index sweep>\nz[4]~i0>6'6\n;<phase alone>\nz330[]~ni2'3\n",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 05 · the reference tweet",
+    "detail": "legacy positional vs open commands / same audio",
+    "file": "pulse-modulation/05-Reference-tweet.syn",
+    "code": "# PULSE MODULATION 05 · the reference experiment\n#\n# The 140-character SuperCollider tweet is ONE configuration of the sentence,\n# not the operator: two pulse trains, a memory that follows the loop, a 50 Hz\n# jump, self phase modulation and x/(1+|x|) inside the loop. Both forms render\n# bit-identically; the open form is the same sound described in commands.\n;<tweet positional>\nz4,4.005,1000,50,1,1,64'6\n;<tweet commands>\nz[4 4.005]j50y~1000~i1'6\n;<short memory>\nz[4 4.005]j50y.4~i1'4\n;<falling jump>\nz[4 4.005]j-50y~1000~i1'4\n",
+    "category": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Mutable timbre",
     "detail": "Seeded choice per node · ?[s a]",
     "file": "Mutable-timbre.syn",

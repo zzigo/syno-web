@@ -4,7 +4,7 @@ import {lyricRanges} from './lyrics';
 import type{CompiledScore}from'./types';
 export interface ContextCommand{from:number;to:number;token:string;name:string;section:string}
 const names:Record<string,[string,string]>={
- z:['Pulse-driven phase modulation voice','z · pulse-driven phase modulation'],j:['z jump · Hz per pulse','z · pulse-driven phase modulation'],y:['z memory · leaky integrator, y.4 or y~1000','z · pulse-driven phase modulation'], s:['Sine oscillator','Sound atoms'],t:['Triangle oscillator','Sound atoms'],a:['Sawtooth oscillator','Sound atoms'],q:['Square oscillator','Sound atoms'],n:['Noise generator','Sound atoms'],'?':['Mutable timbre / pitch','Mutable timbre · ?'],
+ z:['Pulse modulation voice · z[rates]','Pulse modulation · z · pulses and carrier'],j:['z jump · Hz per pulse','Pulse modulation · j · the jump'],y:['z memory · leaky integrator, y.4 or y~1000','Pulse modulation · y · the memory'], s:['Sine oscillator','Sound atoms'],t:['Triangle oscillator','Sound atoms'],a:['Sawtooth oscillator','Sound atoms'],q:['Square oscillator','Sound atoms'],n:['Noise generator','Sound atoms'],'?':['Mutable timbre / pitch','Mutable timbre · ?'],
  w:['Voice / vocoder blend','Lyrics · l[text] · voice and vocoder'],v:['Intensity contour','Intensity contours'],p:['Stereo panning','Continuous controls'],e:['Attack–decay–sustain–release','Envelope · e0153'],f:['Low-pass filter','Filter, chopper, reverb'],r:['Reverberation','Filter, chopper, reverb'],h:['Chopper','Chopper · visual gate'],d:['Delay','Common delay · d3'],i:['FM modulation index','FM'],o:['Frequency','Continuous controls'],g:['Feedback return gain','Feedback · closed circuit'],x:['Stereo cross-feedback','Two-band feedback'],b:['Band-pass frequencies','Two-band feedback'],k:['Saturation drive','Two-band feedback'],
  G:['Phyllotaxis growth','Growth shorthand · G A S H R K · N U D'],A:['Apomixis growth','Growth shorthand · G A S H R K · N U D'],S:['Stolon growth','Growth shorthand · G A S H R K · N U D'],H:['Apical dominance','Growth shorthand · G A S H R K · N U D'],R:['Tropism growth','Growth shorthand · G A S H R K · N U D'],K:['Space colonisation','Growth shorthand · G A S H R K · N U D'],N:['Growth generations','Control tables · growth N U D · compact digits'],U:['Growth mutation','Control tables · growth N U D · compact digits'],D:['Growth spread','Control tables · growth N U D · compact digits'],L:['Lindenmayer rewriting','L-system · rewriting']
 };
@@ -51,7 +51,7 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    const circuit=score?.feedback.some(f=>from>=f.from&&from<f.to)&&source.lastIndexOf('}',from)>source.lastIndexOf('{',from);
    if(c==='q'&&circuit){name='Band-pass reciprocal bandwidth';section='Two-band feedback';}
    const tokenStart=Math.max(source.lastIndexOf(' ',from-1),source.lastIndexOf('\n',from-1),source.lastIndexOf('\t',from-1),lineFrom-1)+1,inZ=/(?:^|[\s(=;{])z[\d.]*\[[^\]]*\][^\s]*$/.test(source.slice(lineFrom,from));
-   if(c==='i'&&inZ&&!input){name='z PM index';section='z · pulse-driven phase modulation';}
+   if(c==='i'&&inZ&&!input){name='z PM index';section='Pulse modulation · ~ and i · phase modulation';}
    if(c==='x'&&!circuit&&!/[{(]/.test(source.slice(tokenStart,from))){name='Distortion · drive, curve, tone, tight, bias, mix';section='Distortion · x';}
   }else if(/[\d.]/.test(c)){
    at=valueEnd(at);if(at===from)at++;name='Onset / time offset';section='Time · duration, onset and pulse';
@@ -59,7 +59,7 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    at++;if(c===')')at+=source.slice(at,end).match(/^\d+/)?.[0].length??0;
    const punctuation:Record<string,[string,string]>={':':['Frequency modulation','FM'],'>':['Linear interpolation','Interpolation'],'<':['Reverse interpolation','Interpolation'],'^':['Exponential frequency glide','Interpolation'],'(':['Group / finite repetition','Groups · finite repetition and names'],')':['Group / finite repetition','Groups · finite repetition and names'],'{':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'}':['Audio bus / explicit feedback','Audio buses · {} · ordered chains'],'*':['Open parameter','Open parameters'],'=':['Expression definition','Open parameters'],'&':['Agentic mutation','Autocode · local suffix G and agentic &G'],'~':['Rest cell','Sequences · one clock, three behaviors'],'%':['Frequency skew','FM graphs · parallel modulators and frequency skew']};
    if(punctuation[c])[name,section]=punctuation[c];
-   if(c==='~'&&/(?:^|[\s(=;{])z[\d.]*\[[^\]]*\][^\s]*$/.test(source.slice(lineFrom,from))){if(/[mn]/.test(source[from+1]??''))at=from+2;name='z phase source · ~ self · ~m memory · ~n noise';section='z · pulse-driven phase modulation';}
+   if(c==='~'&&/(?:^|[\s(=;{])z[\d.]*\[[^\]]*\][^\s]*$/.test(source.slice(lineFrom,from))){if(/[mn]/.test(source[from+1]??''))at=from+2;name='z phase source · ~ self · ~m memory · ~n noise';section='Pulse modulation · ~ and i · phase modulation';}
   }
   if(name&&hit(from,at)){
    const system=score?.lSystems.find(s=>from>=s.from&&from<s.to);if(system&&/[A-Z]/.test(c)&&c!=='L')return make(from,at,'L-system production','L-system · rewriting');

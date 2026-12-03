@@ -1,0 +1,20 @@
+# PULSE MODULATION 01 · pulses and carrier
+#
+# z<Hz>[r1 … r8]: a carrier and one to eight impulse trains (0.01–2000 Hz).
+# One channel per train: two sit hard left/right, more spread equal-power.
+# [] = no pulses. Rates are fixed; write another z instead of a sweep.
+# Loop off: each section is one example, then the next.
+;<one pulse>
+z[4]'3
+;<two trains>
+z[4 4.005]'3
+;<very slow>
+z[0.01]'3
+;<state>
+z[2000]'3
+;<carrier>
+z220[4]'3
+;<four trains>
+z55[1 2 3 4]'3
+;<no pulses>
+z330[]~ni2'2

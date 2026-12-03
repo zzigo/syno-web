@@ -101,7 +101,7 @@ test('cursor help names z, j, y, ~ inside z, and sound x, and points at real Hel
   const line="z220[4 6]j-30y.4~mi2'4 s110'2x8,5";
   const at=(token:string)=>contextCommandAt(line,line.indexOf(token)+1)!;
   const titles=new Set(helpSections.map((s:{title:string})=>s.title));
-  for(const [token,section] of [['z220','z · pulse-driven phase modulation'],['j-30','z · pulse-driven phase modulation'],['y.4','z · pulse-driven phase modulation'],['~m','z · pulse-driven phase modulation'],['x8','Distortion · x']] as const){
+  for(const [token,section] of [['z220','Pulse modulation · z · pulses and carrier'],['j-30','Pulse modulation · j · the jump'],['y.4','Pulse modulation · y · the memory'],['~m','Pulse modulation · ~ and i · phase modulation'],['x8','Distortion · x']] as const){
     const command=at(token);assert.equal(command.section,section,token);assert.ok(titles.has(command.section),command.section);
   }
   assert.equal(contextCommandAt("s[220 ~ 330]'1",6)?.name,'Rest cell');

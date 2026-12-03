@@ -568,8 +568,32 @@ export const helpSections: HelpSection[] = [
   {
     "chapter": 7,
     "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
-    "title": "z · pulse-driven phase modulation",
-    "html": "<h3>Pulse-driven phase modulation</h3><pre>z220[4 6 9]j-30y.4~mi0&gt;3'8v4\nz110[]~i0&gt;4'8v4\nz330[]~ni2'6v3\nz[4 4.005]j50y~1000~i1'10v4\nz'10v4r4</pre><p>A bracket opens the voice: <code>z&lt;base&gt;[rates]</code>. The base is the carrier, 0–20000 Hz; the bracket holds up to eight impulse trains, 0.01–2000 Hz, one channel each (two are hard left/right, more spread across the stereo field). <code>[]</code> means no pulses.</p><p><b>j</b> jump: the Hz each pulse adds to the carrier through the memory, signed (default 50 with pulses, 0 without). <b>y</b> memory, a leaky integrator: <code>y.4</code> is a fixed 60 dB time in seconds; <code>y~1000</code> makes the time follow the loop, T60 = 1000·|output| (default). <b>~</b> phase source: <code>~</code> the voice's own output (feedback PM), <code>~m</code> the memory, <code>~n</code> seeded noise; without ~ there is no PM. <b>i</b> is the PM index, rampable (<code>i0&gt;3</code>). Inside z, ~ marks the phase source; everywhere else it keeps its meaning as a rest.</p><p>The positional form <code>z&lt;rate1&gt;,&lt;rate2&gt;,&lt;decay&gt;,&lt;pitch&gt;,&lt;feedback&gt;,&lt;drive&gt;,&lt;delaySamples&gt;</code> is the 140-character SuperCollider tweet (<code>z'10</code>): impulses into a decay whose time is 1000·|feedback|, sweeping a sine whose phase is displaced by the feedback, soft-saturated with x/(1+|x|) and returned one control block later. The same worklet renders both forms; the tweet written as the open voice (<code>z[4 4.005]j50y~1000~i1</code>) is tested bit-identical to the original port. Loop feedback, drive and the 64-sample delay are fixed in the open form. Needs AudioWorklet; not notated in SCORE. Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong>.</p>"
+    "title": "Pulse modulation · z · pulses and carrier",
+    "html": "<h3>z is a pulse-modulation sentence</h3><pre>z[4]'6\nz[4 4.005]'6\nz220[4]'6\nz55[1 2 3 4]'6\nz[]'6\nz330[]~ni2'2</pre><p><code>z&lt;Hz&gt;[r1 … r8]</code>: a carrier plus one to eight impulse trains (0.01–2000 Hz each, one channel per train: two = hard L/R, more = equal-power). <code>[]</code> = no pulses. The carrier is 0–20000 Hz. Rates are fixed: write a second z instead of z4&gt;8. It is the open sentence; the legacy positional form is the tweet configuration.</p>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+    "title": "Pulse modulation · j · the jump",
+    "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+    "title": "Pulse modulation · y · the memory",
+    "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y~1000'10\nz[4]y~50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+    "title": "Pulse modulation · ~ and i · phase modulation",
+    "html": "<h3>~ selects the phase-modulation source, i its index</h3><pre>z[4]~i1'6\nz[4]~i4'6\nz[4]~i0'6\nz[4]~mi2'6\nz[4]~ni2'6\nz[4]~i0&gt;6'8\nz330[]~ni2'4</pre><p><code>~</code> = the loop itself (the tweet), <code>~m</code> = the memory, <code>~n</code> = seeded noise; omitted = no phase modulation. <code>i&lt;index&gt;</code> is 0–20 and rampable. With <code>[]</code> the phase part can be heard alone.</p>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+    "title": "Pulse modulation · the reference tweet",
+    "html": "<h3>One configuration of the sentence, kept as a regression target</h3><pre>z[4 4.005]j50y~1000~i1'10      the tweet as commands\nz4,4.005,1000,50,1,1,64'10     the legacy positional form (same audio)</pre><p>The 140-character SuperCollider tweet is <b>not</b> the operator: it is one configuration (two trains, loop-following memory, jump 50, self phase modulation, x/(1+|x|) inside the loop). The sentence renders it bit-identically. What remains hard-wired is the loop itself — feedback 1, drive 1, one control block (64 samples) — exposed only by the legacy positional form; making those discrete needs new letters and is the next grammar step. Details: <code>docs/pulse-modulation/tweet.md</code>.</p>"
   }
 ];
 
@@ -813,10 +837,10 @@ export const helpChapters: HelpChapter[] = [
         "html": "<h3>c selects harmony inside a sound list</h3><pre>s[c c f g7 c]v1r2\nse1322[c f#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1r3\nne1322[c c7/bb a7/g c#dim7/Bb c#dim7/g]v0.9r3\ns[c cm c- c-7 cm7 cd cdim cd7 c7d cdim7]v0.8r2\ns[c db eb ab bb7 db]v1r2\ns[c g7 g7+ g9- g5+ g11+ g13+]v1r3\n!b100 s[c c f g7 c]v1r2'n1\n{s[c c7+ a2 f7+ g9-]:s55i0.2&gt;3v0.7'n1}r4</pre><p>The first c after [ selects chord names; subsequent c means C major. Roots a–g accept # (sharp) and b (flat): b alone is B natural, bb is B flat. Accidentals inside this mode are never comments. m or - selects a minor third: cm, c-, c-7, cm7. Diminished qualities accept d, dim, d7, 7d, cd7, c7d, cdim7. Bare roots are major triads; 2 = add2, 4 = sus4, 6 = add6, 7 = dominant seventh, 7+ = major seventh, 9- = dominant flat ninth, 5+ = augmented fifth, 11+ = dominant raised eleventh, 13+ = dominant raised thirteenth. A dot isolates an added altered extension: g.#11 is a G-major triad plus #11, unlike the fuller g11+. /f or /bb sets the lowest left-hand pitch; uppercase letters (e.g. /Bb) are case-insensitive.</p><p>Noise resonators: n[c ...] or ne1322[c ...] routes noise through a bank of narrow resonant bandpass filters (Q=24) tuned to each chord tone, creating modal acoustic breath chords. Omit the noise variant digit (use n, not n1) when providing chord sequences.</p><p>Default: one 4/4 bar per chord at 60 BPM, unless !b sets tempo. Existing ordinary sequences retain their current clock defaults. A written gate or 'n value is the duration of the entire chord. Each chord is articulated into four complementary Alberti attacks per hand: low–high–middle–high and a replying upper pattern. Hands select 2–3 notes, starting around octaves 3 and 4; the upper hand seeks nearby inversions. Prefer distinct notes; required octave doublings use the root or fifth, never the third. Extended chords exceeding six distinct tones use a reduced voicing. The two hands share the written timbre/effects; this is a performance pattern, not a piano sample.</p><p>~ rests and nested lists subdivide chord time as in ordinary sequences. Chord lists can appear after modifiers: se1322[c ...]. They work with named expressions, FM, finite loops, buses and static growth; pitch growth is snapped back to current chord/bass tones. Chord names are absolute 12-TET; u remains available for numeric pitch lists. Directional arpeggio orders are written with 'arp, documented in the next section. See Library → Chords for progressive examples.</p>"
       },
       {
-       "chapter": 5,
-       "chapterTitle": "Chords, Harmony & Resonators",
-       "title": "Arpeggio · 'arp chord-tone orders",
-       "html": "<h3>'arp arpeggiates a chord list</h3><pre>!b100 s[cm gm fm]'arp5s\n!b100 s[cm gm fm]'arpd\n!b100 s[cm gm fm]'arp5l\n!b100 s[cm gm fm]'arp5s014235\n!b100 s[cm gm fm]'arp5s15?\n!b100 s[cm gm fm]'arp5s?</pre><p>'arp reads the chord tones from 0 (the lowest note of the voicing) upward and plays them as sixteenth-note attacks across each chord gate at the written tempo; an index past the voicing continues in the next octave. s is straight up (0 1 2 3 by default), d straight down (4 3 2 1 0 by default), l looped up–down (0 … N, N−1 … 1). A written order after s or d replaces the default: 'arp5s014235. With ? the attacks are seeded random: 'arp5s? randomises everything, 'arp5s15? keeps the first fifteen obbligato and randomises the rest. Span 0–15, up to 64 attacks per chord. The header ADSR viewer switches to an amber attack train while the cursor sits inside the operator. Articulation is exclusive: 'pad, 'block, 'up, 'down, 'alberti, 'strum, 'arp and 'bass; the last one written wins. 'bass holds one bass tone per chord (slash bass or root, two octaves below the voicing) so a bass voice that repeats the chord list stays locked to the harmony. See Library → Chords → 11 · Arpeggio orders. See Library → Chords → 11 · Arpeggio orders.</p>"
+        "chapter": 5,
+        "chapterTitle": "Chords, Harmony & Resonators",
+        "title": "Arpeggio · 'arp chord-tone orders",
+        "html": "<h3>'arp arpeggiates a chord list</h3><pre>!b100 s[cm gm fm]'arp5s\n!b100 s[cm gm fm]'arpd\n!b100 s[cm gm fm]'arp5l\n!b100 s[cm gm fm]'arp5s014235\n!b100 s[cm gm fm]'arp5s15?\n!b100 s[cm gm fm]'arp5s?</pre><p>'arp reads the chord tones from 0 (the lowest note of the voicing) upward and plays them as sixteenth-note attacks across each chord gate at the written tempo; an index past the voicing continues in the next octave. s is straight up (0 1 2 3 by default), d straight down (4 3 2 1 0 by default), l looped up–down (0 … N, N−1 … 1). A written order after s or d replaces the default: 'arp5s014235. With ? the attacks are seeded random: 'arp5s? randomises everything, 'arp5s15? keeps the first fifteen obbligato and randomises the rest. Span 0–15, up to 64 attacks per chord. The header ADSR viewer switches to an amber attack train while the cursor sits inside the operator. Articulation is exclusive: 'pad, 'block, 'up, 'down, 'alberti, 'strum, 'arp and 'bass; the last one written wins. 'bass holds one bass tone per chord (slash bass or root, two octaves below the voicing) so a bass voice that repeats the chord list stays locked to the harmony. See Library → Chords → 11 · Arpeggio orders. See Library → Chords → 11 · Arpeggio orders.</p>"
       },
       {
         "chapter": 5,
@@ -953,8 +977,32 @@ export const helpChapters: HelpChapter[] = [
       {
         "chapter": 7,
         "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
-        "title": "z · pulse-driven phase modulation",
-        "html": "<h3>Pulse-driven phase modulation</h3><pre>z220[4 6 9]j-30y.4~mi0&gt;3'8v4\nz110[]~i0&gt;4'8v4\nz330[]~ni2'6v3\nz[4 4.005]j50y~1000~i1'10v4\nz'10v4r4</pre><p>A bracket opens the voice: <code>z&lt;base&gt;[rates]</code>. The base is the carrier, 0–20000 Hz; the bracket holds up to eight impulse trains, 0.01–2000 Hz, one channel each (two are hard left/right, more spread across the stereo field). <code>[]</code> means no pulses.</p><p><b>j</b> jump: the Hz each pulse adds to the carrier through the memory, signed (default 50 with pulses, 0 without). <b>y</b> memory, a leaky integrator: <code>y.4</code> is a fixed 60 dB time in seconds; <code>y~1000</code> makes the time follow the loop, T60 = 1000·|output| (default). <b>~</b> phase source: <code>~</code> the voice's own output (feedback PM), <code>~m</code> the memory, <code>~n</code> seeded noise; without ~ there is no PM. <b>i</b> is the PM index, rampable (<code>i0&gt;3</code>). Inside z, ~ marks the phase source; everywhere else it keeps its meaning as a rest.</p><p>The positional form <code>z&lt;rate1&gt;,&lt;rate2&gt;,&lt;decay&gt;,&lt;pitch&gt;,&lt;feedback&gt;,&lt;drive&gt;,&lt;delaySamples&gt;</code> is the 140-character SuperCollider tweet (<code>z'10</code>): impulses into a decay whose time is 1000·|feedback|, sweeping a sine whose phase is displaced by the feedback, soft-saturated with x/(1+|x|) and returned one control block later. The same worklet renders both forms; the tweet written as the open voice (<code>z[4 4.005]j50y~1000~i1</code>) is tested bit-identical to the original port. Loop feedback, drive and the 64-sample delay are fixed in the open form. Needs AudioWorklet; not notated in SCORE. Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong>.</p>"
+        "title": "Pulse modulation · z · pulses and carrier",
+        "html": "<h3>z is a pulse-modulation sentence</h3><pre>z[4]'6\nz[4 4.005]'6\nz220[4]'6\nz55[1 2 3 4]'6\nz[]'6\nz330[]~ni2'2</pre><p><code>z&lt;Hz&gt;[r1 … r8]</code>: a carrier plus one to eight impulse trains (0.01–2000 Hz each, one channel per train: two = hard L/R, more = equal-power). <code>[]</code> = no pulses. The carrier is 0–20000 Hz. Rates are fixed: write a second z instead of z4&gt;8. It is the open sentence; the legacy positional form is the tweet configuration.</p>"
+      },
+      {
+        "chapter": 7,
+        "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+        "title": "Pulse modulation · j · the jump",
+        "html": "<h3>j adds the memory to the carrier</h3><pre>z[4]'6\nz[4]j50'6\nz[4]j100'6\nz[4]j10'6\nz[4]j-30'6\nz[4]j0'6\nz[4]j-8000'6\nz[4]j50y1'8</pre><p><code>j&lt;Hz&gt;</code> (signed, −8000…8000): carrier += jump × memory. Default 50 with pulses, 0 without. Per pulse the carrier climbs by jump × memory, so a longer memory or a denser train climbs faster; negative jumps fall. With no pulses the memory is empty and the jump is a constant offset.</p>"
+      },
+      {
+        "chapter": 7,
+        "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+        "title": "Pulse modulation · y · the memory",
+        "html": "<h3>y is the leaky integrator over the pulses</h3><pre>z[4]y0.001'6\nz[4]y0.05'6\nz[4]y1'6\nz[4]y10'6\nz[4]y1000'6\nz[4]y~1000'10\nz[4]y~50'8\nz[4]j50y~1000'10</pre><p><code>y&lt;T60&gt;</code> is a 60 dB time in seconds (default 1000); <code>y~κ</code> makes T60 = κ·|loop| so the shape follows the gate. The remembered value feeds the jump and can phase-modulate the carrier. The tweet's Decay with 1e3·|a| is exactly <code>y~1000</code>.</p>"
+      },
+      {
+        "chapter": 7,
+        "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+        "title": "Pulse modulation · ~ and i · phase modulation",
+        "html": "<h3>~ selects the phase-modulation source, i its index</h3><pre>z[4]~i1'6\nz[4]~i4'6\nz[4]~i0'6\nz[4]~mi2'6\nz[4]~ni2'6\nz[4]~i0&gt;6'8\nz330[]~ni2'4</pre><p><code>~</code> = the loop itself (the tweet), <code>~m</code> = the memory, <code>~n</code> = seeded noise; omitted = no phase modulation. <code>i&lt;index&gt;</code> is 0–20 and rampable. With <code>[]</code> the phase part can be heard alone.</p>"
+      },
+      {
+        "chapter": 7,
+        "chapterTitle": "Filters, Effects, Buses & Feedback Circuits",
+        "title": "Pulse modulation · the reference tweet",
+        "html": "<h3>One configuration of the sentence, kept as a regression target</h3><pre>z[4 4.005]j50y~1000~i1'10      the tweet as commands\nz4,4.005,1000,50,1,1,64'10     the legacy positional form (same audio)</pre><p>The 140-character SuperCollider tweet is <b>not</b> the operator: it is one configuration (two trains, loop-following memory, jump 50, self phase modulation, x/(1+|x|) inside the loop). The sentence renders it bit-identically. What remains hard-wired is the loop itself — feedback 1, drive 1, one control block (64 samples) — exposed only by the legacy positional form; making those discrete needs new letters and is the next grammar step. Details: <code>docs/pulse-modulation/tweet.md</code>.</p>"
       }
     ]
   },

@@ -1,0 +1,14 @@
+# PULSE MODULATION 05 · the reference experiment
+#
+# The 140-character SuperCollider tweet is ONE configuration of the sentence,
+# not the operator: two pulse trains, a memory that follows the loop, a 50 Hz
+# jump, self phase modulation and x/(1+|x|) inside the loop. Both forms render
+# bit-identically; the open form is the same sound described in commands.
+;<tweet positional>
+z4,4.005,1000,50,1,1,64'6
+;<tweet commands>
+z[4 4.005]j50y~1000~i1'6
+;<short memory>
+z[4 4.005]j50y.4~i1'4
+;<falling jump>
+z[4 4.005]j-50y~1000~i1'4
