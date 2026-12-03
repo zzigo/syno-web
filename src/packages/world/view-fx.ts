@@ -21,13 +21,26 @@ export function viewState(world:World,time:number):ViewState{
  if(state.h>0&&Math.floor(t*state.h*2)%2===1)state.v=0;
  return state;
 }
-export function viewFilter(state:ViewState){
+/** Credits run after the film: base end (score or cam) + pause; the frame goes black under them. */
+export function creditsAt(world:World,time:number){
+ const credits=world.credits;if(!credits||credits.start===undefined)return undefined;
+ const period=credits.start+credits.duration,t=((Math.max(0,time)%period)+period)%period;
+ if(t<credits.start)return undefined;const local=t-credits.start;
+ if(credits.mode==='scroll')return {credits,progress:local/credits.duration,page:0,pageTime:local};
+ const page=Math.min(credits.pages.length-1,Math.floor(local/credits.rate));return {credits,progress:local/credits.duration,page,pageTime:local-page*credits.rate};
+}
+/** d: deterministic displacement seed, twelve changes a second, on the score clock. */
+export const disruptionSeed=(time:number)=>Math.floor(Math.max(0,time)*12)%997+1;
+export function viewFilter(state:ViewState,disrupt=''){
  const parts:string[]=[];
  if(state.v!==1)parts.push(`brightness(${state.v.toFixed(3)})`);
  if(state.x!==1)parts.push(`contrast(${state.x.toFixed(3)})`);
+ // k colorize: a self-made tint — sepia to a single hue, then c turns that hue.
+ if(state.k>0)parts.push(`sepia(${state.k.toFixed(3)})`,`saturate(${(1+2*state.k).toFixed(3)})`);
  if(state.s!==1)parts.push(`saturate(${state.s.toFixed(3)})`);
  if(state.c!==0)parts.push(`hue-rotate(${state.c.toFixed(1)}deg)`);
  if(state.i!==0)parts.push(`invert(${state.i.toFixed(3)})`);
  if(state.f>0)parts.push(`blur(${state.f.toFixed(2)}px)`);
+ if(state.d>0&&disrupt)parts.push(`url(#${disrupt})`);
  return parts.join(' ')||'none';
 }

@@ -8,7 +8,7 @@
   import {cameraAt,move,drawWorld,type Camera} from '../packages/world/renderer';
   import {directedFrame} from '../packages/world/camera-direction';
   import {lyricCaption} from '../core/lyrics';
-  import {viewState,viewFilter} from '../packages/world/view-fx';
+  import {viewState,viewFilter,creditsAt,disruptionSeed} from '../packages/world/view-fx';
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
@@ -22,6 +22,11 @@
   let directed=$state(true),shotLabel=$state('');
   // l_ subtitles move from the main stage into WORLD while this pod is visible.
   const lyric=$derived(world?lyricCaption(session.visualEvents,session.totalTime):'');
+  // credits[]: DOM overlay after the film; logos come from the build's brand folder (public/brand/logos).
+  let creditFrame=$state<ReturnType<typeof creditsAt>>(),creditsBox=$state(0),creditsContent=$state(0),missingLogos=$state<Record<string,boolean>>({});
+  const logoSrc=(name:string)=>'/brand/logos/'+name+'.svg';
+  const disruptId='world-disrupt-'+Math.random().toString(36).slice(2,8);
+  let turbulence:SVGFETurbulenceElement,displacement:SVGFEDisplacementMapElement;
   const showCaptions=(visible:boolean)=>{if(session.worldCaptions!==visible)session.worldCaptions=visible;};
   function enter(id:string,spawn=false){
     const room=world?.rooms.find(r=>r.id===id);if(!room||!world)return;
@@ -104,10 +109,15 @@
       if(!world||!camera){ctx.clearRect(0,0,canvas.width,canvas.height);three?.renderer.clear();return;}
       previewTime+=dt;
       const playing=engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
-      const time=playing?engine.audibleTime:previewTime,simsTime=playing?engine.audibleTime:0;
+      // Film time follows the score cycle (cam, clips, paths, view, credits restart with each loop); Sims stay continuous.
+      const cycle=session.score.diagnostics.length?0:session.score.duration;
+      const time=playing?engine.audibleCycleTime:(world.camera||world.credits)&&cycle>0?previewTime%cycle:previewTime,simsTime=playing?engine.audibleTime:0;
       const shot=directed?directedFrame(world,time,seed):undefined;
       // view[]: whole-frame image processes on the same clock (light, blur, contrast, colour, invert, strobe).
-      const filter=world.view?viewFilter(viewState(world,time)):'none';
+      const state=world.view?viewState(world,time):undefined;
+      if(state&&state.d>0&&turbulence&&displacement){turbulence.setAttribute('seed',String(disruptionSeed(time)));displacement.setAttribute('scale',(state.d*60).toFixed(1));}
+      const credit=world.credits?creditsAt(world,time):undefined;if(credit||creditFrame)creditFrame=credit;
+      const filter=credit?'brightness(0)':state?viewFilter(state,disruptId):'none';
       if(filter!==lastFilter){lastFilter=filter;for(const target of [canvas,webglCanvas])target.style.filter=filter==='none'?'':filter;}
       if(shot){camera.position=[...shot.camera.position];camera.yaw=shot.camera.yaw;camera.pitch=shot.camera.pitch;}
       shotLabel=world.camera?shot?shot.label:'free · C':'';
@@ -142,6 +152,22 @@
   {#if world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>
   {#if world.camera}<button class="shot" class:free={!directed} onclick={toggleDirection} aria-label={directed?'Camera directed by cam[] · free camera':'Free camera · return to cam[] direction'} title="cam[] direction · C">{shotLabel}</button>{/if}
   {:else}<div class="empty"><code>x[]</code><button onclick={insertExample} disabled={session.score.diagnostics.length>0}>Insert world example</button></div>{/if}
+  <svg class="fx-defs" aria-hidden="true"><filter id={disruptId} x="-5%" y="-5%" width="110%" height="110%"><feTurbulence bind:this={turbulence} type="fractalNoise" baseFrequency="0.002 0.07" numOctaves="1" seed="1"/><feDisplacementMap bind:this={displacement} in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+  {#if creditFrame}{@const c=creditFrame.credits}{@const pages=c.mode==='scroll'?[c.pages.flatMap((page,i)=>i?[{title:''},...page]:page)]:[c.pages[creditFrame.page]]}
+    <div class="credits" class:scroll={c.mode==='scroll'} bind:clientHeight={creditsBox} aria-label="Credits">
+      {#each pages as page}
+        <div class="credits-page" bind:clientHeight={creditsContent}
+          style:transform={c.mode==='scroll'?`translateY(${creditsBox-(creditsBox+creditsContent)*creditFrame.progress}px)`:''}
+          style:opacity={c.mode==='static'?Math.min(1,creditFrame.pageTime/.5,(c.rate-creditFrame.pageTime)/.5):1}>
+          {#each page as line}
+            {#if line.logos}<div class="credit-logos">{#if line.role}<span class="credit-role">{line.role}</span>{/if}<div class="logo-row">{#each line.logos as name}{#if missingLogos[name]}<span class="logo-name">{name}</span>{:else}<img src={logoSrc(name)} alt={name} onerror={()=>missingLogos={...missingLogos,[name]:true}}/>{/if}{/each}</div></div>
+            {:else if line.title!==undefined}<div class="credit-title">{line.title}</div>
+            {:else}<div class="credit-line"><span class="credit-role">{line.role}</span><span class="credit-name">{line.name}</span></div>{/if}
+          {/each}
+        </div>
+      {/each}
+    </div>
+  {/if}
   {#if lyric}<div class="lyric-cinema world-caption" aria-label="Lyric subtitles">{lyric}</div>{/if}
   {#if session.score.diagnostics.length}<div class="warning" role="status">Invalid score · last valid world retained</div>{/if}
 </div>
@@ -152,6 +178,20 @@
  canvas{display:block;width:100%;height:100%;touch-action:none;outline-offset:-2px}
  .reset{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;opacity:.65;cursor:pointer}
  .reset:hover,.reset:focus-visible{opacity:1}
+ .fx-defs{position:absolute;width:0;height:0;overflow:hidden}
+ .credits{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center;pointer-events:none;color:#e9e8e2;font:400 clamp(12px,2.6cqi,22px)/1.5 Arial,sans-serif;text-align:center;z-index:1}
+ .credits.scroll{display:block}
+ .credits.scroll .credits-page{position:absolute;left:0;right:0;top:0}
+ .credits-page{display:grid;gap:.9em;padding:0 8%}
+ .credit-title{font-size:1.35em;letter-spacing:.06em;min-height:.6em}
+ .credit-line{display:grid;grid-template-columns:1fr 1fr;gap:1.2em}
+ .credit-role{color:#9db7a8;text-align:right}
+ .credit-name{text-align:left}
+ .credit-logos{display:grid;gap:.7em;justify-items:center}
+ .credit-logos .credit-role{text-align:center}
+ .logo-row{display:flex;flex-wrap:wrap;gap:1.6em;justify-content:center;align-items:center}
+ .logo-row img{height:2.6em;max-width:9em;object-fit:contain;filter:brightness(0) invert(1)}
+ .logo-name{letter-spacing:.12em;text-transform:uppercase;font-size:.8em;color:#9db7a8}
  .world-caption{left:0;right:0;bottom:34px;width:100%;z-index:2;font-size:clamp(14px,3.4cqi,30px)}
  .shot{position:absolute;left:6px;bottom:6px;padding:4px 6px;border:0;background:none;color:inherit;font:inherit;opacity:.6;cursor:pointer;letter-spacing:.04em}.shot.free{color:#769b9e}.shot:hover,.shot:focus-visible{opacity:1}
  .empty{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:12px}

@@ -12,3 +12,6 @@ dist/
 
 # local deploy secrets (never committed)
 .env
+
+# shared logos copied at build time from ../packages/brand (scripts/sync-logos.mjs)
+/public/brand/

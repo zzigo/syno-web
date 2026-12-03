@@ -1,0 +1,17 @@
+# WORLD 13 — view 1 · light and fades / Loop ON / 16 s
+# view[...] processes the whole WORLD image on the score clock.
+# A segment is: onset in seconds (optional), one letter, a value or a ramp a>b, 'seconds.
+# v is light: 0 black, 1 normal, above 1 overexposed.
+#   v0>1'3    fade in from black over 3 s, starting at 0
+#   6v1>2'1   at 6 s, burn up to double light in 1 s
+#   7v2>1'1   and back
+#   12v1>0'4  fade to black over the last 4 s
+# A single value (8v.5) jumps and holds. The latest started segment of a letter wins.
+# Everything loops with cam[] (here 16 s), so press Play and watch it come and go.
+drone=s110v.3e0'16 t165v.15e0'16
+drone
+x[room0[6,4,6]
+  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[atem]]
+  cam[wide[fig]'16]
+  view[v0>1'3 6v1>2'1 7v2>1'1 12v1>0'4]
+]

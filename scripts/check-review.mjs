@@ -7,5 +7,10 @@ const forbidden=/\bzztt\.org\b|\bzzigo\b|\bazzigotti\b|\bluciano\b|\/Users\/zztt
 const issues=[];
 async function scan(dir){for(const entry of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())await scan(file);else if(/\.(js|css|html|json|map|syn|txt)$/.test(file)){const body=await readFile(file,'utf8');const found=[...body.matchAll(forbidden)].map(m=>m[0]);if(found.length)issues.push({file,found:[...new Set(found)]});}}}
 await scan('dist');
-if(issues.length){console.error('Review build contains identifying strings:',issues);process.exit(1);}
+// Logos: an anonymous build may only carry logos the shared registry marks anonymous (syno).
+const identifiedBuild=process.argv.includes('--identified');
+try{const index=JSON.parse(await readFile('dist/brand/logos/index.json','utf8'));if(!identifiedBuild&&index.identified)issues.push({file:'dist/brand/logos',found:['identified logo set in an anonymous build']});
+ if(!identifiedBuild)for(const entry of await readdir('dist/brand/logos'))if(entry.endsWith('.svg')&&entry!=='syno.svg')issues.push({file:'dist/brand/logos/'+entry,found:['identifying logo']});}catch{}
+if(issues.length&&!identifiedBuild){console.error('Review build contains identifying strings:',issues);process.exit(1);}
+if(identifiedBuild){console.log('Identified build: author identifiers and logos allowed; do not deploy this dist to the anonymous review site.');process.exit(0);}
 console.log('Review assets: no known author identifiers, personal domains, gateway branding or source maps.');

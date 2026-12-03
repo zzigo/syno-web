@@ -1412,5 +1412,45 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "13 · View 1 · light and fades",
+    "detail": "view[] / v ramps: fade in, burn, fade to black on the score clock",
+    "file": "world/13-View-light.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "14 · View 2 · colour",
+    "detail": "view[] / s saturation, c hue rotation, k colorize (self-made tint)",
+    "file": "world/14-View-colour.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "15 · View 3 · focus, contrast, invert",
+    "detail": "view[] / f blur, x contrast, i invert",
+    "file": "world/15-View-focus.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "16 · View 4 · strobe and disruption",
+    "detail": "view[] / h strobe locked to the beat, d displacement glitch",
+    "file": "world/16-View-strobe-disruption.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "17 · Credits",
+    "detail": "credits[] / static screens or scroll, role and name lines, shared logos",
+    "file": "world/17-Credits.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

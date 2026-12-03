@@ -1,0 +1,15 @@
+# WORLD 14 — view 2 · colour: s saturation, c hue, k colorize / Loop ON / 16 s
+#   s   saturation: 0 grey, 1 normal, 2 vivid
+#   c   hue rotation in degrees (−360…360)
+#   k   colorize 0–1: a self-made tint, the image drawn in one hue; c turns that hue
+#   s1>0'3         drain the colour in 3 s
+#   4s0>1'2        and bring it back
+#   6c0>180'4      rotate every hue half way round the wheel
+#   10k1 10c200    a cold blue tint; 13k0 13c0 back to the original
+drone=s147v.25e0'16 a220v.08e0'16f800
+drone
+x[room0[6,4,6]
+  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[geste]]
+  cam[orbit[fig,3,1]'16]
+  view[s1>0'3 4s0>1'2 6c0>180'4 10k1 10c200 13k0 13c0]
+]

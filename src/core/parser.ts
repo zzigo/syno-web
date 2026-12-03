@@ -3413,6 +3413,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
     result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
+    // credits[] run after the film: after the music and the camera, plus their pause; the score lasts through them.
+    if(result.world?.credits){const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,credits=result.world.credits;credits.start=Math.max(result.duration,camEnd)+credits.pause;result.duration=credits.start+credits.duration;}
     result.sections?.sort((a,b)=>a.t-b.t||a.from-b.from);result.tempos?.sort((a,b)=>a.t-b.t||a.from-b.from);
     return result;
   } catch (e) {

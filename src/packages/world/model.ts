@@ -19,14 +19,40 @@ export const MAX_SHOTS=128;
 export interface PathPoint {room:string;position:Vec3;seconds:number}
 export const MAX_PATH_POINTS=64;
 /** view[90v1>0'8 …]: image processes on the whole WORLD frame. onset (s) · letter · value or a>b · 'seconds. */
-export const VIEW_CONTROLS={v:[0,4,1],f:[0,40,0],x:[0,4,1],s:[0,4,1],c:[-360,360,0],i:[0,1,0],h:[0,30,0]} as const;
+export const VIEW_CONTROLS={v:[0,4,1],f:[0,40,0],x:[0,4,1],s:[0,4,1],c:[-360,360,0],i:[0,1,0],h:[0,30,0],k:[0,1,0],d:[0,1,0]} as const;
 export type ViewControl=keyof typeof VIEW_CONTROLS;
 export interface ViewSegment {control:ViewControl;at:number;from:number;to:number;seconds:number}
 export const MAX_VIEW_SEGMENTS=128;
+/** credits[scroll'1,1.4 / static'1,3 — lines: role, name · a title · caption, logo-<a, b>]; blank line = new screen. */
+export interface CreditLine {title?:string;role?:string;name?:string;logos?:string[]}
+export interface Credits {mode:'scroll'|'static';pause:number;rate:number;pages:CreditLine[][];start?:number;duration:number}
+export const MAX_CREDIT_LINES=64;
+export function parseCredits(body:string,fail:(message:string)=>never):Credits{
+  const lines=body.replace(/\r/g,'').split('\n');let head=lines.shift()!.trim();
+  const mode=/^scroll\b/.test(head)?'scroll':'static';head=head.replace(/^(scroll|static)\b/,'').trim();
+  let pause=1,rate=mode==='scroll'?1.4:3;
+  const timing=head.match(/^(?:'((?:\d+(?:\.\d*)?|\.\d+)))?(?:,((?:\d+(?:\.\d*)?|\.\d+)))?/);
+  if(timing?.[1]!==undefined)pause=Number(timing[1]);if(timing?.[2]!==undefined)rate=Number(timing[2]);
+  const rest=head.slice(timing?.[0].length??0).trim();if(rest)lines.unshift(rest);
+  if(pause>600||rate<.2||rate>60)fail("credits['pause,rate]: pause ≤ 600 s, rate 0.2–60 s.");
+  const pages:CreditLine[][]=[[]];let count=0;
+  for(const raw of lines){
+    const line=raw.trim();if(line.startsWith('#'))continue;
+    if(!line){if(pages.at(-1)!.length)pages.push([]);continue;}
+    if(++count>MAX_CREDIT_LINES)fail('credits[] accepts at most '+MAX_CREDIT_LINES+' lines.');if(line.length>160)fail('A credits line is at most 160 characters.');
+    const logo=line.match(/^(.*?)(?:,\s*)?logo-<([^>]*)>\s*$/);
+    if(logo){const logos=logo[2].split(/[\s,]+/).filter(Boolean);if(!logos.length||logos.some(n=>!/^[a-z0-9][a-z0-9_-]*$/i.test(n)))fail('logo-<name, name> takes logo names such as nmh, untref.');pages.at(-1)!.push({...(logo[1].trim()?{role:logo[1].trim()}:{}),logos:logos.map(n=>n.toLowerCase())});continue;}
+    const comma=line.indexOf(',');
+    pages.at(-1)!.push(comma<0?{title:line}:{role:line.slice(0,comma).trim(),name:line.slice(comma+1).trim()});
+  }
+  if(!pages.at(-1)!.length)pages.pop();if(!pages.length)fail('credits[] needs at least one line.');
+  const total=pages.reduce((sum,page)=>sum+page.length,0);
+  return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
+}
 export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
-export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; generation?:{word:string;iterations:number} }
+export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
   constructor(public from:number, public to:number, message:string){super(message);}
 }
@@ -38,7 +64,7 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   let p=from;
   const rooms=new Map<string,Room>(), declared=new Set<string>(), props:Prop[]=[];
   let player:Player|undefined,hearing:World['hearing'],generation:World['generation'];
-  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];const shotTargets:{target:string;from:number;to:number}[]=[];
+  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];let credits:World['credits'];const shotTargets:{target:string;from:number;to:number}[]=[];
   const defaults:{room:string;position:Vec3;spawn:boolean}[]=[];
   const defaultPosition=(room:string,spawn=false):Vec3=>{const position:Vec3=[0,0,0];defaults.push({room,position,spawn});return position;};
   const fail=(message:string):never=>{throw new WorldError(p,Math.min(source.length,p+1),message);};
@@ -72,13 +98,18 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
       }
       p++;if(!shots.length)fail('cam[] needs at least one shot.');continue;
     }
+    if(id==='credits'){
+      if(credits)fail('Declare credits[] once per world.');expect('[');const start=p;
+      let depth=1;while(p<source.length){if(source[p]==='[')depth++;else if(source[p]===']'&&--depth===0)break;p++;}if(p>=source.length)fail('Close credits[] with ].');
+      credits=parseCredits(source.slice(start,p),fail);p++;continue;
+    }
     if(id==='view'){
       // view[v0>1'3 90v1>0'8 70h8'2 84f6>0'2]: fade, light, blur, contrast, saturation, hue, invert, strobe.
       if(view)fail('Declare view[] once per world.');expect('[');view=[];skip();
       while(source[p]!==']'){
         if(p>=source.length)fail('Close view[] with ].');if(view.length>=MAX_VIEW_SEGMENTS)fail('view[] accepts at most '+MAX_VIEW_SEGMENTS+' segments.');
         let at=0;if(/[\d.]/.test(source[p]??'')){at=number(0,1e6);}
-        const control=source[p] as ViewControl;if(!(control in VIEW_CONTROLS))fail('view[] controls: v light, f blur, x contrast, s saturation, c hue, i invert, h strobe.');p++;
+        const control=source[p] as ViewControl;if(!(control in VIEW_CONTROLS))fail('view[] controls: v light, f blur, x contrast, s saturation, c hue, i invert, h strobe, k colorize, d disruption.');p++;
         const [min,max]=VIEW_CONTROLS[control];const from=number(min,max);let to=from;if(source[p]==='>'){p++;to=number(min,max);}
         let seconds=from===to?0:1;if(source[p]==="'"){p++;seconds=number(0,1e6);}
         view.push({control,at,from,to,seconds});skip();
@@ -148,5 +179,5 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
   // Resolve omitted locations after every room declaration, including forward references.
   for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
-  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(generation?{generation}:{})},to:p};
+  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(credits?{credits}:{}),...(generation?{generation}:{})},to:p};
 }

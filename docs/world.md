@@ -161,8 +161,28 @@ x[room0 asset[kunstfigur01,room0[1.5,1,1.5],2,name[fig]]
 | c | hue rotation in degrees | −360–360 | 0 |
 | i | invert | 0–1 | 0 |
 | h | strobe: a square gate on the light at h Hz | 0–30 | 0 |
+| k | colorize: a self-made tint (sepia to one hue, turned by c) | 0–1 | 0 |
+| d | disruption: a displacement glitch, re-seeded 12×/s from the score clock | 0–1 | 0 |
 
 It is applied as a CSS filter on the WORLD canvas (Three and Canvas alike), so it costs no extra GPU pass; l_ subtitles stay unprocessed above it. Pure and tested in `src/packages/world/view-fx.ts`. Why not Hydra: `h[]` already renders its own layer behind the editors, would need the WORLD canvas routed in as a texture and would load Hydra for a fade; a `src(world)` bridge remains possible later for experimental processing. Not recorded by the scene capture (which records FOLD).
+
+### Credits · credits[]
+
+```syno
+credits[scroll'1,1.2
+  Kunstfigur
+  a small film in six scenes
+
+  Figures, kunstfigur01
+  Camera, eight kinds of shot
+
+  with the support of, logo-<syno>
+]
+```
+
+`credits[static'pause,seconds …]` (default static, pause 1 s, 3 s per screen) or `credits[scroll'pause,seconds …]` (1.4 s per line). They start after the film: the later of the music's end and the end of `cam[]`, plus the pause; the score's duration is extended to cover them and the frame goes black underneath. A line without a comma is a title; `role, name` is two columns (split at the first comma); `caption, logo-<name, name>` is a caption over a row of logos; a blank line starts a new screen (static) or a gap (scroll). Up to 64 lines.
+
+Logos come from the shared registry `../packages/brand` (manifest + SVGs, also the source for didas footers), copied at build time into `public/brand/logos` by `scripts/sync-logos.mjs`: `npm run build` (anonymous) copies only logos marked anonymous (`syno`), `npm run build:identified` and `npm run dev` copy all. `check-review` fails an anonymous build that carries an identifying logo. A missing logo shows its name as text. Two builds are therefore deployed: the anonymous `dist` to Pages, the identified one to the VPS. Film time (cam, clips, paths, view, credits) follows the score cycle, so a loop restarts the film together with its credits.
 
 ### Library assets and persistence
 

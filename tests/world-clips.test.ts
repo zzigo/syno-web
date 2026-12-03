@@ -94,3 +94,29 @@ test('view[] parses image processes and evaluates them on the score clock',()=>{
  assert.equal(viewState(world,4.5).f,3);assert.equal(viewFilter(viewState(world,3.5)),'hue-rotate(90.0deg)');assert.equal(viewFilter(viewState(world,2.5)),'none');
  for(const body of ['view[q1]','view[v5]','view[i2]',"view[v1>0'1",'view[v1] view[v0]'])assert.ok(compile('x['+body+']').diagnostics.length,body);
 });
+import {creditsAt,disruptionSeed} from '../src/packages/world/view-fx';
+test('credits[] parse modes, lines and logos, and run after the film',()=>{
+ const score=compile("s220'6\nx[room0 cam[top[room0]'4] credits[scroll'2,1\n  A title\n\n  Role, Name One\n  caption, logo-<syno, nmh>\n]]");
+ assert.deepEqual(score.diagnostics,[]);const c=score.world!.credits!;
+ assert.equal(c.mode,'scroll');assert.equal(c.pause,2);assert.equal(c.rate,1);
+ assert.deepEqual(c.pages,[[{title:'A title'}],[{role:'Role',name:'Name One'},{role:'caption',logos:['syno','nmh']}]]);
+ assert.equal(c.start,8,'max(music 6, cam 4) + pause 2');assert.equal(score.duration,8+c.duration);
+ assert.equal(creditsAt(score.world!,7),undefined);assert.ok(creditsAt(score.world!,9)!.progress>0);
+ const fixed=compile("s220'4\nx[room0 credits[\n  one\n\n  two\n]]").world!.credits!;assert.equal(fixed.mode,'static');assert.equal(fixed.start,5);assert.equal(fixed.duration,6);
+ assert.equal(creditsAt(compile("s220'4\nx[room0 credits[\n  one\n\n  two\n]]").world!,8.5)!.page,1);
+ for(const body of ["credits[]","credits[static'1,0.1\n a]","credits[ a, logo-<Bad Name!> ]","credits[a] credits[b]"])assert.ok(compile('x['+body+']').diagnostics.length,body);
+ assert.equal(compile("x[credits[\n Light, view[]\n]]").diagnostics.length,0,'brackets inside credits text');
+});
+test('view[] k colorize and d disruption',()=>{
+ const world=compile("x[room0 view[k1 c200 2d.5] cam[top[room0]'4]]").world!;
+ assert.equal(viewFilter(viewState(world,1)),'sepia(1.000) saturate(3.000) hue-rotate(200.0deg)');
+ assert.match(viewFilter(viewState(world,3),'glitch'),/url\(#glitch\)$/);assert.equal(viewFilter(viewState(world,3)).includes('url'),false);
+ assert.equal(disruptionSeed(1),disruptionSeed(1.05));assert.notEqual(disruptionSeed(1),disruptionSeed(1.1));
+});
+test('the view and credits studies compile and fill their loops',()=>{
+ for(const [file,duration] of [['13-View-light',16],['14-View-colour',16],['15-View-focus',16],['16-View-strobe-disruption',16],['17-Credits',14.5]] as const){
+  const score=compile(readFileSync('library/world/'+file+'.syn','utf8'));assert.deepEqual(score.diagnostics,[],file);assert.ok(Math.abs(score.duration-duration)<1e-9,file+' '+score.duration);
+ }
+ const film=compile(readFileSync('library/world/12-Schlemmer-film.syn','utf8'));assert.equal(film.world!.credits!.start,99);
+ assert.ok((eventData(film) as {name?:string;t:number;dur:number}[]).filter(e=>['gust','air','whistle'].includes(e.name??'')).every(e=>e.t+e.dur<=14+1e-9),'wind only in the opening');
+});

@@ -1,0 +1,15 @@
+# WORLD 15 — view 3 · focus, contrast, invert / Loop ON / 16 s
+#   f   blur in pixels: an image low-pass, like f on a sound
+#   x   contrast: 1 normal, 2.5 hard
+#   i   invert 0–1
+#   f12>0'3      open the focus out of a blur
+#   5x1>2.5'2    harden the image; 8x1 relaxes it at once
+#   9i1>0'1      a negative flash fading back
+#   11f0>8'3     drift out of focus again
+drone=s196v.25e0'16 s294v.1e0'16
+drone
+x[room0[6,4,6]
+  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[kreisel]]
+  cam[zoom[fig,5,.8]'16]
+  view[f12>0'3 5x1>2.5'2 8x1 9i1>0'1 11f0>8'3]
+]

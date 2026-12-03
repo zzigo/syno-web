@@ -1,0 +1,15 @@
+# WORLD 16 — view 4 · strobe and disruption / Loop ON / 16 s, 120 BPM
+#   h   strobe: a square gate on the light at h Hz (here 4 Hz = eighth notes at 120)
+#   d   disruption 0–1: a displacement glitch, re-seeded twelve times a second
+#       from the score clock (same time, same tear)
+#   2h4 6h0       four seconds of strobe locked to the hats
+#   8d.6>0'2      a tear that heals in 2 s
+#   11d1 11h8     a full break, strobe doubled; 12d0 12h0 clean again
+!b120
+beat=((s[bd hh sd hh]'n8v4)16)
+beat
+x[room0[6,4,6]
+  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[marsch]]
+  cam[low[fig]'8 side[fig]'8]
+  view[2h4 6h0 8d.6>0'2 11d1 11h8 12d0 12h0]
+]

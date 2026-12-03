@@ -10,11 +10,13 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "preview": "vite preview --host 127.0.0.1 --port 4190",
-    "predev": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs",
-    "prebuild": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs",
+    "predev": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && SYNO_IDENTIFIED=1 node scripts/sync-logos.mjs",
+    "prebuild": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs && node scripts/sync-logos.mjs",
     "pretest": "node scripts/sync-library.mjs",
     "multichannel": "node tools/multichannel/server.mjs",
-    "docs": "node scripts/sync-readme-help.mjs"
+    "docs": "node scripts/sync-readme-help.mjs",
+    "build:identified": "SYNO_IDENTIFIED=1 vite build && node scripts/check-review.mjs --identified",
+    "prebuild:identified": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs && SYNO_IDENTIFIED=1 node scripts/sync-logos.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",

@@ -19,7 +19,10 @@
 # SOUND · z<base>[pulses]j y ~ i: pulse-driven phase modulation; x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.
 #   @gust and @puff are time variables for the wind.
 # VIEW · view[onset letter value or a>b 'seconds …] processes the whole image:
-#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe.
+#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe
+#   · k colorize (a tint turned by c) · d disruption (displacement glitch).
+# CREDITS · credits[scroll'pause,seconds per line …] run after the film; role, name lines;
+#   caption, logo-<name> rows use the shared logo registry.
 # Every timeline sums to 98 s.
 
 !b120
@@ -63,12 +66,12 @@ guide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)
 electro=((drums)40 (fracture)5 (guide)10 z41.2[.25 .27 8]j20y.12~ni2>6'20v.06x8,5,4,6,3)
 schwarzv=(;54 electro ; z[4 4.005]j50y~1000~i.7'10v.14)
 
-# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the whole film)
+# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the oneiric opening only)
 @gust= 7
 @puff= 1.4
-gust=(((n2v0>.3>0'@gustfb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])14)
-air=n1v.05e0'98fh2500d.5r9
-whistle=((n[1 ~ 1 1 ~]'@puff?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)14)
+gust=(((n2v0>.3>0'@gustfb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])2)
+air=n1v.05>0'14fh2500d.5r9
+whistle=((n[1 ~ 1 1 ~]'@puff?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)2)
 wind=(gust air whistle)
 
 # ---- the stage
@@ -123,11 +126,24 @@ x[
   ]
   view[
     v0>1'4 s.25>1'14 f4>0'6
+    34k.8 34c200 48k0 48c0
     38x1.3
-    54x1.6 54c0>40'20 70h8 72h0
+    54x1.6 54c0>40'20 54d.8>0'1.5 70h8 70d.5 72h0 72d0
     74i1>0'.6 74x1 74c0
     84f3>0'2 84s1>0'4
     94v1>0'4
+  ]
+  credits[scroll'1,1.2
+    Kunstfigur
+    a small film in six scenes
+
+    Figures, kunstfigur01
+    Camera, eight kinds of shot
+    Light, view[]
+    Voice, l_ in English
+    Machine music, z and x
+
+    with the support of, logo-<syno>
   ]
   player[room0[3,1.6,5.6]]
 ]

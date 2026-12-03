@@ -1,0 +1,26 @@
+# WORLD 17 — credits / Loop ON
+# credits[...] run after the film: when the music and cam[] have ended, plus a pause.
+# The image goes black and the credits play over it; the score lasts through them.
+#   credits[static'1,2.5 …]   static screens: 1 s pause, 2.5 s per screen
+#   credits[scroll'1,1.2 …]   one rolling column: 1 s pause, 1.2 s per line
+# Lines:
+#   A line without a comma is a title.
+#   role, name                     two columns
+#   caption, logo-<name, name>     a caption over a row of logos
+#   A blank line starts a new screen (static) or leaves a gap (scroll).
+# Logos come from the shared registry (packages/brand): an anonymous build carries
+# only neutral ones (syno); an identified build carries all. Unknown names show as text.
+song=s220v.3e0'6 t330v.15e0'6
+song
+x[room0[6,4,6]
+  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[kopf]]
+  cam[close[fig]'6]
+  credits[static'1,2.5
+    A study in credits
+
+    Figure, kunstfigur01
+    Camera, close[]
+
+    with the support of, logo-<syno>
+  ]
+]

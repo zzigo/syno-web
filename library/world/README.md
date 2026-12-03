@@ -16,6 +16,11 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 10 · Sims moving sound parts | Play-driven movement, gravity, segment voices and moving DBAP |
 | 11 · Triadic ballet, three rooms | After Schlemmer: Library GLB `kunstfigur01`, clip programs `clip[a'4 b'8,rate,fade]`, three linked sounding series |
 | 12 · Kunstfigur, a small film | 98 s, six scenes: figures walk with `path[]`, `cam[]` moves view and listener, voice-off, closing close-up |
+| 13 · View 1 · light and fades | `v`: fade in, burn, fade out |
+| 14 · View 2 · colour | `s` saturation, `c` hue, `k` colorize |
+| 15 · View 3 · focus, contrast, invert | `f` blur, `x` contrast, `i` invert |
+| 16 · View 4 · strobe and disruption | `h` strobe on the beat, `d` displacement glitch |
+| 17 · Credits | `credits[static'1,2.5 …]` / `scroll`, role and name lines, shared logos |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 
@@ -33,4 +38,4 @@ Sims rest until Play. While playing, motors, gravity and room/floor contacts run
 
 `path[room0[1,1,1]'2 room0[5,1,1]'4 …]` makes an asset walk: each waypoint, then the seconds to the next; repeat a waypoint to stand. Sound and camera follow the walker.
 
-`view[v0>1'4 70h8 72h0 94v1>0'4]` processes the whole image on the same clock: v light (fades), f blur, x contrast, s saturation, c hue, i invert, h strobe.
+`view[v0>1'4 70h8 72h0 94v1>0'4]` processes the whole image on the same clock: v light (fades), f blur, x contrast, s saturation, c hue, i invert, h strobe, k colorize, d disruption. Studies 13–16 teach them one at a time; 17 adds `credits[]`.
