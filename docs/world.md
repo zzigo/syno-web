@@ -166,7 +166,29 @@ x[room0 asset[kunstfigur01,room0[1.5,1,1.5],2,name[fig]]
 
 It is applied as a CSS filter on the WORLD canvas (Three and Canvas alike), so it costs no extra GPU pass; l_ subtitles stay unprocessed above it. Pure and tested in `src/packages/world/view-fx.ts`. Why not Hydra: `h[]` already renders its own layer behind the editors, would need the WORLD canvas routed in as a texture and would load Hydra for a fade; a `src(world)` bridge remains possible later for experimental processing. Not recorded by the scene capture (which records FOLD).
 
-### Credits · credits[]
+### Chimera · a procedural face on the score clock
+
+`chimera[roomN[x,y,z],size,name[n],face[…]]` draws a wireframe head from
+primitives (cranium, jaw, lips, tongue, brows) — no GLB, no samples, no vocal
+tract DSP. It is the expressive layer: seven articulation channels, 0–1, driven
+by a `face[…]` timeline.
+
+```
+x[room0[7,4,7]
+  chimera[room0[3.5,0,3.5],.95,name[head],
+    face[jaw.06 lips.15 spread0 tongue.3 tonguey.5 velum.05 brow.1 '0.8
+         jaw.55 lips.75 spread.2 tongue.15 tonguey.4 velum0 brow.5 '0.9]]]
+```
+
+Channels: `jaw` opening, `lips` pucker, `spread` spread/funnel, `tongue`
+raised, `tonguey` forward (0.5 centred), `velum` soft palate, `brow` raise.
+Segments run in order; each lasts its `'seconds`, `a>b` interpolates across it,
+and the timeline loops over its own period (with `cam[]` for the film clock).
+The Three view animates the head parts per frame; the Canvas view keeps its
+box/sphere proxies. No mouth sound is synthesised here: attach music as usual
+(`sound[…]`) or leave it silent for a pure visual study.
+
+## Credits · credits[]
 
 ```syno
 credits[scroll'1,1.2

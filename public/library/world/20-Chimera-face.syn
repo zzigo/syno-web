@@ -1,0 +1,33 @@
+# WORLD 20 — Chimera · a face on the score clock
+#
+# chimera[room0[x,y,z],size,name[n],face[…] ] draws a procedural wireframe head:
+# cranium, jaw, lips, tongue and brows, in the same wireframe language as the
+# rest of WORLD. No GLB, no sample, no vocal-tract DSP: this is the expressive
+# layer (the "victorian automaton" made of lines).
+#
+# face[] channels (all 0–1):
+#   jaw      jaw opening
+#   lips     lip pucker
+#   spread   lip spreading / funnel
+#   tongue   tongue raised toward the palate
+#   tonguey  tongue forward (0.5 = centred)
+#   velum    soft palate (nasal space, drawn as a small plate)
+#   brow     brow raise
+#
+# Segments run in order; each lasts its 'seconds, and a>b interpolates across
+# that time. The face loops over its own period (here 4.5 s), with cam[].
+!xthreemode
+x[room0[7,4,7]
+  chimera[room0[3.5,0,3.5],.95,name[head],
+    face[
+      jaw.06 lips.15 spread0  tongue.3  tonguey.5 velum.05 brow.1  '0.8
+      jaw.55 lips.75 spread.2  tongue.15 tonguey.4 velum0   brow.5  '0.9
+      jaw.15 lips.3  spread.5  tongue.6  tonguey.7 velum.3  brow.2  '1.1
+      jaw.8  lips.9  spread0   tongue.85 tonguey.8 velum0   brow.8  '0.7
+      jaw.05 lips.2  spread.3  tongue.4  tonguey.5 velum.2  brow.15 '1
+    ]
+  ]
+  cam[close[head]'4 wide[head]'4]
+  hear[10,2]
+  player[room0[3.5,1.6,6]]
+]

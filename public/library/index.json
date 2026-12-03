@@ -1504,5 +1504,29 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "18 · Three figures speak",
+    "detail": "Three Library figures / one voice and language per phrase l[@dora:es …] / sprechen while speaking",
+    "file": "world/18-Three-figures-speak.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "19 · A day",
+    "detail": "env[] sunrise, sunshine, sunset, night: sky, light and soundscape / prosody l[@/whisper …] l[@/shout …] l[@/sad …]",
+    "file": "world/19-A-day.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "20 · Chimera, a face timeline",
+    "detail": "procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock",
+    "file": "world/20-Chimera-face.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]
