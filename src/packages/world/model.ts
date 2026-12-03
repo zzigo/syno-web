@@ -52,6 +52,8 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
 export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
+import {CREDITS_ENABLED} from '../../core/build-flags';
+
 export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
   constructor(public from:number, public to:number, message:string){super(message);}
@@ -179,5 +181,5 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
   // Resolve omitted locations after every room declaration, including forward references.
   for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
-  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(credits?{credits}:{}),...(generation?{generation}:{})},to:p};
+  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(credits&&CREDITS_ENABLED?{credits}:{}),...(generation?{generation}:{})},to:p};
 }

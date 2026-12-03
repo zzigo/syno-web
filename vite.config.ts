@@ -2,9 +2,29 @@ import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+const anonymous=process.env.SYNO_IDENTIFIED!=='1';
 const clientPath=fileURLToPath(new URL('./vendor/orf-client/index.ts',import.meta.url));
 export default defineConfig({
+  define:{__SYNO_ANONYMOUS__:JSON.stringify(anonymous)},
   plugins: [
+    {
+      name:'anonymous-credits-gate',enforce:'pre',
+      transform(code,id){
+        if(!anonymous||!id.endsWith('/src/core/library.generated.ts'))return;
+        // The review bundle carries no credits: drop the Credits study and its embed strings.
+        let at=code.indexOf('"file": "world/17-Credits.syn"');
+        while(at>=0){
+          const open=code.lastIndexOf('{',at);
+          let depth=0,end=open;
+          for(let i=open;i<code.length;i++){if(code[i]==='{')depth++;else if(code[i]==='}'&&--depth===0){end=i+1;break;}}
+          let tail=end;while(/[\s,]/.test(code[tail]||''))tail++;
+          code=code.slice(0,open)+code.slice(tail);
+          at=code.indexOf('"file": "world/17-Credits.syn"');
+        }
+        code=code.replace(/credits\[[^\]]*\]/g,'');
+        return {code,map:null};
+      }
+    },
     {
       name:'anonymous-existing-gateway-client',enforce:'pre',
       transform(code,id){

@@ -11,6 +11,13 @@ await scan('dist');
 const identifiedBuild=process.argv.includes('--identified');
 try{const index=JSON.parse(await readFile('dist/brand/logos/index.json','utf8'));if(!identifiedBuild&&index.identified)issues.push({file:'dist/brand/logos',found:['identified logo set in an anonymous build']});
  if(!identifiedBuild)for(const entry of await readdir('dist/brand/logos'))if(entry.endsWith('.svg')&&entry!=='syno.svg')issues.push({file:'dist/brand/logos/'+entry,found:['identifying logo']});}catch{}
+if(!identifiedBuild){
+ const walk=async(dir)=>{const out=[];try{for(const entry of await readdir(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())out.push(...await walk(file));else out.push(file);}}catch{}return out;};
+ for(const file of await walk('dist/library')){
+  if(/credits/i.test(path.basename(file))){issues.push({file,found:['credits study in an anonymous build']});continue;}
+  if(file.endsWith('.syn')){const body=await readFile(file,'utf8');if(/credits\[/.test(body))issues.push({file,found:['credits[] in an anonymous build']});}
+ }
+}
 if(issues.length&&!identifiedBuild){console.error('Review build contains identifying strings:',issues);process.exit(1);}
 if(identifiedBuild){console.log('Identified build: author identifiers and logos allowed; do not deploy this dist to the anonymous review site.');process.exit(0);}
 console.log('Review assets: no known author identifiers, personal domains, gateway branding or source maps.');

@@ -1,0 +1,21 @@
+// Anonymous review build: the deployed Library carries no credits at all.
+// The source tree keeps them; this strips the shipped copy in dist only.
+import {readdir,readFile,writeFile,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import path from 'node:path';
+const dir='dist/library';
+const creditsFile=/credits/i;
+async function walk(folder){const out=[];if(!existsSync(folder))return out;for(const entry of await readdir(folder,{withFileTypes:true})){const file=path.join(folder,entry.name);if(entry.isDirectory())out.push(...await walk(file));else out.push(file);}return out;}
+for(const file of await walk(dir)){
+  if(creditsFile.test(path.basename(file))){await rm(file,{force:true});continue;}
+  if(file.endsWith('.syn')){
+    const source=await readFile(file,'utf8');
+    if(/credits\[/.test(source))await writeFile(file,source.replace(/credits\[[^\]]*\]\n?/g,''));
+  }
+}
+const index=path.join(dir,'index.json');
+if(existsSync(index)){
+  const entries=JSON.parse(await readFile(index,'utf8'));
+  if(Array.isArray(entries))await writeFile(index,JSON.stringify(entries.filter(entry=>entry.file!=='world/17-Credits.syn'),null,1));
+}
+console.log('Anonymous dist: credits study and credits[] removed.');

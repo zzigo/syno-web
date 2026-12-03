@@ -5,8 +5,8 @@
   "type": "module",
   "license": "0BSD",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5190",
-    "build": "vite build && node scripts/check-review.mjs",
+    "dev": "SYNO_IDENTIFIED=1 vite --host 127.0.0.1 --port 5190",
+    "build": "vite build && node scripts/anonymize-dist.mjs && node scripts/check-review.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "tsx --test tests/*.test.ts",
     "preview": "vite preview --host 127.0.0.1 --port 4190",

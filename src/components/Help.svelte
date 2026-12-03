@@ -3,6 +3,7 @@
  import {session,play,stop} from '../state.svelte';
  import {compile} from '../core/parser';
  import {searchHelp,helpSections,helpChapters,type HelpChapter} from '../core/help-content';
+ import {CREDITS_ENABLED} from '../core/build-flags';
  import {highlightScoreHtml} from '../editor/syntax';
  let query=$state(''),focused=$state('');let root:HTMLDivElement;
  let openChapters=$state<Record<number,boolean>>({});
@@ -155,6 +156,8 @@
    return()=>{active=false;};
  });
 
+ // The anonymous review build never shows credits: drop the credits paragraph from the WORLD section.
+ const publicHtml=(html:string)=>CREDITS_ENABLED?html:html.replace(/<h3>Credits · credits\[\]<\/h3>[\s\S]*?(?=<h3>|$)/,'').replace('Library → World 13–17 teach view[] and credits[] one step at a time.','Library → World 13–16 teach view[] one step at a time.');
  const filteredSections=$derived(searchHelp(query));
 
  // Group search matches into chapters
@@ -194,7 +197,7 @@
        {#each chapter.sections as section}
          <section data-help-section={section.title} class:focused={focused===section.title} tabindex="-1" aria-label={section.title}>
            <h2 class="section-heading"><span class="heading-prefix">##</span> {section.title}</h2>
-           {@html enhanceHtml(section.html, section.title)}
+           {@html enhanceHtml(publicHtml(section.html), section.title)}
          </section>
        {/each}
      </div>
