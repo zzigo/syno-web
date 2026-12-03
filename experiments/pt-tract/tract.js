@@ -77,8 +77,8 @@ export function render({ targets, seconds, pitch = 220, sr = DEFAULT_RATE, seed 
   const nuf = new Float64Array(n), nub = new Float64Array(n);
   const r = new Float64Array(n + 1);
   const nasal = new Float64Array(64);
-  const LOSS = 0.9992;
-  let nasalPos = 0, lipPrev = 0, dcPrevIn = 0, dcPrevOut = 0;
+  const LOSS = 0.9962;
+  let nasalPos = 0, lipPrev = 0, dcPrevIn = 0, dcPrevOut = 0, radiationState = 0;
   const start = performance.now();
   let smoothed = null;
   for (let f = 0; f < frames; f++) {
@@ -114,8 +114,10 @@ export function render({ targets, seconds, pitch = 220, sr = DEFAULT_RATE, seed 
     uf.set(nuf); ub.set(nub);
     const radiated = uf[n - 1] - lipPrev * 0.9;
     lipPrev = uf[n - 1];
-    const dc = radiated - dcPrevIn + 0.995 * dcPrevOut;
-    dcPrevIn = radiated; dcPrevOut = dc;
+    // Radiation impedance: first difference plus a one-pole low-pass around 4.2 kHz.
+    radiationState += (radiated - radiationState) * 0.36;
+    const dc = radiationState - dcPrevIn + 0.995 * dcPrevOut;
+    dcPrevIn = radiationState; dcPrevOut = dc;
     out[f] = dc;
   }
   // Normalise to a sane peak.

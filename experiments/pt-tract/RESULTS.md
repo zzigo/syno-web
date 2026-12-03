@@ -45,6 +45,26 @@ like vowels.
 - **Audio is not convincing yet**, so the formant bank behind `y` stays for now.
   Do not swap it on these numbers.
 
+## First calibration attempt (same day)
+
+Added radiation impedance (one-pole ~4.2 kHz on the lip output) and stronger
+wall losses (0.9962 per section), then wrote `calibrate.mjs`: it renders each
+candidate preset, estimates formants from an LPC envelope (Levinson–Durbin,
+order 16) and grid-searches tongue index/diameter and lip opening against the
+neutral table.
+
+Result: **no formants were found at all**. The LPC envelope is almost flat
+(≈0.65 from 200 Hz to 4 kHz with a shallow 2.6 kHz bump), i.e. the waveguide is
+not behaving as a resonator — it is closer to a delay line plus broadband
+transients. This is a bug in the waveguide, not a tuning problem: rms 0.158 and
+peak 0.6 are healthy, so it is not silence, just untuned sound.
+
+So the swap behind `y` is NOT done: the current formant bank stays. Next step is
+to debug the waveguide itself with an impulse response: check reflection
+coefficients (junction scattering sign/energy), the glottal and lip terminations,
+and verify that a uniform tube produces the expected quarter/half-wave
+resonances before touching presets again.
+
 ## Next tuning step (before any integration)
 
 1. Add the missing physics: radiation impedance (a low-pass on the lip output,
