@@ -1275,7 +1275,7 @@ class Reader {
           }else this.error('Use !api=sk-... to set the BYOA API key.');
         }
         else if(command==='xcanvasmode'||command==='xthreemode'){if(depth)this.error('WORLD renderer messages belong at score level.');nodes.push({kind:'config',worldRenderer:command==='xcanvasmode'?'canvas':'three',from,to:this.p});}
-        else if(['vc','vp','vf','vl','vs','vt','vh','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vh'?'hydra':command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':'stocky',from,to:this.p});}
+        else if(['vc','vp','vf','vl','vs','vt','vh','vg','st','stocky'].includes(command!)){if(depth>0)this.error('Visual messages belong at score level.');nodes.push({kind:'view',mode:command==='vh'?'hydra':command==='vc'?'cube':command==='vp'?'parameters':command==='vf'?'phyllotaxis':command==='vl'?'lsystem':command==='vs'?'spatial':command==='vg'?'vocalTract':'stocky',from,to:this.p});}
         else this.error('Unknown message. Use !sc, !sa, !sx, !b, !f, !mon or !vc/!vp/!vl/!vh.');
       } else if(ch==='u'&&/[\[A-Z0-9]/.test(this.text[this.p+1]??'')){
         this.p++;const start=this.p;if(this.peek()==='['){const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the tuning list with ].');this.p=end+1;if(this.peek()===':'){this.p++;this.number();if(this.peek()!=='/')this.error('A period is a ratio n/d.');this.p++;this.number();}}
@@ -3513,8 +3513,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const reader = new Reader(normalizeScoreSeparators(source)); const ast = reader.nodes();
     const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
     const directors=ast.filter((n):n is Ast&{kind:'director'}=>n.kind==='director');if(directors.length>1)fail(directors[1],'Write one x&[] director per score.');
-    // An empty stage until the director writes its first scene.
-    if(directors.length&&!result.world)result.world={rooms:[{id:'room0',size:[8,4,6]}],props:[],player:{room:'room0',position:[4,1.6,5.6]}};
+    // Before the director's first scene: an empty room at dawn. Its soundscape makes the score
+    // playable (Play needs a sounding event), so the transport runs and the first request fires.
+    if(directors.length&&!result.world){const stage=parseWorld("x[room0[8,4,6] env[sunrise'8]]",0).world;ast.push({kind:'world',world:stage,from:directors[0].from,to:directors[0].to});result.world=stage;}
   for(const node of ast)if(node.kind==='definition'&&node.points)functions.set(node.name,node.points);
   const rooms=ast.filter((n):n is Ast&{kind:'room'}=>n.kind==='room');if(rooms.length>1)fail(rooms[1],'Declare one room per score.');if(rooms.length)result.room=rooms[0].room;
   const presetNodes=ast.filter((n):n is Ast&{kind:'speakerPreset'}=>n.kind==='speakerPreset');
@@ -3550,7 +3551,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
     if(directors.length){
       if(!result.events.length)result.duration=Math.max(result.duration,8);
-      const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:result.events.length?Math.max(8,result.duration*.6):2});
+      const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:source.includes('#&{ x& director')?Math.max(8,result.duration*.6):2});
     }
     // credits[] run after the film: after the music and the camera, plus their pause; the score lasts through them.
     if(result.world?.credits){const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,credits=result.world.credits;credits.start=Math.max(result.duration,camEnd)+credits.pause;result.duration=credits.start+credits.duration;}

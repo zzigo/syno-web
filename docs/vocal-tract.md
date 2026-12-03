@@ -48,6 +48,16 @@ keeps the same articulator values the chimera face can mirror.
 Cost: one oscillator, one LFO, three biquads per voice. No AudioWorklet, no
 per-sample DSP in JavaScript — it cannot block the page.
 
+## Visualisation · `!vg`
+
+`!vg` turns the right-hand canvas into the vocal tract: the **44 tube sections**
+from glottis (left) to lips (right), shaped by the vowels of the `y[]` voice at
+the playhead. Regions are colour-coded like the chimera face: glottis amber,
+tongue rose, lips cyan, velum green. The header shows the current vowel, the
+phrase's vowels, the tongue index/diameter, lips and velum, and the progress
+inside the event. Pick it from the footer More menu or write `!vg` in the score;
+the study 10 uses it.
+
 ## Honest limits
 
 This is the **minimum** application of the singing-engine idea, not the full

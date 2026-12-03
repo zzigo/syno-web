@@ -1254,7 +1254,7 @@ export function toggleMonitorInSource(source: string): string {
   const lines = source.split('\n');
   for (let li = 0; li < lines.length; li++) {
     const trimmed = lines[li].trim();
-    if (/^!(?:b\d|s[cax]\b|v[pclsfth]\b)/.test(trimmed)) {
+    if (/^!(?:b\d|s[cax]\b|v[pclsfthg]\b)/.test(trimmed)) {
       const commentIdx = lines[li].indexOf('#');
       if (commentIdx > 0) {
         lines[li] = lines[li].slice(0, commentIdx).trimEnd() + ' !mon ' + lines[li].slice(commentIdx);

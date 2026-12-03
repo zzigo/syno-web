@@ -10,7 +10,9 @@
 #   y[a e i]220'2   a list glides the formants across the gate
 #   y220'2          vowel a, 220 Hz
 #
-# Loop off: each section is one example.
+# Loop off: each section is one example. !vg draws the 44 tube sections
+# (glottis to lips) shaped by the vowels at the playhead.
+!vg
 ;<one vowel>
 y[a]220'2v3r3
 ;<vowel glide>
