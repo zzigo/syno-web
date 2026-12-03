@@ -752,6 +752,14 @@
     "seed": 3181
   },
   {
+    "name": "Gregorian · Kyrie (approximation)",
+    "detail": "D dorian chant / y[] vowels, noise consonants, breath / cathedral bus reverb",
+    "file": "lyrics/05-Gregorian-Kyrie.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Singing · continuous verse",
     "detail": "One verse across a tuned carrier melody / vocoder",
     "file": "lyrics/02-Singing.syn",

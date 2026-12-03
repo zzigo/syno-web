@@ -89,6 +89,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['pieces/2026-syNo-Soft-machines/Soft-machines.syn','Soft machines · lyric song','2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions'],
  ['pieces/2026-syNo-Cancion-integrada/Cancion-integrada.syn','Cancion integrada · song architecture','120 BPM / 80 bars / verse-chorus-solo / chords, voice, lead and electronic layers'],
  ['lyrics/04-Cinema.syn','Cinema · yellow lyric subtitles','l_ / synchronized verse cues / raw-to-vocoder w blend'],
+ ['lyrics/05-Gregorian-Kyrie.syn','Gregorian · Kyrie (approximation)','D dorian chant / y[] vowels, noise consonants, breath / cathedral bus reverb'],
  ['buses/01-Output-desk.syn','Output desk · named functions','Eight minimal chains / comment-uncomment / explicit feedback'],
  ['buses/02-Parallel-machines.syn','Parallel machines · nested chains','Three instruments / independent branches / shared output mix'],
  ['buses/03-Return-and-voice.syn','Return and voice · shared chain','Feedback / local singing / branch pan / post-return filter'],

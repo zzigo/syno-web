@@ -874,6 +874,15 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Gregorian · Kyrie (approximation)",
+    "detail": "D dorian chant / y[] vowels, noise consonants, breath / cathedral bus reverb",
+    "file": "lyrics/05-Gregorian-Kyrie.syn",
+    "code": "# GREGORIAN · KYRIE · a synth approximation\n#\n# A free modal chant in D dorian, not a transcription. Three honest layers:\n#   vowels   y[vowel]pitch — the formant singing voice (Vocal tract study 10)\n#   consonants filtered noise bursts: kb k, rb r, sb s, tb t, mb m, bb b/v\n#   breath    a filtered noise inhale between phrases\n# The cathedral is a shared bus with reverb r8. !vg shows the 44-tube tract\n# following each vowel on the playhead.\n!b60\n!vg\nkb=n1'0.035e0131fh2200v2.2\nrb=n1'0.03e0131fh1400v1.4\nsb=n1'0.05e0131fh6200v1.8\ntb=n1'0.025e0131fh3000v1.8\nmb=n1'0.05e0121fb520,2v1.2\nbb=n1'0.04e0121fb800,2v1.1\nbr=n1'0.4e0121fh900v1.1r6\n\n;kyrie\n{0kb 0.04y[i]146.83'0.55r5 0.62rb 0.66y[i]146.83'0.5 1.24kb 1.28y[e]164.81'0.6 1.9y[e]146.83'0.55 2.55rb 2.59y[e]174.61'0.6 3.2y[i]164.81'0.7 4sb 4.04y[o]146.83'1.7}r8\n\n;christe\n{0br 0.5kb 0.54y[i]174.61'0.55 1.15sb 1.18tb 1.21y[e]164.81'0.5 1.75y[e]146.83'0.55 2.4rb 2.44y[e]174.61'0.6 3.1y[i]164.81'0.7 3.85sb 3.89y[o]146.83'1.9}r8\n\n;kyrie-final\n{0br 0.5kb 0.54y[i]146.83'0.55 1.12rb 1.16y[i]146.83'0.5 1.74kb 1.78y[e]164.81'0.6 2.4y[e]146.83'0.55 3.05rb 3.09y[e]174.61'0.6 3.7y[i]164.81'0.75 4.5sb 4.54y[o]146.83'2.4}r8\n",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Singing · continuous verse",
     "detail": "One verse across a tuned carrier melody / vocoder",
     "file": "lyrics/02-Singing.syn",

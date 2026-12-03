@@ -58,6 +58,21 @@ phrase's vowels, the tongue index/diameter, lips and velum, and the progress
 inside the event. Pick it from the footer More menu or write `!vg` in the score;
 the study 10 uses it.
 
+## A chant demo
+
+`library/lyrics/05-Gregorian-Kyrie.syn` is a free D-dorian Kyrie that puts the
+whole idea together without pretending to be a research model:
+
+- **vowels**: `y[i]146.83` for each syllable (the formant voice);
+- **consonants**: short filtered-noise bursts — `kb` k, `rb` r, `sb` s, `tb` t,
+  `mb` m, `bb` b/v — placed just before the vowel;
+- **breath**: a longer filtered-noise inhale between phrases;
+- **cathedral**: each phrase is a shared `{ … }r8` bus.
+
+It is honest about the limits: noise bursts approximate consonants, there is no
+coarticulation or phoneme alignment, and the melody is a free modal chant, not a
+transcription. `!vg` shows the 44 tubes moving with each vowel.
+
 ## Honest limits
 
 This is the **minimum** application of the singing-engine idea, not the full

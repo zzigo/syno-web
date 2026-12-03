@@ -1,0 +1,26 @@
+# GREGORIAN · KYRIE · a synth approximation
+#
+# A free modal chant in D dorian, not a transcription. Three honest layers:
+#   vowels   y[vowel]pitch — the formant singing voice (Vocal tract study 10)
+#   consonants filtered noise bursts: kb k, rb r, sb s, tb t, mb m, bb b/v
+#   breath    a filtered noise inhale between phrases
+# The cathedral is a shared bus with reverb r8. !vg shows the 44-tube tract
+# following each vowel on the playhead.
+!b60
+!vg
+kb=n1'0.035e0131fh2200v2.2
+rb=n1'0.03e0131fh1400v1.4
+sb=n1'0.05e0131fh6200v1.8
+tb=n1'0.025e0131fh3000v1.8
+mb=n1'0.05e0121fb520,2v1.2
+bb=n1'0.04e0121fb800,2v1.1
+br=n1'0.4e0121fh900v1.1r6
+
+;kyrie
+{0kb 0.04y[i]146.83'0.55r5 0.62rb 0.66y[i]146.83'0.5 1.24kb 1.28y[e]164.81'0.6 1.9y[e]146.83'0.55 2.55rb 2.59y[e]174.61'0.6 3.2y[i]164.81'0.7 4sb 4.04y[o]146.83'1.7}r8
+
+;christe
+{0br 0.5kb 0.54y[i]174.61'0.55 1.15sb 1.18tb 1.21y[e]164.81'0.5 1.75y[e]146.83'0.55 2.4rb 2.44y[e]174.61'0.6 3.1y[i]164.81'0.7 3.85sb 3.89y[o]146.83'1.9}r8
+
+;kyrie-final
+{0br 0.5kb 0.54y[i]146.83'0.55 1.12rb 1.16y[i]146.83'0.5 1.74kb 1.78y[e]164.81'0.6 2.4y[e]146.83'0.55 3.05rb 3.09y[e]174.61'0.6 3.7y[i]164.81'0.75 4.5sb 4.54y[o]146.83'2.4}r8
