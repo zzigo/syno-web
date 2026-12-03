@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><pre id="r">boot</pre>
+<script type="module">
+const post=async b=>{try{await fetch('http://127.0.0.1:5199/',{method:'POST',mode:'no-cors',body:b});}catch{}};
+try{
+ const {AudioEngine}=await import('/src/audio/engine.ts');
+ const {compile}=await import('/src/core/parser.ts');
+ const cases=[
+  {name:'arco-ordinario',source:"k196,16,0.2,r'2.4v4e1454",seconds:3},
+  {name:'ponticello',source:"k196,16,0.06,r'2.4v4e1454",seconds:3},
+  {name:'sul-tasto',source:"k196,16,0.42,r'2.4v4e1454",seconds:3},
+  {name:'pizz',source:"k196,12,0.2,n'1.2v4",seconds:2},
+ ];
+ const out=[];
+ for(const c of cases){
+  try{
+   const ctx=new OfflineAudioContext(2,Math.ceil(48000*c.seconds),48000);
+   const Orig=window.AudioContext;window.AudioContext=function(){return ctx;};ctx.resume=()=>Promise.resolve();
+   const engine=new AudioEngine(),score=compile(c.source);
+   if(score.diagnostics.length)throw Error(score.diagnostics[0].message);
+   await engine.start(score);window.AudioContext=Orig;
+   const buffer=await ctx.startRendering();
+   const d=buffer.getChannelData(0);let peak=0,sum=0;for(const v of d){peak=Math.max(peak,Math.abs(v));sum+=v*v;}
+   const win=at=>{const s=Math.floor(at*48000),e=Math.min(d.length,s+4800);let q=0;for(let i=s;i<e;i++)q+=d[i]*d[i];return +Math.sqrt(q/Math.max(1,e-s)).toFixed(4);};
+   let dd=0,ss=0;const from=Math.floor(.3*48000),to=from+9600;
+   for(let i=from+1;i<to;i++){const diff=d[i]-d[i-1];dd+=diff*diff;ss+=d[i]*d[i];}
+   out.push({name:c.name,peak:+peak.toFixed(4),brightness:+(Math.sqrt(dd/Math.max(1e-12,ss))).toFixed(4),w:[win(.1),win(1),win(2.2)]});
+  }catch(e){out.push({name:c.name,error:String(e&&e.message||e)});}
+ }
+ await post('RESULT '+JSON.stringify(out));
+}catch(e){await post('FATAL '+String(e&&e.stack||e));}
+</script>

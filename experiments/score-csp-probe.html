@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>score csp probe</title>
+<body style="margin:0;background:#0d1712;color:#cde1bd;font:11px monospace">
+<pre id="out" style="padding:8px">boot</pre>
+<script>
+  const allow = new URLSearchParams(location.search).has('allow');
+  const meta = document.createElement('meta');
+  meta.httpEquiv = 'Content-Security-Policy';
+  meta.content = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; font-src 'self'" + (allow ? ' data: blob:' : '');
+  document.head.append(meta);
+</script>
+<script type="module">
+const out=document.getElementById('out');
+try{
+  const {compile}=await import('/src/core/parser.ts');
+  const {notationOf}=await import('/src/core/notation.ts');
+  const {drawNotation}=await import('/src/visuals/score-svg.ts');
+  const host=document.createElement('div');document.body.append(host);
+  drawNotation(host,notationOf(compile("!b96\ns440'1v3")),{width:520});
+  await new Promise(r=>setTimeout(r,500));
+  const face=[...document.fonts].find(f=>f.family.replace(/"/g,'')==='Bravura');
+  const loaded=face?face.status:'missing';
+  out.textContent='RESULT '+JSON.stringify({allow:new URLSearchParams(location.search).has('allow'),bravuraStatus:loaded,fonts:[...document.fonts].map(f=>f.family).slice(0,6)});
+}catch(error){out.textContent='ERR '+String(error&&error.stack||error);}
+</script>

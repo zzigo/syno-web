@@ -7,7 +7,7 @@ env.allowLocalModels=false;
 const wasm=env.backends.onnx.wasm!;
 wasm.numThreads=1;wasm.proxy=false;wasm.wasmPaths=new URL('/voice-runtime/',scope.location.origin).href;
 let queue=Promise.resolve();
-scope.onmessage=({data}:{data:{id:number;text:string}})=>{
+scope.onmessage=({data}:{data:{id:number;text:string;voice?:string;speed?:number}})=>{
  queue=queue.then(async()=>{
   const {id,text}=data;
   try{
@@ -16,7 +16,7 @@ scope.onmessage=({data}:{data:{id:number;text:string}})=>{
     if(p.status==='progress')scope.postMessage({id,status:`Voice · loading ${Math.round(p.progress)}%`});
    }}).catch(error=>{model=undefined;throw error;});
    const tts=await model;scope.postMessage({id,status:'Voice · synthesizing locally'});
-   const audio=await tts.generate(text,{voice:'af_heart',speed:1});
+   const audio=await tts.generate(text,{voice:(data.voice??'af_heart') as 'af_heart',speed:data.speed??1});
    const samples=new Float32Array(audio.audio);
    scope.postMessage({id,samples,sampleRate:audio.sampling_rate},[samples.buffer]);
   }catch(error){scope.postMessage({id,error:error instanceof Error?error.message:String(error)});}

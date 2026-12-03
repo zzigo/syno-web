@@ -2,7 +2,7 @@ import type {CompiledScore,NoteEvent} from './types';
 import {scoreSections} from './sections';
 
 /** One sounding block on the NAVIGATOR timeline (an atom or a sequence cell). */
-export interface NavigatorCell {from:number;to:number;eventId:number;sourceFrom:number;sourceTo:number}
+export interface NavigatorCell {from:number;to:number;eventId:number;sourceFrom:number;sourceTo:number;lyrics?:boolean;captions?:boolean}
 /** One horizontal row: a named instrument (voiceName) or an oscillator family. */
 export interface NavigatorLane {key:string;label:string;color:string;cells:NavigatorCell[]}
 export interface NavigatorSection {name:string;t:number;from:number}
@@ -44,7 +44,7 @@ export function buildNavigatorModel(score:CompiledScore):NavigatorModel{
     if(!row){row={label,cells:[]};rows.set(key,row);}
     for(const cell of eventCells(event)){
       if(cell.to<=cell.from+1e-12)continue;
-      row.cells.push({from:cell.from,to:cell.to,eventId:event.id,sourceFrom:event.from,sourceTo:event.to});
+      row.cells.push({from:cell.from,to:cell.to,eventId:event.id,sourceFrom:event.from,sourceTo:event.to,...(event.lyrics?{lyrics:true,captions:event.lyrics.captions===true}:{})});
       count++;
     }
   }

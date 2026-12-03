@@ -1,3 +1,5 @@
+import {parseWorld} from '../packages/world/model';
+import {worldRanges} from '../packages/world/ranges';
 import {lyricRanges} from './lyrics';
 import type { NoteEvent, Range } from './types';
 export type VisualMode = 'cube' | 'phyllotaxis' | 'lsystem' | 'stocky' | 'spatial' | 'parameters' | 'hydra';
@@ -13,8 +15,11 @@ export function setViewMessage(source: string, mode: VisualMode, messages: Range
   for(let i=ordered.length-1;i>=0;i--){const range=ordered[i];text=text.slice(0,range.from)+(i===0?command:'')+text.slice(range.to);}
   return text;
 }
-/** Visual messages and h[] material never change musical identity: editing them keeps the audio running. */
-export function musicalCanonical(canonical:string){let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!(?:v[pclsfth]|st(?:ocky)?)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+(range.kind==='hydra'?' ':canonical.slice(range.from,range.to));at=range.to;}text=(text+strip(canonical.slice(at))).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
+/** Geometry and visual material keep musical identity; world sound bindings remain musical data. */
+export function musicalCanonical(canonical:string){for(const range of worldRanges(canonical).reverse()){
+  let binding='';try{const sounds=parseWorld(canonical,range.from).world.props.flatMap((prop,index)=>[...(prop.sound?[[index,prop.sound.name]]:[]),...(prop.parts??[]).map(part=>[index,part.index,part.sound.name])]);if(sounds.length)binding=' WORLD_SOUND'+JSON.stringify(sounds)+' ';}catch{/* Invalid drafts never refresh running audio. */}
+  canonical=canonical.slice(0,range.from)+binding+canonical.slice(range.to);
+}let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!(?:v[pclsfth]|st(?:ocky)?|xcanvasmode|xthreemode)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+(range.kind==='hydra'?' ':canonical.slice(range.from,range.to));at=range.to;}text=(text+strip(canonical.slice(at))).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
 export interface VisualPoint { event:NoteEvent; id:string; parent:string|null; x:number; y:number; z:number; progress:number }
 const GOLDEN=Math.PI*(3-Math.sqrt(5));
 export function layoutEvents(events:NoteEvent[],mode:VisualMode):VisualPoint[]{

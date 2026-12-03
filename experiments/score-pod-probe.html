@@ -6,21 +6,27 @@
 import {mount} from 'svelte';
 import {session,replaceSource} from '/src/state.svelte.ts';
 import Score from '/src/components/Score.svelte';
-try{if(new URLSearchParams(location.search).has('clean'))document.getElementById('out').style.display='none';
-  replaceSource(`!b72
-;intro
-gt=k*(82.41),12,*(0.2),n
-gt82.41,0.2'2.4v4r5
-0.8gt110,0.2'2.4v3.9r5
-;chords
-k[c am7 dm7 g7 c],12,0.2,n'strum.03'2v4r5
-;melody
-0gt329.63,0.25'1.4v4r5
-0.7gt392,0.25'1.4v3.8r5
-1.4gt440,0.2'1.4v3.8r5
-2.1gt392,0.2'1.4v3.7r5
-2.8gt329.63,0.2'1.8v3.9r5`,'Score probe','probe.syn');
+try{
+  const query=new URLSearchParams(location.search);
+  if(query.has('clean'))document.getElementById('out').style.display='none';
+  replaceSource(`!b96
+;a
+s_[n c d e f eb f g.f3>1]'n8
+;b
+s_[n c d e f eb f g.r4]'n8
+;c
+s_[n c d e f eb f g.d.3]'n8
+`,'Score probe','probe.syn');
   mount(Score,{target:document.getElementById('app')});
-  setTimeout(()=>{const svg=document.querySelector('#app svg');document.getElementById('out').textContent='RESULT '+JSON.stringify({mounted:!!svg,width:svg?.getAttribute('width'),height:svg?.getAttribute('height'),buttons:[...document.querySelectorAll('.score-modes button')].map(b=>b.textContent)});document.title='ready';},400);
+  setTimeout(()=>{
+    if(query.get('mode')==='event'){
+      document.querySelectorAll('.score-bar button')[0].click();
+      const host=document.querySelector('.score-host');
+      for(let i=0;i<Number(query.get('advance')??2);i++)host.click();
+    }
+    const svg=document.querySelector('#app svg');
+    document.getElementById('out').textContent='RESULT '+JSON.stringify({mounted:!!svg,width:svg?.getAttribute('width'),height:svg?.getAttribute('height'),mode:query.get('mode')??'scroll',bar:[...document.querySelectorAll('.score-bar button')].map(b=>b.textContent+':'+b.className),text:document.querySelectorAll('#app svg text').length,paths:document.querySelectorAll('#app svg path').length});
+    document.title='ready';
+  },500);
 }catch(error){document.getElementById('out').textContent='ERR '+String(error&&error.stack||error);}
 </script>

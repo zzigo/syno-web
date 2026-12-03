@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>help probe</title>
+<style>body{margin:0;background:#0b1011;height:100vh}#app{height:100vh;width:980px}</style>
+<div id="app"></div>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import Help from '/src/components/Help.svelte';
+mount(Help,{target:document.getElementById('app')});
+setTimeout(()=>{
+  const input=document.querySelector('input[type=search]');
+  const term=new URLSearchParams(location.search).get('q')??'distortion';
+  input.value=term;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  document.title='ready';
+},400);
+</script>

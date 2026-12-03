@@ -60,7 +60,7 @@
 
   const xOf = (time: number) => gutter + chartWidth * Math.min(1, Math.max(0, time / duration));
   function laneY(index: number) { return axis + index * (laneHeight + gap); }
-  function cellWidth(from: number, to: number) { return Math.max(1.2, xOf(to) - xOf(from) - .4); }
+  function cellWidth(from: number, to: number) { return Math.max(2.2, xOf(to) - xOf(from) - .4); }
   function timeAt(clientX: number): number {
     const rect = surface?.getBoundingClientRect();
     if (!rect) return 0;
@@ -166,9 +166,15 @@
 
           {#each lanes as lane, laneIndex (lane.key)}
             {@const y = laneY(laneIndex)}
-            <rect x={gutter} y={y} width={chartWidth} height={laneHeight} fill="#ffffff04" />
             {#each lane.cells as cell (cell.eventId + ':' + cell.from)}
-              <rect x={xOf(cell.from)} y={y} width={cellWidth(cell.from, cell.to)} height={laneHeight} rx={1.5} fill={lane.color} fill-opacity={solo && solo !== lane.key ? .12 : hoverKey === `${lane.key}:${cell.eventId}:${cell.from}` ? 1 : .72} />
+              {@const key = `${lane.key}:${cell.eventId}:${cell.from}`}
+              {@const active = hoverKey === key}
+              {@const dimmed = solo !== undefined && solo !== lane.key}
+              <rect x={xOf(cell.from)} y={y + .5} width={cellWidth(cell.from, cell.to)} height={laneHeight - 1} rx={1} fill="none" stroke={lane.color} stroke-width={active ? 1.6 : 1} stroke-opacity={dimmed ? .18 : active ? 1 : .78} />
+              {#if cell.lyrics}
+                <!-- Voice on this fragment: amber underline. Bright when the line carries l_ captions. -->
+                <line x1={xOf(cell.from)} x2={xOf(cell.to)} y1={y + laneHeight} y2={y + laneHeight} stroke={cell.captions ? '#ffcf6a' : '#8f6f2e'} stroke-width={cell.captions ? 1.75 : 1.25} stroke-linecap="round" stroke-opacity={dimmed ? .2 : cell.captions ? .95 : .8} />
+              {/if}
             {/each}
           {/each}
 
@@ -181,7 +187,7 @@
       </button>
       {#each lanes as lane, laneIndex (lane.key)}
         <button type="button" class="navigator-chip" class:solo={solo === lane.key} class:dim={solo !== undefined && solo !== lane.key} style:top={`${laneY(laneIndex) - 1}px`} title={`${lane.label} · ${lane.cells.length} cells · ${solo === lane.key ? 'click to show all voices' : 'click to isolate this voice'}`} aria-label={`${lane.label} · ${lane.cells.length} cells`} aria-pressed={solo === lane.key} onclick={(event) => { event.stopPropagation(); toggleSolo(lane.key); }}>
-          <i style:background={lane.color}></i>
+          <i style:border-color={lane.color}></i>
         </button>
       {/each}
       <button type="button" class="navigator-info" title={info} aria-label={`Navigator info · ${info}`}>i</button>

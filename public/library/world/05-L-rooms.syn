@@ -1,0 +1,16 @@
+# WORLD 05 — procedural rooms + passages / Loop ON
+# Existing L rewriting / F forward, + - turns, [ ] branch restore.
+# L[generations:axiom/angle rules,step,roomSize,passageWidth]
+# 6 m between room origins, 3 m rooms, 1 m passages; coordinates stay metric.
+# Walk forward into the first passage; entering another room updates the local room.
+root=s110v1e0'30
+branch=t220v.8e0'30
+leaf=s330:s110i2v.6e0'30
+x[
+  hear[24,2]
+  L[2:F/90 F>F[+F]F[-F]F,6,3,1]
+  sphere[room0[1.5,1.5,1.5],.4,sound[root]]
+  cube[room1[1.5,1.5,1.5],.4,sound[branch]]
+  sphere[room3[1.5,1.5,1.5],.4,sound[leaf]]
+  player[room0[1.5,1.5,2.5]]
+]

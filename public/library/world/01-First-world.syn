@@ -1,0 +1,9 @@
+# WORLD 01 — first room / all positions in metres
+# Cmd/Ctrl+6. Focus canvas. WASD / Q E, arrows, drag, wheel. R resets.
+# Touch: one finger looks, two fingers translate, pinch travels.
+x[
+  room0[6,3,6]
+  cube[room0[1.5,1.5,2],.6]
+  sphere[room0[4,1.5,2],.7]
+  player[room0[3,1.5,5]]
+]

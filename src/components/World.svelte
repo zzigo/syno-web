@@ -1,0 +1,156 @@
+<script lang="ts">
+  import {onMount,untrack} from 'svelte';
+  import {session,replaceSource,engine} from '../state.svelte';
+  import {WORLD_EXAMPLE,type World} from '../packages/world/model';
+  import type {Speaker} from '../core/spatial';
+  import {rememberWorldView} from '../packages/world/placement';
+  import {worldPoint,roomAt} from '../packages/world/geometry';
+  import {cameraAt,move,drawWorld,type Camera} from '../packages/world/renderer';
+  import {directedFrame} from '../packages/world/camera-direction';
+  import {lyricCaption} from '../core/lyrics';
+  let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
+  let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
+  const canvasMode=$derived(rendererMode==='canvas'||fallback);
+  let world=$state<World|undefined>();
+  let roomId=$state('');
+  let speakers=$state<Speaker[]|undefined>();
+  let camera:Camera|undefined;
+  let documentId='';
+  let seed=$state(3181);
+  // cam[] direction drives the view until the viewer takes over (any navigation); C or R gives it back.
+  let directed=$state(true),shotLabel=$state('');
+  // l_ subtitles move from the main stage into WORLD while this pod is visible.
+  const lyric=$derived(world?lyricCaption(session.visualEvents,session.totalTime):'');
+  const showCaptions=(visible:boolean)=>{if(session.worldCaptions!==visible)session.worldCaptions=visible;};
+  function enter(id:string,spawn=false){
+    const room=world?.rooms.find(r=>r.id===id);if(!room||!world)return;
+    roomId=id;
+    camera=cameraAt(worldPoint(world,id,spawn&&world.player.room===id?world.player.position:[room.size[0]*.5,room.size[1]*.5,room.size[2]*.85]));
+  }
+  function nextRoom(direction:number){
+    if(!world)return;
+    const index=world.rooms.findIndex(r=>r.id===roomId);
+    enter(world.rooms[(index+direction+world.rooms.length)%world.rooms.length].id);
+  }
+  $effect(()=>{
+    const score=session.score,activeDocument=session.activeDocumentId;
+    if(score.diagnostics.length)return;
+    untrack(()=>{
+      const next=score.world;
+      const keepCamera=next&&world&&camera&&activeDocument===documentId&&
+        JSON.stringify(next.player)===JSON.stringify(world.player)&&next.rooms.some(r=>r.id===roomId);
+      world=next;speakers=score.speakers;documentId=activeDocument;seed=score.seed;rendererMode=score.worldRenderer??'three';fallback=false;
+      if(!keepCamera){
+        directed=true;
+        if(world)enter(world.player.room,true);
+        else {roomId='';camera=undefined;}
+      }
+    });
+  });
+  const takeOver=()=>{if(world?.camera)directed=false;};
+  function step(forward:number,side:number,vertical=0){if(camera){takeOver();move(camera,forward,side,vertical);}}
+  function turn(yaw:number,pitch=0){if(camera&&(yaw||pitch)){takeOver();camera.yaw+=yaw;camera.pitch=Math.max(-1.4,Math.min(1.4,camera.pitch+pitch));}}
+  function reset(){if(world){enter(world.player.room,true);directed=true;}}
+  function toggleDirection(){directed=!directed;}
+  onMount(()=>{
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    let mounted=true,loading=false,previewTime=0;
+    let three:import('../packages/world/three-renderer').ThreeWorldRenderer|undefined;
+    const activeCanvas=()=>canvasMode?canvas:webglCanvas;
+    let frame=0,last=0;
+    let frameWindow=canvas.ownerDocument.defaultView??window;
+    const keys=new Set<string>();
+    const pointers=new Map<number,{x:number;y:number}>();
+    const keydown=(event:KeyboardEvent)=>{
+      if(event.ctrlKey||event.metaKey||event.altKey)return;
+      const k=event.key.toLowerCase();
+      if(k==='shift')keys.add(k);
+      else if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k))keys.add(k);
+      else if(k==='r'){if(!event.repeat)reset();}
+      else if(k==='c'){if(!event.repeat&&world?.camera)toggleDirection();}
+      else if(k==='pageup'||k==='['){if(!event.repeat)nextRoom(-1);}
+      else if(k==='pagedown'||k===']'){if(!event.repeat)nextRoom(1);}
+      else return;
+      event.preventDefault();event.stopPropagation();
+    };
+    const keyup=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase());
+    const blur=()=>{keys.clear();pointers.clear();};
+    const down=(event:PointerEvent)=>{
+      if((event.target as Element)?.closest?.('button')||event.pointerType==='mouse'&&event.button!==0)return;
+      activeCanvas().focus({preventScroll:true});activeCanvas().setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});event.preventDefault();
+    };
+    const up=(event:PointerEvent)=>{pointers.delete(event.pointerId);};
+    const pointer=(event:PointerEvent)=>{
+      const previous=pointers.get(event.pointerId);if(!previous)return;
+      const other=[...pointers.entries()].find(([id])=>id!==event.pointerId)?.[1];
+      const dx=event.clientX-previous.x,dy=event.clientY-previous.y;
+      if(other){
+        const oldDistance=Math.hypot(previous.x-other.x,previous.y-other.y);
+        const newDistance=Math.hypot(event.clientX-other.x,event.clientY-other.y);
+        step((newDistance-oldDistance)*.01,dx*.005,-dy*.005);
+      }else if(event.shiftKey)step(0,dx*.01,-dy*.01);
+      else turn(dx*.006,-dy*.006);
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});event.preventDefault();
+    };
+    const wheel=(event:WheelEvent)=>{event.preventDefault();const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1);step(Math.max(-5,Math.min(5,-delta*.01)),0);};
+    const draw=(now:number)=>{
+      const win=viewport.ownerDocument.defaultView??window;frameWindow=win;frame=win.requestAnimationFrame(draw);
+      const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+      if(!viewport.checkVisibility()){keys.clear();showCaptions(false);return;}
+      showCaptions(!!world);
+      const w=viewport.clientWidth,h=viewport.clientHeight,ratio=Math.min(2,win.devicePixelRatio||1);
+      if(!world||!camera){ctx.clearRect(0,0,canvas.width,canvas.height);three?.renderer.clear();return;}
+      previewTime+=dt;
+      const playing=engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
+      const time=playing?engine.audibleTime:previewTime,simsTime=playing?engine.audibleTime:0;
+      const shot=directed?directedFrame(world,time,seed):undefined;
+      if(shot){camera.position=[...shot.camera.position];camera.yaw=shot.camera.yaw;camera.pitch=shot.camera.pitch;}
+      shotLabel=world.camera?shot?shot.label:'free · C':'';
+      const detected=roomAt(world,camera.position,roomId);if(detected!==roomId)roomId=detected;
+      const room=world.rooms.find(r=>r.id===roomId);if(!room)return;
+      const forward=Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'));
+      const side=Number(keys.has('d'))-Number(keys.has('a')),vertical=Number(keys.has('e'))-Number(keys.has('q'));
+      const speed=keys.has('shift')?10:1;
+      if(forward||side||vertical)step(forward*dt*speed,side*dt*speed,vertical*dt*speed);
+      turn((Number(keys.has('arrowright'))-Number(keys.has('arrowleft')))*dt*1.8);
+      if(canvasMode){
+        if(three){three.dispose();three=undefined;}
+        if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
+        ctx.setTransform(ratio,0,0,ratio,0,0);drawWorld(ctx,w,h,world,room,camera,speakers,time,seed,simsTime);
+      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime);
+      else if(!loading){loading=true;void import('../packages/world/three-renderer').then(module=>{if(mounted&&!canvasMode)three=new module.ThreeWorldRenderer(webglCanvas,text=>session.message=text);}).catch(error=>{if(mounted){fallback=true;session.message='WORLD WebGL unavailable · Canvas fallback · '+String(error);}}).finally(()=>loading=false);}
+      rememberWorldView(documentId,{room:roomId,position:camera.position,yaw:camera.yaw});
+      if(engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===session.activeDocumentId)engine.setWorldListener({room:roomId,position:camera.position,yaw:camera.yaw});
+    };
+    viewport.addEventListener('keydown',keydown);viewport.addEventListener('keyup',keyup);viewport.addEventListener('blur',blur,true);
+    viewport.addEventListener('pointerdown',down);viewport.addEventListener('pointermove',pointer);viewport.addEventListener('pointerup',up);viewport.addEventListener('pointercancel',up);viewport.addEventListener('lostpointercapture',up);
+    viewport.addEventListener('wheel',wheel,{passive:false});
+    frame=frameWindow.requestAnimationFrame(draw);
+    return()=>{mounted=false;showCaptions(false);three?.dispose();frameWindow.cancelAnimationFrame(frame);viewport.removeEventListener('keydown',keydown);viewport.removeEventListener('keyup',keyup);viewport.removeEventListener('blur',blur,true);viewport.removeEventListener('pointerdown',down);viewport.removeEventListener('pointermove',pointer);viewport.removeEventListener('pointerup',up);viewport.removeEventListener('pointercancel',up);viewport.removeEventListener('lostpointercapture',up);viewport.removeEventListener('wheel',wheel);};
+  });
+  function insertExample(){replaceSource(session.source.trim()?session.source+'\n'+WORLD_EXAMPLE:WORLD_EXAMPLE,session.title);}
+</script>
+<div class="world" bind:this={viewport} data-renderer={canvasMode?'canvas':'three'}>
+  <canvas hidden={!canvasMode} data-renderer="canvas" bind:this={canvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
+  <canvas hidden={canvasMode} data-renderer="three" bind:this={webglCanvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
+  {#if !canvasMode&&world}<span class="crosshair" aria-hidden="true"></span>{/if}
+  {#if world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>
+  {#if world.camera}<button class="shot" class:free={!directed} onclick={toggleDirection} aria-label={directed?'Camera directed by cam[] · free camera':'Free camera · return to cam[] direction'} title="cam[] direction · C">{shotLabel}</button>{/if}
+  {:else}<div class="empty"><code>x[]</code><button onclick={insertExample} disabled={session.score.diagnostics.length>0}>Insert world example</button></div>{/if}
+  {#if lyric}<div class="lyric-cinema world-caption" aria-label="Lyric subtitles">{lyric}</div>{/if}
+  {#if session.score.diagnostics.length}<div class="warning" role="status">Invalid score · last valid world retained</div>{/if}
+</div>
+<style>
+ .world{container-type:inline-size;position:relative;height:100%;min-height:0;background:#0b1011;color:#9db7a8;font:10px var(--mono)}
+ canvas[hidden]{display:none}
+ .crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);pointer-events:none}.crosshair::before,.crosshair::after{content:"";position:absolute;background:#8da394}.crosshair::before{left:0;top:4px;width:8px;height:1px}.crosshair::after{left:4px;top:0;width:1px;height:8px}
+ canvas{display:block;width:100%;height:100%;touch-action:none;outline-offset:-2px}
+ .reset{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;opacity:.65;cursor:pointer}
+ .reset:hover,.reset:focus-visible{opacity:1}
+ .world-caption{left:0;right:0;bottom:34px;width:100%;z-index:2;font-size:clamp(14px,3.4cqi,30px)}
+ .shot{position:absolute;left:6px;bottom:6px;padding:4px 6px;border:0;background:none;color:inherit;font:inherit;opacity:.6;cursor:pointer;letter-spacing:.04em}.shot.free{color:#769b9e}.shot:hover,.shot:focus-visible{opacity:1}
+ .empty{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:12px}
+ .warning{position:absolute;top:8px;left:8px;color:var(--coral);pointer-events:none}
+ @media(pointer:coarse){.reset{width:44px;height:44px}.shot{min-height:44px}}
+</style>

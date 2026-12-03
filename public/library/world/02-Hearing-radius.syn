@@ -1,0 +1,10 @@
+# WORLD 02 — hearing reach / Loop ON
+# hear[12,2]: full gain inside 2 m, smooth fall to silence at 12 m.
+# Change 12 to 6 or 24. Geometry edits do not restart this sounding instrument.
+drone=(s110v1e0'30 t165v.5e0'30)
+x[
+  hear[12,2]
+  room0[6,3,20]
+  sphere[room0[3,1.5,3],.6,sound[drone]]
+  player[room0[3,1.5,10]]
+]

@@ -1,0 +1,10 @@
+# World 02 — Z tunnel · one million metres, no audio binding
+# Every coordinate is a metre value; negative/outside positions are legal.
+x[
+  room0[3,3,1000000]
+  player[room0[1.5,1.5,999995]]
+  cube[room0[.8,1.5,999990],.5]
+  sphere[room0[2,1.5,999985],.6]
+  cube[room0[.8,1.5,999970],.5]
+  sphere[room0[2,1.5,999950],.6]
+]

@@ -1,0 +1,12 @@
+# WORLD 04 — eight fixed wires / DBAP, no ambisonic stage
+# Turning the camera does not turn the array. Walking changes listening proximity.
+!spk[[1 0 1.5 0] [2 3 1.5 0] [3 6 1.5 0] [4 6 1.5 3] [5 6 1.5 6] [6 3 1.5 6] [7 0 1.5 6] [8 0 1.5 3]]
+low=s82.5v.8e0'30
+bright=t330v.6e0'30
+x[
+  spk hear[16,1]
+  room0[6,3,6]
+  cube[room0[1.2,1.5,1],.5,sound[low]]
+  sphere[room0[5,1.5,3],.5,sound[bright]]
+  player[room0[3,1.5,4.5]]
+]

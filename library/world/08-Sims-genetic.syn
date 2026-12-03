@@ -1,0 +1,9 @@
+# Seeded genetic articulated chains. Play starts motion; Stop restores spawn.
+# evolve[generations,population]; seed[] overrides the score seed.
+# Spring/oscillator surrogate with gravity, floor contact and motor-driven movement.
+low=s110v.7e0'30
+high=t220v.5e0'30
+x[hear[12,2] room0[8,4,10]
+  sims[room0[2.5,2,3],2,seed[42],evolve[4,8],name[creature01],sound[low]]
+  sims[room0[5.5,2,3],2,seed[73],evolve[6,12],name[creature02],sound[high]]
+  player[room0[4,2,7]]]

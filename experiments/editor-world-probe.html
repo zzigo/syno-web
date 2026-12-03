@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>world highlight probe</title>
+<style>body{margin:0;background:#0b1011;height:100vh}#app{height:100vh;width:960px}</style>
+<div id="app"></div>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import { replaceSource } from '/src/state.svelte.ts';
+import Editor from '/src/components/Editor.svelte';
+replaceSource(`drone=s110v1e0'30
+;room
+!room[6,3,20]
+;xyz audio
+s220p[423>111]'2
+s330p[xyz 0 0 1]'2
+;world
+x[hear[12,2] room0[6,3,20] sphere[room0[3,1.5,3],.6,sound[drone]] player[room0[3,1.5,10]]]
+;params
+x[sims[room0[1.5,1.5,1.5],1,seed[42],evolve[4,8]] asset[sculpture,room0[1.5,1.5,1],1,clip[0],sound[drone]]]
+`,'world probe','world.syn');
+mount(Editor,{target:document.getElementById('app')});
+</script>

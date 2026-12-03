@@ -31,7 +31,7 @@ export function computeSegmentMorphology(segments:TurtleSegment[],seed=0,lSystem
   };
  }
 }
-export function turtleGeometry(word:string,angle:number,symbols:Set<string>,taper=1):TurtleTrace {
+export function turtleGeometry(word:string,angle:number,symbols:Set<string>,taper=1,normalize=true):TurtleTrace {
  if(!Number.isFinite(angle)||angle<=0||angle>180)throw new Error('L turtle angle must be greater than 0 and at most 180 degrees.');
  let x=0,y=0,heading=Math.PI/2,parent:number|null=null,depth=0,path=0;
  const stack:{x:number;y:number;heading:number;parent:number|null;depth:number;path:number}[]=[],segments:TurtleSegment[]=[];
@@ -47,7 +47,7 @@ export function turtleGeometry(word:string,angle:number,symbols:Set<string>,tape
  }
  if(stack.length)throw new Error('Unbalanced L branch brackets.');
  const points=segments.flatMap(s=>[s.start,s.end]);
- if(points.length){
+ if(points.length&&normalize){
   const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x)),minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
   const scale=1.8/Math.max(maxX-minX,maxY-minY,1),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
   for(const s of segments)for(const p of [s.start,s.end]){p.x=(p.x-cx)*scale;p.y=(p.y-cy)*scale;}

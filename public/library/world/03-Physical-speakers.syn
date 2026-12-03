@@ -1,0 +1,11 @@
+# WORLD 03 — shared physical / virtual coordinates
+# Orange SPK markers use exactly these physical metre coordinates, without scaling.
+# N-channel offline render gives four discrete lanes. Browser keeps the ST monitor.
+!spk[[1 0 1.5 0] [2 6 1.5 0] [3 6 1.5 6] [4 0 1.5 6]]
+drone=s165v1e0'30
+x[
+  spk hear[18,2]
+  room0[6,3,6]
+  sphere[room0[2,1.5,2],.6,sound[drone]]
+  player[room0[3,1.5,4.5]]
+]

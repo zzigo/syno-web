@@ -1,0 +1,43 @@
+# 19-vl · violin — one body, two excitations, one contact point
+#
+#   vn   arco: one oscillator carries the bow-contact harmonic law
+#        |sin(n·π·β)| / n, where β is where the bow touches the string
+#        (0 = bridge … 1 = fingerboard), through a small body-resonance bank
+#        (≈280 / 460 / 2800 Hz). The written gate holds the note.
+#   vnp  pizz: the modal plucked string from 18-gt, nylon family.
+#
+# The parameter you actually play is β:
+#   β ≈ 0.06  sul ponticello — bright, metallic
+#   β ≈ 0.20  ordinario
+#   β ≈ 0.42  sul tasto — dark and hollow (0.5 has a node on every even harmonic)
+#
+# THE DISCRETE VERSION of an arco note, with no bowed body at all: a hand-built
+# harmonic series on a sine oscillator, held by an ADSR:
+#   {s196v0.11'2.4e1454 s392v0.10'2.4e1454 s588v0.09'2.4e1454 s784v0.08'2.4e1454}
+#
+# A line whose atom carries _ goes to the Score pod (s_ / vn_ / k_); the rest
+# stay in the event stream only. The marker sits between atom and arguments,
+# exactly like l_ marks a lyric for captions.
+vn=k*(196),16,*(0.2),r
+vnp=k*(196),12,*(0.2),n
+!b72
+;ordinario
+vn196,0.2'2.4v4r4
+vn294,0.2'2.4v3.8r4
+vn392,0.2'2v3.8r4
+;ponticello
+vn196,0.06'2.4v4r4
+vn294,0.06'2.4v3.8r4
+;sul-tasto
+vn196,0.42'2.4v4r4
+vn294,0.42'2.4v3.8r4
+;pizz
+0vnp196,0.2'1.2v4r5
+0.6vnp247,0.2'1.2v3.9r5
+1.2vnp294,0.2'1.2v3.8r5
+;phrase
+vn_196,0.2'1.2v4r4
+0.6vn_220,0.2'1.2v3.9r4
+1.2vn_247,0.2'1.2v3.9r4
+1.8vn_294,0.2'2.4v4r4
+2.4vnp_196,0.2'1.6v4r5

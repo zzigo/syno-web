@@ -1,0 +1,10 @@
+# Play starts the motors, gravity and floor/room contacts. Stop resets the creature.
+# part[0] is the root body, part[1] its first articulated segment (zero-based).
+# Each part has an ordinary SyNo voice and its own moving DBAP output.
+!spk[[1 0 0 0] [2 8 0 0] [3 8 0 10] [4 0 0 10]]
+body=s110v.6e0'9
+limb=((t330v.4e0254'.5 s440v.3e0254'.5)9)
+x[spk hear[16,2] room0[8,4,10]
+  sims[room0[4,2,4],3,seed[42],evolve[4,8],name[creature01],
+    part[0,sound[body]],part[1,sound[limb]]]
+  player[room0[4,1,7]]]

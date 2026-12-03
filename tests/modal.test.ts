@@ -156,3 +156,22 @@ test('a chord list strums the same bodies',()=>{
  assert.deepEqual(s.events.map(e=>+(e.t).toFixed(2)),[0,0.02,0.04,0.06,0.08]);
  for(const event of s.events){assert.equal(event.wave,'k');assert.equal(event.modal!.modes.length,12);assert.equal(event.modal!.modes[1].ratio,2);}
 });
+
+// ---------------------------------------------------------------- bowed
+
+test('a bowed string carries the contact-point law and no per-mode decay',()=>{
+ const s=compile("k196,16,0.2,r'2e1454");assert.deepEqual(s.diagnostics,[]);
+ const event=s.events[0];
+ assert.equal(event.modal!.family,'bowed');
+ assert.equal(event.envelope,'1454','a bowed body defaults to a held ADSR');
+ assert.equal(event.modal!.modes.length,16);
+ assert.deepEqual(event.modal!.modes.slice(0,4).map(m=>m.ratio),[1,2,3,4]);
+ // |sin(nπβ)|/n: near the bridge every partial survives, near the fingerboard
+ // the fundamental dominates and 0.5 nulls the even harmonics.
+ const ponticello=compile("k196,16,0.06,r").events[0].modal!.modes;
+ const tasto=compile("k196,16,0.42,r").events[0].modal!.modes;
+ assert.ok(ponticello[11].amp>tasto[11].amp*3,'ponticello keeps the high harmonics');
+ assert.ok(tasto[0].amp>ponticello[0].amp,'tasto is fundamental-heavy');
+ const node=compile("k196,8,0.5,r").events[0].modal!.modes;
+ assert.ok(node[1].amp<1e-12&&node[3].amp<1e-12,'a node silences the even harmonics');
+});

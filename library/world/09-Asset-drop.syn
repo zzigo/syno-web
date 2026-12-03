@@ -1,0 +1,9 @@
+# Drop a self-contained .glb on the editor, or use Import on mobile.
+# Original bytes stay in this browser's IndexedDB; notation gets a fitted named instance.
+# Add clip[0] inside its asset[] to play the first embedded animation.
+# Add sound[tone] to give the imported entity this ordinary SyNo voice.
+# Save the original GLB alongside .syn when moving to another device/origin.
+tone=s165v.5e0'30
+x[hear[12,2] room0[6,4,8]
+  sphere[room0[1,2,2],.25]
+  player[room0[3,2,6]]]

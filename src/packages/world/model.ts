@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: 0BSD
+// Spatial score data, independent of rendering and audio.
+import {generateRooms} from './procedural';
+export type Vec3 = [number, number, number];
+export interface Room { id: string; size: Vec3; origin?:Vec3 }
+export interface SoundBinding {name:string;from:number;to:number}
+export interface SimsConfig {seed?:number;generations:number;population:number}
+/** One step of an embedded-clip program: clip by name or index, optional duration in seconds. */
+export interface ClipStep {clip:string|number;seconds?:number;rate?:number}
+/** clip[a'4 b*2'8 c*0'3,rate,fade]: steps loop on the score clock; *n scales one step (0 holds its first pose), rate all steps; fade crossfades steps (s). */
+export interface ClipMotion {steps:ClipStep[];rate:number;fade:number}
+export const MAX_CLIP_STEPS=32;
+export const SHOT_KINDS={wide:2,close:1,zoom:2,track:2,orbit:2,low:1,side:1,top:1} as const;
+export type ShotKind=keyof typeof SHOT_KINDS;
+/** One camera shot: kind[target,args…]'seconds. Target = entity name[] or room id. */
+export interface Shot {kind:ShotKind;target:string;args:number[];seconds:number}
+export const MAX_SHOTS=128;
+/** path[roomN[x,y,z]'s …]: each waypoint then the seconds spent walking to the next; the last walks back to the first. */
+export interface PathPoint {room:string;position:Vec3;seconds:number}
+export const MAX_PATH_POINTS=64;
+export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
+export interface Player { room: string; position: Vec3 }
+export interface Passage {from:string;to:string;width:number;height:number}
+export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; generation?:{word:string;iterations:number} }
+export class WorldError extends Error {
+  constructor(public from:number, public to:number, message:string){super(message);}
+}
+export const ROOM_SIZE:Vec3=[3,3,3];
+export const MAX_WORLD_METRES=1e9;
+export const WORLD_EXAMPLE="x[room0 cube[room0[.8,1.5,1]] sphere[room0[1.9,1.5,1],.5] player[room0[1.5,1.5,2.55]]]";
+/** Parse a single x[...] statement at its absolute source offset. */
+export function parseWorld(source:string, from=0):{world:World;to:number}{
+  let p=from;
+  const rooms=new Map<string,Room>(), declared=new Set<string>(), props:Prop[]=[];
+  let player:Player|undefined,hearing:World['hearing'],generation:World['generation'];
+  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];const shotTargets:{target:string;from:number;to:number}[]=[];
+  const defaults:{room:string;position:Vec3;spawn:boolean}[]=[];
+  const defaultPosition=(room:string,spawn=false):Vec3=>{const position:Vec3=[0,0,0];defaults.push({room,position,spawn});return position;};
+  const fail=(message:string):never=>{throw new WorldError(p,Math.min(source.length,p+1),message);};
+  const skip=()=>{while(p<source.length){if(/\s/.test(source[p]))p++;else if(source[p]==='#'){while(p<source.length&&source[p]!=='\n')p++;}else break;}};
+  const expect=(s:string)=>{skip();if(!source.startsWith(s,p))fail("Expected '"+s+"' in x[] world.");p+=s.length;};
+  const name=()=>{skip();const v=source.slice(p).match(/^[A-Za-z_][A-Za-z0-9_]*/)?.[0];if(!v)return fail('Expected a world identifier.');p+=v.length;return v;};
+  const number=(min:number,max:number)=>{skip();const token=source.slice(p).match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/)?.[0];if(!token)return fail('Expected a number.');const v=Number(token);if(!Number.isFinite(v)||v<min||v>max)return fail('World value must be '+min+'–'+max+'.');p+=token.length;return v;};
+  const triple=(min:number,max:number):Vec3=>{expect('[');const x=number(min,max);expect(',');const y=number(min,max);expect(',');const z=number(min,max);expect(']');return [x,y,z];};
+  const room=(id:string)=>{if(!/^room[0-9]+$/.test(id))fail('Expected room followed by digits, e.g. room0.');if(!rooms.has(id)){if(rooms.size>=32)fail('World exceeds 32 rooms.');rooms.set(id,{id,size:[...ROOM_SIZE]});}return rooms.get(id)!;};
+  const location=():Player=>{const id=name();room(id);skip();return {room:id,position:source[p]==='['?triple(-MAX_WORLD_METRES,MAX_WORLD_METRES):defaultPosition(id)};};
+  expect('x[');
+  while(true){
+    skip();if(source[p]===']'){p++;break;}if(p>=source.length)fail('Close x[] world with ].');
+    const id=name();
+    if(id==='spk'){if(showSpeakers)fail('Declare spk once inside x[].');showSpeakers=true;continue;}
+    if(id==='hear'){
+      if(hearing)fail('Declare hear[] once per world.');expect('[');const range=number(.02,MAX_WORLD_METRES);skip();let reference=Math.min(1,range/2);
+      if(source[p]===','){p++;reference=number(.01,MAX_WORLD_METRES);}expect(']');
+      if(reference>=range)fail('hear[range,reference] requires reference < range.');hearing={range,reference};continue;
+    }
+    if(id==='cam'){
+      // cam[wide[fig]'4 close[fig,.5]'2 zoom[fig,6,1]'8]: a looping shot list on the score clock.
+      if(camera)fail('Declare cam[] once per world.');expect('[');const shots:Shot[]=[];camera={shots};skip();
+      while(source[p]!==']'){
+        if(p>=source.length)fail('Close cam[] with ].');if(shots.length>=MAX_SHOTS)fail('cam[] accepts at most '+MAX_SHOTS+' shots.');
+        const shotFrom=p,kind=name();if(!(kind in SHOT_KINDS))fail('Unknown shot '+kind+'. Use '+Object.keys(SHOT_KINDS).join(', ')+'.');
+        expect('[');const target=name(),args:number[]=[];skip();
+        while(source[p]===','){p++;if(args.length>=SHOT_KINDS[kind as ShotKind])fail(kind+'[] takes a target and at most '+SHOT_KINDS[kind as ShotKind]+' numbers.');args.push(number(-1e6,1e6));skip();}
+        expect(']');let seconds=4;if(source[p]==="'"){p++;seconds=number(.05,1e6);}
+        shots.push({kind:kind as ShotKind,target,args,seconds});shotTargets.push({target,from:shotFrom,to:p});skip();
+      }
+      p++;if(!shots.length)fail('cam[] needs at least one shot.');continue;
+    }
+    if(id==='place'){expect('[');const loc=location();expect(']');room(loc.room).origin=loc.position;continue;}
+    if(id==='link'){
+      expect('[');const from=name();room(from);expect(',');const to=name();room(to);let width=1;skip();if(source[p]===','){p++;width=number(.1,100);}expect(']');
+      if(from===to)fail('A passage connects different rooms.');if(passages.length>=64)fail('World exceeds 64 passages.');
+      if(!passages.some(link=>link.from===from&&link.to===to||link.from===to&&link.to===from))passages.push({from,to,width,height:2.5});continue;
+    }
+    if(id==='L'){
+      if(rooms.size||generation)fail('Place one L[] before room, prop or player references.');expect('[');const start=p;let depth=1;
+      while(p<source.length&&depth){if(source[p]==='#'){while(p<source.length&&source[p]!=='\n')p++;continue;}if(source[p]==='[')depth++;else if(source[p]===']')depth--;if(depth)p++;}
+      if(depth)fail('Close L[] with ].');const spec=source.slice(start,p);p++;
+      try{const generated=generateRooms(spec);for(const r of generated.rooms)rooms.set(r.id,r);passages.push(...generated.passages);generation=generated.generation;}
+      catch(error){fail(error instanceof Error?error.message:String(error));}continue;
+    }
+    if(/^room[0-9]+$/.test(id)){
+      const r=room(id);if(declared.has(id))fail('Duplicate room declaration: '+id);declared.add(id);skip();if(source[p]==='[')r.size=triple(.1,MAX_WORLD_METRES);continue;
+    }
+    if(!['cube','sphere','player','asset','sims'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims or player.');
+    expect('[');let asset:string|undefined;
+    if(id==='asset'){asset=name();expect(',');}
+    const loc=location();skip();
+    if(id==='player'){if(player)fail('Declare one player per world.');player=loc;expect(']');continue;}
+    if(props.length>=256)fail('World exceeds 256 props.');
+    const parts:NonNullable<Prop['parts']>=[];
+    const kind=id as Prop['kind'];let size=kind==='asset'||kind==='sims'?1:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
+    const sims:SimsConfig|undefined=kind==='sims'?{generations:4,population:8}:undefined;
+    if(source[p]===','){
+      p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{})});expect(']');continue;}}
+      const options=new Set<string>();
+      while(source[p]!==']'){
+        const optionFrom=p,option=name();if(option!=='part'&&options.has(option))fail('Duplicate entity component: '+option);options.add(option);expect('[');
+        if(option==='part'&&sims){const index=number(0,7);if(!Number.isInteger(index))fail('part[] needs an integer segment index, starting at 0.');if(parts.some(part=>part.index===index))fail('Duplicate Sims part index: '+index);expect(',');expect('sound');expect('[');const soundName=name();expect(']');expect(']');parts.push({index,sound:{name:soundName,from:optionFrom,to:p}});}
+        else if(option==='sound'){const soundName=name();expect(']');sound={name:soundName,from:optionFrom,to:p};}
+        else if(option==='name'){entityName=name();expect(']');}
+        else if(option==='path'&&asset){
+          path=[];skip();
+          while(source[p]!==']'){if(p>=source.length)fail('Close path[] with ].');if(path.length>=MAX_PATH_POINTS)fail('path[] accepts at most '+MAX_PATH_POINTS+' waypoints.');const point=location();let seconds=2;if(source[p]==="'"){p++;seconds=number(.01,1e6);}path.push({...point,seconds});skip();}
+          p++;if(!path.length)fail('path[] needs at least one waypoint.');}
+        else if(option==='clip'&&asset){
+          // clip[0] · clip[kreisel] · clip[kreisel,.5] · clip[atem'4 marsch'2 kreisel'8,1,.3]
+          const steps:ClipStep[]=[];skip();
+          while(source[p]!==','&&source[p]!==']'){
+            if(p>=source.length)fail('Close clip[] with ].');if(steps.length>=MAX_CLIP_STEPS)fail('clip[] accepts at most '+MAX_CLIP_STEPS+' steps.');
+            let ref:string|number;if(/\d/.test(source[p]??'')){ref=number(0,255);if(!Number.isInteger(ref))fail('clip[] takes an integer animation index or a clip name.');}else ref=name();
+            const step:ClipStep={clip:ref};if(source[p]==='*'){p++;step.rate=number(0,64);}if(source[p]==="'"){p++;step.seconds=number(.001,1e6);}
+            if(step.rate===0&&step.seconds===undefined)fail("A held clip step (*0) needs 'seconds.");steps.push(step);skip();
+          }
+          if(!steps.length)fail('clip[] needs a clip name or index.');
+          let rate=1,fade=0;if(source[p]===','){p++;rate=number(.01,64);skip();if(source[p]===','){p++;fade=number(0,60);}}
+          motion={steps,rate,fade};if(steps.length===1&&typeof steps[0].clip==='number'&&steps[0].seconds===undefined&&steps[0].rate===undefined&&rate===1)clip=steps[0].clip;expect(']');}
+        else if(option==='seed'&&sims){sims.seed=number(0,4294967295);if(!Number.isInteger(sims.seed))fail('seed[] takes an integer.');expect(']');}
+        else if(option==='evolve'&&sims){sims.generations=number(0,12);expect(',');sims.population=number(2,16);if(!Number.isInteger(sims.generations)||!Number.isInteger(sims.population))fail('evolve[generations,population] takes integers.');expect(']');}
+        else fail('Unknown component '+option+' for '+kind+'.');
+        skip();if(source[p]===','){p++;skip();if(source[p]===']')fail('Write an entity component after the comma.');}else break;
+      }
+    }
+    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{})});expect(']');
+  }
+  if(!rooms.size)room('room0');
+  for(const shot of shotTargets)if(!rooms.has(shot.target)&&!props.some(prop=>prop.name===shot.target))throw new WorldError(shot.from,shot.to,'Shot target '+shot.target+' is neither a room nor an entity name[].');
+  const firstRoom=rooms.keys().next().value!;
+  player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
+  // Resolve omitted locations after every room declaration, including forward references.
+  for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
+  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(generation?{generation}:{})},to:p};
+}

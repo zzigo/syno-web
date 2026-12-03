@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>navigator wireframe</title>
+<style>body{margin:0;background:#0b1011;padding:24px;width:960px}#app{width:100%}</style>
+<div id="app"></div>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import { replaceSource } from '/src/state.svelte.ts';
+import Navigator from '/src/components/Navigator.svelte';
+replaceSource(`!b96
+;verse
+l[hold the line]:s[220 247 262 220]'1.6v3
+;spoken
+l[and the night answers]:s[196 220 247]'1.4v3
+;cinema
+l_[The future enters through a door of light.]:a[220 262 330 262 220]w6v3'n2
+;again
+l_[We are the fire inside the wire.]:s[262 330 392 330 262]w7v3'n2r3
+`,'lyrics probe','lyrics.syn');
+mount(Navigator,{target:document.getElementById('app')});
+</script>

@@ -1,5 +1,13 @@
 [
   {
+    "name": "22-mt · classic heavy metal solo",
+    "detail": "18-gt steel string through x / palm-muted gallops and power chords / pentatonic lead with big reverb and echo",
+    "file": "advanced/08-Metal-solo.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "After Fracture · three-operator cascade FM",
     "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
@@ -39,6 +47,14 @@
     "name": "Scrub · read a sample like a tape loop",
     "detail": "position list after a sample / hold, speed, repeat / github:owner/repo shorthand",
     "file": "advanced/04-Scrub-tape.syn",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "z · pulse PM and x · distortion",
+    "detail": "the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet",
+    "file": "advanced/07-Feedback-PM.syn",
     "category": "Advanced processing",
     "loop": false,
     "seed": 3181
@@ -751,6 +767,15 @@
     "seed": 3181
   },
   {
+    "name": "19-vl · violin",
+    "detail": "bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase",
+    "file": "orchestral/20-string/19-vl.syn",
+    "category": "Orchestral instruments",
+    "group": "20 string",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Bronze key · free–free bar modes",
     "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
     "file": "physics/01-Bronze-key.syn",
@@ -1291,5 +1316,101 @@
     "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
     "file": "Stocky-ramps.syn",
     "category": "Visuals"
+  },
+  {
+    "name": "01 · First world",
+    "detail": "Metre coordinates / cube and sphere / free wireframe navigation",
+    "file": "world/01-First-world.syn",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Hearing radius",
+    "detail": "hear[12,2] / full-gain reference / finite listening reach",
+    "file": "world/02-Hearing-radius.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Physical speakers",
+    "detail": "x[spk] / shared metre coordinates / four discrete DBAP outputs",
+    "file": "world/03-Physical-speakers.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Octophony",
+    "detail": "Eight fixed speakers / mono objects / DBAP / stereo monitor",
+    "file": "world/04-Octophony.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "05 · L rooms and passages",
+    "detail": "Existing rewriting / metric turtle / connected sound rooms / free travel",
+    "file": "world/05-L-rooms.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Ten scattered instruments",
+    "detail": "Ten distinct sound identities / octophonic DBAP / listener reach",
+    "file": "world/06-Ten-objects.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Original Canvas",
+    "detail": "!xcanvasmode / preserved pure wireframe renderer",
+    "file": "world/07-Canvas-mode.syn",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Sims genetic creatures",
+    "detail": "Seeded articulated chains / fixed-step evolution / ordinary DBAP sound",
+    "file": "world/08-Sims-genetic.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Drop a GLB",
+    "detail": "Local IndexedDB originals / fitted named instances / optional animation clips",
+    "file": "world/09-Asset-drop.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Sims moving sound parts",
+    "detail": "Play-driven motor bodies / gravity / independent moving DBAP voices per segment",
+    "file": "world/10-Sims-parts.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Triadic ballet, three rooms",
+    "detail": "Library GLB kunstfigur01 / clip programs on the score clock / siren partials 5:6:7",
+    "file": "world/11-Schlemmer-triadic.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Kunstfigur, a small film",
+    "detail": "Six theatrical scenes as sections / cam[] shots as staged listening / z pulse and x distortion",
+    "file": "world/12-Schlemmer-film.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

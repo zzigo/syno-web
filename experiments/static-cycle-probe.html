@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>static cycle</title>
+<body style="margin:0;background:#0a120d;height:100vh">
+<div id="app" style="height:100vh;width:900px;display:flex"></div>
+<pre id="out" style="position:fixed;right:8px;bottom:4px;margin:0;font:10px monospace;color:#9fbf9f"></pre>
+<script type="module">
+import {mount} from 'svelte';
+import {session,replaceSource} from '/src/state.svelte.ts';
+import Score from '/src/components/Score.svelte';
+try{
+  replaceSource(`!b96
+vn=k*(196),16,*(0.2),r
+;a
+vn_[n c d e f ]'n8
+`,'probe','probe.syn');
+  mount(Score,{target:document.getElementById('app')});
+  const out=document.getElementById('out');
+  const log=[];
+  setTimeout(()=>{
+    document.querySelectorAll('.score-bar button')[0].click(); // E
+    setTimeout(async()=>{
+      const host=document.querySelector('.score-host');
+      const wait=()=>new Promise(r=>setTimeout(r,120));
+      for(let i=0;i<4;i++){
+        log.push(document.querySelector('.score-pitch')?.textContent?.trim()??'(none)');
+        host.click();
+        await wait();
+      }
+      log.push(document.querySelector('.score-pitch')?.textContent?.trim()??'(none)');
+      out.textContent='RESULT '+JSON.stringify({log,events:session.score.events.length,marked:session.score.events.filter(e=>e.scoreMark).length});
+      document.title='done';
+    },300);
+  },400);
+}catch(e){document.getElementById('out').textContent='ERR '+String(e&&e.stack||e);}
+</script>

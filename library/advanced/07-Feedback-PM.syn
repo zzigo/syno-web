@@ -1,0 +1,54 @@
+!b96
+
+# z · PULSE-DRIVEN PHASE MODULATION, and x · DISTORTION
+#
+# z opens with a bracket: z<base Hz>[<pulse rates>] and then
+#   j<Hz>    jump: each pulse adds this to the carrier, through the memory
+#   y<s>     memory: leaky integrator with a fixed 60 dB time (y.4)
+#   y~<k>    memory that follows the loop: T60 = k·|output| (the tweet)
+#   ~        phase modulation from the voice's own output (feedback PM)
+#   ~m ~n    phase modulation from the memory / from seeded noise
+#   i        PM index, rampable (i0>6)
+# [] means no pulses. Without ~ there is no PM.
+# The positional form z<rate1>,<rate2>,<decay>,<pitch>,<feedback>,<drive>,<delay>
+# is the SuperCollider tweet; z'10 still plays it, bit for bit.
+
+;tweet
+z'10v4r4
+
+# The same circuit written as the open voice.
+;open
+z[4 4.005]j50y~1000~i1'8v4r4
+
+# A pitched voice: 220 Hz, three pulse trains pull it down 30 Hz each,
+# the memory lets go in 0.4 s, and the memory itself bends the phase.
+;pulled
+z220[4 6 9]j-30y.4~mi0>3'8v4r3
+
+# No pulses: one carrier, phase-modulated by its own output; the index opens.
+;feedback
+z110[]~i0>4'8v4r2
+
+# Noise in the phase: a breathy, unstable sine.
+;noise
+z330[]~ni.5>3'6v3r4
+
+# x · drive 0–9, curve 0–7: 0 soft, 1 tanh, 2 clip, 3 fold, 4 wrap,
+# 5 amp, 6 fuzz, 7 octave. Extended: x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.
+;distortion
+s220'2v4
+;0.1
+s220'2v4x6
+;0.1
+s220'2v4x6,2
+
+# Curve 5 is a stacked amp with a cabinet: tone opens the top, tight cuts the
+# lows before the clipper, bias makes it asymmetric. 6 fuzz, 7 an octave up.
+;amp
+a110'2v4x8,5
+;0.1
+a110'2v4x8,5,8,6,4
+;0.1
+a110'2v4x9,6,5,2,7
+;0.1
+a110'2v4x7,7,6

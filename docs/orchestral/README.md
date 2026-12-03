@@ -1,7 +1,7 @@
 # Orchestral instruments
 
-Status 2026-12-02: library opened, first instrument **18-gt** (classical
-guitar). Library → **Orchestral instruments → 06 plunged**.
+Status 2026-12-02: **18-gt** (classical guitar) and **19-vl** (violin) are
+registered. Library → **Orchestral instruments → 06 plunged / 20 string**.
 
 ## Naming
 
@@ -47,6 +47,8 @@ the string) nulls mode 5. Same law as the hero, same missing-partial behaviour.
 The study shows, in order: three pluck positions on the low E, the six open
 strings, a strummed four-chord progression (`k[c am7 dm7 g7 c]…'strum.03`), a
 short melody, and the same chord sul ponticello versus near the soundhole.
+Lines whose atom carries `_` (`k_`, `gt_`, `vn_`) are the ones the Score pod
+notates; everything else stays in the event stream.
 
 ## Discrete equivalent
 
@@ -56,6 +58,33 @@ study never depends on the modal body existing:
 ```
 {s82.41v0.42^0.001'3e0 s164.8v0.17^0.001'1.17e0 s247.2v0.08^0.001'0.69e0 …}
 ```
+
+## 19-vl · violin
+
+One body, two excitations, one contact point:
+
+- `vn` — **arco**: one oscillator carries the bow-contact harmonic law
+  `|sin(n·π·β)| / n` (β = where the bow touches, 0 bridge … 1 fingerboard),
+  through a small body-resonance bank (≈280 / 460 / 2800 Hz). The gate holds it;
+  there is no per-mode decay. The written spectrum is a PeriodicWave, so it is
+  one oscillator per note, not sixteen.
+- `vnp` — **pizz**: the modal plucked string from 18-gt (nylon family).
+
+```
+vn196,0.06'2.4v4     sul ponticello (bright)
+vn196,0.20'2.4v4     ordinario
+vn196,0.42'2.4v4     sul tasto (dark; 0.5 nulls the even harmonics)
+vnp196,0.20'1.2v4    pizzicato
+```
+
+The technique vocabulary is only β plus the family: `sul tasto` and `sul
+ponticello` are the two ends of the same continuous number, which is exactly how
+the physics behaves. Measured offline, brightness (first-difference RMS) is
+0.138 at β = 0.06, 0.076 at 0.2 and 0.065 at 0.42, and the arco voice holds its
+level while the pizz decays.
+
+Not yet: vibrato/bow pressure as parameters, col legno, harmonics touch points,
+and printed technique glyphs in the score pod.
 
 ## Next
 

@@ -1,0 +1,71 @@
+# WORLD 11 — Triadisches Ballett for three rooms / Loop ON / 36 s
+#
+# After Oskar Schlemmer, Das Triadische Ballett (Stuttgart 1922; Bauhauswoche,
+# Weimar 1923) and his essay Mensch und Kunstfigur (Die Bühne im Bauhaus, 1925),
+# and Kurt Schmidt's Mechanisches Ballett (Bauhauswoche, Jena 1923).
+# Nothing here reconstructs a historical costume or choreography: the figure,
+# its rig and its sounds are a conjectural study.
+#
+# THE FIGURE · kunstfigur01 ships with the Library (public/library/world/assets).
+# Its bare alias needs no drop. A GLB you drop yourself is stored once in this
+# browser's IndexedDB and keeps working for every score that names its alias,
+# on this origin only; .syn files carry the reference, never the bytes.
+# 19 joints, rigid skin: every vertex belongs to one joint (Schlemmer's
+# Gliederpuppe, the jointed doll). Its four embedded clips:
+#   atem 4 s · breath, the skirt drifts one turn
+#   marsch 1 s · two steps, STEP interpolation: marionette staccato
+#   kreisel 8 s · the three-disc skirt accelerates from 0 to 4 rev/s
+#   geste 6 s · the disc-hands part and rise above the head
+# The skirt is a hole siren after Seebeck: discs with 25, 30 and 35 holes give
+# f = n·ω/2π, so any rotation speed sounds partials in the ratio 5:6:7.
+# The three voices below use exactly that ratio at three heights.
+#
+# THE TRIAD · Schlemmer's three series become three linked rooms:
+#   room0 yellow · heiter-burlesk   · marsch, one siren triad 250:300:350 per step
+#   room1 pink   · festlich-getragen · slow atem/geste, FM triad 100:120:140
+#   room2 black  · mystisch-phantastisch · slowest kreisel, 50:60:70 and breath
+# hear[7,1.5] keeps each series in its room; walk east through the passages
+# (WASD or two fingers) to cross from one series to the next.
+#
+# CLIP PROGRAMS · clip[step'seconds …,rate,fade]
+#   steps name embedded clips (or zero-based indices) and loop on the SCORE
+#   clock, not on a wall clock: Play, Stop, Loop and scrubbing move them.
+#   'seconds = time on stage; without it, one natural clip length.
+#   rate scales the clip's own time inside each step; fade crossfades steps (s).
+#   Same score, same time, same pose.
+#
+# RAUMLINEATUR · Schlemmer's Figur und Raumlineatur (1924) sets the dancer
+#   inside the stage's own geometry. Small silent spheres mark each floor's
+#   diagonals at quarter points: the lines the figure is drawn along.
+#
+# NOT YET · sound is emitted from the figure's anchor, not from its joints;
+#   the rig's per-joint mappings (extras.syno in the GLB) are not read yet.
+heiter=((t250v.5e0254'.5 t300v.4e0254'.5 t350v.35e0254'.5)72)
+festlich=(s100:s200i.5>4'36v.5e0r3 t120v.3e0'36r3 t140v.25e0'36r3)
+mystisch=(s50v.8e0'36 s60v.5e0'36 s70v.4e0'36 n1v.12e0'36f[u o a])
+x[
+  hear[7,1.5]
+  room0[6,4,6] room1[6,4,6] room2[6,4,6]
+  place[room1[8,0,0]] place[room2[16,0,0]]
+  link[room0,room1,1.5] link[room1,room2,1.5]
+
+  # yellow · burlesque: marching, quick turns
+  asset[kunstfigur01,room0[3,1,3],2,name[gelb],
+    clip[marsch'6 kreisel'6 marsch'6,1,.15],sound[heiter]]
+  # pink · ceremonious: breath and the slow raising of the hands
+  asset[kunstfigur01,room1[3,1,3],2,name[rosa],
+    clip[atem'12 geste'12 atem'12,.66,1.5],sound[festlich]]
+  # black · mystical: the siren-skirt winds up at half speed
+  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],
+    clip[kreisel'16 geste'8 atem'12,.5,2],sound[mystisch]]
+
+  # Raumlineatur: floor diagonals at quarter points, in every room
+  sphere[room0[1.5,.05,1.5],.08] sphere[room0[4.5,.05,1.5],.08]
+  sphere[room0[1.5,.05,4.5],.08] sphere[room0[4.5,.05,4.5],.08]
+  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]
+  sphere[room1[1.5,.05,4.5],.08] sphere[room1[4.5,.05,4.5],.08]
+  sphere[room2[1.5,.05,1.5],.08] sphere[room2[4.5,.05,1.5],.08]
+  sphere[room2[1.5,.05,4.5],.08] sphere[room2[4.5,.05,4.5],.08]
+
+  player[room0[3,1.6,5.6]]
+]

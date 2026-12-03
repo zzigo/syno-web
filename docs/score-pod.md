@@ -1,20 +1,48 @@
 # Score pod and performance techniques
 
 Status 2026-12-02: **first version implemented.** The pod exists (`SCORE`,
-Cmd/Ctrl+3), renders with VexFlow and has the two requested modes: **1 event**
-(the caret event, one bar) and **scroll** (the whole compiled score, system by
-system, following playback). LilyPond remains a future static export; the
-technique model below is still planning.
+Cmd/Ctrl+3), renders with VexFlow and has the two requested modes, toggled from
+a bare bottom-left letter bar: **E** (one event at a time, pitch information
+only, no rests; click to step through the marked events) and **S** (the marked
+material scrolling system by system, following playback), plus **M / A**
+(marked only or all). No header, no frames: the pod is the staves. Each staff
+row grows with its ledger lines, so a note four or twelve lines below the staff
+still shows the five staff lines and is never cut by the system.
+
+The clef is chosen **per bar** from that bar's notes: when a passage would need
+three or more ledger lines, the staff switches to bass at that barline (and
+back), instead of dragging one clef through the whole piece. When even that is
+not enough the engraver may write the passage with a written octave shift,
+annotated on the clef (8va above the written pitch, 8vb below), so extreme
+registers stay readable.
+
+During playback every sounding note carries a lime **underline** under its
+notehead (the same 2 px `#c2fbaa` line the editor draws under sounding source),
+driven by the transport clock without re-engraving; a chord underlines each of
+its heads. The same underline appears in `E` mode while its event sounds. Zoom: the discreet `−` `+` at the
+bottom right, or `+` `−` `0` on the keyboard once the pod has focus (click it).
+In `E` mode clicking anywhere in the pod steps through the marked events, and
+←/→ do the same.
+
+Quarter-tone notation is native: every pitch is spelled on a quarter-tone grid
+with the Stein–Zimmermann glyphs VexFlow's Bravura already carries ("+" quarter
+sharp, "++" three-quarter sharp, "d" quarter flat, "db" three-quarter flat,
+plus # and b). Residual cents stay available for the pitch line, so the same
+engine can later draw HEJI accidentals from the Centauro/HYLON tuning work.
+
+LilyPond remains a future static export; the technique model below is still
+planning.
 
 ![Score pod: the guitar study, scroll mode](score-pod.png)
 
 Implemented in `src/core/notation.ts` (projection), `src/visuals/score-svg.ts`
-(engraving) and `src/components/Score.svelte` (pod). Known limits of v1:
-sixteenth-note quantisation with an `≈` note when it moves a note, one staff
-per voice, overlapping lines drawn as extra voices on the same staff, clef
-chosen by ledger-line count (a guitar written in bass clef is possible), no
-ties across systems, no technique glyphs yet, and score-level `!b` changes are
-collapsed to one tempo.
+(engraving) and `src/components/Score.svelte` (pod). The engraver awaits
+VexFlow's font (`VexFlow.loadFonts('Bravura')`) before drawing — without that
+the first render shows stems and staff lines with blank noteheads. Known
+limits of v1: sixteenth-note quantisation, one staff per voice, clef chosen by
+ledger-line count (a guitar written in bass clef is possible), no ties across
+systems, no technique glyphs yet, and score-level `!b` changes collapse to one
+tempo.
 
 ## 1. What the pod is for
 
@@ -66,6 +94,41 @@ gaps:
 Polyphony: group events by `voiceName` first (named instruments, as the
 Navigator already does), then by oscillator family. Named instruments get their
 own stave; anonymous material becomes a grouped stave.
+
+## 3b. Selecting lines: `s_` / `k_` / `gt_`
+
+Not every line belongs on the staff. The marker sits between the atom (or the
+instrument name) and its arguments, exactly like `l_` marks a lyric for
+captions — a line without it never reaches the score:
+
+```
+s_[220 330]v3            # this line is notated
+s[220 330]v3             # audible, not notated
+k_[c am7],12,0.2,n       # a modal chord, notated
+vn_196,0.2'1.2v4         # an instrument call, notated
+```
+
+The pod defaults to `marked` and shows only marked material; the **all** switch
+is there to inspect the whole piece. A named instrument also takes a pitch list,
+so a melodic line with one instrument is one line:
+
+```
+vn_[n c d e]'n8         # one call per note, spaced by the written gate
+s_[n a b c]'n8          # a stepped sequence: one notated note per step
+```
+
+A continuous sequence compiles to one event carrying a stepped pitch curve; the
+projection splits it at every step, so `s[220 330 440]` is three notes, never
+one. Marking never changes the music:
+`eventData` is identical with and without the marker (the canonical source hash
+changes, as any text edit does). There is no trailing form: `_` belongs to the
+atom, so a group is marked member by member — `(s_220 s_330)`.
+
+**Font note:** the pod's glyphs are VexFlow's Bravura font, shipped as a `data:`
+URL. The page CSP must allow it (`font-src 'self' data: blob:`); with only
+`default-src 'self'` the faces load with status `error` and the staff renders
+without noteheads. Stems, clefs and staff lines are repainted with the pod's
+paper colour after engraving.
 
 ## 4. Realtime behaviour
 

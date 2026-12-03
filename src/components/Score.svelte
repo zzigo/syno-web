@@ -1,62 +1,128 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { session } from '../state.svelte';
-  import { notationOf, staticNotation, beatAt, type NotationModel } from '../core/notation';
-  import { drawNotation, playheadGeometry, type ScoreLayout } from '../visuals/score-svg';
-  import { cursorEvent } from '../core/envelope';
+  import { notationOf, notatable, beatAt, spellHz, type NotationModel } from '../core/notation';
+  import { drawNotation, drawSingleChord, playheadGeometry, type ScoreLayout } from '../visuals/score-svg';
   import { jumpEditorTo, focusEditor } from '../editor/controller';
 
-  let mode=$state<'static'|'dynamic'>('dynamic');
+  let mode=$state<'event'|'scroll'>('scroll');
+  let scope=$state<'marked'|'all'>('marked');
   let host=$state<HTMLDivElement>();
   let scroll=$state<HTMLDivElement>();
   let layout=$state<ScoreLayout>();
   let model=$state<NotationModel>();
+  let staticIndex=$state(0);
+  let zoom=$state(1);
   let note=$state('');
+  let staticNotes=$state<{x:number;y:number}[]>([]);
+  let staticWindow={from:0,to:0};
   let error=$state('');
+  let glow=$state<{x:number;y:number;key:string}[]>([]);
   let resizeObserver:ResizeObserver|undefined;
+  let frame=0;
+  let generation=0;
 
-  const currentEvent=$derived(cursorEvent(session.score,session.source,session.envelopeCursor));
+  const useMarks=$derived(scope==='marked');
+  const markedEvents=$derived(session.score.events.filter(event=>event.scoreMark).length);
   const stored=$derived(session.playing?(session.playbackScore??session.score):session.score);
+  const sheetWidth=$derived(layout?layout.width*zoom:undefined);
+  const sheetHeight=$derived(layout?layout.height*zoom:undefined);
 
-  function width(){return Math.max(320,(scroll?.clientWidth??720)-24);}
+  const ALTER_LABEL:Record<string,string>={'none':'','#':'♯','b':'♭','+':'¼♯','d':'¼♭','++':'¾♯','db':'¾♭'};
 
-  function render(){
+  function width(){return Math.max(240,(scroll?.clientWidth??720));}
+
+  function staticEvents(){
+    const score=session.score;
+    const marked=score.events.filter(event=>event.scoreMark&&notatable(event));
+    return marked.length?marked:score.events.filter(notatable);
+  }
+
+  async function render(){
     if(!host)return;
+    const current=++generation;
     try{
       error='';
-      const next=mode==='static'?(currentEvent?staticNotation(session.score,currentEvent):undefined):notationOf(session.score);
-      if(!next){model=undefined;layout=undefined;host.innerHTML='';note='No pitched event at the caret.';return;}
-      model=next;note='';
-      layout=drawNotation(host,next,{width:width()});
+      if(mode==='event'){
+        const list=staticEvents();
+        if(!list.length){layout=undefined;model=undefined;staticNotes=[];host.innerHTML='';note='Nothing to notate yet.';return;}
+        staticIndex=((staticIndex%list.length)+list.length)%list.length;
+        const event=list[staticIndex];
+        const spelling=spellHz(event.freq.start);
+        note=`${event.freq.start.toFixed(2)} Hz · ${spelling.letter}${ALTER_LABEL[spelling.alter]??''}/${spelling.octave} · ${spelling.cents>0?'+':''}${spelling.cents}¢ · ${event.dur.toFixed(2)} s${list.length>1?` · ${staticIndex+1}/${list.length}`:''}`;
+        if(current!==generation)return;
+        const drawn=await drawSingleChord(host,[spelling],{width:width()});
+        staticNotes=drawn.notes;staticWindow={from:event.t,to:event.t+event.dur};
+        return;
+      }
+      note='';staticNotes=[];
+      const next=notationOf(session.score,{markedOnly:useMarks});
+      if(!next.staves.length){layout=undefined;model=undefined;host.innerHTML='';return;}
+      const drawn=await drawNotation(host,next,{width:width()});
+      if(current!==generation)return;
+      layout=drawn;
     }catch(cause){error=String(cause instanceof Error?cause.message:cause);}
   }
 
-  $effect(()=>{void session.score;void mode;void session.codeRevision;render();});
+  $effect(()=>{void session.score;void mode;void scope;void staticIndex;void session.codeRevision;void render();});
 
-  function playheadGeometryValue(){
-    if(!layout||!model||mode!=='dynamic')return undefined;
-    const scope=stored;
-    const beat=beatAt(scope,session.time+(scope.playbackRange?.from??0));
-    return playheadGeometry(model,layout,beat);
+  function currentBeat(){
+    if(!session.playing)return undefined;
+    const score=stored;
+    return beatAt(score,session.time+(score.playbackRange?.from??0));
   }
-  const playhead=$derived(session.playing?playheadGeometryValue():undefined);
+
+  const playhead=$derived.by(()=>{
+    if(mode!=='scroll'||!layout||!model||!session.playing)return undefined;
+    const beat=currentBeat();
+    if(beat===undefined)return undefined;
+    return playheadGeometry(model,layout,beat);
+  });
 
   $effect(()=>{
     const point=playhead;if(!point||!scroll)return;
-    const top=Math.max(0,point.y-scroll.clientHeight*0.35);
-    scroll.scrollTo({top,behavior:'smooth'});
+    scroll.scrollTo({top:Math.max(0,(point.y-scroll.clientHeight*0.35)*zoom),behavior:'smooth'});
   });
+
+  // Sounding-note highlight: overlays follow the transport without re-engraving.
+  function tickHighlights(){
+    frame=requestAnimationFrame(tickHighlights);
+    if(mode!=='scroll'||!layout||!session.playing){if(glow.length)glow=[];return;}
+    const beat=currentBeat();
+    if(beat===undefined){if(glow.length)glow=[];return;}
+    const next:{x:number;y:number;key:string}[]=[];
+    for(const drawn of layout.notes){
+      if(beat<drawn.beat-1e-6||beat>=drawn.beat+drawn.beats-1e-6)continue;
+      drawn.ys.forEach((y,index)=>next.push({x:drawn.x,y,key:`${drawn.beat}:${drawn.x}:${index}`}));
+    }
+    if(next.length!==glow.length||next.some((item,index)=>item.key!==glow[index]?.key))glow=next;
+  }
 
   onMount(()=>{
-    if(scroll&&typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(()=>render());resizeObserver.observe(scroll);}
-    render();
-    return ()=>resizeObserver?.disconnect();
+    if(scroll&&typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(()=>void render());resizeObserver.observe(scroll);}
+    void render();
+    frame=requestAnimationFrame(tickHighlights);
+    return ()=>{resizeObserver?.disconnect();cancelAnimationFrame(frame);};
   });
 
-  function click(event:MouseEvent){
-    if(mode!=='dynamic'||!layout||!host)return;
+  const staticSounding=$derived.by(()=>{
+    if(mode!=='event'||!session.playing||!staticNotes.length)return false;
+    return session.time>=staticWindow.from&&session.time<staticWindow.to;
+  });
+
+  function stepZoom(direction:number){
+    zoom=Math.max(.5,Math.min(2.4,Math.round((zoom+direction*.15)*100)/100));
+  }
+
+  function activate(event:MouseEvent){
+    if(mode==='event'){
+      const list=staticEvents();
+      if(list.length>1){staticIndex=(staticIndex+1)%list.length;void render();}
+      return;
+    }
+    if(!layout||!host)return;
     const rect=host.getBoundingClientRect();
-    const x=event.clientX-rect.left,y=event.clientY-rect.top;
+    const x=(event.clientX-rect.left)/zoom,y=(event.clientY-rect.top)/zoom;
     let best:ScoreLayout['notes'][number]|undefined,distance=26;
     for(const drawn of layout.notes){const delta=Math.hypot(drawn.x-x,drawn.y-y);if(delta<distance){distance=delta;best=drawn;}}
     if(!best)return;
@@ -65,48 +131,55 @@
   }
 
   function keyboard(event:KeyboardEvent){
-    if(event.key!=='Enter'&&event.key!==' ')return;
-    event.preventDefault();
-    const target=mode==='static'?currentEvent:(layout?.notes[0]?session.score.events.find(item=>layout!.notes[0].eventIds.includes(item.id)):undefined);
-    if(target){jumpEditorTo(target.soundRange?.from??target.from);focusEditor();}
+    if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      if(mode!=='event')return;
+      const list=staticEvents();if(list.length<2)return;
+      event.preventDefault();
+      staticIndex=(staticIndex+(event.key==='ArrowRight'?1:-1)+list.length)%list.length;void render();return;
+    }
+    if(event.key==='+'||event.key==='='){event.preventDefault();stepZoom(1);return;}
+    if(event.key==='-'||event.key==='_'){event.preventDefault();stepZoom(-1);return;}
+    if(event.key==='0'){event.preventDefault();zoom=1;return;}
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event as unknown as MouseEvent);}
   }
-
-  const caption=$derived.by(()=>{
-    if(mode!=='static'||!currentEvent)return '';
-    const spelling=currentEvent.freq.start;
-    return `${spelling.toFixed(2)} Hz · ${currentEvent.dur.toFixed(2)} s · ${currentEvent.wave}`;
-  });
 </script>
-<div class="pod-body score-pod">
-  <div class="score-head">
-    <div class="eyebrow">STAFF NOTATION</div>
-    <div class="score-modes" role="group" aria-label="Score mode">
-      <button class:active={mode==='static'} onclick={()=>mode='static'} title="One event, from the caret">1 event</button>
-      <button class:active={mode==='dynamic'} onclick={()=>mode='dynamic'} title="The whole piece, scrolling with playback">scroll</button>
+<div class="score-pod">
+  <div class="score-scroll" bind:this={scroll} role="button" tabindex="0" aria-label="Staff notation. Click to step through marked events, or click a note to jump to its syNo notation." onclick={activate} onkeydown={keyboard}>
+    <div class="score-sheet" style={`width:${sheetWidth??0}px;height:${sheetHeight??0}px`}>
+      <div class="score-host" bind:this={host} style={`transform:scale(${zoom})`}></div>
+      {#if playhead}<div class="score-playhead" style={`left:${playhead.x*zoom}px;top:${playhead.y*zoom}px;height:${playhead.height*zoom}px`}></div>{/if}
+      {#if mode==='event'&&staticSounding}{#each staticNotes as item,index (index)}<div class="score-glow" style={`left:${(item.x-7)*zoom}px;top:${(item.y+5)*zoom}px;width:${14*zoom}px;height:${2*zoom}px`}></div>{/each}{/if}
+      {#each glow as item (item.key)}<div class="score-glow" style={`left:${(item.x-7)*zoom}px;top:${(item.y+5)*zoom}px;width:${14*zoom}px;height:${2*zoom}px`}></div>{/each}
     </div>
+    {#if error}<p class="score-note">{error}</p>{/if}
+    {#if mode==='event'&&note}<p class="score-note score-pitch">{note}</p>{/if}
+    {#if mode==='scroll'&&!markedEvents&&scope==='marked'}<p class="score-note">Nothing is notated yet: send a line with s_ / k_ / gt_.</p>{/if}
   </div>
-  {#if mode==='static'}<p class="score-caption">{caption}{#if currentEvent?.modal} · {currentEvent.modal.modes.length} modes{/if}</p>{/if}
-  {#if error}<p class="score-error">{error}</p>{/if}
-  {#if note}<p class="score-caption">{note}</p>{/if}
-  {#if mode==='dynamic'&&model&&!model.exact}<p class="score-caption muted">Quantised to sixteenths; Stocky shows the exact timing.</p>{/if}
-  <div class="score-scroll" bind:this={scroll}>
-    <div class="score-sheet">
-      <div class="score-host" bind:this={host} role="button" tabindex="0" aria-label="Staff notation. Click a note to jump to its syNo notation." onclick={click} onkeydown={keyboard}></div>
-      {#if playhead}<div class="score-playhead" style={`left:${playhead.x}px;top:${playhead.y}px;height:${playhead.height}px`}></div>{/if}
-    </div>
+  <div class="score-bar" role="group" aria-label="Score modes">
+    <button class:on={mode==='event'} title="One event at a time (E)" onclick={()=>mode='event'}>E</button>
+    <button class:on={mode==='scroll'} title="Scroll the notated piece (S)" onclick={()=>mode='scroll'}>S</button>
+    <span class="gap"></span>
+    <button class:on={scope==='marked'} title="Only marked lines (M)" onclick={()=>scope='marked'}>M</button>
+    <button class:on={scope==='all'} title="Every pitched line (A)" onclick={()=>scope='all'}>A</button>
   </div>
-  {#if mode==='dynamic'&&model}<p class="score-caption muted">{model.staves.length} staff{model.staves.length===1?'':'s'} · {model.beats} beats · {model.beatsPerSystem} per system{#if model.skipped} · {model.skipped} unpitched or extra events not drawn{/if}</p>{/if}
+  <div class="score-zoom" role="group" aria-label="Zoom">
+    <button title="Zoom out (−)" onclick={()=>stepZoom(-1)}>−</button>
+    <button title="Zoom in (+)" onclick={()=>stepZoom(1)}>+</button>
+  </div>
 </div>
 <style>
-  .score-pod{display:flex;flex-direction:column;min-height:0;height:100%;padding:12px 14px 10px;gap:8px}
-  .score-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .score-modes{display:flex;gap:4px}
-  .score-modes button{font:10px ui-monospace,monospace;letter-spacing:.08em;color:#9fb3a5;background:#15231b;border:1px solid #33503f;border-radius:2px;padding:4px 8px;cursor:pointer}
-  .score-modes button.active{color:#d7f0c8;border-color:#7fae6a;background:#1d3325}
-  .score-caption{margin:0;font:10px ui-monospace,monospace;color:#8fa79a;letter-spacing:.04em}
-  .score-caption.muted{color:#5f7a6b}
-  .score-error{margin:0;font:11px ui-monospace,monospace;color:#e6a08a}
-  .score-scroll{flex:1;min-height:0;overflow:auto;background:#0d1712;border:1px solid #22362b}
+  .score-pod{position:relative;height:100%;min-height:0;display:flex;flex-direction:column;background:transparent;outline:none}
+  .score-scroll{flex:1;min-height:0;overflow:auto;padding:0;margin:0;outline:none}
   .score-sheet{position:relative;min-width:100%}
-  .score-playhead{position:absolute;width:1.5px;background:#b6f08a;box-shadow:0 0 8px #7ccf6a80;pointer-events:none}
+  .score-host{transform-origin:0 0}
+  .score-playhead{position:absolute;width:1px;background:#b6f08a;pointer-events:none}
+  .score-glow{position:absolute;border-radius:1px;background:#c2fbaa;box-shadow:0 0 5px #b6f29a99;pointer-events:none}
+  .score-note{margin:6px 12px 8px;font:10px ui-monospace,monospace;letter-spacing:.04em;color:#7d9486}
+  .score-pitch{margin-top:0;color:#a8bda9}
+  .score-bar{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:10px;font:11px ui-monospace,monospace;letter-spacing:.12em;user-select:none}
+  .score-bar .gap{width:10px}
+  .score-bar button,.score-zoom button{all:unset;cursor:pointer;color:#4f6659;padding:2px 0}
+  .score-bar button:hover,.score-zoom button:hover{color:#9fc0a8}
+  .score-bar button.on{color:#d7f0c8}
+  .score-zoom{position:absolute;right:8px;bottom:6px;display:flex;gap:8px;font:11px ui-monospace,monospace;user-select:none}
 </style>

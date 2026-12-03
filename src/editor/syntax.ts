@@ -1,4 +1,5 @@
 import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
+import {worldRanges} from '../packages/world/ranges';
 import {hydraRanges} from '../core/hydra';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
@@ -29,7 +30,7 @@ function maskBracketComments(body: string): string {
 
 export function sequenceTokens(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
-  const hydras = hydraRanges(source);
+  const hydras = [...hydraRanges(source),...worldRanges(source)];
   let depth = 0, start = -1;
   const processBracket = (bStart: number, bEnd: number, hasClosingBracket: boolean) => {
     const isMorph = /\$(?:x|y|z|depth|len|heading|path|order|rand)$/.test(source.slice(0, bStart));
@@ -412,6 +413,7 @@ function escapeRegExp(value: string): string {
 
 export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.length): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
+  const worlds=worldRanges(source);
   const literals = lyricRanges(source), roles = numberRoles(source);
   const seqSpans = sequenceTokens(source);
   const articSpans = unbracketedArticTokens(source);
@@ -438,7 +440,18 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       expressionSpans.push({ from: at + 1, to: at + 1 + name.length, cls: 'syno-name' });
     }
   }
-  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans];
+  const spatialSpans:SyntaxSpan[]=[];
+  for(const world of worlds){
+    // Inside x[] every identifier is a 3D-world command or the name of a
+    // sound/asset/room: room0, sphere, player, hear, spk, place, link, asset,
+    // sims, sound, clip, seed, evolve, L, x …
+    for(const match of source.slice(world.from,world.to).matchAll(/#[^\n]*|[A-Za-z_][A-Za-z_0-9]*|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[\[\],:<>+\-*/]/g)){
+      const from=world.from+match.index!,to=from+match[0].length;
+      const text=match[0];
+      if(to>fromOffset&&from<toOffset)spatialSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:text[0]==='#'?'syno-comment':text==='x'?'syno-message':/^[A-Za-z_]/.test(text)?'syno-name':/^[-+\d.]/.test(text)?'syno-size':'syno-punctuation'});
+    }
+  }
+  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
@@ -535,7 +548,94 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const cls = role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
-  return spans.sort((a, b) => a.from - b.from || a.to - b.to);
+  return splitByAxis(spans.sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds));
+}
+
+/** Subtle X/Y/Z colouring: the usual red/green/blue axis association.
+ *  It marks the first three numbers of a world position (inside roomN[…]), the
+ *  literal xyz marker of a spatial p[…] setting, $x/$y/$z signals, and the packed
+ *  p[423>111] digit groups (digit 1 = X, 2 = Y, 3 = Z). */
+function axisColours(source: string, worlds: { from: number; to: number }[]): Map<number, string> {
+  const map = new Map<number, string>();
+  const axis = (index: number) => ['syno-axis-x', 'syno-axis-y', 'syno-axis-z'][index];
+  const mark = (from: number, to: number, cls: string) => { for (let i = from; i < to; i++) map.set(i, cls); };
+  // World position triples: the first three numbers inside a roomN[...] bracket.
+  for (const world of worlds) {
+    const text = source.slice(world.from, world.to);
+    for (const match of text.matchAll(/\broom\d*\s*\[/g)) {
+      const open = world.from + match.index! + match[0].length - 1;
+      let depth = 0, close = -1;
+      for (let i = open; i < world.to; i++) {
+        if (source[i] === '[') depth++;
+        else if (source[i] === ']' && --depth === 0) { close = i; break; }
+      }
+      if (close < 0) continue;
+      let start = open + 1, count = 0, inner = 0;
+      for (let i = open + 1; i <= close; i++) {
+        if (i < close) {
+          const ch = source[i];
+          if (ch === '[') { inner++; continue; }
+          if (ch === ']') { inner--; continue; }
+          if (inner > 0 || (ch !== ',' && ch !== ' ')) continue;
+        }
+        // A real comma/space, or the closing bracket itself, ends a segment.
+        const value = source.slice(start, i).trim();
+        const at = start + source.slice(start, i).indexOf(value);
+        if (count < 3 && /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)) { mark(at, at + value.length, axis(count)); count++; }
+        start = i + 1;
+      }
+    }
+  }
+  // The literal XYZ marker of p[xyz …].
+  for (const match of source.matchAll(/(?<![A-Za-z_])p\[\s*(xyz)(?![A-Za-z0-9_])/g)) {
+    const at = match.index! + match[0].length - 3;
+    for (let i = 0; i < 3; i++) mark(at + i, at + i + 1, axis(i));
+  }
+  // Packed XYZ rays: p[423>111] is x y z … per three-digit group.
+  for (const match of source.matchAll(/(?<![A-Za-z_])p\[\s*(\d{3}(?:[><]\d{3})*)\s*\]/g)) {
+    const at = match.index! + match[0].indexOf(match[1]);
+    for (let group = 0; group * 4 < match[1].length; group++) {
+      const base = at + group * 4;
+      if (!/^\d{3}$/.test(source.slice(base, base + 3))) continue;
+      for (let i = 0; i < 3; i++) mark(base + i, base + i + 1, axis(i));
+    }
+  }
+  // Room dimensions are measures, not positions or frequencies: !room[w h d] and !r[…].
+  for (const match of source.matchAll(/!(?:room|r)(?![A-Za-z0-9_])[^\n\[]*\[/g)) {
+    const open = match.index! + match[0].length - 1;
+    let depth = 0, close = -1;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '[') depth++;
+      else if (source[i] === ']' && --depth === 0) { close = i; break; }
+    }
+    if (close < 0) continue;
+    for (let i = open + 1; i < close; i++) if (/[0-9.]/.test(source[i])) mark(i, i + 1, 'syno-size');
+  }
+  // $x / $y / $z signals read the sounding FOLD centre axes.
+  for (let i = 1; i < source.length; i++) {
+    const char = source[i];
+    if (source[i - 1] === '$' && (char === 'x' || char === 'y' || char === 'z')) mark(i, i + 1, axis('xyz'.indexOf(char)));
+  }
+  return map;
+}
+
+/** Split spans where an axis tint starts or ends, keeping the rest untouched. */
+function splitByAxis(spans: SyntaxSpan[], axis: Map<number, string>): SyntaxSpan[] {
+  if (!axis.size) return spans;
+  const out: SyntaxSpan[] = [];
+  for (const span of spans) {
+    let start = span.from;
+    let cls = axis.get(span.from) ?? span.cls;
+    for (let i = span.from + 1; i <= span.to; i++) {
+      const next = i < span.to ? axis.get(i) ?? span.cls : undefined;
+      if (next !== cls) {
+        out.push({ from: start, to: i, cls });
+        start = i;
+        cls = next!;
+      }
+    }
+  }
+  return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 function escapeHtml(text: string): string {
@@ -549,6 +649,7 @@ function escapeHtml(text: string): string {
 export function highlightScoreHtml(source: string, activeRanges: {from: number; to: number}[] = []): string {
   if (!source) return '';
   const spans = syntaxSpans(source);
+  const worlds = worldRanges(source);
   let html = '';
   let cursor = 0;
   for (const span of spans) {
@@ -559,7 +660,8 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
       html += isSounding ? `<span class="syno-sounding">${escapeHtml(text)}</span>` : escapeHtml(text);
     }
     const isSounding = activeRanges.some(r => span.from < r.to && span.to > r.from);
-    const cls = isSounding ? `${span.cls} syno-sounding` : span.cls;
+    const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
+    const cls = `${span.cls}${isSounding ? ' syno-sounding' : ''}${inWorld ? ' syno-world' : ''}`;
     html += `<span class="${cls}">${escapeHtml(source.slice(span.from, span.to))}</span>`;
     cursor = span.to;
   }
@@ -574,10 +676,19 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
 function colorize(view: EditorView) {
   const marks: Range<Decoration>[] = [];
   const source = view.state.doc.toString();
+  const worlds = worldRanges(source);
   for (const visible of view.visibleRanges) {
+    // The x[] block carries a dark world theme; the audio-coloured tokens inside
+    // overlap it and take the world palette (they are 3D-world commands there).
+    for (const world of worlds) {
+      const from = Math.max(world.from, visible.from);
+      const to = Math.min(world.to, visible.to);
+      if (to > from) marks.push(Decoration.mark({ class: 'syno-world-region' }).range(from, to));
+    }
     const spans = syntaxSpans(source, visible.from, visible.to);
     for (const span of spans) {
-      marks.push(Decoration.mark({ class: span.cls }).range(span.from, span.to));
+      const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
+      marks.push(Decoration.mark({ class: inWorld ? `${span.cls} syno-world` : span.cls }).range(span.from, span.to));
     }
   }
   return Decoration.set(marks, true);

@@ -41,3 +41,6 @@ Implemented lyric-vocoder `w`: 0 raw speech, 9 fully vocoded (default), with equ
 Soft machines (Pieces) supplies an original speculative-fiction lyric song with twelve cached phrases, nine sections, 96 bars at 144 BPM (160 s), and different wet/dry trajectories on repeated hooks.
 
 The composer reserves `*` for function arguments. Repetition uses parenthesized expressions with a count; no rhythmic multiplication with `*` is planned. The time-array forms above remain future work.
+
+
+Rendered PCM persists in IndexedDB (`syno.voice.pcm.v1`, `src/audio/lyric-cache.ts`): the key is SHA-256 of model, voice, speed and the exact text, so an unchanged phrase is never synthesized again, even after reload, and the model is not loaded at all when every phrase is cached. Any edit to the text (one character, punctuation, a trailing space) is a new key. Least recently used phrases are evicted above 160 MB; the palette command *Clear cached voices* empties it. Storage is per browser origin, like WORLD assets. A memory layer (64 phrases) sits in front.

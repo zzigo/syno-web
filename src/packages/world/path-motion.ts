@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: 0BSD
+// Locomotion along written waypoints on the score clock. Pure: same score, same time, same place.
+import type {World,Prop,Vec3} from './model';
+import {worldPoint} from './geometry';
+export interface PathPose {position:Vec3;heading:number}
+const TURN=.35;
+const ease=(u:number)=>{const v=Math.max(0,Math.min(1,u));return v*v*(3-2*v);};
+const wrapAngle=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+/** Heading h faces (sin h, 0, cos h): 0 is the glTF front +Z. Walking is linear; turns ease over ≤0.35 s at each waypoint. */
+export function pathPose(world:World,prop:Prop,time:number):PathPose{
+ const path=prop.path;if(!path?.length)return {position:worldPoint(world,prop.room,prop.position),heading:0};
+ const points=path.map(point=>worldPoint(world,point.room,point.position)),n=points.length;
+ if(n===1)return {position:points[0],heading:0};
+ const moving=points.map((a,k)=>{const b=points[(k+1)%n],dx=b[0]-a[0],dz=b[2]-a[2];return Math.hypot(dx,dz)>1e-6?Math.atan2(dx,dz):undefined;});
+ const headings=moving.map((h,k)=>{if(h!==undefined)return h;for(let j=1;j<=n;j++){const previous=moving[(k-j+n)%n];if(previous!==undefined)return previous;}return 0;});
+ const period=path.reduce((sum,point)=>sum+point.seconds,0),t=Math.max(0,time),cycle=t%period;
+ let k=0,start=0;while(k<n-1&&cycle>=start+path[k].seconds){start+=path[k].seconds;k++;}
+ const tau=cycle-start,u=Math.min(1,tau/path[k].seconds),a=points[k],b=points[(k+1)%n];
+ const position=[0,1,2].map(i=>a[i]+(b[i]-a[i])*u) as Vec3;
+ const turn=Math.min(TURN,path[k].seconds/2),previous=headings[(k-1+n)%n],first=t<period&&k===0;
+ const heading=first||tau>=turn?headings[k]:previous+wrapAngle(headings[k]-previous)*ease(tau/turn);
+ return {position,heading:wrapAngle(heading)};
+}

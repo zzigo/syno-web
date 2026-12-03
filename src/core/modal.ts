@@ -14,8 +14,8 @@
  *             a node there, and radiation falls gently with mode number.
  */
 
-export type ModalMaterial = 'b' | 's' | 'g' | 'w' | 'n' | 't';
-export type ModalFamily = 'bar' | 'string';
+export type ModalMaterial = 'b' | 's' | 'g' | 'w' | 'n' | 't' | 'r';
+export type ModalFamily = 'bar' | 'string' | 'bowed';
 
 export interface ModalMode {
   /** Frequency relative to the written f0. */
@@ -26,7 +26,7 @@ export interface ModalMode {
   decay: number;
 }
 
-export interface ModalSpec { modes: ModalMode[] }
+export interface ModalSpec { family: ModalFamily; modes: ModalMode[] }
 
 /** Free–free beam eigenvalues (β_n·L), n = 1…16. */
 const BETA = [
@@ -56,6 +56,9 @@ const MATERIALS: Record<ModalMaterial, Material> = {
   // of the fundamental and every partial dies at n^-1.35 of it.
   n: { name: 'nylon', family: 'string', loss: 1.35, natural: 12 },
   t: { name: 'string steel', family: 'string', loss: 1.1, natural: 16 },
+  // Bowed string: the bow owns the spectrum while it moves, so there is no
+  // per-mode decay. `natural` is how many harmonics the bow wave carries.
+  r: { name: 'rosin (bowed)', family: 'bowed', loss: 1, natural: 16 },
 };
 
 export const MODAL_MATERIALS = MATERIALS;
@@ -65,6 +68,10 @@ export function isModalMaterial(value: string): value is ModalMaterial {
 }
 
 /** A material's natural mode count, used when the score does not write one. */
+export function isBowed(material: ModalMaterial): boolean {
+  return MATERIALS[material].family === 'bowed';
+}
+
 export function naturalModeCount(material: ModalMaterial): number {
   return MATERIALS[material].natural;
 }
@@ -84,20 +91,19 @@ export function modalSpec(material: ModalMaterial, count: number, strike: number
   const x = Math.max(0.02, Math.min(0.98, strike));
   const modes: ModalMode[] = [];
   for (let i = 0; i < n; i++) {
-    // A string's modes are harmonic; its pluck position excites mode n with
-    // |sin(n·π·x)|/n², the classic plucked-string coefficient (the amplitude
-    // cannot vanish at the bridge, only the low partials weaken, which is why
-    // sul ponticello is bright).
-    const ratio = family === 'string' ? i + 1 : MODAL_RATIOS[i];
-    const excitation = family === 'string'
-      ? Math.abs(Math.sin((i + 1) * Math.PI * x)) / (i + 1) ** 2
-      : Math.abs(Math.sin((i + 1) * Math.PI * x)) / Math.sqrt(i + 1);
+    // A string's modes are harmonic. The contact point excites mode n with
+    // |sin(n·π·x)| / n² for a pluck (classic plucked-string coefficient) and
+    // / n for a bowed string: near the bridge the low partials weaken, which is
+    // why ponticello is bright and tasto is hollow; a node silences the mode.
+    const ratio = family === 'bar' ? MODAL_RATIOS[i] : i + 1;
+    const law = family === 'string' ? (i + 1) ** 2 : i + 1;
+    const excitation = Math.abs(Math.sin((i + 1) * Math.PI * x)) / law;
     const decay = Math.max(0.05, Math.min(1, ratio ** -loss));
     modes.push({ ratio, amp: excitation, decay });
   }
   const sum = modes.reduce((total, mode) => total + mode.amp, 0);
-  // A node exactly at every strike point would silence the body; keep it audible.
+  // A node exactly at every contact point would silence the body; keep it audible.
   if (sum < 1e-6) modes[0].amp = 1;
   else for (const mode of modes) mode.amp /= sum;
-  return { modes };
+  return { family, modes };
 }

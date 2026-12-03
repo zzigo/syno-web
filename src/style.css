@@ -160,7 +160,7 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .navigator-body svg{display:block;overflow:visible;pointer-events:none}
 .navigator-section{font:7px var(--mono);fill:#8aa78f;letter-spacing:.06em}
 .navigator-chip{position:absolute;left:0;width:14px;height:8px;padding:0;border:0;border-radius:2px;background:none;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
-.navigator-chip i{width:6px;height:6px;border-radius:1px;display:block}
+.navigator-chip i{width:6px;height:6px;border:1px solid;border-radius:1px;display:block;background:none}
 .navigator-chip:hover{background:#ffffff0d}
 .navigator-chip.solo{background:#ffffff14}
 .navigator-chip.dim{opacity:.3}
@@ -169,3 +169,27 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .navigator-info:hover{border-color:#78a97a;color:#c2fbaa}
 .navigator-tip{position:absolute;pointer-events:none;background:#13201a;border:1px solid #344b38;color:#cfdfcc;padding:2px 6px;font:9px var(--mono);white-space:nowrap;z-index:4;transform:translate(-50%,-100%);box-shadow:0 6px 18px #0006}
 .navigator-empty{margin:2px 8px;font:9px var(--mono);color:#5f7b63}
+/* WORLD · x[] has its own dark theme: the block sits on a colder, deeper surface
+   and the audio-coloured tokens inside it overlap with the world palette, because
+   there they name 3D-world commands (room0, sphere, hear, sound, L …), not music. */
+.syno-world-region{background:#081627;box-shadow:inset 2px 0 0 #7fa8ff4a,inset 0 -1px 0 #7fa8ff1f;border-radius:2px}
+.syno-world.syno-name{color:#bbcae2}
+.syno-world.syno-number{color:#bccbdf}
+.syno-world.syno-frequency{color:#bccbdf}
+.syno-world.syno-punctuation{color:#8998ac}
+.syno-world.syno-atom{color:#c1cee1}
+.syno-world.syno-modifier{color:#b7c3d6}
+.syno-world.syno-variable{color:#bbcae2}
+.syno-world.syno-comment{color:#556274}
+.syno-world.syno-message{color:#e4ceac;text-shadow:none}
+/* X / Y / Z coordinates keep the software-wide axis convention, muted: red,
+   green, blue. Inside x[] they sit on the world surface, so the tints are quieter. */
+:root{--axis-x:#cbb2b3;--axis-y:#a4d3b0;--axis-z:#9bbee8;--axis-x-world:#cac6ce;--axis-y-world:#bfd0cd;--axis-z-world:#bccbdf;--size:#d4b287;--size-world:#cfc9c0}
+.syno-axis-x{color:var(--axis-x)}
+.syno-axis-y{color:var(--axis-y)}
+.syno-axis-z{color:var(--axis-z)}
+.syno-world.syno-axis-x{color:var(--axis-x-world)}
+.syno-world.syno-axis-y{color:var(--axis-y-world)}
+.syno-world.syno-axis-z{color:var(--axis-z-world)}
+.syno-size{color:var(--size)}
+.syno-world.syno-size{color:var(--size-world)}

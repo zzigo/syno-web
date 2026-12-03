@@ -1,6 +1,15 @@
 // Generated from library/*.syn by scripts/sync-library.mjs.
 export const libraryStudies = [
   {
+    "name": "22-mt · classic heavy metal solo",
+    "detail": "18-gt steel string through x / palm-muted gallops and power chords / pentatonic lead with big reverb and echo",
+    "file": "advanced/08-Metal-solo.syn",
+    "code": "# 22-mt · classic heavy metal solo\n#\n# The 18-gt steel string, pushed through the x waveshaper: palm mutes, open\n# power chords, a pentatonic lead with the room and echo a metal solo wants.\n# Distortion x is the amp; the pluck position is the pickup.\n# x<drive>,5,<tone>,<tight>,<bias>: curve 5 is the stacked amp (mid push, two\n# asymmetric stages, scooped cabinet); tight cuts lows before the clipper so the\n# palm mutes stay hard; the dive goes through 6, the asymmetric fuzz.\n#\n#   pm  palm mute: near the bridge (x=0.1), short gate, drive 9\n#   op  open power chord: more body (x=0.22), longer gate, drive 7\n#   ld  lead: mid pluck, drive 9, big reverb and a touch of echo\n!b160\n\npm=k*(82.41),12,*(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k*(82.41),12,*(0.25),t'0.26x9,5,7,3,2r7v6d0.18\n\n# Power chords: root, fifth, octave — three strings struck together.\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\npcC=(pm65.41 pm98 pm130.81)\n# The classic gallop: two sixteenths and an eighth, palm muted.\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\ngalC=(0pcC 0.09pcC 0.19pcC)\n# E minor pentatonic runs for the solo (16ths, lead voice).\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\n# Two grace notes into a long note: the written approximation of a bend.\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\n\n;intro\n(galE)4\n1.12op164.81'1.2\n;riff\n(galE)4\n1.12(galG)2\n1.68(galA)2\n2.24op82.41'1.2\n;verse\n(galE)2\n0.56(galD)2\n1.12(galC)2\n1.68(galE)2\n;chorus\n0(pcE) 0.75(pcE) 1.5(pcC) 2.25(pcG) 3(pcD) 3.75(pcA) 4.5op82.41'1.6\n(galE)4\n;solo\n0(bend)2\n0.6(runA)2\n1.74(runB)2\n2.88(runC)2\n4.02(runD)2\n5.16(runE)2\n6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2\n7.0a1318.51^82.41'1.4x9,6,6,2,7r8v5\n8.5ld1318.51'1.6r8\n;outro\n0op82.41'2.4r8\n",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "After Fracture · three-operator cascade FM",
     "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
@@ -46,6 +55,15 @@ export const libraryStudies = [
     "detail": "position list after a sample / hold, speed, repeat / github:owner/repo shorthand",
     "file": "advanced/04-Scrub-tape.syn",
     "code": "# SCRUB — read a sample like a tape loop. A position 0..1 picks where in the\n# file to play from; the scrub list after a sample reuses the sequence grammar:\n#   [(0.1)2 .25'3 (0.7)2 0.8:1.5]\n#   (p)N   repeat position p, N times      (Strudel p!N)\n#   p'd    hold position p for d seconds    (Strudel p@d)\n#   p:s    play from p at speed s           (Strudel <p:s>)\n#   ~      a silent slot\n# Accumulable: (0.8'3:1.5)2 = from 0.8, 3 s, speed 1.5, twice.\n# github:owner/repo is accepted (Strudel shorthand); bare owner/repo too.\n# Samples stream from GitHub strudel.json; first play loads them. Loop OFF.\n@pad = switchangel/pad\n!b96\n;<scrub the pad>\ns[@pad swpad:0[(0.1)2 .25'3 (0.7)2 0.8:1.5]]'8v5\n;<slow sweep>\ns[@pad swpad:1[(0.05'4)1 0.6:0.5 0.85:2]]'8v4p-0.3\n;<reversed feel>\ns[@pad swpad:2[0.9 ~ 0.7 ~ 0.5 ~ 0.3:1.5]]'8v4p0.3\n;<reverse pass>\ns[@pad swpad:0[0.8:-1 0.5:-0.5 0.2:-0.3]]'6v4\n",
+    "category": "Advanced processing",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "z · pulse PM and x · distortion",
+    "detail": "the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet",
+    "file": "advanced/07-Feedback-PM.syn",
+    "code": "!b96\n\n# z · PULSE-DRIVEN PHASE MODULATION, and x · DISTORTION\n#\n# z opens with a bracket: z<base Hz>[<pulse rates>] and then\n#   j<Hz>    jump: each pulse adds this to the carrier, through the memory\n#   y<s>     memory: leaky integrator with a fixed 60 dB time (y.4)\n#   y~<k>    memory that follows the loop: T60 = k·|output| (the tweet)\n#   ~        phase modulation from the voice's own output (feedback PM)\n#   ~m ~n    phase modulation from the memory / from seeded noise\n#   i        PM index, rampable (i0>6)\n# [] means no pulses. Without ~ there is no PM.\n# The positional form z<rate1>,<rate2>,<decay>,<pitch>,<feedback>,<drive>,<delay>\n# is the SuperCollider tweet; z'10 still plays it, bit for bit.\n\n;tweet\nz'10v4r4\n\n# The same circuit written as the open voice.\n;open\nz[4 4.005]j50y~1000~i1'8v4r4\n\n# A pitched voice: 220 Hz, three pulse trains pull it down 30 Hz each,\n# the memory lets go in 0.4 s, and the memory itself bends the phase.\n;pulled\nz220[4 6 9]j-30y.4~mi0>3'8v4r3\n\n# No pulses: one carrier, phase-modulated by its own output; the index opens.\n;feedback\nz110[]~i0>4'8v4r2\n\n# Noise in the phase: a breathy, unstable sine.\n;noise\nz330[]~ni.5>3'6v3r4\n\n# x · drive 0–9, curve 0–7: 0 soft, 1 tanh, 2 clip, 3 fold, 4 wrap,\n# 5 amp, 6 fuzz, 7 octave. Extended: x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.\n;distortion\ns220'2v4\n;0.1\ns220'2v4x6\n;0.1\ns220'2v4x6,2\n\n# Curve 5 is a stacked amp with a cabinet: tone opens the top, tight cuts the\n# lows before the clipper, bias makes it asymmetric. 6 fuzz, 7 an octave up.\n;amp\na110'2v4x8,5\n;0.1\na110'2v4x8,5,8,6,4\n;0.1\na110'2v4x9,6,5,2,7\n;0.1\na110'2v4x7,7,6\n",
     "category": "Advanced processing",
     "loop": false,
     "seed": 3181
@@ -872,6 +890,16 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "19-vl · violin",
+    "detail": "bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase",
+    "file": "orchestral/20-string/19-vl.syn",
+    "code": "# 19-vl · violin — one body, two excitations, one contact point\n#\n#   vn   arco: one oscillator carries the bow-contact harmonic law\n#        |sin(n·π·β)| / n, where β is where the bow touches the string\n#        (0 = bridge … 1 = fingerboard), through a small body-resonance bank\n#        (≈280 / 460 / 2800 Hz). The written gate holds the note.\n#   vnp  pizz: the modal plucked string from 18-gt, nylon family.\n#\n# The parameter you actually play is β:\n#   β ≈ 0.06  sul ponticello — bright, metallic\n#   β ≈ 0.20  ordinario\n#   β ≈ 0.42  sul tasto — dark and hollow (0.5 has a node on every even harmonic)\n#\n# THE DISCRETE VERSION of an arco note, with no bowed body at all: a hand-built\n# harmonic series on a sine oscillator, held by an ADSR:\n#   {s196v0.11'2.4e1454 s392v0.10'2.4e1454 s588v0.09'2.4e1454 s784v0.08'2.4e1454}\n#\n# A line whose atom carries _ goes to the Score pod (s_ / vn_ / k_); the rest\n# stay in the event stream only. The marker sits between atom and arguments,\n# exactly like l_ marks a lyric for captions.\nvn=k*(196),16,*(0.2),r\nvnp=k*(196),12,*(0.2),n\n!b72\n;ordinario\nvn196,0.2'2.4v4r4\nvn294,0.2'2.4v3.8r4\nvn392,0.2'2v3.8r4\n;ponticello\nvn196,0.06'2.4v4r4\nvn294,0.06'2.4v3.8r4\n;sul-tasto\nvn196,0.42'2.4v4r4\nvn294,0.42'2.4v3.8r4\n;pizz\n0vnp196,0.2'1.2v4r5\n0.6vnp247,0.2'1.2v3.9r5\n1.2vnp294,0.2'1.2v3.8r5\n;phrase\nvn_196,0.2'1.2v4r4\n0.6vn_220,0.2'1.2v3.9r4\n1.2vn_247,0.2'1.2v3.9r4\n1.8vn_294,0.2'2.4v4r4\n2.4vnp_196,0.2'1.6v4r5\n",
+    "category": "Orchestral instruments",
+    "group": "20 string",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Bronze key · free–free bar modes",
     "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
     "file": "physics/01-Bronze-key.syn",
@@ -1488,5 +1516,113 @@ export const libraryStudies = [
     "file": "Stocky-ramps.syn",
     "code": "# STOCKY / two rooms. Space is time; the lower plot composes ALL written v stages.\n# Pinch out strongly expands time; pinch in closes it. + / - also zoom.\n# 0, double-click or the bottom 1:1 control fits the whole score.\n# Drag / horizontal scroll pans time; F follows the current zoomed window.\n# Detach FOLD with its corner arrow or its tab context menu, then Ctrl+F fullscreen.\n!t[Ramp rooms]\n!vt\nintro=({s220v3'10e0 s330v2'10e0}v0>9>0'10)\nchorus=({s440v3'10e0 s660v2'10e0}v0>9'10)\nintro\n;\nchorus\n# Names come from the calls. No ;intro / ;chorus repetition is necessary.\n",
     "category": "Visuals"
+  },
+  {
+    "name": "01 · First world",
+    "detail": "Metre coordinates / cube and sphere / free wireframe navigation",
+    "file": "world/01-First-world.syn",
+    "code": "# WORLD 01 — first room / all positions in metres\n# Cmd/Ctrl+6. Focus canvas. WASD / Q E, arrows, drag, wheel. R resets.\n# Touch: one finger looks, two fingers translate, pinch travels.\nx[\n  room0[6,3,6]\n  cube[room0[1.5,1.5,2],.6]\n  sphere[room0[4,1.5,2],.7]\n  player[room0[3,1.5,5]]\n]\n",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Hearing radius",
+    "detail": "hear[12,2] / full-gain reference / finite listening reach",
+    "file": "world/02-Hearing-radius.syn",
+    "code": "# WORLD 02 — hearing reach / Loop ON\n# hear[12,2]: full gain inside 2 m, smooth fall to silence at 12 m.\n# Change 12 to 6 or 24. Geometry edits do not restart this sounding instrument.\ndrone=(s110v1e0'30 t165v.5e0'30)\nx[\n  hear[12,2]\n  room0[6,3,20]\n  sphere[room0[3,1.5,3],.6,sound[drone]]\n  player[room0[3,1.5,10]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Physical speakers",
+    "detail": "x[spk] / shared metre coordinates / four discrete DBAP outputs",
+    "file": "world/03-Physical-speakers.syn",
+    "code": "# WORLD 03 — shared physical / virtual coordinates\n# Orange SPK markers use exactly these physical metre coordinates, without scaling.\n# N-channel offline render gives four discrete lanes. Browser keeps the ST monitor.\n!spk[[1 0 1.5 0] [2 6 1.5 0] [3 6 1.5 6] [4 0 1.5 6]]\ndrone=s165v1e0'30\nx[\n  spk hear[18,2]\n  room0[6,3,6]\n  sphere[room0[2,1.5,2],.6,sound[drone]]\n  player[room0[3,1.5,4.5]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Octophony",
+    "detail": "Eight fixed speakers / mono objects / DBAP / stereo monitor",
+    "file": "world/04-Octophony.syn",
+    "code": "# WORLD 04 — eight fixed wires / DBAP, no ambisonic stage\n# Turning the camera does not turn the array. Walking changes listening proximity.\n!spk[[1 0 1.5 0] [2 3 1.5 0] [3 6 1.5 0] [4 6 1.5 3] [5 6 1.5 6] [6 3 1.5 6] [7 0 1.5 6] [8 0 1.5 3]]\nlow=s82.5v.8e0'30\nbright=t330v.6e0'30\nx[\n  spk hear[16,1]\n  room0[6,3,6]\n  cube[room0[1.2,1.5,1],.5,sound[low]]\n  sphere[room0[5,1.5,3],.5,sound[bright]]\n  player[room0[3,1.5,4.5]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "05 · L rooms and passages",
+    "detail": "Existing rewriting / metric turtle / connected sound rooms / free travel",
+    "file": "world/05-L-rooms.syn",
+    "code": "# WORLD 05 — procedural rooms + passages / Loop ON\n# Existing L rewriting / F forward, + - turns, [ ] branch restore.\n# L[generations:axiom/angle rules,step,roomSize,passageWidth]\n# 6 m between room origins, 3 m rooms, 1 m passages; coordinates stay metric.\n# Walk forward into the first passage; entering another room updates the local room.\nroot=s110v1e0'30\nbranch=t220v.8e0'30\nleaf=s330:s110i2v.6e0'30\nx[\n  hear[24,2]\n  L[2:F/90 F>F[+F]F[-F]F,6,3,1]\n  sphere[room0[1.5,1.5,1.5],.4,sound[root]]\n  cube[room1[1.5,1.5,1.5],.4,sound[branch]]\n  sphere[room3[1.5,1.5,1.5],.4,sound[leaf]]\n  player[room0[1.5,1.5,2.5]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Ten scattered instruments",
+    "detail": "Ten distinct sound identities / octophonic DBAP / listener reach",
+    "file": "world/06-Ten-objects.syn",
+    "code": "# WORLD 06 — ten scattered instruments / Loop ON / 60 s\n# Eight physical outputs via DBAP. Browser monitor stays stereo; N render is discrete.\n# Each amber prop owns a different musical expression. Orange boxes are speakers.\n# hear[12,2]: sensitivity / listening radius 12 m, full gain inside 2 m.\n!spk[[1 0 1.5 0] [2 9 1.5 0] [3 18 1.5 0] [4 18 1.5 12] [5 18 1.5 24] [6 9 1.5 24] [7 0 1.5 24] [8 0 1.5 12]]\nsub=s55v1e0'60\nfm=s110:s27.5i3>7'60v.7e0f1600\nglass=((s660v1.5>0'1r3e0254)60)\nbreath=n1v.3e0'60f[a o u]\npulse=((t165v1.2'0.2e0254 1s220v.8'0.2e0254 ;0.8)30)\ngrain=n2v.4e0'60fb1800,4h5\nchord=(s220v.5e0'60 t275v.4e0'60 s330v.3e0'60)\necho=((s330v1.2>0'1d.2)60)\nsweep=a82.5v.4e0'60f200>3200\nmetal=s440:[s587i2 s911i1]v.5e0'60\nx[\n  spk hear[12,2]\n  room0[18,4,24]\n  player[room0[9,1.6,22]]\n  sphere[room0[2,1.2,3],.6,sound[sub]]\n  cube[room0[7,1.5,5],.5,sound[fm]]\n  sphere[room0[14,2,3],.4,sound[glass]]\n  cube[room0[4,1,9],.7,sound[breath]]\n  sphere[room0[10,1.6,10],.5,sound[pulse]]\n  cube[room0[16,1.3,12],.5,sound[grain]]\n  sphere[room0[3,1.8,16],.6,sound[chord]]\n  cube[room0[8,1.2,18],.4,sound[echo]]\n  sphere[room0[14,2,19],.5,sound[sweep]]\n  cube[room0[11,1.5,22],.5,sound[metal]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Original Canvas",
+    "detail": "!xcanvasmode / preserved pure wireframe renderer",
+    "file": "world/07-Canvas-mode.syn",
+    "code": "# Preserve the original Canvas wireframe. Remove this command for Three.js.\n!xcanvasmode\nx[room0[6,3,8]\n  cube[room0[2,1.5,3],.8]\n  sphere[room0[4,1.5,3],.8]\n  player[room0[3,1.5,6]]]\n",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Sims genetic creatures",
+    "detail": "Seeded articulated chains / fixed-step evolution / ordinary DBAP sound",
+    "file": "world/08-Sims-genetic.syn",
+    "code": "# Seeded genetic articulated chains. Play starts motion; Stop restores spawn.\n# evolve[generations,population]; seed[] overrides the score seed.\n# Spring/oscillator surrogate with gravity, floor contact and motor-driven movement.\nlow=s110v.7e0'30\nhigh=t220v.5e0'30\nx[hear[12,2] room0[8,4,10]\n  sims[room0[2.5,2,3],2,seed[42],evolve[4,8],name[creature01],sound[low]]\n  sims[room0[5.5,2,3],2,seed[73],evolve[6,12],name[creature02],sound[high]]\n  player[room0[4,2,7]]]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Drop a GLB",
+    "detail": "Local IndexedDB originals / fitted named instances / optional animation clips",
+    "file": "world/09-Asset-drop.syn",
+    "code": "# Drop a self-contained .glb on the editor, or use Import on mobile.\n# Original bytes stay in this browser's IndexedDB; notation gets a fitted named instance.\n# Add clip[0] inside its asset[] to play the first embedded animation.\n# Add sound[tone] to give the imported entity this ordinary SyNo voice.\n# Save the original GLB alongside .syn when moving to another device/origin.\ntone=s165v.5e0'30\nx[hear[12,2] room0[6,4,8]\n  sphere[room0[1,2,2],.25]\n  player[room0[3,2,6]]]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Sims moving sound parts",
+    "detail": "Play-driven motor bodies / gravity / independent moving DBAP voices per segment",
+    "file": "world/10-Sims-parts.syn",
+    "code": "# Play starts the motors, gravity and floor/room contacts. Stop resets the creature.\n# part[0] is the root body, part[1] its first articulated segment (zero-based).\n# Each part has an ordinary SyNo voice and its own moving DBAP output.\n!spk[[1 0 0 0] [2 8 0 0] [3 8 0 10] [4 0 0 10]]\nbody=s110v.6e0'9\nlimb=((t330v.4e0254'.5 s440v.3e0254'.5)9)\nx[spk hear[16,2] room0[8,4,10]\n  sims[room0[4,2,4],3,seed[42],evolve[4,8],name[creature01],\n    part[0,sound[body]],part[1,sound[limb]]]\n  player[room0[4,1,7]]]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Triadic ballet, three rooms",
+    "detail": "Library GLB kunstfigur01 / clip programs on the score clock / siren partials 5:6:7",
+    "file": "world/11-Schlemmer-triadic.syn",
+    "code": "# WORLD 11 — Triadisches Ballett for three rooms / Loop ON / 36 s\n#\n# After Oskar Schlemmer, Das Triadische Ballett (Stuttgart 1922; Bauhauswoche,\n# Weimar 1923) and his essay Mensch und Kunstfigur (Die Bühne im Bauhaus, 1925),\n# and Kurt Schmidt's Mechanisches Ballett (Bauhauswoche, Jena 1923).\n# Nothing here reconstructs a historical costume or choreography: the figure,\n# its rig and its sounds are a conjectural study.\n#\n# THE FIGURE · kunstfigur01 ships with the Library (public/library/world/assets).\n# Its bare alias needs no drop. A GLB you drop yourself is stored once in this\n# browser's IndexedDB and keeps working for every score that names its alias,\n# on this origin only; .syn files carry the reference, never the bytes.\n# 19 joints, rigid skin: every vertex belongs to one joint (Schlemmer's\n# Gliederpuppe, the jointed doll). Its four embedded clips:\n#   atem 4 s · breath, the skirt drifts one turn\n#   marsch 1 s · two steps, STEP interpolation: marionette staccato\n#   kreisel 8 s · the three-disc skirt accelerates from 0 to 4 rev/s\n#   geste 6 s · the disc-hands part and rise above the head\n# The skirt is a hole siren after Seebeck: discs with 25, 30 and 35 holes give\n# f = n·ω/2π, so any rotation speed sounds partials in the ratio 5:6:7.\n# The three voices below use exactly that ratio at three heights.\n#\n# THE TRIAD · Schlemmer's three series become three linked rooms:\n#   room0 yellow · heiter-burlesk   · marsch, one siren triad 250:300:350 per step\n#   room1 pink   · festlich-getragen · slow atem/geste, FM triad 100:120:140\n#   room2 black  · mystisch-phantastisch · slowest kreisel, 50:60:70 and breath\n# hear[7,1.5] keeps each series in its room; walk east through the passages\n# (WASD or two fingers) to cross from one series to the next.\n#\n# CLIP PROGRAMS · clip[step'seconds …,rate,fade]\n#   steps name embedded clips (or zero-based indices) and loop on the SCORE\n#   clock, not on a wall clock: Play, Stop, Loop and scrubbing move them.\n#   'seconds = time on stage; without it, one natural clip length.\n#   rate scales the clip's own time inside each step; fade crossfades steps (s).\n#   Same score, same time, same pose.\n#\n# RAUMLINEATUR · Schlemmer's Figur und Raumlineatur (1924) sets the dancer\n#   inside the stage's own geometry. Small silent spheres mark each floor's\n#   diagonals at quarter points: the lines the figure is drawn along.\n#\n# NOT YET · sound is emitted from the figure's anchor, not from its joints;\n#   the rig's per-joint mappings (extras.syno in the GLB) are not read yet.\nheiter=((t250v.5e0254'.5 t300v.4e0254'.5 t350v.35e0254'.5)72)\nfestlich=(s100:s200i.5>4'36v.5e0r3 t120v.3e0'36r3 t140v.25e0'36r3)\nmystisch=(s50v.8e0'36 s60v.5e0'36 s70v.4e0'36 n1v.12e0'36f[u o a])\nx[\n  hear[7,1.5]\n  room0[6,4,6] room1[6,4,6] room2[6,4,6]\n  place[room1[8,0,0]] place[room2[16,0,0]]\n  link[room0,room1,1.5] link[room1,room2,1.5]\n\n  # yellow · burlesque: marching, quick turns\n  asset[kunstfigur01,room0[3,1,3],2,name[gelb],\n    clip[marsch'6 kreisel'6 marsch'6,1,.15],sound[heiter]]\n  # pink · ceremonious: breath and the slow raising of the hands\n  asset[kunstfigur01,room1[3,1,3],2,name[rosa],\n    clip[atem'12 geste'12 atem'12,.66,1.5],sound[festlich]]\n  # black · mystical: the siren-skirt winds up at half speed\n  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],\n    clip[kreisel'16 geste'8 atem'12,.5,2],sound[mystisch]]\n\n  # Raumlineatur: floor diagonals at quarter points, in every room\n  sphere[room0[1.5,.05,1.5],.08] sphere[room0[4.5,.05,1.5],.08]\n  sphere[room0[1.5,.05,4.5],.08] sphere[room0[4.5,.05,4.5],.08]\n  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]\n  sphere[room1[1.5,.05,4.5],.08] sphere[room1[4.5,.05,4.5],.08]\n  sphere[room2[1.5,.05,1.5],.08] sphere[room2[4.5,.05,1.5],.08]\n  sphere[room2[1.5,.05,4.5],.08] sphere[room2[4.5,.05,4.5],.08]\n\n  player[room0[3,1.6,5.6]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Kunstfigur, a small film",
+    "detail": "Six theatrical scenes as sections / cam[] shots as staged listening / z pulse and x distortion",
+    "file": "world/12-Schlemmer-film.syn",
+    "code": "# WORLD 12 — Kunstfigur: a small film in six scenes / Loop ON / 98 s\n#\n# The three figures of study 11 (kunstfigur01, shipped with the Library) walk,\n# turn and are filmed. Each ;section of the pit is a scene; the cam[] camera\n# is also the listener while playing, so every figure is heard from where it\n# stands and from where the camera is.\n#\n#   traum 0–14 · akkorde 14–38 · diskret 38–54 · maschine 54–74\n#   triade 74–84 · schluss 84–98 (close-up, voice only)\n#\n# WALKING · path[roomN[x,y,z]'s …]: a waypoint, then the seconds to walk to the\n#   next; the last walks back to the first. Repeat a waypoint to stand still.\n#   The figure faces its way; shots are framed from its own front.\n# CLIPS · clip[step*rate's …,rate,fade]; *0 holds a pose. Walking clips use\n#   the same seconds as the path.\n# CAMERA · cam[kind[target,a,b]'s …]: wide close zoom track orbit low side top.\n#   Navigating frees the camera; C or R returns to the film.\n# VOICE · l_[…] voice-off with subtitles (English only for now).\n# Every timeline sums to 98 s.\n\n!b120\n\n# ---- yellow\npm=k*(82.41),12,*(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k*(82.41),12,*(0.25),t'0.26x9,5,7,3,2r7v6d0.18\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\nriff=((galE)4 ; (galG)2 ; (galA)2 ; (galE)4 ; (galD)2 ; (galA)2)\nlead=(0(bend)2 0.6(runA)2 1.74(runB)2 2.88(runC)2 4.02(runD)2 5.16(runE)2 6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2)\ndive=(a1318.51^82.41'1.4x9,6,6,2,7r8v5)\n# 4.48 + 7.38 + 1.4 + 4.48 + 2.26 = 20 s exactly\nguitar=(riff ; lead ; dive ; riff ; op82.41'2.26r8)\ndiscrete=((s[n4 c d f g a +c]'n4?3[o+1a f1800r4]?2[.]v4.5p-.25e0142r3 t[m (60 62 65 67 69)2]'n.5?4[o-1d0.34p0.65]?2[~]v4e0132r2)4)\ngelbv=(;38 discrete ; guitar ; z4,4.005,1000,70,.7,2'10v.14)\n\n# ---- pink\ndream=(t[cm9 ab7+ fm9 g7+9]'pad'3.5v.5r6f[a o u]p-.3 s[n2 c eb g bb]'n1?3[o+1d.5]v.6e0264r6 z.3,.31,5000,35,.7,1.2'14v.06r6)\nchords=((s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6]?3[f[a o u]]v1p-.15)3 ((t[cm9 ab7+ fm9 g7+9]'pad'2v.7r4p.2)?4[o-1fh380h4])3 (s[n2 d f bb eb]'n1?3[o+1d.5]v.9e0264)3)\nclosing=(l[I am the figure.]v5'4r6 ; l[You are the space.]v5'4r6 ; l[Between us, the dance.]v5'4r6)\nrosav=(dream ; chords ;36 z4,4.005,1000,60,.7,2'10v.14 ; closing)\n\n# ---- black\ndrums=(s[bd sn cb hh]'n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3)\nfracture=(a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.3)\nguide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)\nelectro=((drums)40 (fracture)5 (guide)10 z.25,.27,4000,20,.97,6'20v.06x3)\nschwarzv=(;54 electro ; z4,4.005,1000,50,.7,2'10v.14)\n\n# ---- the stage\nx[\n  hear[16,2]\n  room0[6,4,6] room1[6,4,6] room2[6,4,6]\n  place[room1[8,0,0]] place[room2[16,0,0]]\n  link[room0,room1,1.5] link[room1,room2,1.5]\n\n  # pink: stand 8 · to the corner 6 · the square 4×6 · stand 36 · to centre 4+1 · stand 19\n  asset[kunstfigur01,room1[3,1,3],2,name[rosa],sound[rosav],\n    path[room1[3,1,3]'8 room1[3,1,3]'6 room1[1.5,1,1.5]'6 room1[4.5,1,1.5]'6\n         room1[4.5,1,4.5]'6 room1[1.5,1,4.5]'6 room1[1.5,1,1.5]'36\n         room1[1.5,1,1.5]'4 room1[3,1,2.6]'1 room1[3,1,3]'19],\n    clip[atem*0'8 marsch*.5'6 marsch*.5'24 atem*.4'16 geste*.5'20 marsch'10 kopf'14,1,.4]]\n\n  # yellow: stand 36 · to its mark 2 · zigzag 4×4 · to the front 2 · solo 18 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room0[3,1,3],2,name[gelb],sound[gelbv],\n    path[room0[3,1,3]'36 room0[3,1,3]'2 room0[1,1,1]'4 room0[5,1,2]'4 room0[1,1,3]'4\n         room0[5,1,4]'4 room0[1,1,5]'2 room0[3,1,4.6]'18 room0[3,1,4.6]'4\n         room0[5.8,1,3]'4 room1[1.8,1,3]'15.5 room1[1.8,1,3]'.5],\n    clip[atem*0'36 marsch'2 marsch*1.5'16 marsch'2 kreisel*1.5'18 marsch'10 atem*0'14,1,.2]]\n\n  # black: stand 53 · to the circle 1 · circle 8×2.5 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],sound[schwarzv],\n    path[room2[3,1,3]'53 room2[3,1,3]'1 room2[4.5,1,3]'2.5 room2[4.06,1,4.06]'2.5\n         room2[3,1,4.5]'2.5 room2[1.94,1,4.06]'2.5 room2[1.5,1,3]'2.5 room2[1.94,1,1.94]'2.5\n         room2[3,1,1.5]'2.5 room2[4.06,1,1.94]'2.5 room2[4.5,1,3]'4\n         room2[.3,1,3]'4 room1[4.2,1,3]'15.5 room1[4.2,1,3]'.5],\n    clip[atem*0'53 marsch'1 kreisel*.75'20 marsch'10 atem*0'14,1,.3]]\n\n  # Raumlineatur: the floor marks pink walks and yellow crosses\n  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]\n  sphere[room1[4.5,.05,4.5],.08] sphere[room1[1.5,.05,4.5],.08]\n  sphere[room0[1,.05,1],.08] sphere[room0[5,.05,2],.08] sphere[room0[1,.05,3],.08]\n  sphere[room0[5,.05,4],.08] sphere[room0[1,.05,5],.08]\n\n  cam[\n    # traum 14 · long takes\n    top[room1,10]'5 zoom[rosa,8,2.5]'5 track[rosa,2,2]'4\n    # akkorde 24 · continuous, she walks, we walk beside her\n    track[rosa,2.2,2.5]'6 orbit[rosa,3,.5]'6 low[rosa,1.8]'6 wide[rosa,5,1]'6\n    # diskret 16 · quick cuts\n    close[gelb]'2 side[gelb,2.5]'2 track[gelb,2,1]'2 low[gelb]'2 close[gelb]'1 top[gelb,4]'3 wide[gelb,4]'4\n    # maschine 20 · montage between black and yellow\n    wide[schwarz,4,1]'2 close[gelb]'1 orbit[schwarz,2.5,1]'3 low[gelb,1.2]'2 close[schwarz]'1\n    side[gelb,2]'2 top[schwarz,4]'2 close[gelb]'1 orbit[gelb,2,1]'3 zoom[schwarz,6,1]'3\n    # triade 10 · they converge\n    track[schwarz,2.5,3]'4 track[gelb,2.5,3]'4 wide[rosa,7,1]'2\n    # schluss 14 · one close-up, the head in loop\n    close[rosa]'14\n  ]\n  player[room0[3,1.6,5.6]]\n]\n\n# ---- the pit: frontal voice-off; its ;marks name the scenes\npit=(\n;traum\nz.2,.21,6000,20,.5,1'14v.03 2l_[In the beginning, the stage was a cube of air.]v3'4r3 8.5l_[Then the figure remembered how to walk.]v3'3.5r3\n;akkorde\nz.2,.21,6000,24,.5,1'24v.03 4l_[Square, diagonal, circle: the floor is a score.]v3'4.5r3 15l_[She does not dance. She measures.]v3'3.5r3\n;diskret\nz1,1.01,800,40,.6,2'16v.03 2l_[The yellow one counts its steps, and loses count.]v3'4r2\n;maschine\nz8,8.03,300,30,.8,4'20v.03x4,2 13l_[Faster than the hand. Slower than the eye.]:a[110 165 220 165]w6v3'.9r3\n;triade\nz.5,.51,2000,20,.5,1'10v.02 5l_[Three bodies. One machine.]v3'3r3\n;schluss\ns30v0'14\n)\npit\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ];

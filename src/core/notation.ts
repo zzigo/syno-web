@@ -15,12 +15,17 @@ export const BEATS_PER_SYSTEM = 16;
 export const GRID = 0.25;
 
 export interface Spelling {
-  /** VexFlow key, e.g. c/4. */
+  /** Natural letter, e.g. c. */
+  letter: string;
+  octave: number;
+  /** Quarter-tone alteration; 'none' means the bare letter. */
+  alter: Alter;
+  /** VexFlow key without alteration, e.g. c/4. */
   key: string;
+  /** MIDI number of the natural letter. */
   midi: number;
-  /** Deviation from equal temperament, in cents (rounded). */
+  /** Residual cents from the quarter-tone grid (within ±25). */
   cents: number;
-  accidental?: '#' | 'b' | 'n';
 }
 
 export interface NotatedNote {
@@ -59,12 +64,44 @@ export interface NotationModel {
   beatsPerSystem: number;
   /** Events that are not pitched notation (noise, input, samples, lyrics). */
   skipped: number;
+  /** How many drawn events came from lines marked with a trailing _. */
+  marked: number;
   /** False when at least one note moved by more than a grid step. */
   exact: boolean;
 }
 
-const PITCH_NAMES = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b'];
+/** Quarter-tone accidentals: Stein–Zimmermann glyphs carried by VexFlow's Bravura. */
+export type Alter = 'none' | '#' | 'b' | '+' | 'd' | '++' | 'db';
 
+const NATURAL_PC = [0, 2, 4, 5, 7, 9, 11];
+const NATURAL_NAMES = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
+const isNatural = (midi: number) => NATURAL_PC.includes(((midi % 12) + 12) % 12);
+const naturalName = (midi: number) => NATURAL_NAMES[NATURAL_PC.indexOf(((midi % 12) + 12) % 12)];
+
+/**
+ * Spell a frequency on a QUARTER-TONE grid: every pitch lands on a natural
+ * letter plus one of none / quarter-sharp (+) / sharp (#) / three-quarter-sharp
+ * (++), or the quarter-flat equivalents (d, b, db). The residual cents (up to
+ * ±25) are kept for reporting, so nothing is silently rounded away.
+ */
+export function spellHz(hz: number): Spelling {
+  const semitones = 69 + 12 * Math.log2(Math.max(1, hz) / 440);
+  const quarters = Math.round(semitones * 2);       // two quarter tones per semitone
+  const target = quarters / 2;
+  const rounded = Math.round(target);
+  let natural = rounded;
+  while (!isNatural(natural)) natural--;
+  let step = Math.round((target - natural) * 2);    // quarter steps from the natural
+  if (step > 3) { natural++; while (!isNatural(natural)) natural++; step = Math.round((target - natural) * 2); }
+  if (step < -3) { natural--; while (!isNatural(natural)) natural--; step = Math.round((target - natural) * 2); }
+  const alter: Alter = step === 0 ? 'none' : step === 1 ? '+' : step === 2 ? '#' : step === 3 ? '++' : step === -1 ? 'd' : step === -2 ? 'b' : 'db';
+  const letter = naturalName(natural);
+  const octave = Math.floor(natural / 12) - 1;
+  const cents = Math.round((semitones - target) * 100);
+  return { letter, octave, alter, key: `${letter}/${octave}`, midi: natural, cents };
+}
+
+/** Beats elapsed at a given score time, honouring every !b tempo change. */
 /** Score-level !b messages all carry t = 0; keep the last declaration per time. */
 function tempoMap(score: CompiledScore): { bpm: number; t: number }[] {
   const byTime = new Map<number, number>();
@@ -72,17 +109,6 @@ function tempoMap(score: CompiledScore): { bpm: number; t: number }[] {
   return [...byTime.entries()].map(([t, bpm]) => ({ bpm, t })).sort((a, b) => a.t - b.t);
 }
 
-export function spellHz(hz: number): Spelling {
-  const midiFloat = 69 + 12 * Math.log2(Math.max(1, hz) / 440);
-  const midi = Math.round(midiFloat);
-  const cents = Math.round((midiFloat - midi) * 100);
-  const pitchClass = ((midi % 12) + 12) % 12;
-  const octave = Math.floor(midi / 12) - 1;
-  const name = PITCH_NAMES[pitchClass];
-  return { key: `${name}/${octave}`, midi, cents, ...(name.length > 1 ? { accidental: '#' as const } : {}) };
-}
-
-/** Beats elapsed at a given score time, honouring every !b tempo change. */
 export function beatAt(score: CompiledScore, seconds: number): number {
   const tempos = tempoMap(score);
   if (!tempos.length) return (seconds * DEFAULT_BPM) / 60;
@@ -119,7 +145,7 @@ const voiceFamily = (event: NoteEvent): string =>
 /** Pitched notation only; noise, input, samples and lyrics are counted, not drawn. */
 export function notatable(event: NoteEvent): boolean {
   if (event.sample || event.lyrics) return false;
-  if (event.wave === 'n' || event.wave === 'i' || event.inputChannel) return false;
+  if (event.wave === 'n' || event.wave === 'i' || event.wave === 'z' || event.inputChannel) return false;
   const hz = event.freq.start;
   return Number.isFinite(hz) && hz >= 16 && hz <= 20000;
 }
@@ -144,13 +170,14 @@ function splitAtBars(beat: number, beats: number, bar: number): { beat: number; 
   return parts;
 }
 
-export interface NotationOptions { grid?: number; beatsPerBar?: number; beatsPerSystem?: number; maxStaves?: number }
+export interface NotationOptions { grid?: number; beatsPerBar?: number; beatsPerSystem?: number; maxStaves?: number; markedOnly?: boolean }
 
 export function notationOf(score: CompiledScore, options: NotationOptions = {}): NotationModel {
   const grid = options.grid ?? GRID;
   const beatsPerBar = options.beatsPerBar ?? BEATS_PER_BAR;
   const beatsPerSystem = options.beatsPerSystem ?? BEATS_PER_SYSTEM;
   const maxStaves = options.maxStaves ?? 6;
+  const markedOnly = options.markedOnly ?? false;
   const staves = new Map<string, NotatedStaff>();
   let skipped = 0;
   let exact = true;
@@ -173,7 +200,23 @@ export function notationOf(score: CompiledScore, options: NotationOptions = {}):
     pending.set(key, list);
     chain.delete(key);
   };
-  for (const event of score.events.slice().sort((a, b) => a.t - b.t)) {
+  // A continuous sequence is one event with a stepped frequency curve; notation
+  // needs one note per step (s[220 330 440] is three notes, not one).
+  const expand = (event: NoteEvent): NoteEvent[] => {
+    const points = event.freq.points;
+    if (!event.freq.step || !points || points.length < 1) return [event];
+    const parts: NoteEvent[] = [];
+    for (let index = 0; index < points.length; index++) {
+      const start = points[index].time;
+      const end = index + 1 < points.length ? points[index + 1].time : event.dur;
+      if (end - start <= 1e-6) continue;
+      parts.push({ ...event, t: event.t + start, dur: end - start, freq: { start: points[index].value, end: points[index].value, duration: 0 } });
+    }
+    return parts.length ? parts : [event];
+  };
+  const expanded = score.events.slice().sort((a, b) => a.t - b.t).flatMap(expand);
+  for (const event of expanded) {
+    if (markedOnly && !event.scoreMark) continue;
     if (!notatable(event)) { skipped++; continue; }
     const spelling = spellHz(event.freq.start);
     const key = voiceFamily(event);
@@ -216,9 +259,12 @@ export function notationOf(score: CompiledScore, options: NotationOptions = {}):
     }
   }
 
-  const endBeat = Math.max(beatsPerBar, ...[...staves.values()].flatMap(staff => staff.lanes.flatMap(lane => lane.notes.map(note => note.beat + note.beats))), beatAt(score, score.duration));
+  const noteEnd = Math.max(beatsPerBar, ...[...staves.values()].flatMap(staff => staff.lanes.flatMap(lane => lane.notes.map(note => note.beat + note.beats))));
+  // Marked-only notation should stop at the last marked note, not run to the end of unmarked material.
+  const endBeat = markedOnly ? noteEnd : Math.max(noteEnd, beatAt(score, score.duration));
   const bars = Math.ceil(endBeat / beatsPerBar - 1e-9);
   const sections: SectionMark[] = (score.sections ?? []).map(section => ({ name: section.name, beat: quantise(beatAt(score, section.t), grid) }));
+  const marked = [...staves.values()].reduce((total, staff) => total + staff.lanes.reduce((sum, lane) => sum + lane.notes.filter(note => note.events.some(event => event.scoreMark)).length, 0), 0);
   return {
     staves: [...staves.values()],
     sections,
@@ -226,6 +272,7 @@ export function notationOf(score: CompiledScore, options: NotationOptions = {}):
     beatsPerBar,
     beatsPerSystem: beatsPerSystem - (beatsPerSystem % beatsPerBar),
     skipped,
+    marked,
     exact,
   };
 }
@@ -268,7 +315,7 @@ export function staticNotation(score: CompiledScore, event: NoteEvent, options: 
   const note: NotatedNote = { ...single.note, beat: single.note.beat - barStart, beats: Math.min(beatsPerBar, single.note.beats) };
   return {
     staves: [{ ...single.staff, lanes: [{ notes: [note] }] }],
-    sections: [], beats: beatsPerBar, beatsPerBar, beatsPerSystem: beatsPerBar, skipped: 0, exact: true,
+    sections: [], beats: beatsPerBar, beatsPerBar, beatsPerSystem: beatsPerBar, skipped: 0, marked: event.scoreMark ? 1 : 0, exact: true,
   };
 }
 

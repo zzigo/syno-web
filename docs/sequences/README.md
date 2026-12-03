@@ -27,9 +27,10 @@ reverb 0–9, and `^` needs positive endpoints.
 a[m 33 40f9>1 45]     → 20000 (step) · 9 (step) · 1 (glide) · 20000 (step)
 ```
 
-Per-cell **delay or reverb** in a continuous sequence is now a precise error
-instead of a silent collapse: one voice cannot retrigger an echo. Write `!sa`,
-or put `d`/`r` on the sound.
+Per-cell **delay or reverb** cannot live inside one continuous voice — the echo
+has to retrigger per step — so such a sequence stays articulated automatically:
+`s[n c d e f g.r4]` becomes one voice per cell without needing `!sa`. A single
+`d`/`r` on the sound (same value for every cell) still merges as usual.
 
 ## Limits
 

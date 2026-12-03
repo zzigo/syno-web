@@ -2,7 +2,12 @@ import type { LSystemTrace } from './lsystem';
 import type { VisualMode } from './visualization';
 export interface Range { from: number; to: number }
 export interface Diagnostic extends Range { message: string }
-export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k';
+export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k' | 'z';
+
+/** z, positional form: the SuperCollider tweet (worklet); see PulsePmSpec for the open form. */
+export interface FeedbackPmSpec { rate1:number; rate2:number; decay:number; pitch:number; feedback:number; drive:number; delaySamples:number }
+/** Open z voice: pulses → leaky memory → carrier jump, with phase modulation from a chosen source. */
+export interface PulsePmSpec { base:number; rates:number[]; jump:number; leak:number; follow:boolean; source:'none'|'self'|'memory'|'noise'; feedback:number; drive:number; delaySamples:number }
 /** The four tonal atoms; a modulator or carrier must be one of these. */
 export type TonalWave = 's' | 't' | 'a' | 'q';
 /** A struck body's modes, relative to the sounding f0 and to the event gate. */
@@ -10,7 +15,7 @@ export interface ModalMode {ratio:number;amp:number;decay:number}
 export interface Ramp { start: number; end: number; duration: number; exponential?:boolean;step?:boolean; points?:{time:number;value:number;step?:boolean;exponential?:boolean}[] }
 export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;capsule?:import('./apomixis').Capsule;trajectory?:{x:number;y:number;z:number}[] }
 export interface BusEffect {spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
-export interface OutputBus extends Range {id:number;t:number;dur:number;tail:number;effects:BusEffect[];volume:Ramp;parent?:number}
+export interface OutputBus extends Range {worldProp?:number;worldPart?:number;id:number;t:number;dur:number;tail:number;effects:BusEffect[];volume:Ramp;parent?:number}
 export interface FeedbackCircuit extends Range { id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
@@ -27,11 +32,13 @@ export interface NoteEvent extends Range {
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
   voiceName?:string;
+  /** Marked with a trailing _ : include this statement in the score pod. */
+  scoreMark?:boolean;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
-  wave: Wave; modal?: {modes:ModalMode[]}; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
+  wave: Wave; modal?: {family?:'bar'|'string'|'bowed';modes:ModalMode[]}; z?: FeedbackPmSpec; pm?: PulsePmSpec; distort?: Ramp; distortCurve?: number; distortAmp?: {tone:number;tight:number;bias:number;mix:number}; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
   vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Ramp;index:Ramp}[]; fmModulators?:FmOperator[]; skew?:Ramp; conv?:import('./sequences').SampleSpec; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}
-export interface CompiledScore { hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
-export type PodId = 'editor' | 'fold' | 'score' | 'events' | 'agents' | 'help';
+export interface CompiledScore { worldRenderer?:'canvas'|'three'; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
+export type PodId = 'editor' | 'fold' | 'score' | 'events' | 'agents' | 'help' | 'world';

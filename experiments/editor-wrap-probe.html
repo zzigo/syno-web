@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>wrap selection probe</title>
+<style>body{margin:0;background:#0b1011;height:100vh}#app{height:60vh;width:900px}#out{color:#b6f29a;font:12px monospace;padding:10px}</style>
+<div id="app"></div><pre id="out">running…</pre>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import { EditorView } from '@codemirror/view';
+import { replaceSource } from '/src/state.svelte.ts';
+import Editor from '/src/components/Editor.svelte';
+replaceSource("s220'1v4\ns330'1v4\n",'wrap probe','wrap.syn');
+mount(Editor,{target:document.getElementById('app')});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+setTimeout(async()=>{
+  const out=document.getElementById('out');
+  try{
+    const view=EditorView.findFromDOM(document.querySelector('.cm-editor'));
+    if(!view)throw new Error('no view');
+    const results=[];
+    for(const pair of [['(',')'],['[',']'],['{','}']]){
+      view.dispatch({changes:{from:0,to:view.state.doc.length,insert:"s220'1v4\n"},selection:{anchor:0,head:0}});
+      await wait(30);
+      view.dispatch({selection:{anchor:0,head:8}});
+      view.focus();
+      await wait(20);
+      document.execCommand('insertText',false,pair[0]);
+      await wait(60);
+      results.push({pair:pair[0],doc:view.state.doc.toString(),sel:[view.state.selection.main.from,view.state.selection.main.to]});
+    }
+    // no selection: a bracket must insert normally
+    view.dispatch({changes:{from:0,to:view.state.doc.length,insert:"s220'1"},selection:{anchor:0,head:0}});
+    await wait(30); view.focus(); document.execCommand('insertText',false,'(');
+    await wait(60);
+    results.push({pair:'cursor (',doc:view.state.doc.toString(),sel:[view.state.selection.main.from,view.state.selection.main.to]});
+    // selection + ordinary letter: default replace
+    view.dispatch({changes:{from:0,to:view.state.doc.length,insert:"s220'1"},selection:{anchor:0,head:6}});
+    await wait(30); view.focus(); document.execCommand('insertText',false,'x');
+    await wait(60);
+    results.push({pair:'selection x',doc:view.state.doc.toString()});
+    out.textContent='RESULT '+JSON.stringify(results);
+  }catch(error){out.textContent='ERR '+String(error&&error.stack||error);}
+},900);
+</script>

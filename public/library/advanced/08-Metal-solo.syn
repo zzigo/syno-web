@@ -1,0 +1,67 @@
+# 22-mt · classic heavy metal solo
+#
+# The 18-gt steel string, pushed through the x waveshaper: palm mutes, open
+# power chords, a pentatonic lead with the room and echo a metal solo wants.
+# Distortion x is the amp; the pluck position is the pickup.
+# x<drive>,5,<tone>,<tight>,<bias>: curve 5 is the stacked amp (mid push, two
+# asymmetric stages, scooped cabinet); tight cuts lows before the clipper so the
+# palm mutes stay hard; the dive goes through 6, the asymmetric fuzz.
+#
+#   pm  palm mute: near the bridge (x=0.1), short gate, drive 9
+#   op  open power chord: more body (x=0.22), longer gate, drive 7
+#   ld  lead: mid pluck, drive 9, big reverb and a touch of echo
+!b160
+
+pm=k*(82.41),12,*(0.1),t'0.09x8,5,5,6,3r2v5.5
+op=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5
+ld=k*(82.41),12,*(0.25),t'0.26x9,5,7,3,2r7v6d0.18
+
+# Power chords: root, fifth, octave — three strings struck together.
+pcE=(pm82.41 pm123.47 pm164.81)
+pcG=(pm98 pm146.83 pm196)
+pcA=(pm110 pm164.81 pm220)
+pcD=(pm73.42 pm110 pm146.83)
+pcC=(pm65.41 pm98 pm130.81)
+# The classic gallop: two sixteenths and an eighth, palm muted.
+galE=(0pcE 0.09pcE 0.19pcE)
+galG=(0pcG 0.09pcG 0.19pcG)
+galA=(0pcA 0.09pcA 0.19pcA)
+galD=(0pcD 0.09pcD 0.19pcD)
+galC=(0pcC 0.09pcC 0.19pcC)
+# E minor pentatonic runs for the solo (16ths, lead voice).
+runA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)
+runB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)
+runC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)
+runD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)
+runE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)
+# Two grace notes into a long note: the written approximation of a bend.
+bend=(0ld146.83 0.05ld164.81 0.12ld164.81)
+
+;intro
+(galE)4
+1.12op164.81'1.2
+;riff
+(galE)4
+1.12(galG)2
+1.68(galA)2
+2.24op82.41'1.2
+;verse
+(galE)2
+0.56(galD)2
+1.12(galC)2
+1.68(galE)2
+;chorus
+0(pcE) 0.75(pcE) 1.5(pcC) 2.25(pcG) 3(pcD) 3.75(pcA) 4.5op82.41'1.6
+(galE)4
+;solo
+0(bend)2
+0.6(runA)2
+1.74(runB)2
+2.88(runC)2
+4.02(runD)2
+5.16(runE)2
+6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2
+7.0a1318.51^82.41'1.4x9,6,6,2,7r8v5
+8.5ld1318.51'1.6r8
+;outro
+0op82.41'2.4r8

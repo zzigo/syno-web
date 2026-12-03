@@ -33,6 +33,8 @@ export const session = $state({
   mutationLastRejection:'',
   aiModelReady:false,
   aiActivity:{working:false,phase:'idle',algorithm:'',elapsed:0,promptTokens:0,completionTokens:0,estimated:true} as import('./integrations/model-activity').ModelActivity,
+  /** True while a visible WORLD pod shows the l_ cinema subtitles itself. */
+  worldCaptions:false,
   draggingPod:undefined as import('./core/types').PodId|undefined,mutationVisual:undefined as {id:number;from:number;to:number;revealed:number;removed:string;agent:boolean;settled:boolean}|undefined,agentResponses:[] as {model:string;kind:string;raw:string;reason:string;seconds:number}[],mutationMode:'accumulate' as 'directed'|'accumulate'|'development',complexityProfile:{...DEFAULT_COMPLEXITY_PROFILE},genealogy:[] as GenealogyEntry[],mutationLayerLimit:12,mutationPaused:false,mutationEvery:4,mutationGeneration:0,mutationStatus:'Waiting for a mutable region',mutationHistory:[] as {before:string;after:string;description:string}[],wrapMode:0,audioHealth:{state:'idle',voices:0,tails:0,reverbs:0,late:0,dropped:0,peak:0,reduction:0,invalid:0,error:''},pendingHotEdit:false,captureCrop:undefined as import('./capture/composition').CropTransform|undefined,hotEditSeconds:(()=>{try{const saved=localStorage.getItem('syno.lab.hotEditSeconds');return saved===null?1:Math.max(0,Math.min(10,Number(saved)||0));}catch{return 1;}})(),subtitles:false,subtitle:'',captureGuide:false,captureModal:false,captureFormat:'portrait' as import('./capture/composition').CaptureFormat,captureCode:false,recording:false,
   envelopeOwner:'editor' as 'editor'|'agent',envelopeCursor:0,envelopeAgentSource:'',
   spatialOverlay:false,
@@ -72,6 +74,7 @@ export async function play(source?: string, offset=0, scope:'line'|'selection'='
   const full=compile(source ?? session.source,session.seed);let result=full;
   if(!source&&session.selectedSection>=0&&!full.diagnostics.length){try{result=sectionScore(full,session.selectedSection);}catch(error){session.message=String(error);return false;}}
   if(result.diagnostics.length) {session.message=result.diagnostics[0].message;return false;}
+  if(result.world&&!result.events.length&&!result.world.props.some(p=>p.kind==='sims')){session.message='WORLD preview · no sounding events. Navigate in the WORLD pod.';return false;}
   if(offset) result.events=result.events.map(e=>({...e,from:e.from+offset,to:e.to+offset,traces:e.traces.map(r=>({from:r.from+offset,to:r.to+offset}))}));
   try {
     engine.loop=session.loop; const started=await engine.start(result);if(!started)return false;session.applied=result;session.playbackScore=full;session.playbackFileName=session.fileName;session.playbackDocumentId=session.activeDocumentId;session.pendingSection=undefined;session.pendingHotEdit=false;session.playing=true;session.playbackOwner=owner;

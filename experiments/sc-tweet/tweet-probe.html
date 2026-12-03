@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8"><title>SC tweet · worklet prototype</title>
+<style>
+ body{margin:0;background:#0b1011;color:#c8d2cd;font:12px ui-monospace,monospace;padding:18px}
+ h1{font:400 13px ui-monospace,monospace;letter-spacing:.16em;color:#9fc0a8;margin:0 0 6px}
+ p{color:#7d9486;margin:0 0 14px;line-height:1.7}
+ button{background:#16211c;color:#c8d2cd;border:1px solid #2c3f34;border-radius:4px;padding:7px 12px;cursor:pointer}
+ button:hover{background:#22322a}
+ .row{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}
+ label{display:flex;gap:8px;align-items:center}
+ input[type=range]{width:150px;accent-color:#b6f29a}
+ #level{color:#b6f29a}
+ pre{white-space:pre-wrap;word-break:break-all;color:#5f7b63;font-size:9px;max-height:120px;overflow:auto}
+</style>
+<h1>SUPERCOLLIDER TWEET · FEEDBACK PM OSCILLATOR</h1>
+<p>{a=LocalIn.ar;LocalOut.ar(Mix.ar(x=SinOsc.ar((Decay.ar(Impulse.ar([4,4.005]),1e3*a.abs)*50), a).distort));x;}.play<br>
+Prototype worklet. Nothing here touches the syNo engine or compiler.</p>
+<div class="row">
+  <button id="play">play</button>
+  <button id="stop">stop</button>
+  <button id="render">render 6 s WAV</button>
+  <span id="level">idle</span>
+</div>
+<div class="row">
+  <label>rate1 <input id="r1" type="range" min="1" max="8" step="0.001" value="4"><span id="r1v">4</span></label>
+  <label>rate2 <input id="r2" type="range" min="1" max="8" step="0.001" value="4.005"><span id="r2v">4.005</span></label>
+  <label>decay <input id="dec" type="range" min="0" max="5000" step="10" value="1000"><span id="decv">1000</span></label>
+  <label>pitch <input id="pitch" type="range" min="1" max="200" step="1" value="50"><span id="pitchv">50</span></label>
+  <label>fb <input id="fb" type="range" min="0" max="1.5" step="0.01" value="1"><span id="fbv">1</span></label>
+  <label>drive <input id="drive" type="range" min="0" max="4" step="0.05" value="1"><span id="drivev">1</span></label>
+  <label>level <input id="lvl" type="range" min="0" max="2" step="0.01" value="1"><span id="lvlv">1</span></label>
+  <label>delay <input id="delay" type="range" min="1" max="1024" step="1" value="64"><span id="delayv">64</span></label>
+</div>
+<pre id="wav"></pre>
+<script type="module">
+window.addEventListener('error', e => { $('wav').textContent = 'ERR ' + (e.message || e.error); });
+window.addEventListener('unhandledrejection', e => { $('wav').textContent = 'REJECT ' + (e.reason && e.reason.stack || e.reason); });
+const $ = (id) => document.getElementById(id);
+const WORKLET = '/experiments/sc-tweet/sc-tweet.worklet.js';
+const params = () => ({
+  rate1: +$('r1').value, rate2: +$('r2').value, decayScale: +$('dec').value,
+  pitchScale: +$('pitch').value, feedback: +$('fb').value, drive: +$('drive').value, delaySamples: +$('delay').value,
+});
+for (const [id, out] of [['r1','r1v'],['r2','r2v'],['dec','decv'],['pitch','pitchv'],['fb','fbv'],['drive','drivev'],['lvl','lvlv'],['delay','delayv']]) {
+  $(id).oninput = () => { $(out).textContent = $(id).value; if (graph) apply(); };
+}
+
+let ctx, node, gain, graph;
+function apply() {
+  const p = params();
+  for (const [name, value] of Object.entries(p)) graph.parameters.get(name).value = value;
+  gain.gain.value = +$('lvl').value;
+}
+
+async function start() {
+  ctx = new AudioContext({ sampleRate: 48000 });
+  await ctx.audioWorklet.addModule(WORKLET + '?v=' + Date.now());
+  graph = new AudioWorkletNode(ctx, 'sc-tweet', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+  gain = ctx.createGain();
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -8; limit.knee.value = 8; limit.ratio.value = 12;
+  graph.connect(gain).connect(limit).connect(ctx.destination);
+  apply();
+  node = graph;
+  $('level').textContent = 'playing';
+}
+
+$('play').onclick = async () => { if (!ctx) await start(); await ctx.resume(); };
+$('stop').onclick = () => { ctx?.close(); ctx = undefined; node = undefined; $('level').textContent = 'stopped'; };
+
+function encodeWav(channels, sr) {
+  const frames = channels[0].length, ch = channels.length;
+  const buffer = new ArrayBuffer(44 + frames * ch * 2);
+  const view = new DataView(buffer);
+  const text = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  text(0, 'RIFF'); view.setUint32(4, 36 + frames * ch * 2, true); text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, ch, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * ch * 2, true);
+  view.setUint16(32, ch * 2, true); view.setUint16(34, 16, true); text(36, 'data');
+  view.setUint32(40, frames * ch * 2, true);
+  let o = 44;
+  for (let i = 0; i < frames; i++) for (let c = 0; c < ch; c++) {
+    const v = Math.max(-1, Math.min(1, channels[c][i]));
+    view.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true); o += 2;
+  }
+  return new Uint8Array(buffer);
+}
+
+$('render').onclick = async () => {
+  const sr = 48000, seconds = 6;
+  const offline = new OfflineAudioContext(2, sr * seconds, sr);
+  await offline.audioWorklet.addModule(WORKLET + '?v=' + Date.now());
+  const g = new AudioWorkletNode(offline, 'sc-tweet', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+  for (const [name, value] of Object.entries(params())) g.parameters.get(name).value = value;
+  const out = offline.createGain(); out.gain.value = +$('lvl').value;
+  g.connect(out).connect(offline.destination);
+  const rendered = await offline.startRendering();
+  const bytes = encodeWav([rendered.getChannelData(0), rendered.getChannelData(1)], sr);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const b64 = btoa(binary);
+  $('wav').textContent = 'WAVBASE64 ' + b64;
+  $('level').textContent = 'rendered 6 s';
+  document.title = 'rendered';
+  try { await fetch('http://127.0.0.1:5299/wav', { method: 'POST', body: b64, mode: 'no-cors' }); $('level').textContent = 'posted'; } catch (error) { $('wav').textContent = 'POSTERR ' + error; }
+};
+const query = new URLSearchParams(location.search);
+for (const key of ['delay', 'r1', 'r2', 'dec', 'pitch', 'fb', 'drive', 'lvl']) {
+  const value = query.get(key);
+  if (value !== null) { $(key).value = value; $(key).dispatchEvent(new Event('input')); }
+}
+if (query.has('auto')) setTimeout(() => { try { $('render').click(); } catch (error) { $('wav').textContent = 'CLICKERR ' + error; } }, 400);
+</script>

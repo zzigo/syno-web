@@ -1,7 +1,7 @@
 <script lang="ts">
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
-  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2 } from '@lucide/svelte';
+  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box } from '@lucide/svelte';
   import FooterMore from './components/FooterMore.svelte';
   import SharePatch from './components/SharePatch.svelte';
   import {patchSnapshot,patchFromHash,embedOptions,type PatchSnapshot} from './core/shared-patch';
@@ -78,7 +78,7 @@
   let libraryPinned=$state(savedLibraryPin());
   function toggleLibraryPin(){libraryPinned=!libraryPinned;library=true;try{localStorage.setItem('syno.lab.libraryPinned',String(libraryPinned));}catch{}}
   let workspace:Workspace;let pods=$state<string[]>(['editor']),palette=$state(false),query=$state(''),library=$state(savedLibraryPin()),librarySearch=$state('');
-  let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
+  let assetError=$state<string|undefined>();let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
   const naturalCompare=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
   interface StudyGroupItem {
@@ -160,7 +160,7 @@
     };
   }).filter(g=>g.studies.length>0||g.subgroups?.length||matchesQuery(g.name)));
   const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length+(g.subgroups?.reduce((subAcc, s) => subAcc + s.studies.length, 0) ?? 0),0));
-  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'score' as PodId,label:'Score notation',key:'3',icon:Music},{id:'events' as PodId,label:'Event stream',key:'4',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'5',icon:Bot}];
+  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'score' as PodId,label:'Score notation',key:'3',icon:Music},{id:'events' as PodId,label:'Event stream',key:'4',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'5',icon:Bot},{id:'world' as PodId,label:'WORLD spatial',key:'6',icon:Box}];
   const commands=$derived([
     ...(['sc','sa','sx'] as const).map((mode,index)=>({name:`Sequence behavior: ${['continuous','articulated','spatial'][index]}`,key:'',run:()=>{replaceSource(setSequenceMessage(session.source,mode),session.title);focusEditor();}})),
     {name:'Play / apply score',key:'⌘ ↵',run:()=>void play()},
@@ -197,6 +197,7 @@
     {name:'Speakers · overlay on FOLD',key:'',run:()=>session.spatialOverlay=!session.spatialOverlay},
     {name:'Capture formats / settings',key:'Alt Shift V',run:()=>window.dispatchEvent(new Event('syno:capture-settings'))},
     {name:'Save scene PNG',key:'Alt P',run:()=>window.dispatchEvent(new Event('syno:capture-image'))},
+    {name:'Clear cached voices (l[] phrases)',key:'',run:()=>void import('./audio/lyric-cache').then(async m=>{const before=await m.voiceCacheStats();await m.clearVoices();session.message=`Voice cache cleared · ${before.phrases} phrases · ${(before.bytes/1048576).toFixed(1)} MB`;})},
     {name:'Toggle command subtitles',key:'Alt C',run:()=>window.dispatchEvent(new Event('syno:captions'))},
     {name:'Toggle capture frame',key:'Alt G',run:()=>window.dispatchEvent(new Event('syno:guide'))},
     {name:'Share patch link',key:'',run:openShare},
@@ -219,7 +220,7 @@
     if(mod&&['p','k'].includes(e.key.toLowerCase())){e.preventDefault();togglePalette();}
     else if(mod&&e.key==='.'){e.preventDefault();stop();}
     else if(mod&&e.key==='Enter'&&!e.altKey){e.preventDefault();void play();}
-    else if(mod&&['1','2','3','4','5'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
+    else if(mod&&['1','2','3','4','5','6'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();}
     else if(mod&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();toggleLoop();}
@@ -234,6 +235,8 @@
   $effect(()=>{const canonical=session.score.canonical;const current=++hashGeneration;void sha256(canonical).then(hash=>{if(current===hashGeneration)session.hash=hash;});});
   $effect(()=>{if(palette&&commandInput)commandInput.focus();});
   onMount(()=>{
+    const worldAssetError=(event:Event)=>{assetError=(event as CustomEvent<string|undefined>).detail;};window.addEventListener('syno:world-asset-error',worldAssetError);
+    const openWorld=()=>workspace?.open('world');window.addEventListener('syno:open-world',openWorld);
     void readSharedLink();window.addEventListener('hashchange',readSharedLink);const storageChanged=(event:StorageEvent)=>{if(event.key===LOCAL_PATCHES_KEY)refreshLocalLibrary();};window.addEventListener('storage',storageChanged);
     // Panic runs before focused editors, modals or dock panels consume keyboard events.
     const panic=(e:KeyboardEvent)=>{
@@ -294,9 +297,9 @@
       const ids=engine.running?engine.activeSourceIds:[];
       const signature=ids.join(',');if(signature!==previousIds){previousIds=signature;session.activeIds=ids;}
     }
-    tick();return()=>{shareRead++;window.removeEventListener('hashchange',readSharedLink);window.removeEventListener('storage',storageChanged);window.removeEventListener('keydown',panic,{capture:true});window.removeEventListener('syno:commands',togglePalette);cancelAnimationFrame(frame);void engine.dispose();};
+    tick();return()=>{shareRead++;window.removeEventListener('syno:world-asset-error',worldAssetError);window.removeEventListener('syno:open-world',openWorld);window.removeEventListener('hashchange',readSharedLink);window.removeEventListener('storage',storageChanged);window.removeEventListener('keydown',panic,{capture:true});window.removeEventListener('syno:commands',togglePalette);cancelAnimationFrame(frame);void engine.dispose();};
   });
-  async function importFile(e:Event){const input=e.target as HTMLInputElement;const file=input.files?.[0];if(file){if(file.size>64000){session.message='Score exceeds 64,000 characters.';}else workspace?.openFile(await file.text(),file.name,file.name);}input.value='';}
+  async function importFile(e:Event){const input=e.target as HTMLInputElement;const file=input.files?.[0];if(file){if(/\.glb$/i.test(file.name)){window.dispatchEvent(new CustomEvent('syno:import-world-asset',{detail:file}));}else if(file.size>64000){session.message='Score exceeds 64,000 characters.';}else workspace?.openFile(await file.text(),file.name,file.name);}input.value='';}
   function seedChange(){session.seed=Math.max(0,Math.min(4294967295,Math.round(session.seed||0)));updateSource(session.source);}
 </script>
 <svelte:window onkeydown={keydown}/>
@@ -323,7 +326,7 @@
       <div class="ribbon-top">{#each podActions as pod}<button class:active={pods.includes(pod.id)} class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,pod.id)} ondragend={endPodDrag} onclick={()=>togglePod(pod.id)} title={`${pod.label} · drag to dock (Cmd+${pod.key})`} aria-label={pod.label} aria-pressed={pods.includes(pod.id)}><pod.icon size={19}/><span>{pod.key}</span></button>{/each}
         <div class="ribbon-divider"></div>
         <button class="ribbon-button" class:active={library} onclick={()=>{library=!library;palette=false;}} title="Studies" aria-label="Studies"><Library size={19}/></button>
-        <button class="ribbon-button" onclick={()=>fileInput.click()} title="Import score" aria-label="Import score"><Upload size={18}/></button>
+        <button class="ribbon-button" onclick={()=>fileInput.click()} title="Import score or GLB" aria-label="Import score or GLB"><Upload size={18}/></button>
         <button class="ribbon-button" onclick={save} title="Save score (Cmd+S)" aria-label="Save score"><Download size={18}/></button>
         <button class="ribbon-button" onclick={openShare} title="Share patch link / save local copy" aria-label="Share patch"><Share2 size={18}/></button>
       </div>
@@ -371,7 +374,7 @@
 <div class="footer-group monitor-group" role="group" aria-label="Audio monitor"><button class="audio-health" aria-label="Audio health monitor" title={`Audio ${session.audioHealth.state} · ${session.audioHealth.voices} voices · ${session.audioHealth.reverbs} shared reverbs · ${session.audioHealth.late} late · ${session.audioHealth.dropped} dropped · ${session.audioHealth.invalid} invalid`} onclick={()=>workspace?.open('events')}>{session.audioHealth.invalid||session.audioHealth.error?'AUDIO !':`AUDIO ${session.audioHealth.voices}v`}</button><span class="status-indicator" class:invalid={session.score.diagnostics.length>0} class:live={session.playing}></span><span class="status-message" role="status">{session.score.diagnostics[0]?.message||session.message}</span></div>
 <FooterMore onseed={seedChange} onreset={()=>workspace?.reset()} onaudio={()=>workspace?.open('events')}/></footer>
 </div>
-<input type="file" accept=".syn,.syno,.txt,text/plain" bind:this={fileInput} onchange={(e)=>void importFile(e)} hidden/>
+<input type="file" accept=".glb,.syn,.syno,.txt,text/plain" bind:this={fileInput} onchange={(e)=>void importFile(e)} hidden/>
 {#if palette}<div class="palette-backdrop" role="presentation" onclick={(e)=>{if(e.target===e.currentTarget)palette=false;}}><dialog open class="command-palette" aria-modal="true" aria-label="Command palette"><div class="command-search"><Command size={18}/><input bind:this={commandInput} aria-label="Search commands" bind:value={query} placeholder="What would you like to do?" onkeydown={(e)=>{if(e.key==='Enter'&&commands[0]){e.preventDefault();execute(commands[0].run);}}}/><button class="icon-button" onclick={()=>palette=false} aria-label="Close commands"><X size={16}/></button></div><div class="command-results">{#each commands as command}<button onclick={()=>execute(command.run)}><span>{command.name}</span><kbd>{command.key}</kbd></button>{/each}{#if !commands.length}<p>No matching commands.</p>{/if}</div></dialog></div>{/if}
 
 <PerformanceControls/><AudioMixer/><AudioRender/>
@@ -402,7 +405,9 @@
     </dialog>
   </div>
 {/if}
+{#if assetError}<div class="asset-error" role="alert"><span>{assetError}</span><button onclick={()=>assetError=undefined} aria-label="Dismiss asset error">×</button></div>{/if}
 <style>
+ .asset-error{position:fixed;z-index:100;left:50%;top:48px;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:12px;background:#16201b;border:1px solid var(--line);color:var(--coral);font:12px var(--mono)}.asset-error span{flex:1}.asset-error button{border:0;background:none;padding:4px;color:inherit}
   .local-library-empty{font-size:10px;line-height:1.5;color:var(--dim);padding:0 12px 8px}
   .library-search-box{position:relative;display:flex;align-items:center;margin:4px 0 10px;padding:0 2px}
   .library-search-box input{width:100%;min-width:0;background:#0d1613;color:#d5e7d3;border:1px solid #2d3e33;border-radius:3px;padding:6px 24px 6px 8px;font:11px var(--mono)}

@@ -49,12 +49,17 @@ test('a per-cell volume is a stepped ramp, not a silent collapse',()=>{
  assert.equal(s.events[0].volume.start,2);
 });
 
-test('per-cell delay or reverb in a continuous sequence is a precise error',()=>{
+test('per-cell delay or reverb keeps a continuous sequence articulated',()=>{
  const delay=compile("a[m 33d0.1 40d0.4]v5e0");
- assert.match(delay.diagnostics[0].message,/articulated mode !sa/);
+ assert.deepEqual(delay.diagnostics,[]);
+ assert.equal(delay.events.length,2,'one voice cannot retrigger an echo, so the cells stay separate');
+ assert.equal(delay.events[1].delay?.start,0.4);
  const reverb=compile("a[m 33r1 40r6]v5e0");
- assert.match(reverb.diagnostics[0].message,/articulated mode !sa/);
- // The same modifier is fine when every cell is its own voice.
+ assert.equal(reverb.events.length,2);
+ assert.equal(reverb.events[1].reverb,6);
+ // The same value on every cell still merges into one continuous voice.
+ assert.equal(compile("a[m 33d0.1 40d0.1]v5e0").events.length,1);
+ // An explicit articulated mode keeps working as before.
  assert.deepEqual(compile("!sa a[m 33d0.1 40d0.4]v5e0").diagnostics,[]);
 });
 

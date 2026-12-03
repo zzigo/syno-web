@@ -12,7 +12,7 @@ test('retains v1 sound atom, sweep, pan and ADSR semantics',()=>{
   assert.deepEqual(e.freq,{start:100,end:300,duration:1});assert.deepEqual(e.pan,{start:-1,end:1,duration:1});assert.equal(e.envelope,'9159');assert.equal(e.reverb,3);
 });
 test('presets compile with bounded finite values',()=>{
-  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0);
+  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0||s.world,'A preset must contain sounds or a WORLD scene.');
     // The full Stria reconstruction is deliberately 949 s; every other preset
     // stays inside the four-minute browsing bound.
     const bound=p.file==='pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn'?960:240;
@@ -40,7 +40,7 @@ test('comments alter source positions without altering musical event data',()=>{
   assert.equal(compile("s220'1 # comment").canonical,compile("  s220'1 ").canonical);
 });
 test('unknown syntax and missing arguments reject the whole score',()=>{
-  for(const source of ["s220'1 garbage","F0>10 s220","fm=s*:s*\nfm220",'s220v0>10\'1','s220p2','s220x3',"s220'0",'(s220','s220)','n9']){
+  for(const source of ["s220'1 garbage","F0>10 s220","fm=s*:s*\nfm220",'s220v0>10\'1','s220p2','s220y3',"s220'0",'(s220','s220)','n9']){
     const s=compile(source);assert.ok(s.diagnostics.length,source);assert.equal(s.events.length,0,source);
   }
 });
