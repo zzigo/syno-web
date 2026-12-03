@@ -386,6 +386,12 @@
     "category": "Chords"
   },
   {
+    "name": "11 · Arpeggio orders",
+    "detail": "'arp straight / down / looped / written order / obbligato / seeded random",
+    "file": "chords/11-Arpeggio.syn",
+    "category": "Chords"
+  },
+  {
     "name": "Chords · Articulations & local FX",
     "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
     "file": "Chords-articulations.syn",

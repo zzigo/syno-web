@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>arp envelope</title>
+<style>body{margin:0;background:#0b1011;padding:20px;display:flex;gap:40px;align-items:center}.envelope-mini{background:#0c1410}</style>
+<div id="app"></div>
+<script type="module">
+import '/src/style.css';
+import { mount } from 'svelte';
+import { session, replaceSource } from '/src/state.svelte.ts';
+import { compile } from '/src/core/parser.ts';
+import EnvelopeMini from '/src/components/EnvelopeMini.svelte';
+replaceSource("!b60\ns[cm gm fm]'arp5l",'arp','arp.syn');
+session.score=compile(session.source,session.seed);
+session.envelopeOwner='editor';
+session.envelopeCursor=session.source.indexOf("'arp5l")+2;
+mount(EnvelopeMini,{target:document.getElementById('app')});
+</script>

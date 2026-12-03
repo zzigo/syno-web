@@ -25,6 +25,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['effects/03-Strudel-triangle-study.syn','03 · Strudel triangle study','Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay'],
   ['effects/04-Bus-room-and-delay.syn','04 · Bus room & delay','Shared output bus {} with 12s cathedral tail and 250ms stereo delay'],
   ['chords/10-Biomorphic-growth.syn','10 · Biomorphic growth in chords','G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields'],
+  ['chords/11-Arpeggio.syn','11 · Arpeggio orders',"'arp straight / down / looped / written order / obbligato / seeded random"],
   ['chords/09-Random-and-unions.syn','09 · Random chords and unions','?/? random chord and bass / ?+? chord union / c+g/e composite collections'],
   ['chords/vogler/01-Diminished-departure.syn','01 · Diminished departure','Four fixed voices / chromatic bass / diminished-first schema'],
  ['chords/vogler/02-Omnibus-comparison.syn','02 · Omnibus comparison','Ordinary vs diminished links / identical registers / independent lines'],

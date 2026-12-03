@@ -1,0 +1,117 @@
+/**
+ * Chord arpeggio order for the talea operator: 'arp, 'arpd, 'arp5s, 'arp5l,
+ * 'arp5s014235, 'arp5s15? and 'arp5s?.
+ *
+ * The number is the highest chord-tone index (0 = the lowest note of the
+ * voicing, 1 the next one, …). The letter is the order: s straight up,
+ * d straight down, l looped up–down. An optional digit string after the letter
+ * is a written order; with a trailing ? it is instead the number of obbligato
+ * attacks, and the remaining attacks take seeded random tones from the span.
+ *
+ * The chord gate is divided into sixteenth-note attacks at the written tempo,
+ * so `s[cm gm fm]'arp5s` at 60 BPM plays sixteen attacks per bar.
+ */
+export interface ArpeggioSpec {
+  span: number;
+  mode: 's' | 'd' | 'l';
+  order?: number[];
+  obbligato?: number;
+  random: boolean;
+}
+
+export const ARPEGGIO_MAX_SPAN = 15;
+export const ARPEGGIO_MAX_ATTACKS = 64;
+/** `'arp` is 0 1 2 3 and `'arpd` is 4 3 2 1 0, as the reference patterns read. */
+export const ARPEGGIO_DEFAULT_STRAIGHT = 3;
+export const ARPEGGIO_DEFAULT_DOWN = 4;
+
+/** Read one arpeggio operator starting at `at` (the text at `at` must begin with arp). */
+export function readArpeggio(text: string, at = 0): { spec: ArpeggioSpec; end: number } {
+  if (!text.startsWith('arp', at)) throw new Error('An arpeggio operator starts with arp.');
+  let i = at + 3;
+  const digits = (): string => {
+    let out = '';
+    while (i < text.length && text[i] >= '0' && text[i] <= '9') out += text[i++];
+    return out;
+  };
+  const spanText = digits();
+  let mode: 's' | 'd' | 'l' | undefined;
+  if (i < text.length && (text[i] === 's' || text[i] === 'd' || text[i] === 'l')) mode = text[i++] as 's' | 'd' | 'l';
+  const resolvedMode: 's' | 'd' | 'l' = mode ?? 's';
+  const span = spanText ? Number(spanText) : resolvedMode === 'd' ? ARPEGGIO_DEFAULT_DOWN : ARPEGGIO_DEFAULT_STRAIGHT;
+  if (!Number.isInteger(span) || span < 0 || span > ARPEGGIO_MAX_SPAN) throw new Error(`Arpeggio span is 0–${ARPEGGIO_MAX_SPAN}.`);
+  const extra = digits();
+  let order: number[] | undefined;
+  let obbligato: number | undefined;
+  let random = false;
+  if (i < text.length && text[i] === '?') {
+    i++;
+    random = true;
+    if (extra) obbligato = Number(extra);
+    if (obbligato !== undefined && !(obbligato >= 1 && obbligato <= ARPEGGIO_MAX_ATTACKS)) throw new Error(`Arpeggio obbligato is 1–${ARPEGGIO_MAX_ATTACKS} attacks.`);
+  } else if (extra) {
+    order = [...extra].map(Number);
+    if (order.some(value => value > span)) throw new Error(`Arpeggio order uses indices 0–${span}.`);
+  }
+  if (order && mode === 'l') throw new Error('A looped arpeggio takes no written order; write it with s or d.');
+  if (i < text.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arp5s014235, 'arp5s15?, 'arp5s?.");
+  return { spec: { span, mode: resolvedMode, order, obbligato, random }, end: i };
+}
+
+/** One cycle of the order: up, down or looped up–down. */
+export function arpeggioBase(spec: ArpeggioSpec): number[] {
+  if (spec.order) return [...spec.order];
+  const up = Array.from({ length: spec.span + 1 }, (_, index) => index);
+  if (spec.mode === 's') return up;
+  if (spec.mode === 'd') return up.reverse();
+  return [...up, ...up.slice(1, -1).reverse()];
+}
+
+/** Deterministic stream for random tones: no Math.random, stable for a seed and position. */
+export function arpeggioDraw(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Number of sixteenth-note attacks across a chord gate at a tempo. */
+export function arpeggioAttacks(gate: number, bpm: number): number {
+  const step = 60 / bpm / 4;
+  return Math.max(1, Math.min(ARPEGGIO_MAX_ATTACKS, Math.round(gate / step)));
+}
+
+/** The chord-tone index played by every attack of one chord. */
+export function arpeggioPlan(spec: ArpeggioSpec, gate: number, bpm: number, draw: () => number): number[] {
+  const attacks = arpeggioAttacks(gate, bpm);
+  const base = arpeggioBase(spec);
+  const plan: number[] = [];
+  for (let i = 0; i < attacks; i++) {
+    const fixed = !spec.random || (spec.obbligato !== undefined && i < spec.obbligato);
+    plan.push(fixed ? base[i % base.length] : Math.floor(draw() * (spec.span + 1)));
+  }
+  return plan;
+}
+
+/** The arpeggio operator under the caret, for the header envelope preview. */
+export function arpeggioAt(source: string, cursor: number): { spec: ArpeggioSpec; from: number; to: number } | undefined {
+  const start = source.lastIndexOf('\n', Math.max(0, cursor - 1)) + 1;
+  const end = source.indexOf('\n', cursor);
+  const stop = end < 0 ? source.length : end;
+  const line = source.slice(start, stop);
+  for (const match of line.matchAll(/'arp[a-z0-9?]*/gi)) {
+    const from = start + match.index!;
+    const to = from + match[0].length;
+    if (cursor < from || cursor > to) continue;
+    try {
+      const { spec, end: parsed } = readArpeggio(match[0].slice(1));
+      if (parsed === match[0].length - 1) return { spec, from, to };
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}

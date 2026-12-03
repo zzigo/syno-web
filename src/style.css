@@ -193,3 +193,7 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .syno-world.syno-axis-z{color:var(--axis-z-world)}
 .syno-size{color:var(--size)}
 .syno-world.syno-size{color:var(--size-world)}
+/* Arpeggio at the cursor: the header envelope viewer shows its attack train in amber. */
+.envelope-mini.arp .envelope-line{stroke:#ffd08a;stroke-width:1.05}
+.envelope-mini.arp .envelope-fill{fill:#ffd08a14}
+.envelope-mini.arp text{fill:#e2c48f}

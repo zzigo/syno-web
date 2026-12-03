@@ -1,6 +1,7 @@
 import {simsModel} from '../packages/world/sims';
 import {parseChordExpression,resolveChordExpression,hasRandomChord} from './chord-expressions';
 import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
+import {readArpeggio,arpeggioPlan,arpeggioBase,arpeggioDraw,type ArpeggioSpec} from './arpeggio';
 import {normalizeScoreSeparators} from './score-separators';
 import {alignApomicticMotif} from './apomixis';
 import {speakerPreset} from './speaker-presets';
@@ -99,7 +100,7 @@ export function extractLocalCellModifiers(raw: string): { base: string; modifier
 export interface RhythmTransform {
   kind: 'up' | 'down' | 'palindrome' | 'reverse' | 'euclid' | 'chordArtic' | 'regular' | 'mask' | 'talea';
   euclid?: { k: number; n: number; rotation?: number };
-  chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum'; delay?: number };
+  chordArtic?: { style: 'pad' | 'block' | 'up' | 'down' | 'alberti' | 'strum' | 'arp'; delay?: number; arp?: ArpeggioSpec };
   regular?: { count: number };
   mask?: { bits: number[] };
   talea?: { raw: string; modulor?: number; rawOffset?: number };
@@ -1916,6 +1917,18 @@ class Reader {
             if (binaryTokens.length > 1 && binaryTokens.every(t => t === '0' || t === '1')) {
               transforms.push({ kind: 'mask', mask: { bits: binaryTokens.map(Number) } });
             } else {
+              const arpBody = remainderToBracket.trim();
+              if (arpBody.toLowerCase().startsWith('arp')) {
+                let spec: ArpeggioSpec;
+                try {
+                  const read = readArpeggio(arpBody.toLowerCase());
+                  if (read.end !== arpBody.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. '[arp5s]'.");
+                  spec = read.spec;
+                } catch (error) { this.error(error instanceof Error ? error.message : String(error)); }
+                transforms.push({ kind: 'chordArtic', chordArtic: { style: 'arp', arp: spec } });
+                result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
+                continue;
+              }
               let innerP = 0;
               while (innerP < remainderToBracket.length) {
                 while (/[\s,]/.test(remainderToBracket[innerP] || '')) innerP++;
@@ -1977,12 +1990,20 @@ class Reader {
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
-        const wordMatch = this.text.slice(this.p).match(/^(pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
+        const wordMatch = this.text.slice(this.p).match(/^(arp[a-z0-9?]*|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
         if (wordMatch) {
           const fullWord = wordMatch[0];
           this.p += fullWord.length;
           const lower = fullWord.toLowerCase();
-          if (lower.startsWith('pad') || lower.startsWith('block')) {
+          if (lower.startsWith('arp')) {
+            let spec: ArpeggioSpec;
+            try {
+              const read = readArpeggio(lower);
+              if (read.end !== lower.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arp5s014235, 'arp5s15?, 'arp5s?.");
+              spec = read.spec;
+            } catch (error) { this.error(error instanceof Error ? error.message : String(error)); }
+            result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'arp', arp: spec } }];
+          } else if (lower.startsWith('pad') || lower.startsWith('block')) {
             result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: lower.startsWith('pad') ? 'pad' : 'block' } }];
           } else if (lower.startsWith('alberti')) {
             result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'alberti' } }];
@@ -3030,6 +3051,22 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                 const part = { ...copy, chord, freq: { value: hz }, duration: noteDur, gateExplicit: true };
                 if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
                 emit([part], base + n.offset + time + noteOffset, args, call, depth + 1);
+              }
+            } else if (artic === 'arp') {
+              // Arpeggio: the chord tones in the written order, one sixteenth-note attack grid.
+              const arpSpec = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.arp ?? { span: 3, mode: 's' as const, random: false };
+              const tones = [...new Set([...voicing.left, ...voicing.right])].sort((a, b) => a - b);
+              const bpm = [...(result.tempos ?? [])].filter(x => x.t <= base + n.offset + time + 1e-9).at(-1)?.bpm ?? 60;
+              const draw = arpeggioDraw((result.seed ^ Math.imul(cycle + 1, 0x9e3779b9) ^ Math.imul((chordLeaf?.from ?? 0) + 1, 0x85ebca6b) ^ Math.imul(tones.length, 0xc2b2ae35)) >>> 0);
+              const plan = arpeggioPlan(arpSpec, chordSpan, bpm, draw);
+              const attackGate = chordSpan / plan.length;
+              for (let attack = 0; attack < plan.length; attack++) {
+                const index = plan[attack];
+                const midi = tones[index % tones.length] + 12 * Math.floor(index / tones.length);
+                const hz = 440 * 2 ** ((midi - 69) / 12);
+                const part = { ...copy, chord, freq: { value: hz }, duration: attackGate, gateExplicit: true };
+                if (chordLeaf?.from !== undefined && chordLeaf?.to !== undefined) { part.from = chordLeaf.from; part.to = chordLeaf.to; }
+                emit([part], base + n.offset + time + attack * attackGate, args, call, depth + 1);
               }
             } else {
               // Default: alberti

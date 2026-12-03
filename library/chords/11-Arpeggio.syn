@@ -1,0 +1,44 @@
+# CHORDS 11 — Arpeggio orders for the talea
+#
+# 'arp reads the chord tones of a chord list from 0 (the lowest note of the
+# voicing) upward and plays them as sixteenth-note attacks across each chord
+# gate, at the written tempo. The letter is the order:
+#   s straight up       0 1 2 3 by default
+#   d straight down     4 3 2 1 0 by default
+#   l looped up–down    0 … N, N−1 … 1
+# A written order after s or d replaces the default: 'arp5s014235.
+# With ? the remaining attacks are seeded random:
+#   'arp5s?   every attack random
+#   'arp5s15? the first fifteen attacks obbligato, the rest random
+# The header envelope viewer shows the current arpeggio as an amber attack
+# train while the cursor sits inside the operator.
+!b100
+
+;straight
+# 0 1 2 3
+s[cm gm fm]'arp5s
+
+;down
+# 4 3 2 1 0
+s[cm gm fm]'arpd
+
+;looped
+# 0 1 2 3 4 5 4 3 2 1
+s[cm gm fm]'arp5l
+
+;custom
+# 0 1 4 2 3 5
+s[cm gm fm]'arp5s014235
+
+;obbligato
+# the first 15 attacks fixed, the rest seeded random
+s[cm gm fm]'arp5s15?
+
+;random
+# all random, same seed every play
+s[cm gm fm]'arp5s?
+
+;slow
+# slower chords make the arpeggio breathe
+!b60
+s[c add9 fm9 g7+]'arp5l

@@ -448,6 +448,13 @@ export const libraryStudies = [
     "category": "Chords"
   },
   {
+    "name": "11 · Arpeggio orders",
+    "detail": "'arp straight / down / looped / written order / obbligato / seeded random",
+    "file": "chords/11-Arpeggio.syn",
+    "code": "# CHORDS 11 — Arpeggio orders for the talea\n#\n# 'arp reads the chord tones of a chord list from 0 (the lowest note of the\n# voicing) upward and plays them as sixteenth-note attacks across each chord\n# gate, at the written tempo. The letter is the order:\n#   s straight up       0 1 2 3 by default\n#   d straight down     4 3 2 1 0 by default\n#   l looped up–down    0 … N, N−1 … 1\n# A written order after s or d replaces the default: 'arp5s014235.\n# With ? the remaining attacks are seeded random:\n#   'arp5s?   every attack random\n#   'arp5s15? the first fifteen attacks obbligato, the rest random\n# The header envelope viewer shows the current arpeggio as an amber attack\n# train while the cursor sits inside the operator.\n!b100\n\n;straight\n# 0 1 2 3\ns[cm gm fm]'arp5s\n\n;down\n# 4 3 2 1 0\ns[cm gm fm]'arpd\n\n;looped\n# 0 1 2 3 4 5 4 3 2 1\ns[cm gm fm]'arp5l\n\n;custom\n# 0 1 4 2 3 5\ns[cm gm fm]'arp5s014235\n\n;obbligato\n# the first 15 attacks fixed, the rest seeded random\ns[cm gm fm]'arp5s15?\n\n;random\n# all random, same seed every play\ns[cm gm fm]'arp5s?\n\n;slow\n# slower chords make the arpeggio breathe\n!b60\ns[c add9 fm9 g7+]'arp5l\n",
+    "category": "Chords"
+  },
+  {
     "name": "Chords · Articulations & local FX",
     "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
     "file": "Chords-articulations.syn",
