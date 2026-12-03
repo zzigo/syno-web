@@ -8,6 +8,7 @@
   import {cameraAt,move,drawWorld,type Camera} from '../packages/world/renderer';
   import {directedFrame} from '../packages/world/camera-direction';
   import {lyricCaption} from '../core/lyrics';
+  import {viewState,viewFilter} from '../packages/world/view-fx';
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
@@ -54,7 +55,7 @@
   function toggleDirection(){directed=!directed;}
   onMount(()=>{
     const ctx=canvas.getContext('2d');if(!ctx)return;
-    let mounted=true,loading=false,previewTime=0;
+    let mounted=true,loading=false,previewTime=0,lastFilter='';
     let three:import('../packages/world/three-renderer').ThreeWorldRenderer|undefined;
     const activeCanvas=()=>canvasMode?canvas:webglCanvas;
     let frame=0,last=0;
@@ -105,6 +106,9 @@
       const playing=engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
       const time=playing?engine.audibleTime:previewTime,simsTime=playing?engine.audibleTime:0;
       const shot=directed?directedFrame(world,time,seed):undefined;
+      // view[]: whole-frame image processes on the same clock (light, blur, contrast, colour, invert, strobe).
+      const filter=world.view?viewFilter(viewState(world,time)):'none';
+      if(filter!==lastFilter){lastFilter=filter;for(const target of [canvas,webglCanvas])target.style.filter=filter==='none'?'':filter;}
       if(shot){camera.position=[...shot.camera.position];camera.yaw=shot.camera.yaw;camera.pitch=shot.camera.pitch;}
       shotLabel=world.camera?shot?shot.label:'free · C':'';
       const detected=roomAt(world,camera.position,roomId);if(detected!==roomId)roomId=detected;

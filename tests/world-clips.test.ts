@@ -71,6 +71,7 @@ test('the Schlemmer film: six named scenes, 98 s; paths, clips and shots fill th
  for(const f of figures){assert.ok(Math.abs(resolved(resolveMotion(f.motion!,clips)).period-98)<1e-9,f.name);assert.ok(Math.abs(f.path!.reduce((a,p)=>a+p.seconds,0)-98)<1e-9,f.name);}
  assert.equal(score.world!.camera!.shots.reduce((sum,s)=>sum+s.seconds,0),98);assert.equal(score.outputBuses.length,3);
  for(let t=0;t<98;t+=.25){const frame=directedFrame(score.world!,t)!;assert.ok(frame.camera.position.every(Number.isFinite),String(t));}
+ assert.equal(viewState(score.world!,0).v,0);assert.equal(viewState(score.world!,50).v,1);assert.equal(viewState(score.world!,97.9).v<.05,true);
  const rosa=figures[0];assert.deepEqual(pathPose(score.world!,rosa,90).position,[11,1,3]);assert.ok(Math.abs(pathPose(score.world!,rosa,90).heading)<1e-9);
 });
 test('path[] walks linearly between waypoints, stands on repeated points and faces its way',()=>{
@@ -83,4 +84,13 @@ test('path[] walks linearly between waypoints, stands on repeated points and fac
  const moving=emitterPosition(world,0,4)!;assert.deepEqual(moving,[3,1,1]);
  const shot=directedFrame(world,3)!;assert.ok(Math.abs(shot.camera.yaw+Math.PI/2)<1e-12,'track turns with the walker');
  for(const body of ["asset[a,room0,1,path[]]","sims[room0,1,path[room0'1]]","cube[room0,path[room0'1]]","asset[a,room0,1,path[room0'0]]"])assert.ok(compile('x['+body+']').diagnostics.length,body);
+});
+import {viewState,viewFilter} from '../src/packages/world/view-fx';
+test('view[] parses image processes and evaluates them on the score clock',()=>{
+ const score=compile("x[room0 view[v0>1'2 5h4 6h0 8v1>0'2 3c90 4f6>0'1] cam[top[room0]'10]]");assert.deepEqual(score.diagnostics,[]);
+ const world=score.world!;assert.deepEqual(world.view![0],{control:'v',at:0,from:0,to:1,seconds:2});assert.deepEqual(world.view![1],{control:'h',at:5,from:4,to:4,seconds:0});
+ assert.equal(viewState(world,1).v,.5);assert.equal(viewState(world,3).v,1);assert.equal(viewState(world,9).v,.5);assert.equal(viewState(world,11).v,.5,'loops with cam[]');
+ assert.equal(viewState(world,5.1).v,1);assert.equal(viewState(world,5.2).v,0,'strobe gate');assert.equal(viewState(world,6.2).v,1);
+ assert.equal(viewState(world,4.5).f,3);assert.equal(viewFilter(viewState(world,3.5)),'hue-rotate(90.0deg)');assert.equal(viewFilter(viewState(world,2.5)),'none');
+ for(const body of ['view[q1]','view[v5]','view[i2]',"view[v1>0'1",'view[v1] view[v0]'])assert.ok(compile('x['+body+']').diagnostics.length,body);
 });

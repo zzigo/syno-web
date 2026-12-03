@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: 0BSD
+// view[] image processes: a pure function of score time → CSS filter for the whole WORLD frame.
+import {VIEW_CONTROLS,type World,type ViewControl} from './model';
+export type ViewState=Record<ViewControl,number>;
+const DEFAULTS=Object.fromEntries(Object.entries(VIEW_CONTROLS).map(([k,v])=>[k,v[2]])) as ViewState;
+/** Loops with cam[] when there is one, else over the program's own end. */
+export function viewPeriod(world:World){
+ const cam=world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0);
+ return cam||Math.max(0,...(world.view??[]).map(s=>s.at+s.seconds));
+}
+export function viewState(world:World,time:number):ViewState{
+ const state={...DEFAULTS},segments=world.view;if(!segments?.length)return state;
+ const period=viewPeriod(world),t=period>0?((Math.max(0,time)%period)+period)%period:Math.max(0,time);
+ // Per control, the latest segment that has started wins; before its end it interpolates, after it holds.
+ for(const control of Object.keys(DEFAULTS) as ViewControl[]){
+  const started=segments.filter(s=>s.control===control&&s.at<=t).sort((a,b)=>a.at-b.at);
+  const segment=started.at(-1);if(!segment)continue;
+  const u=segment.seconds>0?Math.min(1,(t-segment.at)/segment.seconds):1;state[control]=segment.from+(segment.to-segment.from)*u;
+ }
+ // Strobe h: a square gate at h Hz on the light, on the same clock.
+ if(state.h>0&&Math.floor(t*state.h*2)%2===1)state.v=0;
+ return state;
+}
+export function viewFilter(state:ViewState){
+ const parts:string[]=[];
+ if(state.v!==1)parts.push(`brightness(${state.v.toFixed(3)})`);
+ if(state.x!==1)parts.push(`contrast(${state.x.toFixed(3)})`);
+ if(state.s!==1)parts.push(`saturate(${state.s.toFixed(3)})`);
+ if(state.c!==0)parts.push(`hue-rotate(${state.c.toFixed(1)}deg)`);
+ if(state.i!==0)parts.push(`invert(${state.i.toFixed(3)})`);
+ if(state.f>0)parts.push(`blur(${state.f.toFixed(2)}px)`);
+ return parts.join(' ')||'none';
+}

@@ -16,6 +16,8 @@
 # CAMERA · cam[kind[target,a,b]'s …]: wide close zoom track orbit low side top.
 #   Navigating frees the camera; C or R returns to the film.
 # VOICE · l_[…] voice-off with subtitles (English only for now).
+# VIEW · view[onset letter value or a>b 'seconds …] processes the whole image:
+#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe.
 # Every timeline sums to 98 s.
 
 !b120
@@ -58,6 +60,12 @@ fracture=(a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[
 guide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)
 electro=((drums)40 (fracture)5 (guide)10 z.25,.27,4000,20,.97,6'20v.06x3)
 schwarzv=(;54 electro ; z4,4.005,1000,50,.7,2'10v.14)
+
+# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the whole film)
+gust=(((n2v0>.3>0'7fb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])14)
+air=n1v.05e0'98fh2500d.5r9
+whistle=((n[1 ~ 1 1 ~]'1.4?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)14)
+wind=(gust air whistle)
 
 # ---- the stage
 x[
@@ -109,6 +117,14 @@ x[
     # schluss 14 · one close-up, the head in loop
     close[rosa]'14
   ]
+  view[
+    v0>1'4 s.25>1'14 f4>0'6
+    38x1.3
+    54x1.6 54c0>40'20 70h8 72h0
+    74i1>0'.6 74x1 74c0
+    84f3>0'2 84s1>0'4
+    94v1>0'4
+  ]
   player[room0[3,1.6,5.6]]
 ]
 
@@ -128,3 +144,4 @@ z.5,.51,2000,20,.5,1'10v.02 5l_[Three bodies. One machine.]v3'3r3
 s30v0'14
 )
 pit
+wind

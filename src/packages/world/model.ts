@@ -18,10 +18,15 @@ export const MAX_SHOTS=128;
 /** path[roomN[x,y,z]'s …]: each waypoint then the seconds spent walking to the next; the last walks back to the first. */
 export interface PathPoint {room:string;position:Vec3;seconds:number}
 export const MAX_PATH_POINTS=64;
+/** view[90v1>0'8 …]: image processes on the whole WORLD frame. onset (s) · letter · value or a>b · 'seconds. */
+export const VIEW_CONTROLS={v:[0,4,1],f:[0,40,0],x:[0,4,1],s:[0,4,1],c:[-360,360,0],i:[0,1,0],h:[0,30,0]} as const;
+export type ViewControl=keyof typeof VIEW_CONTROLS;
+export interface ViewSegment {control:ViewControl;at:number;from:number;to:number;seconds:number}
+export const MAX_VIEW_SEGMENTS=128;
 export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
-export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; generation?:{word:string;iterations:number} }
+export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
   constructor(public from:number, public to:number, message:string){super(message);}
 }
@@ -33,7 +38,7 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   let p=from;
   const rooms=new Map<string,Room>(), declared=new Set<string>(), props:Prop[]=[];
   let player:Player|undefined,hearing:World['hearing'],generation:World['generation'];
-  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];const shotTargets:{target:string;from:number;to:number}[]=[];
+  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];const shotTargets:{target:string;from:number;to:number}[]=[];
   const defaults:{room:string;position:Vec3;spawn:boolean}[]=[];
   const defaultPosition=(room:string,spawn=false):Vec3=>{const position:Vec3=[0,0,0];defaults.push({room,position,spawn});return position;};
   const fail=(message:string):never=>{throw new WorldError(p,Math.min(source.length,p+1),message);};
@@ -66,6 +71,19 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
         shots.push({kind:kind as ShotKind,target,args,seconds});shotTargets.push({target,from:shotFrom,to:p});skip();
       }
       p++;if(!shots.length)fail('cam[] needs at least one shot.');continue;
+    }
+    if(id==='view'){
+      // view[v0>1'3 90v1>0'8 70h8'2 84f6>0'2]: fade, light, blur, contrast, saturation, hue, invert, strobe.
+      if(view)fail('Declare view[] once per world.');expect('[');view=[];skip();
+      while(source[p]!==']'){
+        if(p>=source.length)fail('Close view[] with ].');if(view.length>=MAX_VIEW_SEGMENTS)fail('view[] accepts at most '+MAX_VIEW_SEGMENTS+' segments.');
+        let at=0;if(/[\d.]/.test(source[p]??'')){at=number(0,1e6);}
+        const control=source[p] as ViewControl;if(!(control in VIEW_CONTROLS))fail('view[] controls: v light, f blur, x contrast, s saturation, c hue, i invert, h strobe.');p++;
+        const [min,max]=VIEW_CONTROLS[control];const from=number(min,max);let to=from;if(source[p]==='>'){p++;to=number(min,max);}
+        let seconds=from===to?0:1;if(source[p]==="'"){p++;seconds=number(0,1e6);}
+        view.push({control,at,from,to,seconds});skip();
+      }
+      p++;continue;
     }
     if(id==='place'){expect('[');const loc=location();expect(']');room(loc.room).origin=loc.position;continue;}
     if(id==='link'){
@@ -130,5 +148,5 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
   // Resolve omitted locations after every room declaration, including forward references.
   for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
-  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(generation?{generation}:{})},to:p};
+  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(generation?{generation}:{})},to:p};
 }

@@ -621,7 +621,19 @@ class Reader {
     if(!steps.length)this.error('A scrub pattern needs at least one position.');
     return steps;
   }
+  /** Longest @alias written at the cursor (with or without its @ key); suffixes may follow it directly ('@runitv4). */
+  aliasAt():{name:string;target:string}|undefined{
+    if(this.peek()!=='@')return undefined;const rest=this.text.slice(this.p+1);let name='',target:string|undefined;
+    for(const key of this.aliases.keys()){const alias=key.startsWith('@')?key.slice(1):key;if(alias.length>name.length&&rest.startsWith(alias)){name=alias;target=this.aliases.get(key);}}
+    return name&&target!==undefined?{name,target:target.trim()}:undefined;
+  }
   time(tempo=this.tempo){
+    // '@runit with @runit= n0.25: a stored time reads like the written one (n/b units, ratios).
+    const alias=this.aliasAt();
+    if(alias&&!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(alias.target)){
+      if(!/^[nb]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?$/.test(alias.target))this.error('Variable @'+alias.name+' holds "'+alias.target+'", not a number or a time; use seconds, n4, b2 or 1/3.');
+      this.p+=1+alias.name.length;return this.timeText(alias.target,tempo);
+    }
     const scalar=this.scalarAt();
     if(scalar){
       this.p+=scalar.name.length;

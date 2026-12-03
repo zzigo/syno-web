@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compile } from '../src/core/parser';
+import { compile, eventData } from '../src/core/parser';
 
 test('z compiles the SuperCollider tweet defaults', () => {
   const score = compile("!b96\nz'6");
@@ -105,4 +105,10 @@ test('cursor help names z, j, y, ~ inside z, and sound x, and points at real Hel
     const command=at(token);assert.equal(command.section,section,token);assert.ok(titles.has(command.section),command.section);
   }
   assert.equal(contextCommandAt("s[220 ~ 330]'1",6)?.name,'Rest cell');
+});
+test('@variables holding times work in time positions, also with suffixes attached',()=>{
+  const withAlias=compile("!sc\n!b104\n@runit= n16\na[m 33 40f9>1 45 40p-1<1]'@runitv4e0\ns[bd sdp-1>1 hh.f9>3 bd]'@runitv5\n@gate= 0.4\ns220'@gate");
+  const written=compile("!sc\n!b104\na[m 33 40f9>1 45 40p-1<1]'n16v4e0\ns[bd sdp-1>1 hh.f9>3 bd]'n16v5\ns220'0.4");
+  assert.deepEqual(withAlias.diagnostics,[]);assert.deepEqual(eventData(withAlias),eventData(written));
+  assert.match(compile("!b104\n@bad= hello\ns220'@bad").diagnostics[0].message,/not a number or a time/);
 });

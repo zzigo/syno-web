@@ -142,6 +142,28 @@ x[room0[6,4,6] asset[kunstfigur01,room0[3,1,3],2,name[fig]]
 
 “Front” is +Z, the glTF front of an unrotated asset. The directed camera is the WORLD view **and the DBAP listener** while this editor plays: a close-up brings its figure near and centred, a wide shot recedes. Any navigation (keys, drag, wheel, touch) frees the camera; the label at the lower left shows the shot or `free · C`; **C** toggles direction, **R** resets and returns to it. Pure and tested in `src/packages/world/camera-direction.ts`. Offline N-channel render still uses the written listener; the film camera is not yet automated offline.
 
+### Image processes · view[]
+
+```syno
+x[room0 asset[kunstfigur01,room0[1.5,1,1.5],2,name[fig]]
+  view[v0>1'4 s.25>1'14 54c0>40'20 70h8 72h0 94v1>0'4]
+  cam[wide[fig]'98]]
+```
+
+`view[…]` processes the whole WORLD frame on the same clock as `cam[]`, clips and paths, and loops with `cam[]` (or over its own end when there is no camera). Each segment is: optional onset in seconds, one letter, a value or a ramp `a>b`, and `'seconds` (default 1 for a ramp; a single value holds from its onset). Per letter, the latest segment that has started wins; it interpolates until its end, then holds.
+
+| letter | process | range | default |
+|---|---|---|---|
+| v | light: 0 black (fades), 1 normal, >1 overexposed | 0–4 | 1 |
+| f | blur in pixels, an image low-pass | 0–40 | 0 |
+| x | contrast | 0–4 | 1 |
+| s | saturation (0 grey) | 0–4 | 1 |
+| c | hue rotation in degrees | −360–360 | 0 |
+| i | invert | 0–1 | 0 |
+| h | strobe: a square gate on the light at h Hz | 0–30 | 0 |
+
+It is applied as a CSS filter on the WORLD canvas (Three and Canvas alike), so it costs no extra GPU pass; l_ subtitles stay unprocessed above it. Pure and tested in `src/packages/world/view-fx.ts`. Why not Hydra: `h[]` already renders its own layer behind the editors, would need the WORLD canvas routed in as a texture and would load Hydra for a fade; a `src(world)` bridge remains possible later for experimental processing. Not recorded by the scene capture (which records FOLD).
+
 ### Library assets and persistence
 
 `kunstfigur01` ships with the Library at `public/library/world/assets/kunstfigur01.glb` (generator: `tools/world-assets/build_kunstfigur.py`). Library GLBs use a **bare alias** without hash suffix and are fetched from the same origin on first use, then cached for the session; they need no drop. A dropped GLB with the same alias in IndexedDB takes precedence. A file you drop is stored once per browser origin: every score on that origin can name its alias without dropping it again. Another origin, browser or device still needs the original.

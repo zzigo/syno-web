@@ -32,3 +32,5 @@ Sims rest until Play. While playing, motors, gravity and room/floor contacts run
 `cam[wide[fig]'4 close[fig]'2 zoom[fig,6,.6]'6]` directs the view on the same clock: wide, close, zoom, track, orbit, low, side and top shots aimed at `name[]` entities or rooms. While playing, the directed camera is also the listener. Navigate to take the camera; C or R returns it to the film.
 
 `path[room0[1,1,1]'2 room0[5,1,1]'4 …]` makes an asset walk: each waypoint, then the seconds to the next; repeat a waypoint to stand. Sound and camera follow the walker.
+
+`view[v0>1'4 70h8 72h0 94v1>0'4]` processes the whole image on the same clock: v light (fades), f blur, x contrast, s saturation, c hue, i invert, h strobe.

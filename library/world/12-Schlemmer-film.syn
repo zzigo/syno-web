@@ -16,6 +16,10 @@
 # CAMERA · cam[kind[target,a,b]'s …]: wide close zoom track orbit low side top.
 #   Navigating frees the camera; C or R returns to the film.
 # VOICE · l_[…] voice-off with subtitles (English only for now).
+# SOUND · z<base>[pulses]j y ~ i: pulse-driven phase modulation; x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.
+#   @gust and @puff are time variables for the wind.
+# VIEW · view[onset letter value or a>b 'seconds …] processes the whole image:
+#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe.
 # Every timeline sums to 98 s.
 
 !b120
@@ -44,20 +48,28 @@ dive=(a1318.51^82.41'1.4x9,6,6,2,7r8v5)
 # 4.48 + 7.38 + 1.4 + 4.48 + 2.26 = 20 s exactly
 guitar=(riff ; lead ; dive ; riff ; op82.41'2.26r8)
 discrete=((s[n4 c d f g a +c]'n4?3[o+1a f1800r4]?2[.]v4.5p-.25e0142r3 t[m (60 62 65 67 69)2]'n.5?4[o-1d0.34p0.65]?2[~]v4e0132r2)4)
-gelbv=(;38 discrete ; guitar ; z4,4.005,1000,70,.7,2'10v.14)
+gelbv=(;38 discrete ; guitar ; z[4 4.005]j70y~1000~i.7'10v.14)
 
 # ---- pink
-dream=(t[cm9 ab7+ fm9 g7+9]'pad'3.5v.5r6f[a o u]p-.3 s[n2 c eb g bb]'n1?3[o+1d.5]v.6e0264r6 z.3,.31,5000,35,.7,1.2'14v.06r6)
+dream=(t[cm9 ab7+ fm9 g7+9]'pad'3.5v.5r6f[a o u]p-.3 s[n2 c eb g bb]'n1?3[o+1d.5]v.6e0264r6 z65.4[.3 .31]j35y5~mi.6'14v.05r6)
 chords=((s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6]?3[f[a o u]]v1p-.15)3 ((t[cm9 ab7+ fm9 g7+9]'pad'2v.7r4p.2)?4[o-1fh380h4])3 (s[n2 d f bb eb]'n1?3[o+1d.5]v.9e0264)3)
 closing=(l[I am the figure.]v5'4r6 ; l[You are the space.]v5'4r6 ; l[Between us, the dance.]v5'4r6)
-rosav=(dream ; chords ;36 z4,4.005,1000,60,.7,2'10v.14 ; closing)
+rosav=(dream ; chords ;36 z[4 4.005]j60y~1000~i.7'10v.14 ; closing)
 
 # ---- black
-drums=(s[bd sn cb hh]'n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3)
+drums=(s[bd sn cb hh]'n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3x5,6,5,7,2)
 fracture=(a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.3)
 guide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)
-electro=((drums)40 (fracture)5 (guide)10 z.25,.27,4000,20,.97,6'20v.06x3)
-schwarzv=(;54 electro ; z4,4.005,1000,50,.7,2'10v.14)
+electro=((drums)40 (fracture)5 (guide)10 z41.2[.25 .27 8]j20y.12~ni2>6'20v.06x8,5,4,6,3)
+schwarzv=(;54 electro ; z[4 4.005]j50y~1000~i.7'10v.14)
+
+# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the whole film)
+@gust= 7
+@puff= 1.4
+gust=(((n2v0>.3>0'@gustfb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])14)
+air=n1v.05e0'98fh2500d.5r9
+whistle=((n[1 ~ 1 1 ~]'@puff?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)14)
+wind=(gust air whistle)
 
 # ---- the stage
 x[
@@ -109,22 +121,31 @@ x[
     # schluss 14 · one close-up, the head in loop
     close[rosa]'14
   ]
+  view[
+    v0>1'4 s.25>1'14 f4>0'6
+    38x1.3
+    54x1.6 54c0>40'20 70h8 72h0
+    74i1>0'.6 74x1 74c0
+    84f3>0'2 84s1>0'4
+    94v1>0'4
+  ]
   player[room0[3,1.6,5.6]]
 ]
 
 # ---- the pit: frontal voice-off; its ;marks name the scenes
 pit=(
 ;traum
-z.2,.21,6000,20,.5,1'14v.03 2l_[In the beginning, the stage was a cube of air.]v3'4r3 8.5l_[Then the figure remembered how to walk.]v3'3.5r3
+z32.7[.2 .21]j8y3~mi.5'14v.03 2l_[In the beginning, the stage was a cube of air.]v3'4r3 8.5l_[Then the figure remembered how to walk.]v3'3.5r3
 ;akkorde
-z.2,.21,6000,24,.5,1'24v.03 4l_[Square, diagonal, circle: the floor is a score.]v3'4.5r3 15l_[She does not dance. She measures.]v3'3.5r3
+z49[.25]j6y4~i.3'24v.03 4l_[Square, diagonal, circle: the floor is a score.]v3'4.5r3 15l_[She does not dance. She measures.]v3'3.5r3
 ;diskret
-z1,1.01,800,40,.6,2'16v.03 2l_[The yellow one counts its steps, and loses count.]v3'4r2
+z130.8[1 1.01]j40y.3~i1'16v.03 2l_[The yellow one counts its steps, and loses count.]v3'4r2
 ;maschine
-z8,8.03,300,30,.8,4'20v.03x4,2 13l_[Faster than the hand. Slower than the eye.]:a[110 165 220 165]w6v3'.9r3
+z55[8 8.03 12]j30y.12~ni2>6'20v.03x8,5,4,5 13l_[Faster than the hand. Slower than the eye.]:a[110 165 220 165]w6v3'.9r3
 ;triade
-z.5,.51,2000,20,.5,1'10v.02 5l_[Three bodies. One machine.]v3'3r3
+z[.5 .51]j20y~2000~i.5'10v.02 5l_[Three bodies. One machine.]v3'3r3
 ;schluss
 s30v0'14
 )
 pit
+wind
