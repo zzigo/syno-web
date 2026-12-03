@@ -1,0 +1,39 @@
+# 09 · Live Eternal · generative grid
+#
+# After Live Eternal (Laurens Inauen, live-eternal.ch). The original throws
+# Math.random at a sixteen-step drum grid, permutes riffs and filters note
+# choices through probabilities. Here the same ideas are seeded: one score and
+# one seed give the same performance, and every loop (cycle) draws the next
+# variation. Nothing uses Math.random.
+#
+#   ?[a b c]       seeded choice: kick pitch, volume, chord tones
+#   ?              a seeded random value inside its legal range
+#   ~?N            probability rest (N/10): ghost notes, skipped hits
+#   (block)?[1 2]  seeded repeat count: how long the phrase runs
+#   'arp3s?        the melody picks a random chord tone on every attack
+#
+# Layers are parallel lines: drums, rhythm guitar, chord-tone melody, bass.
+# A talea cell is a sixteenth at 160 BPM, 'n1 = 1.5 s; blocks end on the bar
+# line with a root that holds the last beat (2.25 + 0.75 = 3 s).
+!b160
+
+bd=s?[50 55 65]>41.2'0.11e0121
+sd=n1'0.1e0131fh1500
+hh=n1'0.03e0141fh7000
+cr=n1'0.7e0193fh3600r4
+op=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5
+pcE=(op82.41 op123.47 op164.81)
+pcG=(op98 op146.83 op196)
+pcC=(op65.41 op98 op130.81)
+# straight bar and its ghost-note sibling; both last exactly two bars
+bar=(0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh 2.25op82.41'0.75)
+ghost=(0bd 0cr 0.375hh~?3 0.75sd 0.75hh 1.125hh~?3 1.5bd 1.875hh~?4 2.25sd 2.25hh~?4 2.625hh 2.25op82.41'0.75)
+riffs=(0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC))
+# chord-tone melody and bass: the seeded arpeggio order moves inside each chord
+mel=(s[em9 cmaj7 g6 d]v?[2 3 4]'arp3s?'n1 a[em9 cmaj7 g6 d]'bass'n1)
+
+;live
+(bar)?[1 2]
+(ghost)?[1 2]
+(riffs)?[1 2]
+(mel)?[1 2]

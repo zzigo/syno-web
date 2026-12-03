@@ -38,6 +38,12 @@
     "category": "Advanced processing"
   },
   {
+    "name": "live · seeded black-metal grid",
+    "detail": "After Live Eternal / seeded ? choices and ~? ghosts / repeat counts / random chord-tone melody",
+    "file": "advanced/09-Live-eternal-generative.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Sample vocoder · break drives a carrier",
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",

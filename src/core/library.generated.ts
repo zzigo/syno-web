@@ -44,6 +44,13 @@ export const libraryStudies = [
     "category": "Advanced processing"
   },
   {
+    "name": "live · seeded black-metal grid",
+    "detail": "After Live Eternal / seeded ? choices and ~? ghosts / repeat counts / random chord-tone melody",
+    "file": "advanced/09-Live-eternal-generative.syn",
+    "code": "# 09 · Live Eternal · generative grid\n#\n# After Live Eternal (Laurens Inauen, live-eternal.ch). The original throws\n# Math.random at a sixteen-step drum grid, permutes riffs and filters note\n# choices through probabilities. Here the same ideas are seeded: one score and\n# one seed give the same performance, and every loop (cycle) draws the next\n# variation. Nothing uses Math.random.\n#\n#   ?[a b c]       seeded choice: kick pitch, volume, chord tones\n#   ?              a seeded random value inside its legal range\n#   ~?N            probability rest (N/10): ghost notes, skipped hits\n#   (block)?[1 2]  seeded repeat count: how long the phrase runs\n#   'arp3s?        the melody picks a random chord tone on every attack\n#\n# Layers are parallel lines: drums, rhythm guitar, chord-tone melody, bass.\n# A talea cell is a sixteenth at 160 BPM, 'n1 = 1.5 s; blocks end on the bar\n# line with a root that holds the last beat (2.25 + 0.75 = 3 s).\n!b160\n\nbd=s?[50 55 65]>41.2'0.11e0121\nsd=n1'0.1e0131fh1500\nhh=n1'0.03e0141fh7000\ncr=n1'0.7e0193fh3600r4\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\npcE=(op82.41 op123.47 op164.81)\npcG=(op98 op146.83 op196)\npcC=(op65.41 op98 op130.81)\n# straight bar and its ghost-note sibling; both last exactly two bars\nbar=(0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh 2.25op82.41'0.75)\nghost=(0bd 0cr 0.375hh~?3 0.75sd 0.75hh 1.125hh~?3 1.5bd 1.875hh~?4 2.25sd 2.25hh~?4 2.625hh 2.25op82.41'0.75)\nriffs=(0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC))\n# chord-tone melody and bass: the seeded arpeggio order moves inside each chord\nmel=(s[em9 cmaj7 g6 d]v?[2 3 4]'arp3s?'n1 a[em9 cmaj7 g6 d]'bass'n1)\n\n;live\n(bar)?[1 2]\n(ghost)?[1 2]\n(riffs)?[1 2]\n(mel)?[1 2]\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Sample vocoder · break drives a carrier",
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
