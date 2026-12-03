@@ -1534,5 +1534,21 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "21 · Singing chimera",
+    "detail": "y[hello world] text to vowels / painted articulators / face timeline on the phrase",
+    "file": "world/21-Singing-chimera.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "21 · x& director",
+    "detail": "One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score",
+    "file": "world/21-Director.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

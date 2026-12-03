@@ -22,5 +22,5 @@ test('y defaults to vowel a and accepts a bare pitch', () => {
 
 test('y keeps the tonal frequency range and a vowel list', () => {
   assert.match(compile("!b96\ny10'1").diagnostics[0].message,/20 and 20000/);
-  assert.ok(compile("!b96\ny[xyz]220'1").diagnostics.length);
+  assert.ok(compile("!b96\ny[]220'1").diagnostics.length);
 });

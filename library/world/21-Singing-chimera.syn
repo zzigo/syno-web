@@ -1,0 +1,21 @@
+# WORLD 21 — Singing chimera · text, voice and painted articulators
+#
+# One voice, one face. `hello` is a vocal-tract phrase: y[hello world] maps the
+# words to vowels (e o o) — the tract sings vowels, it does not align phonemes.
+# The chimera head hangs the same expression on its articulators, painted in the
+# X-ray palette: jaw amber, tongue rose, lips cyan, brow green, cranium muted.
+# The face timeline follows the phrase's vowels and its duration.
+!xthreemode
+hello=y[hello world]196'2.4v3r3
+x[room0[7,4,7]
+  chimera[room0[3.5,0,3.5],.95,name[head],sound[hello],
+    face[
+      jaw.25 lips.35 spread.2 tongue.5 tonguey.6 velum0 brow.15 '0.8
+      jaw.4  lips.6  spread.5 tongue.2 tonguey.3 velum0 brow.2  '0.8
+      jaw.12 lips.25 spread.3 tongue.35 tonguey.5 velum0 brow.1 '0.8
+    ]
+  ]
+  cam[close[head]'4 wide[head]'4]
+  hear[10,2]
+  player[room0[3.5,1.6,6]]
+]

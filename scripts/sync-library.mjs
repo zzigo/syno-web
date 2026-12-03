@@ -20,6 +20,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['world/18-Three-figures-speak.syn','18 · Three figures speak','Three Library figures / one voice and language per phrase l[@dora:es …] / sprechen while speaking'],
   ['world/19-A-day.syn','19 · A day','env[] sunrise, sunshine, sunset, night: sky, light and soundscape / prosody l[@/whisper …] l[@/shout …] l[@/sad …]'],
   ['world/20-Chimera-face.syn','20 · Chimera, a face timeline','procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock'],
+  ['world/21-Singing-chimera.syn','21 · Singing chimera','y[hello world] text to vowels / painted articulators / face timeline on the phrase'],
+  ['world/21-Director.syn','21 · x& director','One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score'],
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
   ['rhythm/14-Strudel-layers.syn','14 · Strudel layers','Remote GitHub strudel.json repository samples / parallel polyphonic layer comma'],

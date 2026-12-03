@@ -5,6 +5,7 @@ import {parseChordExpression,resolveChordExpression,hasRandomChord} from './chor
 import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
 import {readArpeggio,arpeggioPlan,arpeggioBase,arpeggioDraw,type ArpeggioSpec} from './arpeggio';
 import {normalizeScoreSeparators} from './score-separators';
+import {vowelsFromText,isVocalText} from './vocal-text';
 import {alignApomicticMotif} from './apomixis';
 import {speakerPreset} from './speaker-presets';
 import {validateSpeakers,type Speaker,type SpatialPan} from './spatial';
@@ -161,6 +162,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'view'; mode: VisualMode }
   | { kind: 'hydra'; program: HydraProgram; mutation?: MutationRegion }
   | { kind: 'world'; world: World }
+  | { kind: 'director'; prompt: string }
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
@@ -1357,6 +1359,13 @@ class Reader {
         else nodes.push({kind:'bus',nodes:hasReturn?[circuit]:children,effects,duration:!hasReturn?circuit.duration:undefined,from,to:this.p});
       } else if(ch==='L'){
         nodes.push(this.lsystem());
+      } else if(ch==='x'&&this.text[this.p+1]==='&'&&this.text[this.p+2]==='['){
+        // x&[prompt]: the recursive WORLD director (src/agents/director). The prompt is literal text.
+        if(depth)this.error('x&[] directs the whole scene: write it at score level.');
+        let level=0,end=this.p+2;for(;end<this.text.length;end++){if(this.text[end]==='[')level++;else if(this.text[end]===']'&&--level===0)break;}
+        if(end>=this.text.length)this.error('Close the director prompt with ].');
+        const prompt=this.text.slice(this.p+3,end).replace(/\s+/g,' ').trim();if(!prompt||prompt.length>2000)this.error('x&[prompt] needs 1–2000 characters.');
+        this.p=end+1;nodes.push({kind:'director',prompt,from,to:this.p});
       } else if(ch==='x'&&this.text[this.p+1]==='['){
         if(depth)this.error('x[] world material belongs at score level.');
         try{const parsed=parseWorld(this.text,this.p);this.p=parsed.to;nodes.push({kind:'world',world:parsed.world,from,to:this.p});}
@@ -1745,9 +1754,14 @@ class Reader {
     // captions: the marker sits between the atom and its arguments.
     const scoreMark=this.peek()==='_';
     if(scoreMark)this.p++;
-    // y · a vowel list right after the atom is the vocal-tract formant path, before the pitch.
+    // y · a vowel list or a text phrase right after the atom is the vocal-tract path.
     let vocalVowels:string[]|undefined;
-    if(wave==='y'&&this.peek()==='['&&this.isVowelList())vocalVowels=this.vowelList();
+    if(wave==='y'&&this.peek()==='['){
+      const body=this.text.slice(this.p).match(/^\[([^\]]*)\]/)?.[1]??'';
+      if(this.isVowelList())vocalVowels=this.vowelList();
+      else if(isVocalText(body)&&body.trim().length<=200){this.p+=body.length+2;vocalVowels=vowelsFromText(body);}
+      else this.error('A vocal tract takes vowels or a phrase: y[a e i]220 or y[hello world]220.');
+    }
     const ranges:([number,number]|undefined)[]=[];const frequencyFrom=this.p;
     let freq:Setting;
     // Open z: z<base>[rates…] then j/y/~/i/x suffixes. Legacy z<rate1>,<rate2>,… stays the tweet.
@@ -2605,6 +2619,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
       if(n.kind==='sound'&&!n.gateExplicit&&inheritedGate!==undefined&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index].some(v=>v?.sequence)&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index,n.modulation,n.reverb,n.delay,n.wet,...(n.spatial?.values??[])].some(v=>v?.duration&&!v.followGate)){const duration=inheritedGate-base-n.offset;if(duration<.001)fail(n,'An inherited bus gate must end after the sound onset; give sequenced/repeated sounds their own times.');n={...n,duration,gateExplicit:true};}
+      if(n.kind==='director')continue;
       if(n.kind==='world'){
         for(const [worldProp,prop] of n.world.props.entries()){
           if(prop.parts?.length){const count=simsModel(prop.sims!,result.seed).genome.segments.length;for(const part of prop.parts)if(part.index>=count)fail(part.sound,'This Sims seed has '+count+' parts (0–'+(count-1)+').');}
@@ -3497,6 +3512,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   try {
     const reader = new Reader(normalizeScoreSeparators(source)); const ast = reader.nodes();
     const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
+    const directors=ast.filter((n):n is Ast&{kind:'director'}=>n.kind==='director');if(directors.length>1)fail(directors[1],'Write one x&[] director per score.');
+    // An empty stage until the director writes its first scene.
+    if(directors.length&&!result.world)result.world={rooms:[{id:'room0',size:[8,4,6]}],props:[],player:{room:'room0',position:[4,1.6,5.6]}};
   for(const node of ast)if(node.kind==='definition'&&node.points)functions.set(node.name,node.points);
   const rooms=ast.filter((n):n is Ast&{kind:'room'}=>n.kind==='room');if(rooms.length>1)fail(rooms[1],'Declare one room per score.');if(rooms.length)result.room=rooms[0].room;
   const presetNodes=ast.filter((n):n is Ast&{kind:'speakerPreset'}=>n.kind==='speakerPreset');
@@ -3519,7 +3537,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
-      if(ast.filter(n=>!['view','hydra','world','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
@@ -3530,6 +3548,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
     result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
+    if(directors.length){
+      if(!result.events.length)result.duration=Math.max(result.duration,8);
+      const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:result.events.length?Math.max(8,result.duration*.6):2});
+    }
     // credits[] run after the film: after the music and the camera, plus their pause; the score lasts through them.
     if(result.world?.credits){const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,credits=result.world.credits;credits.start=Math.max(result.duration,camEnd)+credits.pause;result.duration=credits.start+credits.duration;}
     result.sections?.sort((a,b)=>a.t-b.t||a.from-b.from);result.tempos?.sort((a,b)=>a.t-b.t||a.from-b.from);

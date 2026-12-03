@@ -15,6 +15,8 @@ import {simsFrame} from './sims-motion';
 import {resolveMotion,motionSamples,type ResolvedMotion} from './clip-motion';
 import {pathPose} from './path-motion';
 import {faceState} from './face';
+import {EnvLightPass,haloTexture} from './env-light-pass';
+import type {EnvLight} from './env-presets';
 export class ThreeWorldRenderer {
  readonly renderer:THREE.WebGLRenderer;
  private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera();private content=new THREE.Group();
@@ -24,11 +26,12 @@ export class ThreeWorldRenderer {
  private walkers:{prop:Prop;root:THREE.Group}[]=[];
  private creatures:{model:ReturnType<typeof simsModel>;meshes:THREE.Mesh[];prop:Prop;root:THREE.Group}[]=[];
  private faces:{prop:Prop;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
+ private light=new EnvLightPass();private halos:THREE.Sprite[]=[];private haloMap?:THREE.Texture;
  constructor(canvas:HTMLCanvasElement,private message:(text:string)=>void){
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
   const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
@@ -50,7 +53,7 @@ export class ThreeWorldRenderer {
    if(this.disposed||revision!==this.revision)return;
    const object=clone(gltf.scene),bounds=record.metadata.bounds,dimensions=bounds.max.map((v,i)=>v-bounds.min[i]),extent=Math.max(...dimensions),scale=prop.size/extent;
    object.traverse(o=>{const mesh=o as THREE.Mesh;if(!mesh.geometry)return;mesh.frustumCulled=false;if((o as THREE.Points).isPoints)mesh.material=new THREE.PointsMaterial({color:'#9edbd8',size:.02,depthTest:false,toneMapped:false});else if((o as THREE.Line).isLine)mesh.material=new THREE.LineBasicMaterial({color:'#9edbd8',depthTest:false,toneMapped:false});else mesh.material=this.material(prop.sound?'#e9c784':'#9edbd8');});
-   const root=new THREE.Group();root.position.set(...position);root.scale.setScalar(scale);const centre=new THREE.Group();centre.position.set(...bounds.min.map((v,i)=>-(v+bounds.max[i])/2) as [number,number,number]);centre.add(object);root.add(centre);this.content.add(root);if(prop.path)this.walkers.push({prop,root});this.content.remove(placeholder);disposeObject(placeholder);
+   const root=new THREE.Group();root.position.set(...position);root.scale.setScalar(scale);const centre=new THREE.Group();centre.position.set(...bounds.min.map((v,i)=>-(v+bounds.max[i])/2) as [number,number,number]);centre.add(object);root.add(centre);this.content.add(root);this.halo(root,prop.size/scale);if(prop.path)this.walkers.push({prop,root});this.content.remove(placeholder);disposeObject(placeholder);
    if(prop.motion){
     const motion=resolveMotion(prop.motion,gltf.animations.map((clip,i)=>({name:clip.name||'clip'+i,duration:clip.duration})));
     if(typeof motion==='string')this.message('GLB '+prop.asset+': '+motion+'.');
@@ -58,23 +61,30 @@ export class ThreeWorldRenderer {
    }
   }).catch(error=>{if(!this.disposed&&revision===this.revision)this.message(error instanceof Error?error.message:String(error));});
  }
+ /** A figure's halo: a camera-facing soft disc, opacity from env[] glow. Owned by the shared map. */
+ private halo(root:THREE.Group,size:number){
+  this.haloMap??=haloTexture(this.renderer.domElement.ownerDocument);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.haloMap,transparent:true,depthTest:false,depthWrite:false,opacity:0}));
+  sprite.scale.setScalar(size*1.7);sprite.position.y=size*.1;sprite.visible=false;root.add(sprite);this.halos.push(sprite);
+ }
  private chimera(world:World,prop:Prop){
-  const material=this.material(prop.sound?'#e9c784':'#9edbd8'),root=new THREE.Group();
+  const root=new THREE.Group();
   root.position.set(...worldPoint(world,prop.room,prop.position));root.scale.setScalar(prop.size);
   const add=(mesh:THREE.Mesh)=>{mesh.userData.ownedGeometry=true;return mesh;};
-  const head=add(new THREE.Mesh(new THREE.SphereGeometry(.5,16,10),material));head.position.y=.55;root.add(head);
+  // Chimera-like X-ray palette: cranium muted, jaw amber, tongue rose, lips cyan, brow green.
+  const head=add(new THREE.Mesh(new THREE.SphereGeometry(.5,16,10),this.material('#9edbd8')));head.position.y=.55;root.add(head);
   const jawPivot=new THREE.Group();jawPivot.position.set(0,.34,0);root.add(jawPivot);
-  const jaw=add(new THREE.Mesh(new THREE.BoxGeometry(.36,.16,.34),material));jaw.position.set(0,-.08,.14);jawPivot.add(jaw);
-  const lips=add(new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,16),material));lips.position.set(0,.44,.42);lips.rotation.x=Math.PI/2;root.add(lips);
-  const tongue=add(new THREE.Mesh(new THREE.BoxGeometry(.16,.04,.2),material));tongue.position.set(0,.32,.22);root.add(tongue);
-  const brow=add(new THREE.Mesh(new THREE.BoxGeometry(.42,.03,.03),material));brow.position.set(0,.86,.36);root.add(brow);
+  const jaw=add(new THREE.Mesh(new THREE.BoxGeometry(.36,.16,.34),this.material(prop.sound?'#e9c784':'#e9c784')));jaw.position.set(0,-.08,.14);jawPivot.add(jaw);
+  const lips=add(new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,16),this.material('#8fe3e0')));lips.position.set(0,.44,.42);lips.rotation.x=Math.PI/2;root.add(lips);
+  const tongue=add(new THREE.Mesh(new THREE.BoxGeometry(.16,.04,.2),this.material('#e8a0b4')));tongue.position.set(0,.32,.22);root.add(tongue);
+  const brow=add(new THREE.Mesh(new THREE.BoxGeometry(.42,.03,.03),this.material('#b6f29a')));brow.position.set(0,.86,.36);root.add(brow);
   this.content.add(root);this.faces.push({prop,parts:{jawPivot,lips,tongue,brow}});
  }
  private sims(world:World,prop:Prop,seed:number){
   const model=simsModel(prop.sims??{generations:4,population:8},seed),root=new THREE.Group();root.position.set(...worldPoint(world,prop.room,prop.position));root.scale.setScalar(prop.size/(2*model.radius));
   const meshes=model.genome.segments.map((s,index)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(...s.size),this.material(prop.sound||prop.parts?.some(part=>part.index===index)?'#e9c784':'#9edbd8'));mesh.userData.ownedGeometry=true;root.add(mesh);return mesh;});this.content.add(root);this.creatures.push({model,meshes,prop,root});
  }
- draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time){
+ draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight){
   if(this.disposed||!width||!height)return;
   const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
   if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);}}
@@ -92,7 +102,10 @@ export class ThreeWorldRenderer {
    face.parts.tongue.position.set((state.tonguey-.5)*.22,.32+state.tongue*.06,.2);
    face.parts.brow.position.y=.86+state.brow*.08;
   }
+  for(const sprite of this.halos){const glow=env?.glow??0;sprite.visible=glow>.01;sprite.material.opacity=glow;}
+  this.light.prepare(this.scene,env);
   this.renderer.render(this.scene,this.camera);
+  this.light.render(this.renderer,this.scene,this.camera,env,this.halos);
  }
- dispose(){if(this.disposed)return;this.disposed=true;this.clear();for(const promise of this.templates.values())void promise.then(({gltf})=>disposeObject(gltf.scene),()=>{});this.templates.clear();this.renderer.dispose();}
+ dispose(){if(this.disposed)return;this.disposed=true;this.clear();for(const promise of this.templates.values())void promise.then(({gltf})=>disposeObject(gltf.scene),()=>{});this.templates.clear();this.light.dispose();this.haloMap?.dispose();this.renderer.dispose();}
 }

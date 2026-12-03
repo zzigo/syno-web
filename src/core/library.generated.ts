@@ -1762,5 +1762,23 @@ export const libraryStudies = [
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "21 · Singing chimera",
+    "detail": "y[hello world] text to vowels / painted articulators / face timeline on the phrase",
+    "file": "world/21-Singing-chimera.syn",
+    "code": "# WORLD 21 — Singing chimera · text, voice and painted articulators\n#\n# One voice, one face. `hello` is a vocal-tract phrase: y[hello world] maps the\n# words to vowels (e o o) — the tract sings vowels, it does not align phonemes.\n# The chimera head hangs the same expression on its articulators, painted in the\n# X-ray palette: jaw amber, tongue rose, lips cyan, brow green, cranium muted.\n# The face timeline follows the phrase's vowels and its duration.\n!xthreemode\nhello=y[hello world]196'2.4v3r3\nx[room0[7,4,7]\n  chimera[room0[3.5,0,3.5],.95,name[head],sound[hello],\n    face[\n      jaw.25 lips.35 spread.2 tongue.5 tonguey.6 velum0 brow.15 '0.8\n      jaw.4  lips.6  spread.5 tongue.2 tonguey.3 velum0 brow.2  '0.8\n      jaw.12 lips.25 spread.3 tongue.35 tonguey.5 velum0 brow.1 '0.8\n    ]\n  ]\n  cam[close[head]'4 wide[head]'4]\n  hear[10,2]\n  player[room0[3.5,1.6,6]]\n]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "21 · x& director",
+    "detail": "One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score",
+    "file": "world/21-Director.syn",
+    "code": "# WORLD 21 — x& director, a scene that writes itself / Loop ON\n#\n# One prompt; the agent directs one scene per loop. Press Play: the stage is\n# empty for two seconds, then the first scene is written below the prompt.\n#\n# x&[prompt] · intention, content and curve in plain words. Optional:\n#   lang es          the language of new characters and of the narrator\n#   arc 1>4>8>3'240  dramatic tension 0–9 spread over 240 s of the director's\n#                    clock; each request says where the curve is and where it goes\n#\n# WHAT THE AGENT CAN DO · bounded operations, never code:\n#   enter / exit (through the door, x 0.4) · say (a figure or \"narrator\",\n#   voice-off, with prosody whisper, shout, calm, urgent, sad, joy, cold) ·\n#   move / approach / withdraw · gesture (geste, kreisel, wenden, kopf, atem) ·\n#   env (sunrise, sunshine, sunset, night) · music (silence, drone, pulse,\n#   chorale, tension) · shot (wide, close, zoom, track, orbit, low, side, top)\n#   Figures: kunstfigur01, spiralfigur01, scheibenfigur01. At most 4 on stage,\n#   12 operations and 5 lines per scene. The manifest the model reads is\n#   generated from the same tables the parser uses: what is not there does\n#   not exist for it.\n#\n# WHAT THE CODE DOES · validates every operation (names, ranges, voices,\n#   prosody, environments), writes ordinary syNo between the marks\n#   #&{ x& director … #&} x& director, compiles it and adopts it at the next\n#   loop. A rejected answer is shown in Agents and sent back with the next\n#   request. Lines lose brackets, links and tags; words you list under the\n#   localStorage key syno.director.denylist (comma-separated) reject a line.\n#\n# MEMORY · the score is the world's memory: \"#& state\" holds the cast, the\n#   environment, the clock and the last lines; \"#& log\" lines form a SHA-256\n#   chain over each step's operations. Everything outside the marks is yours:\n#   edit the prompt between scenes and the next scene follows it. Undo in\n#   Agents reverts a scene.\n#\n# MODEL · !&dpsk (DeepSeek, your key in Agents or !api=…) or !&ollama:<model>.\n\n!&dpsk\nx&[three bodies wait in one room for someone who never comes; it starts as a light comedy of manners and slowly turns into a quiet tragedy; the day passes from sunrise to night; mostly Spanish, one figure speaks German; lang es; arc 1>3>8>2'240]\n",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ];

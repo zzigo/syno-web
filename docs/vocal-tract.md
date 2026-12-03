@@ -7,6 +7,7 @@ vibrato, shaped by three vowel formant resonances.
 y[a]220'2          # vowel a, 220 Hz, two seconds
 y[a e i]220'2      # the vowel list glides the formants across the gate
 y220'2             # vowel a by default
+y[hello world]196'2.4   # text: each word yields its vowel letters (e o o)
 ```
 
 ## Syntax
@@ -24,6 +25,14 @@ y[vowels]<Hz>'seconds
   `y220[a i]`.
 - Normal suffixes follow: `v`, `p`, `r`, `d`, `f`, envelopes, named calls, chords
   and growth apply as for any tonal sound.
+
+## Text instead of vowels
+
+`y[hello world]` maps words to vowels, not phonemes: each word contributes its
+vowel letters in order (a word without vowels becomes `a`). The phrase spreads
+over the gate like a vowel list; the written gate (or a word-count default) is
+the duration. This is enough for a sung phrase with the usual effects, and it
+keeps the same articulator values the chimera face can mirror.
 
 ## What is inside
 
