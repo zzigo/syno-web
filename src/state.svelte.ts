@@ -43,7 +43,7 @@ export const session = $state({
   source: initialSource, seed: initialFile?.seed??3181, playing: false, time: 0, totalTime: 0, level: 0,
   dirty: false, hash: '', message: 'Ready to play', activeIds: [] as number[], visualEvents:[] as NoteEvent[],
   score: compile(initialSource), applied: undefined as CompiledScore | undefined,
-  title: initialFile?.title??'Untitled score', loop: initialFile?.loop??true, master: .6, codeRevision: 0, focusMode: false, infoHidden:false, zenPhase:0
+  title: initialFile?.title??'Untitled score', loop: initialFile?.loop??true, master: .6, codeRevision: 0, focusMode: false, infoHidden:false
 });
 export const engine = new AudioEngine();
 engine.onVoiceStatus=message=>session.message=message;

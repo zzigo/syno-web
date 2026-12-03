@@ -183,7 +183,7 @@
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
-    {name:'Cycle zen phases · fold/world · code on/off',key:'Ctrl ⇧ M',run:toggleInfo},
+    {name:'Toggle visuals-only mode',key:'Ctrl ⇧ M',run:toggleInfo},
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -208,8 +208,7 @@
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
-  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0)requestAnimationFrame(focusEditor);else if(phase===1||phase===3)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
-  function toggleInfo(){setZen(((session.zenPhase??0)+1)%5);}
+  function toggleInfo(){session.infoHidden=!session.infoHidden;palette=false;if(!libraryPinned)library=false;if(session.infoHidden)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());else requestAnimationFrame(focusEditor);}
   async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{session.message='Fullscreen is unavailable in this browser window.';}}
   function save(){download(session.fileName,session.source,'text/plain');session.message='Score downloaded';}
   function togglePalette(){palette=!palette;query='';if(!libraryPinned)library=false;}
@@ -247,7 +246,6 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
       const emptyMode=emptyEditorShortcut(e);
       if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
-      if((e.metaKey||e.ctrlKey)&&e.altKey&&e.shiftKey&&/^Digit[0-4]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;setZen(Number(e.code.slice(5)));}return;}
       const mixAction=mixerShortcut(e);
       if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleLoop();return;}
