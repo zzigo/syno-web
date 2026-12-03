@@ -9,6 +9,7 @@
   import {directedFrame} from '../packages/world/camera-direction';
   import {lyricCaption} from '../core/lyrics';
   import {viewState,viewFilter,creditsAt,disruptionSeed} from '../packages/world/view-fx';
+  import {envLight,withEnv,skyColour} from '../packages/world/env-presets';
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
@@ -60,7 +61,7 @@
   function toggleDirection(){directed=!directed;}
   onMount(()=>{
     const ctx=canvas.getContext('2d');if(!ctx)return;
-    let mounted=true,loading=false,previewTime=0,lastFilter='';
+    let mounted=true,loading=false,previewTime=0,lastFilter='',lastSky='';
     let three:import('../packages/world/three-renderer').ThreeWorldRenderer|undefined;
     const activeCanvas=()=>canvasMode?canvas:webglCanvas;
     let frame=0,last=0;
@@ -111,12 +112,15 @@
       const playing=engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
       // Film time follows the score cycle (cam, clips, paths, view, credits restart with each loop); Sims stay continuous.
       const cycle=session.score.diagnostics.length?0:session.score.duration;
-      const time=playing?engine.audibleCycleTime:(world.camera||world.credits)&&cycle>0?previewTime%cycle:previewTime,simsTime=playing?engine.audibleTime:0;
+      const time=playing?engine.audibleCycleTime:(world.camera||world.credits||world.env)&&cycle>0?previewTime%cycle:previewTime,simsTime=playing?engine.audibleTime:0;
       const shot=directed?directedFrame(world,time,seed):undefined;
       // view[]: whole-frame image processes on the same clock (light, blur, contrast, colour, invert, strobe).
-      const state=world.view?viewState(world,time):undefined;
+      // env[]: sky behind the frame, light offset stacked on view[].
+      const env=world.env?envLight(world,time):undefined;
+      const state=world.view||env?withEnv(viewState(world,time),env):undefined;
       if(state&&state.d>0&&turbulence&&displacement){turbulence.setAttribute('seed',String(disruptionSeed(time)));displacement.setAttribute('scale',(state.d*60).toFixed(1));}
       const credit=world.credits?creditsAt(world,time):undefined;if(credit||creditFrame)creditFrame=credit;
+      const sky=env?(credit?'#000':skyColour(env)):'';if(sky!==lastSky){lastSky=sky;viewport.style.background=sky;}
       const filter=credit?'brightness(0)':state?viewFilter(state,disruptId):'none';
       if(filter!==lastFilter){lastFilter=filter;for(const target of [canvas,webglCanvas])target.style.filter=filter==='none'?'':filter;}
       if(shot){camera.position=[...shot.camera.position];camera.yaw=shot.camera.yaw;camera.pitch=shot.camera.pitch;}
@@ -132,7 +136,7 @@
         if(three){three.dispose();three=undefined;}
         if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
         ctx.setTransform(ratio,0,0,ratio,0,0);drawWorld(ctx,w,h,world,room,camera,speakers,time,seed,simsTime);
-      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime);
+      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime,env);
       else if(!loading){loading=true;void import('../packages/world/three-renderer').then(module=>{if(mounted&&!canvasMode)three=new module.ThreeWorldRenderer(webglCanvas,text=>session.message=text);}).catch(error=>{if(mounted){fallback=true;session.message='WORLD WebGL unavailable · Canvas fallback · '+String(error);}}).finally(()=>loading=false);}
       rememberWorldView(documentId,{room:roomId,position:camera.position,yaw:camera.yaw});
       if(engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===session.activeDocumentId)engine.setWorldListener({room:roomId,position:camera.position,yaw:camera.yaw});

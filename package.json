@@ -28,6 +28,7 @@
     "@codemirror/view": "^6.36.0",
     "@lucide/svelte": "^1.77.0",
     "dockview": "^8.0.0",
+    "espeak-ng": "^1.0.2",
     "hydra-synth": "1.4.0",
     "kokoro-js": "^1.2.1",
     "svelte": "^5.0.0",

@@ -21,6 +21,9 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 15 · View 3 · focus, contrast, invert | `f` blur, `x` contrast, `i` invert |
 | 16 · View 4 · strobe and disruption | `h` strobe on the beat, `d` displacement glitch |
 | 17 · Credits | `credits[static'1,2.5 …]` / `scroll`, role and name lines, shared logos |
+| 18 · Three figures speak | `kunstfigur01`, `spiralfigur01`, `scheibenfigur01`; voices and languages `l[@dora:es …]`, `l[@:de …]`, `l[@:fr …]`; `sprechen` while speaking, `kopf` while listening |
+| 19 · A day | `env[sunrise'12 sunshine'18 sunset'14 night'16]`: sky, fog, sun or moon with god rays and halo, figure halos at night, light and soundscape per environment; prosody `l[@/whisper …]`, `@/shout`, `@/sad`, `@/joy` |
+| 21 · x& director | `x&[prompt]`: one scene per loop from bounded operations (enter, exit, say, move, gesture, env, music, shot) validated by code; state and SHA-256 log in the score |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 
@@ -32,7 +35,7 @@ Three.js is the default graphics renderer, retaining wireframe. `!xcanvasmode` r
 
 Sims rest until Play. While playing, motors, gravity and room/floor contacts run at 60 Hz on the existing transport; Stop resets the spawn/pose. Geometry-only Sims play until Stop. `part[0,sound[body]]` attaches a voice to the root; `part[1,sound[limb]]` attaches another to the first child, etc. Unassigned parts are silent. A top-level `sound[]` remains an optional extra whole-creature output. These are simplified motor/contact dynamics, not a full rigid-body/neural Sims reproduction.
 
-`clip[]` reads embedded GLB animation on the score clock: `clip[0]` (index), `clip[kreisel]` (name), `clip[kreisel,.5]` (rate), `clip[atem'4 marsch'2 kreisel'8,1,.3]` (looping program, stage seconds per step, 0.3 s crossfade). Stopped, WORLD previews on its own preview time; playing, the transport drives every figure, so the same score time gives the same pose. Library GLBs (`kunstfigur01`) ship in `public/library/world/assets/` and need no drop. A dropped GLB is stored once per browser origin and can be named by its alias in any score there.
+`clip[]` reads embedded GLB animation on the score clock: `clip[0]` (index), `clip[kreisel]` (name), `clip[kreisel,.5]` (rate), `clip[atem'4 marsch'2 kreisel'8,1,.3]` (looping program, stage seconds per step, 0.3 s crossfade). Stopped, WORLD previews on its own preview time; playing, the transport drives every figure, so the same score time gives the same pose. Library GLBs (`kunstfigur01`, `spiralfigur01`, `scheibenfigur01`, same 19 joints and the same seven clips: atem, marsch, kreisel, geste, kopf, sprechen, wenden) ship in `public/library/world/assets/` and need no drop. A dropped GLB is stored once per browser origin and can be named by its alias in any score there.
 
 `cam[wide[fig]'4 close[fig]'2 zoom[fig,6,.6]'6]` directs the view on the same clock: wide, close, zoom, track, orbit, low, side and top shots aimed at `name[]` entities or rooms. While playing, the directed camera is also the listener. Navigate to take the camera; C or R returns it to the film.
 

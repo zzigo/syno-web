@@ -2,7 +2,7 @@
 import {MAX_ASSET_BYTES,assetAlias,inspectGlbContainer,type LocalAsset,type AssetMetadata} from './asset-format';
 const DB_NAME='syno.world.assets.v1';
 /** GLBs shipped with the Library (same-origin static files). Bare aliases, no hash suffix; IndexedDB drops take precedence. */
-export const BUNDLED_ASSETS:Record<string,string>={kunstfigur01:'library/world/assets/kunstfigur01.glb'};
+export const BUNDLED_ASSETS:Record<string,string>={kunstfigur01:'library/world/assets/kunstfigur01.glb',spiralfigur01:'library/world/assets/spiralfigur01.glb',scheibenfigur01:'library/world/assets/scheibenfigur01.glb'};
 const bundled=new Map<string,Promise<LocalAsset>>();
 async function sha256(data:ArrayBuffer){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',data))].map(n=>n.toString(16).padStart(2,'0')).join('');}
 function bundledAsset(alias:string){

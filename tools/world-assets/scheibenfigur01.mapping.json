@@ -1,0 +1,177 @@
+{
+ "id": "scheibenfigur01",
+ "joints": {
+  "root": {
+   "law": "wandelnde_architektur",
+   "source": "translation.xz",
+   "target": "world.position",
+   "map": "identity",
+   "note": "locomotion is delegated to path[] in x[]"
+  },
+  "hips": {
+   "law": "gliederpuppe",
+   "source": "translation.y",
+   "range": [
+    -0.25,
+    0
+   ],
+   "target": "voice.transpose",
+   "map": "linear",
+   "out": [
+    -12,
+    0
+   ],
+   "unit": "st"
+  },
+  "skirt": {
+   "law": "technischer_organismus",
+   "source": "rotation.y.velocity",
+   "range": [
+    0,
+    15.7
+   ],
+   "unit_in": "rad/s",
+   "target": "siren.partials",
+   "map": "siren",
+   "holes": [
+    19,
+    13
+   ],
+   "formula": "f_k = n_k * omega / (2*pi)",
+   "note": "two discs, 19/13 holes: an inharmonic pair, the disc dancer's own interval",
+   "real": "two perforated discs on a bearing (Seebeck siren)"
+  },
+  "spine": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "chest": {
+   "law": "wandelnde_architektur",
+   "source": "rotation.y",
+   "range": [
+    -1.6,
+    1.6
+   ],
+   "target": "gong.strike",
+   "map": "abs_trigger",
+   "note": "the chest disc is a struck body: a turn past \u00b10.8 rad strikes k<f0>,<modes>; facing the listener opens the brightness",
+   "real": "suspended steel or brass disc, contact mic; IMU on the harness"
+  },
+  "neck": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "head": {
+   "law": "entmaterialisierung",
+   "source": "rotation.quaternion",
+   "target": "listener.orientation",
+   "map": "identity"
+  },
+  "shoulder_L": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "elbow_L": {
+   "law": "gliederpuppe",
+   "source": "flexion",
+   "range": [
+    0,
+    2.2
+   ],
+   "target": "fm.index",
+   "map": "linear",
+   "out": [
+    0,
+    8
+   ]
+  },
+  "wrist_L": {
+   "law": "entmaterialisierung",
+   "source": "world.distance(wrist_L,wrist_R)",
+   "range": [
+    0.1,
+    1.6
+   ],
+   "target": "cymbal.choke",
+   "map": "linear",
+   "out": [
+    1,
+    0
+   ],
+   "note": "the two cymbal hands closing damp the ring",
+   "real": "hand cymbal with FSR grip"
+  },
+  "shoulder_R": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "elbow_R": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "wrist_R": {
+   "law": "entmaterialisierung",
+   "source": "world.position.y",
+   "range": [
+    0.5,
+    2.0
+   ],
+   "target": "emitter_R.cutoff",
+   "map": "exp",
+   "out": [
+    200,
+    8000
+   ],
+   "unit": "Hz",
+   "real": "hand cymbal with FSR grip"
+  },
+  "thigh_L": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "knee_L": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "ankle_L": {
+   "law": "technischer_organismus",
+   "source": "contact",
+   "threshold_y": 0.09,
+   "target": "trigger",
+   "event": "step_L"
+  },
+  "thigh_R": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "knee_R": {
+   "law": "gliederpuppe",
+   "source": "rotation",
+   "target": "none"
+  },
+  "ankle_R": {
+   "law": "technischer_organismus",
+   "source": "contact",
+   "threshold_y": 0.09,
+   "target": "trigger",
+   "event": "step_R"
+  }
+ },
+ "clips": [
+  "atem",
+  "marsch",
+  "kreisel",
+  "geste",
+  "kopf",
+  "sprechen",
+  "wenden"
+ ]
+}

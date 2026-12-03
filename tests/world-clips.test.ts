@@ -32,9 +32,14 @@ test('the Schlemmer study compiles to 36 s and its three figures use clip progra
  for(const f of figures){assert.equal(f.asset,'kunstfigur01');assert.ok(f.sound);const m=resolved(resolveMotion(f.motion!,clips));assert.ok(Math.abs(36%m.period)<1e-9,f.name+' period '+m.period);}
  assert.equal(score.outputBuses.length,3);assert.ok(Math.max(...(eventData(score) as {t:number;dur:number}[]).map(e=>e.t+e.dur))<=36+1e-9);
 });
-test('the bundled kunstfigur01 GLB exposes the four clips named in the study',()=>{
- const data=readFileSync('public/library/world/assets/kunstfigur01.glb'),length=data.readUInt32LE(12),json=JSON.parse(data.subarray(20,20+length).toString('utf8'));
- assert.deepEqual(json.animations.map((a:{name:string})=>a.name),['atem','marsch','kreisel','geste','kopf']);assert.equal(json.skins[0].joints.length,19);
+test('the three bundled figures share 19 joints and the seven standard clips',()=>{
+ const joints:string[][]=[];
+ for(const id of ['kunstfigur01','spiralfigur01','scheibenfigur01']){
+  const data=readFileSync(`public/library/world/assets/${id}.glb`),length=data.readUInt32LE(12),json=JSON.parse(data.subarray(20,20+length).toString('utf8'));
+  assert.deepEqual(json.animations.map((a:{name:string})=>a.name),['atem','marsch','kreisel','geste','kopf','sprechen','wenden']);
+  assert.equal(json.skins[0].joints.length,19);joints.push(json.skins[0].joints.map((n:number)=>json.nodes[n].name));
+ }
+ assert.deepEqual(joints[1],joints[0]);assert.deepEqual(joints[2],joints[0]);
 });
 
 import {directedFrame,lookAt,shotCamera} from '../src/packages/world/camera-direction';

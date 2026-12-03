@@ -16,6 +16,7 @@
   import {parseAddition,additionProtocolError,validateAccretion,accretionCapacity,accretionMessages} from '../core/accretion';
   import {assembleDevelopmentMessages,parseDevelopmentProposal,developmentProtocolError,applyAndEvaluateDevelopment} from '../agents/composition/development-protocol';
   import {directedOptions,decisionIndex,type MutationRegion} from '../core/mutation';
+  import {directorMessages,parseProposal,directStep,readState,directorDenylist} from '../agents/director/director';
   import type { TelemetryMetrics } from '@orf/core';
   let choosing=$state(false);let models=$derived(session.aiModels),model=$derived(session.aiSelectedModel);let instruction=$state('Make the growth more sparse and the notes shorter.');
   let byoaKey=$state(loadByoaKey());
@@ -91,8 +92,32 @@
     return retry.message+(retry.seconds?` · retry in ${retry.seconds}s · current music retained`:'');
   }
   function mutationSucceeded(){retryAt=0;retryFailures=0;}
+  /** x&[prompt]: one scene per step; code validates the operations and writes the syNo. */
+  async function directRegion(region:MutationRegion){
+    const prompt=region.directive??'',beforeSource=session.source,state=readState(beforeSource);
+    busy=true;choosing=true;output='';edited=undefined;reasoning='';telemetry=undefined;controller=new AbortController();startedAt=performance.now();elapsed=0;receivedChunks=0;
+    activityTimer=setInterval(()=>{elapsed=(performance.now()-startedAt)/1000;publishActivity();},200);
+    session.mutationStatus=`x& · directing scene ${(state?.scene??0)+1}`;status=session.mutationStatus;
+    const messages=directorMessages(prompt,state??{v:1,scene:0,clock:0,env:'sunshine',music:'silence',lang:'en',narrator:'af_heart',tension:2,cast:[],recent:[]},session.mutationLastRejection);
+    const request={...proposalRequest(model,'',`Direct scene`,controller.signal),messages,maxTokens:-1,format:'json' as const,temperature:.7,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
+    beginActivity('x&',request.messages);
+    try{
+      telemetry=await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.telemetry)telemetry=chunk.telemetry;if(chunk.delta){output+=chunk.delta;receivedChunks++;}if(chunk.reasoningDelta)reasoning+=chunk.reasoningDelta;activityPhase='streaming';publishActivity();});
+      if(session.source!==beforeSource){session.mutationStatus='x& discarded · source edited during generation';}
+      else if(!session.mutationPaused&&session.playing){
+        const proposal=parseProposal(output);
+        const result=typeof proposal==='string'?{error:proposal}:await directStep(beforeSource,prompt,proposal,directorDenylist());
+        if('error' in result){session.mutationLastRejection=result.error;session.mutationStatus=`x& rejected · ${result.error}`;activityPhase='error';}
+        else{mutationSucceeded();session.mutationLastRejection='';activityPhase='writing';publishActivity();edited=result.source;
+          const adopted=await commitMutation(result.source,`AI x& · scene ${result.state.scene} · ${result.summary.slice(0,90)}`);
+          if(adopted===false){session.mutationLastRejection='the written scene did not compile';session.mutationStatus='x& rejected · the written scene did not compile';}}
+      }else session.mutationStatus='x& stopped · scene not applied';
+      if(activityPhase!=='error')activityPhase='done';status=session.mutationStatus;
+    }catch(error){activityPhase=controller?.signal.aborted?'stopped':'error';session.mutationStatus=controller?.signal.aborted?'x& stopped':mutationFailure(error);status=session.mutationStatus;}
+    finally{archiveResponse();if(activityTimer)clearInterval(activityTimer);elapsed=(performance.now()-startedAt)/1000;busy=false;publishActivity();}
+  }
   async function evolveRegion(region:MutationRegion){
-    if(busy||!model)return;if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;if(session.mutationMode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(session.mutationMode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
+    if(busy||!model)return;if(region.target==='world'){if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await directRegion(region);return;}if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;if(session.mutationMode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(session.mutationMode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
     const options=directedOptions(beforeSource,region,session.seed,session.mutationGeneration,session.mutationHistory.flatMap(edit=>[edit.before,edit.after]));
     if(!options.length){session.mutationStatus='AI · no valid mutation options';return;}
     const describe=(after:string)=>{let from=0,end=0;while(beforeSource[from]===after[from]&&from<beforeSource.length&&from<after.length)from++;while(end<beforeSource.length-from&&end<after.length-from&&beforeSource[beforeSource.length-1-end]===after[after.length-1-end])end++;return JSON.stringify({remove:beforeSource.slice(from,beforeSource.length-end).slice(0,120),insert:after.slice(from,after.length-end).slice(0,120)});};

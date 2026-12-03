@@ -1,0 +1,38 @@
+# WORLD 21 — x& director, a scene that writes itself / Loop ON
+#
+# One prompt; the agent directs one scene per loop. Press Play: the stage is
+# empty for two seconds, then the first scene is written below the prompt.
+#
+# x&[prompt] · intention, content and curve in plain words. Optional:
+#   lang es          the language of new characters and of the narrator
+#   arc 1>4>8>3'240  dramatic tension 0–9 spread over 240 s of the director's
+#                    clock; each request says where the curve is and where it goes
+#
+# WHAT THE AGENT CAN DO · bounded operations, never code:
+#   enter / exit (through the door, x 0.4) · say (a figure or "narrator",
+#   voice-off, with prosody whisper, shout, calm, urgent, sad, joy, cold) ·
+#   move / approach / withdraw · gesture (geste, kreisel, wenden, kopf, atem) ·
+#   env (sunrise, sunshine, sunset, night) · music (silence, drone, pulse,
+#   chorale, tension) · shot (wide, close, zoom, track, orbit, low, side, top)
+#   Figures: kunstfigur01, spiralfigur01, scheibenfigur01. At most 4 on stage,
+#   12 operations and 5 lines per scene. The manifest the model reads is
+#   generated from the same tables the parser uses: what is not there does
+#   not exist for it.
+#
+# WHAT THE CODE DOES · validates every operation (names, ranges, voices,
+#   prosody, environments), writes ordinary syNo between the marks
+#   #&{ x& director … #&} x& director, compiles it and adopts it at the next
+#   loop. A rejected answer is shown in Agents and sent back with the next
+#   request. Lines lose brackets, links and tags; words you list under the
+#   localStorage key syno.director.denylist (comma-separated) reject a line.
+#
+# MEMORY · the score is the world's memory: "#& state" holds the cast, the
+#   environment, the clock and the last lines; "#& log" lines form a SHA-256
+#   chain over each step's operations. Everything outside the marks is yours:
+#   edit the prompt between scenes and the next scene follows it. Undo in
+#   Agents reverts a scene.
+#
+# MODEL · !&dpsk (DeepSeek, your key in Agents or !api=…) or !&ollama:<model>.
+
+!&dpsk
+x&[three bodies wait in one room for someone who never comes; it starts as a light comedy of manners and slowly turns into a quiet tragedy; the day passes from sunrise to night; mostly Spanish, one figure speaks German; lang es; arc 1>3>8>2'240]

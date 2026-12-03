@@ -7,7 +7,8 @@ Structure
   - per-joint LINES meshes "wire.<joint>" parented to the joints (wireframe aesthetic,
     animates in viewers that do not skin line primitives)
   - joint nodes carry extras.syno: law (Schlemmer), source channel, target, mapping, real-world parallel
-  - five animation clips: atem, marsch (STEP), kreisel, geste, kopf (2 s head loop)
+  - seven animation clips: atem, marsch (STEP), kreisel, geste, kopf (2 s head loop),
+    sprechen and wenden (shared with every figure through figur.standard_clips)
 """
 import json, struct, math
 import numpy as np
@@ -369,6 +370,8 @@ def kopf(t):  # 2 s loop: the head turns left-right once and nods twice; shoulde
 animations = [clip("atem", 4.0, 30, atem), clip("marsch", 1.0, 8, marsch, "STEP"),
               clip("kreisel", KR_DUR, 60, kreisel), clip("geste", 6.0, 30, geste),
               clip("kopf", 2.0, 30, kopf)]
+from figur import standard_clips  # sprechen, wenden: the clips every figure shares
+animations += [clip(n, d, f, fn, i) for n, d, f, fn, i in standard_clips() if n in ("sprechen", "wenden")]
 animations[1]["extras"] = {"syno": {"events": [{"t": 0.0, "event": "step_L"}, {"t": 0.5, "event": "step_R"}],
                                     "tempo": 120, "note": "STEP interpolation: Gliederpuppe staccato"}}
 

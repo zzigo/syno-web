@@ -1,0 +1,49 @@
+# WORLD 19 — A day / Loop ON / 60 s
+#
+# One day in one room: env[] moves the light and the soundscape from sunrise
+# to night, and the figures' voices change their prosody with it.
+#
+# ENVIRONMENTS · env[sunrise'12 sunshine'18 sunset'14 night'16]
+#   names in order, seconds each; each crossfades in from the previous one
+#   (min 5 s, half its length) and the last one holds.
+#   sunrise   rose sky, colorized light, the first birds
+#   sunshine  open sky, brighter and more saturated, birds and bright air
+#   sunset    amber sky, warm colorize, gusts and a low hum
+#   night     near-black sky, blue tint, crickets and a far owl
+#   Aliases: dawn, day, dusk. The light stacks on view[] (multiplies light,
+#   contrast, saturation; adds hue; stacks colorize). Each soundscape is an
+#   ordinary named expression written in syNo, repeated through its segment;
+#   define sunset=(...) in the score to replace the built-in one.
+#
+# PROSODY · marks after the voice tag, one delivery and one emotion:
+#   l[@/whisper …]  noise-vocoded voice plus a 40 ms noise convolution
+#   l[@/shout …]    drive, presence, compression, +2 semitones
+#   l[@/sad …]      slower (Kokoro speed .78), −2 st, darker
+#   also calm, urgent, joy, cold; l[@alex:es/shout/urgent …] combines both.
+#   !mood calm sets a default for later lyrics; !mood off clears it.
+#   Speed renders a new phrase (cached); pitch and filters act on playback.
+#
+# NAMES · a group named sunrise, sunshine, sunset or night IS that
+# environment's soundscape: name dialogue groups otherwise.
+
+morning=(1l_[@/whisper Is it morning?]v6'2.5r6 6l_[@dora:es/calm Todavía no.]v5'2.5r6)
+noon=(13l_[@/joy The sun is on the floor!]v5'2.5r6 18l_[@:de/shout Licht!]v6'1.5r5 22l_[@:fr/joy Nous dansons.]v5'2.5r6
+  46l_[@/whisper/sad Good night.]v6'2.5r8 52l_[@:de/whisper Gute Nacht.]v6'2.5r8)
+evening=(31l_[@dora:es/sad Se va la luz.]v5'3r7 37l_[@/cold It always goes.]v5'2.5r7)
+
+x[
+  hear[12,2]
+  room0[8,4,6]
+  env[sunrise'12 sunshine'18 sunset'14 night'16]
+  asset[kunstfigur01,room0[2.5,1,3],2,name[schwarz],sound[noon],
+    clip[atem'13 sprechen'3 kopf'2 sprechen'2 kreisel'8 atem'16 kopf'16,1,.4]]
+  asset[spiralfigur01,room0[4.5,1,3.8],2,name[spirale],sound[evening],
+    clip[atem'6 sprechen'3 geste'22 sprechen'3 kopf'3 sprechen'3 wenden'8 atem'12,1,.4]]
+  asset[scheibenfigur01,room0[6,1,3],2,name[scheibe],sound[morning],
+    path[room0[6,1,3]'20 room0[5,1,2.4]'4 room0[5,1,2.4]'36],
+    clip[sprechen'3 kopf'19 marsch'4 geste'8 atem'12 sprechen'4 atem'10,1,.4]]
+  cam[
+    wide[room0,7,1]'12 close[schwarz]'6 track[spirale,2,2]'6 orbit[room0,5,.4]'8
+    close[spirale]'8 side[schwarz,2.5]'6 wide[room0,8,1.5]'14
+  ]
+]

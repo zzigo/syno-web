@@ -4,9 +4,10 @@
 // unchanged one never reaches the model again. Least recently used phrases go first above the budget.
 export const VOICE_MODEL='onnx-community/Kokoro-82M-v1.0-ONNX:q8',VOICE='af_heart',VOICE_SPEED=1;
 export const VOICE_CACHE_BUDGET=160*1024*1024;
+import {DEFAULT_SPEC,type VoiceSpec} from '../core/voices';
 const DB_NAME='syno.voice.pcm.v1';
 export interface VoicePcm {samples:Float32Array;sampleRate:number}
-interface Row {key:string;text:string;voice:string;model:string;sampleRate:number;samples:Float32Array;bytes:number;used:number}
+interface Row {key:string;text:string;voice:string;lang?:string;model:string;sampleRate:number;samples:Float32Array;bytes:number;used:number}
 let database:Promise<IDBDatabase>|undefined;
 function open(){
  if(typeof indexedDB==='undefined')return Promise.reject(Error('No IndexedDB'));
@@ -19,23 +20,27 @@ function open(){
  return database;
 }
 const done=(tx:IDBTransaction)=>new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
-export async function voiceKey(text:string){
- const bytes=new TextEncoder().encode(JSON.stringify([VOICE_MODEL,VOICE,VOICE_SPEED,text]));
+/** Key = model, voice, speed, text; a non-default voice or language adds the language, so the
+    default English voice keeps the keys it had before voices could change. */
+export async function voiceKey(text:string,spec:VoiceSpec=DEFAULT_SPEC){
+ const speed=spec.speed??VOICE_SPEED;
+ const fields=spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang&&speed===VOICE_SPEED?[VOICE_MODEL,VOICE,VOICE_SPEED,text]:[VOICE_MODEL,spec.voice,speed,text,spec.lang];
+ const bytes=new TextEncoder().encode(JSON.stringify(fields));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 /** Cached PCM for this exact text, or undefined. Touches its last-use time. */
-export async function readVoice(text:string):Promise<VoicePcm|undefined>{
+export async function readVoice(text:string,spec:VoiceSpec=DEFAULT_SPEC):Promise<VoicePcm|undefined>{
  try{
-  const db=await open(),key=await voiceKey(text),tx=db.transaction('phrases','readwrite'),store=tx.objectStore('phrases');
+  const db=await open(),key=await voiceKey(text,spec),tx=db.transaction('phrases','readwrite'),store=tx.objectStore('phrases');
   const row=await new Promise<Row|undefined>((resolve,reject)=>{const r=store.get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
   if(row&&row.text===text){store.put({...row,used:Date.now()});await done(tx);return {samples:row.samples,sampleRate:row.sampleRate};}
   await done(tx);return undefined;
  }catch{return undefined;}
 }
-export async function writeVoice(text:string,pcm:VoicePcm){
+export async function writeVoice(text:string,pcm:VoicePcm,spec:VoiceSpec=DEFAULT_SPEC){
  try{
-  const db=await open(),key=await voiceKey(text),samples=new Float32Array(pcm.samples);
-  const tx=db.transaction('phrases','readwrite');tx.objectStore('phrases').put({key,text,voice:VOICE,model:VOICE_MODEL,sampleRate:pcm.sampleRate,samples,bytes:samples.byteLength,used:Date.now()} satisfies Row);await done(tx);
+  const db=await open(),key=await voiceKey(text,spec),samples=new Float32Array(pcm.samples);
+  const tx=db.transaction('phrases','readwrite');tx.objectStore('phrases').put({key,text,voice:spec.voice,lang:spec.lang,model:VOICE_MODEL,sampleRate:pcm.sampleRate,samples,bytes:samples.byteLength,used:Date.now()} satisfies Row);await done(tx);
   await trimVoices();
  }catch{/* memory cache still serves this session */}
 }

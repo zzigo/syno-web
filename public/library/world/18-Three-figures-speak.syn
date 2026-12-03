@@ -1,0 +1,52 @@
+# WORLD 18 — Three figures speak / Loop ON / 30 s
+#
+# Three figures of one family, three voices, four languages, one narrator.
+# A conjectural study after Schlemmer's Triadisches Ballett (1922): the
+# figures are not reconstructions.
+#
+# THE FIGURES · all three ship with the Library and share 19 joints and seven
+# clips, so a scene (or an agent) can swap one for another:
+#   atem · marsch · kreisel · geste · kopf · sprechen (4 s, head accents and a
+#   marking hand) · wenden (4 s, turn and return)
+#   kunstfigur01     the jointed doll, siren skirt 5:6:7
+#   spiralfigur01    tall and conical; its spiral skirt maps to a
+#                    Shepard–Risset glissando (extras.syno)
+#   scheibenfigur01  short and wide, a body of discs; the chest is a gong
+#
+# VOICES · a tag at the start of a lyric picks the voice or the language of
+# that phrase and is not spoken:
+#   l[@:de …]        German. Kokoro has no German voice: espeak gives the
+#                    phonemes, a Spanish voice reads them, so it is accented
+#   l[@dora:es …]    Dora in Spanish
+#   l[@:fr …]        French, its default voice (siwis)
+#   l_[…]            no tag: the default English narrator, off-screen
+#   l_[@george:gb …] a British narrator for the last line
+# !lang and !voice would set these for the whole score. Each voice renders
+# once and stays in the browser's voice cache.
+#
+# FICTION · the narrator is an unattached l_ (outside the scene, subtitles);
+# each figure's sound[] is diegetic speech, placed in the room by DBAP.
+# While one figure speaks (sprechen) the others listen (kopf).
+
+schwarzv=(4l_[@:de Ich bin die Kunstfigur.]v5'3r6 16l_[@:de Wer spricht?]v5'2r6)
+spiralv=(8l_[@dora:es Yo soy la espiral.]v5'3r6 18.5l_[@dora:es Habla el espacio.]v5'2.5r6)
+scheibev=(12l_[@:fr Je suis le disque.]v5'3r6 21.5l_[@:fr Et nous dansons.]v5'3r6)
+narrator=(0.3l_[Three figures in one room.]v4'3r6 25.5l_[@george:gb And the room listens.]v4'3.5r6)
+floor=(n1v.04'30fh900d.4r9)
+narrator floor
+
+x[
+  hear[12,2]
+  room0[8,4,6]
+  asset[kunstfigur01,room0[2,1,3],2,name[schwarz],sound[schwarzv],
+    clip[atem'4 sprechen'3 kopf'9 sprechen'2 kopf'6 wenden'6,1,.3]]
+  asset[spiralfigur01,room0[4,1,4],2,name[spirale],sound[spiralv],
+    clip[kopf'8 sprechen'3 kopf'7.5 sprechen'2.5 kopf'4.5 kreisel'4.5,1,.3]]
+  asset[scheibenfigur01,room0[6,1,3],2,name[scheibe],sound[scheibev],
+    path[room0[6,1,3]'21.5 room0[5.4,1,2.6]'8.5],
+    clip[kopf'12 sprechen'3 geste'6.5 sprechen'3 marsch'5.5,1,.3]]
+  cam[
+    wide[room0,7,1]'4 close[schwarz]'4 close[spirale]'4 close[scheibe]'4
+    side[schwarz,2.5]'2.5 zoom[spirale,5,2]'3 track[scheibe,2,2]'4 orbit[room0,5,.4]'4.5
+  ]
+]

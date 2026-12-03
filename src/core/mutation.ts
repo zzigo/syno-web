@@ -3,7 +3,7 @@ import {compile,eventData} from './parser';
 import {numberRoles} from './number-roles';
 import {createGenerator} from '../vendor/fold-generators.js';
 export type MutationAlgorithm='G'|'A'|'S'|'H'|'R'|'K'|'L'|'&'|';'|'h'|'l'|'p';
-export type MutationTarget='free'|'section'|'form'|'time'|'freq'|'volume'|'filter'|'pan'|'delay'|'reverb'|'index'|'chop'|'wet'|'lyrics'|'hydra';
+export type MutationTarget='free'|'section'|'form'|'time'|'freq'|'volume'|'filter'|'pan'|'delay'|'reverb'|'index'|'chop'|'wet'|'lyrics'|'hydra'|'world';
 export interface MutationRegion {
  from:number;
  to:number;
