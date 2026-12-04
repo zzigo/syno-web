@@ -183,7 +183,7 @@
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
-    {name:'Cycle zen · fold/world · code on/off',key:'Ctrl ⇧ Z',run:toggleInfo},
+    {name:'Cycle zen states 1–5 · normal / fold / fold+code / world / world+code',key:'Ctrl ⇧ Z',run:toggleInfo},
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -229,6 +229,8 @@
   const loopEnabled=$derived.by(()=>{const configured=session.loop;return session.playing?engine.loop:configured;});
   const headerScore=$derived(session.playing?(session.playbackScore??session.applied??session.score):session.score);
   const sections=$derived(scoreSections(headerScore));
+  // A directed WORLD changes score every scene: the clock shows the whole performance, not the loop.
+  const directing=$derived(!!session.score.mutations?.some(m=>m.target==='world')),shownTime=$derived(directing?session.totalTime:session.time);
   const sectionIndex=$derived(session.playing?sectionAtTime(headerScore,session.time+(session.applied?.playbackRange?.from??0)):sectionAtCursor(headerScore,session.envelopeCursor));
   const sectionName=$derived(sections[sectionIndex]?.name);
   const headerTempo=$derived(tempoAt(headerScore,session.playing?session.time+(session.applied?.playbackRange?.from??0):session.envelopeCursor,!session.playing)??headerScore.tempos?.[0]?.bpm);
@@ -306,7 +308,7 @@
 </script>
 <svelte:window onkeydown={keydown}/>
 <div class="app-shell" class:embed-mode={embed.enabled} class:visuals-only={session.infoHidden}>
-  {#if session.zenPhase}<button type="button" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase}/4 · Esc</button>{/if}
+  {#if session.zenPhase}<button type="button" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase+1}/5 · Esc</button>{/if}
   <header class="masthead">
     <div class="brand" title="synthetic Notation"><span class="brand-mark">sy<span>N</span>o</span></div>
     <EnvelopeMini/>
@@ -317,7 +319,7 @@
     <div class="transport">
       <button class:running={session.playing} class="play-button" onclick={()=>{if(session.playing)stop();else void play();}} title="Play / apply: Cmd/Ctrl+Enter · Stop: Cmd/Ctrl+." aria-label={session.playing?'Stop playback':'Play score'}>{#if session.playing}<Square size={14} fill="currentColor"/>{:else}<Play size={15} fill="currentColor"/>{/if}</button>
       <button class="icon-button" class:enabled={loopEnabled} aria-pressed={loopEnabled} onclick={toggleLoop} title="Loop score (Cmd+L)" aria-label="Loop score"><Repeat2 size={17}/></button>
-      <span class="timecode">{Math.floor(session.time/60).toString().padStart(2,'0')}:{(session.time%60).toFixed(1).padStart(4,'0')}</span>
+      <span class="timecode" title={directing?'x& performance time (each scene is one loop)':undefined}>{Math.floor(shownTime/60).toString().padStart(2,'0')}:{(shownTime%60).toFixed(1).padStart(4,'0')}</span>
       {#if headerTempo!==undefined}<span class="tempo-readout" title="Written tempo · !b" aria-label="Tempo">{headerTempo}<small>BPM</small></span>{/if}
       <div class="meter" title="Measured local audio level"><i style:width={`${session.level*100}%`}></i></div>
       <input class="master-volume" aria-label="Master volume" title="Master volume" type="range" min="0" max="1" step="0.01" bind:value={session.master} oninput={()=>engine.setVolume(session.master)}/>
