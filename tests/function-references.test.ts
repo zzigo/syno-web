@@ -11,6 +11,6 @@ test('invalid references, time arguments, roots and out-of-range high components
 });
 
 test('a gate argument is resolved once before nested sequence subdivision',()=>{
- const s=compile("seq=s[[220 330] 440]e0'* seq1");assert.deepEqual(s.diagnostics,[]);assert.equal(s.duration,2);assert.equal(s.events[0].dur,2);
+ const s=compile("!sc\nseq=s[[220 330] 440]e0'* seq1");assert.deepEqual(s.diagnostics,[]);assert.equal(s.duration,2);assert.equal(s.events[0].dur,2);
  const articulated=compile("!sa seq=s[[220 330] 440]e0'* seq1");assert.deepEqual(articulated.diagnostics,[]);assert.deepEqual(articulated.events.map(e=>e.dur),[.5,.5,1]);
 });

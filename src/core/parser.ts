@@ -2357,7 +2357,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   const makeControl=(time:number,duration:number,node?:NoteEvent['node']):ControlContext=>({seed:result.seed,cycle,event:candidateControlId,time:elapsed+time,duration,random:activeControl.event===candidateControlId&&Math.abs(activeControl.time-(elapsed+time))<1e-9?activeControl.random:new Map(),morph:{...(activeMorph??{}),...(node?{x:node.x,y:node.y,z:node.z}: {})}});
   const dynamic=(s?:Setting):boolean=>!!(s?.control||s?.func&&controls.has(s.func)||s?.warp?.pointer&&controls.has(s.warp.pointer));
 
-  let sequenceMode:SequenceMode='continuous',tuning:Tuning|undefined,root=110,map:string|undefined,walk='born';
+  let sequenceMode:SequenceMode='articulated',tuning:Tuning|undefined,root=110,map:string|undefined,walk='born';
   let apomicticScopeDepth=0,restDraw=0,repeatDraw=0;
   let parameterDraw=0,sequenceDraw=0,inheritedGate:number|undefined;
   const futures:{name:string;every:number;count:number;shift:number}[]=[];

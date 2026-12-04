@@ -21,7 +21,7 @@ test('< reverses a cell sweep and ^ makes it exponential',()=>{
 });
 
 test('a continuous sequence honours per-cell effects as stepped ramps',()=>{
- const s=compile("a[m 33f3 40f9 45f2]v5e0");
+ const s=compile("!sc\na[m 33f3 40f9 45f2]v5e0");
  assert.deepEqual(s.diagnostics,[]);assert.equal(s.events.length,1);
  const filter=s.events[0].filter!;
  assert.deepEqual(filter.points!.map(p=>p.value),[3,9,2]);
@@ -32,7 +32,7 @@ test('a continuous sequence honours per-cell effects as stepped ramps',()=>{
 });
 
 test('a swept cell interpolates inside its step and steps everywhere else',()=>{
- const s=compile("a[m 33 40f9>1 45]v5e0");
+ const s=compile("!sc\na[m 33 40f9>1 45]v5e0");
  const filter=s.events[0].filter!;
  // base 20000 for the cells that do not write a filter, 9 jumps at the swept
  // cell, then the cell itself glides 9 -> 1 before the next step jumps back.
@@ -44,13 +44,13 @@ test('a swept cell interpolates inside its step and steps everywhere else',()=>{
 });
 
 test('a per-cell volume is a stepped ramp, not a silent collapse',()=>{
- const s=compile("a[m 33v2 40v6 45v4]v5e0");
+ const s=compile("!sc\na[m 33v2 40v6 45v4]v5e0");
  assert.deepEqual(s.events[0].volume.points!.map(p=>p.value),[2,6,4]);
  assert.equal(s.events[0].volume.start,2);
 });
 
 test('per-cell delay or reverb keeps a continuous sequence articulated',()=>{
- const delay=compile("a[m 33d0.1 40d0.4]v5e0");
+ const delay=compile("!sc\na[m 33d0.1 40d0.4]v5e0");
  assert.deepEqual(delay.diagnostics,[]);
  assert.equal(delay.events.length,2,'one voice cannot retrigger an echo, so the cells stay separate');
  assert.equal(delay.events[1].delay?.start,0.4);
@@ -64,7 +64,7 @@ test('per-cell delay or reverb keeps a continuous sequence articulated',()=>{
 });
 
 test('sound-level sweeps keep their own duration when cells also carry effects',()=>{
- const s=compile("a[m 33f9 40f2]p-1>1'4v5e0").events[0];
+ const s=compile("!sc\na[m 33f9 40f2]p-1>1'4v5e0").events[0];
  assert.equal(s.pan.duration,4);assert.equal(s.pan.end,1);
  assert.deepEqual(s.filter!.points!.map(p=>p.value),[9,2]);
 });

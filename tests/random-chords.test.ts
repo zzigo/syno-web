@@ -29,7 +29,7 @@ test('named microtonal data can combine with fixed or random chord terms',()=>{
  assert.ok(c.events.some(e=>{const midi=69+12*Math.log2(e.freq.start/440);return Math.abs(midi-Math.round(midi))>.01;}));
 });
 test('nested cells, rest gates, durations, FM, buses and ordinary random Hz retain their meanings',()=>{
- const c=score("{s[c ?/? [c+g ?+?]]:s55i2v0.7'1}r4");assert.equal(c.events.length,24);assert.equal(c.duration,2);assert.ok(c.events.every(e=>e.modulation?.start===55&&e.outputBus!==undefined));
+ const c=score("!sc\n{s[c ?/? [c+g ?+?]]:s55i2v0.7'1}r4");assert.equal(c.events.length,24);assert.equal(c.duration,2);assert.ok(c.events.every(e=>e.modulation?.start===55&&e.outputBus!==undefined));
  assert.equal(score('s[c ?/?]~?2').events[0].restGates?.[0].chance,.2);
  assert.equal(score('s[? ?]').events.length,1);
  for(const source of ['s[?/?]','n1[c ?/?]','s220p[c ?/?]','s[c ?//?]','s[c ?/]','s[c ?+?+?+?+?]','s[c missing+?]'])assert.ok(compile(source).diagnostics.length,source);

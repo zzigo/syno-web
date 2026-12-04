@@ -9,7 +9,7 @@ test('f is low-pass; fh high-pass; fb band-pass',()=>{
 });
 
 test('a filter value below 20 is perceptual 0..9, 20 and above is literal Hz',()=>{
-  const seq=compile("s440f[100 200 300]'1").events[0].filter!;
+  const seq=compile("!sc\ns440f[100 200 300]'1").events[0].filter!;
   assert.deepEqual(seq.points!.map(p=>p.value),[100,200,300]);  // discrete Hz steps
   assert.equal(compile("s440f9'1").events[0].filter!.start,9);   // still 0..9 scalar
 });
