@@ -94,3 +94,17 @@ test('the note clef octave is scientific: n4 a is A4 = 440 Hz', () => {
   assert.equal(compile('s[n3 a]:1').events[0].freq.start, 220);
   assert.equal(compile('s[n5 a]:1').events[0].freq.start, 880);
 });
+
+test('the degree clef register depends on the root; note names do not', () => {
+  const c4 = compile('oC4 s[n4 1 3 5 8]:1');
+  assert.deepEqual(c4.diagnostics, []);
+  assert.ok(Math.abs(c4.events[0].freq.start - 261.6255653) < 1e-6);
+  assert.ok(Math.abs(c4.events[2].freq.start - 329.6275569) < 1e-6);
+  const a2 = compile('o110 s[n4 1]:1');
+  assert.equal(a2.events[0].freq.start, 110);
+  const c3 = compile('oC4 s[n3 1]:1');
+  assert.ok(Math.abs(c3.events[0].freq.start - 130.8127827) < 1e-6);
+  // The note clef is absolute: n4 a is A4 under any root.
+  assert.ok(Math.abs(compile('o110 s[n4 a]:1').events[0].freq.start - 440) < 1e-9);
+  assert.ok(Math.abs(compile('oC4 s[n4 a]:1').events[0].freq.start - 440) < 1e-9);
+});
