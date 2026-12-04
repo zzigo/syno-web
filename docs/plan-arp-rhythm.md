@@ -19,7 +19,11 @@ s[cm gm]'arp5          # chord tones, index 0…5 (unchanged)
 s[n3 1 2 3 4'arp5]'n1  # the 4th cell echoes a fourth up, then a fifth, …
 ```
 
-## 2. Grammar (note/sequence context)
+## 2. Grammar (note/sequence context) — parser model implemented
+
+`src/core/arp-note.ts` now parses this grammar and computes the offsets and
+step seconds (tests in `tests/arp-note.test.ts`). Wiring it into the sound and
+sequence emitters is the next step; the chord arp is untouched.
 
 ```
 'arp <interval> [ ' <unit> ] [ ) <count> ]
