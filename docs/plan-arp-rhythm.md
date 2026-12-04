@@ -107,7 +107,10 @@ mark and `*` is function arguments, so those spellings are out.
 
 The composer's two candidates were `:4n` and `!4n` after the bracket. Proposal:
 
-**A. `:` after the sequence = the duration of each cell.**
+**A. `:` after the sequence = the duration of each cell.** (Composer-confirmed
+semantics: `s100[n4 1 2 3 4]:n4` means every one of the notes 1, 2, 3 and 4
+lasts n4; `]'n1` keeps the total n1 and the cells divide it; `]:n4` ignores the
+written total and gives each cell n4.)
 ```
 s[n4 1 2 3 4]:n4       # every cell lasts a quarter note
 s[n4 1 2 3 4]:n8       # every cell an eighth
