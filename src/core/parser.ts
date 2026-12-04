@@ -112,7 +112,7 @@ export interface RhythmTransform {
 }
 type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
-interface Setting {control?:ControlExpr;controlBounds?:[number,number];func?:string;warp?:{attack?:Value;decay?:Value;pointer?:string};followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
+interface Setting {control?:ControlExpr;controlBounds?:[number,number];func?:string;warp?:{attack?:Value;decay?:Value;pointer?:string};followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence;/** A legato group's stepped path, relative to the event onset. */points?:{time:number;value:number;step?:boolean;exponential?:boolean}[];step?:boolean }
 interface SpatialSetting {mode:'xyz'|'outputs';values:Setting[];route?:number[]}
 export interface ConditionalSpec extends Range {
   chance: number;
@@ -401,6 +401,65 @@ class Reader {
     if(this.peek()!==']')this.error('Close the agent directive &[...] with ].');
     const raw=this.text.slice(start,this.p).trim();this.p++;
     return {directive:raw||undefined,maxExpressions,interval,end:this.p};
+  }
+  /** A portamento/legato group connects written pitches only. */
+  validateConnectedGroup(cells: Cell[]): void {
+    for (const cell of cells) {
+      if (cell.chord || cell.chordRef || cell.chordExpression || cell.sample)
+        this.error('Portamento and legato connect written pitches; chords and samples keep their own attacks.');
+      if (cell.arp)
+        this.error('A per-cell arp inside a portamento or legato group is not supported; mark the group or the cell, not both.');
+      if (cell.children) this.validateConnectedGroup(cell.children);
+      if (cell.layers) for (const layer of cell.layers) this.validateConnectedGroup(layer);
+    }
+  }
+  /** A per-cell `'arp…` or its conditional `?N['arp…']` form, parsed after a cell. */
+  sequenceCellArp(cell: Cell): void {
+    let arp: ArpNoteSpec | undefined;
+    let chance = 1;
+    if (this.peek() === "'" && /^'arp/i.test(this.text.slice(this.p))) {
+      try {
+        const read = parseArpNote(this.text.slice(this.p + 1).toLowerCase());
+        this.p += 1 + read.end;
+        arp = read.spec;
+      } catch (error) {
+        this.error(error instanceof Error ? error.message : String(error));
+      }
+    } else if (/^\?(?:\d+(?:\.\d*)?|\.\d+)?\[\s*'/i.test(this.text.slice(this.p))) {
+      this.p++;
+      const probability = this.text.slice(this.p).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?=\[)/);
+      if (probability) {
+        const raw = probability[0];
+        this.p += raw.length;
+        if (/^[1-9]$/.test(raw)) chance = Number(raw) / 10;
+        else if (raw === '0') chance = 0;
+        else if (/^(?:0?\.\d+|1(?:\.0+)?)$/.test(raw)) chance = Number(raw);
+        else this.error('Conditional probability uses ?[…] (50%), ?1[…]..?9[…] (10%–90%) or ?0.25[…] (0–1).');
+      } else chance = 0.5;
+      if (this.peek() !== '[') this.error("A per-cell arp conditional is written ?1['arp5'].");
+      this.p++;
+      while (this.peek() && /[\s,]/.test(this.peek())) this.p++;
+      if (this.peek() !== "'") this.error("A per-cell conditional currently takes 'arp… only, e.g. 4?1['arp5'].");
+      try {
+        const read = parseArpNote(this.text.slice(this.p + 1).toLowerCase());
+        this.p += 1 + read.end;
+        arp = read.spec;
+      } catch (error) {
+        this.error(error instanceof Error ? error.message : String(error));
+      }
+      while (this.peek() && /[\s,]/.test(this.peek())) this.p++;
+      if (this.peek() !== ']') this.error('Close the per-cell arp conditional with ].');
+      this.p++;
+    }
+    if (!arp) return;
+    if (cell.arp) this.error('One arp per cell.');
+    if (cell.chord || cell.chordRef || cell.chordExpression)
+      this.error('A per-cell arp needs one written pitch; chord cells keep the chord arpeggio.');
+    if (cell.sample) this.error('A per-cell arp is for written pitches; samples keep their playback.');
+    if (cell.children || cell.layers)
+      this.error('A per-cell arp applies to a single cell, not a group.');
+    cell.arp = arp;
+    cell.arpChance = chance;
   }
   isConditionalHead(): boolean {
     return /^\?(?:\d+(?:\.\d*)?|\.\d+)?\[/.test(this.text.slice(this.p));
@@ -736,11 +795,29 @@ class Reader {
         cell={children:subSeq.cells,...(subSeq.layers?.length&&subSeq.layers.length>1?{layers:subSeq.layers}:{})};
       }
       else if(this.peek()==='('){
-        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
-        const count=this.number(false)??1;
+        // (( … )) is legato: one attack, the cells connected. If the second
+        // close is missing the text stays an ordinary nested group.
+        const openAt=this.p;
+        let subSeq:Sequence|undefined,count=1,legato=false;
+        if(this.text[this.p+1]==='('){
+          this.p++;
+          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
+          if(this.peek()===')'){this.p++;legato=true;count=this.number(false)??1;}
+          else{this.p=openAt;subSeq=undefined;}
+        }
+        if(!subSeq){
+          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
+          count=this.number(false)??1;
+        }
         const repeated:Cell[]=[];
         for(let r=0;r<count;r++)repeated.push(...subSeq.cells);
-        cell={children:repeated};
+        cell={children:repeated,...(legato?{legato:true}:{})};
+        if(this.peek()==='_'){
+          this.p++;
+          if(legato)this.error('A legato group ((…)) connects its notes; it does not also take the portamento mark _.');
+          cell.portamento=true;
+        }
+        if(cell.portamento||cell.legato)this.validateConnectedGroup(cell.children??[]);
       }
       else if(this.peek()==='"'||this.peek()==="'"){
         const q=this.peek();this.p++;const end=this.text.indexOf(q,this.p);if(end<0)this.error('Close the string quote with '+q+'.');
@@ -760,7 +837,7 @@ class Reader {
         cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)};
       }
       else {
-        const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^[^\s,\]\[()]+/ : /^(?:[^\s,\]\[()]|\)\d+)+/);
+        const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^(?:(?!'arp)[^\s,\]\[()])+/i : /^(?:(?!'arp|\?\d*\[)[^\s,\]\[()]|\)\d+)+/i);
         if(!tokenMatch)this.error('Expected a note, chord, sample or rest.');
         const rawFullToken=tokenMatch[0];
         let token = rawFullToken;
@@ -1035,6 +1112,7 @@ class Reader {
           }
         }
         if (cellWeight !== undefined) cell.weight = cellWeight;
+        this.sequenceCellArp(cell);
         if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
         cell.gap=gap;cell.from=cellFrom;cell.to=appendTieCell?cellFrom+1:this.p;
         for (let r = 0; r < repeatCount; r++) {
@@ -1047,6 +1125,7 @@ class Reader {
         if(this.peek()!==closeChar&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
         continue;
       }
+      this.sequenceCellArp(cell);
       if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
       cell.gap=gap;cell.from=cellFrom;cell.to=this.p;
       cells.push(cell);if(cells.length>128)this.error('At most 128 cells per sequence layer.');if(this.peek()!==closeChar&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
@@ -2402,7 +2481,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     let start = get(s.value), end = s.end === undefined ? start : get(s.end);if(s.random){result.randomTimeSource=source;const id=1000000+parameterDraw++;if(s.random[0])start=durationForCycle(s.random[0],result.seed,id,cycle);end=s.end===undefined?start:s.random[1]?durationForCycle(s.random[1],result.seed^0xabc,id,cycle):end;}
     if (!Number.isFinite(start) || !Number.isFinite(end)) fail(n, 'Missing function argument.');
     if(s.exponential&&!(start>0&&end>0))fail(n,'Exponential sweep ^ needs positive endpoints.');
-    return { start, end, duration: s.duration ?? 0,...(s.exponential?{exponential:true}:{}) };
+    return { start, end, duration: s.duration ?? 0,...(s.exponential?{exponential:true}:{}),...(s.step?{step:true}:{}),...(s.points?{points:s.points}:{}) };
   };
   const resolveSpatial=(setting:SpatialSetting,args:number[],range:Range,duration:number):SpatialPan=>{
     if(!result.speakers)fail(range,'Spatial p needs !spk[[1 x y z] [2 x y z] ...].');
@@ -3168,6 +3247,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const rotation=futures.filter(f=>f.name===name).reduce((sum,f)=>sum+Math.min(f.count,Math.floor((elapsed+base+1e-9)/f.every))*f.shift,0);
         if(n.freq.sequence&&n.wave==='i'&&hasChords(n.freq.sequence))fail(n,'Chord lists require a sound generator: s, t, a, q, n or ?.');
         const lists=fields.map(key=>({key,leaves:sequenceLeaves(n[key]!.sequence!,n.duration,sequenceMode==='spatial',rotation)}));
+        const connectedRef=lists.find(l=>l.leaves.some(leaf=>leaf.portamento||leaf.legato))?.leaves;
+        if(connectedRef&&!lists.every(l=>l.leaves.length===connectedRef.length&&l.leaves.every((leaf,i)=>Math.abs(leaf.at-connectedRef[i].at)<1e-9)))
+          fail(n,'A portamento or legato group sets the phrase timing; every other parameter list must follow the same cells.');
         const lengths=lists.map(l=>Math.round((l.leaves.at(-1)!.at+l.leaves.at(-1)!.dur)/n.duration));
         const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};let duration=boundaries[steps];
         const times=[...new Set(lists.flatMap((l,index)=>Array.from({length:steps/lengths[index]},(_,repeat)=>l.leaves.map(v=>Number((v.at+repeat*lengths[index]*n.duration).toFixed(12)))).flat()))].sort((a,b)=>a-b);
@@ -3213,7 +3295,16 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
             if(key==='freq'){
               if(leaf.degree){try{value=degreeHz(value,tuning??parseTuning('12'),root)*2**(leaf.octave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}else if(tuning)value=quantizeHz(value,tuning,root);
-              if(leaf.end!==undefined){
+              if(leaf.path?.length){
+                const points=leaf.path.map(point=>{
+                  let hz=point.value;
+                  if(point.degree){try{hz=degreeHz(hz,tuning??parseTuning('12'),root)*2**(point.octave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}
+                  else if(tuning)hz=quantizeHz(hz,tuning,root);
+                  return {time:Math.max(0,point.at),value:hz};
+                });
+                copy[key]={value:points[0].value,end:points.at(-1)!.value,duration:Math.max(.001,end-time),points,step:true};
+              }
+              else if(leaf.end!==undefined){
                 let endValue=leaf.end;
                 if(leaf.endDegree){try{endValue=degreeHz(endValue,tuning??parseTuning('12'),root)*2**(leaf.endOctave??0);}catch(error){fail(n,error instanceof Error?error.message:String(error));}}else if(tuning)endValue=quantizeHz(endValue,tuning,root);
                 copy[key]={value,end:endValue,duration:end-time};
@@ -3221,7 +3312,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                 copy[key]={value};
               }
             } else {
-              if(leaf.end!==undefined){
+              if(leaf.path?.length){
+                copy[key]={value:leaf.path[0].value,end:leaf.path.at(-1)!.value,duration:Math.max(.001,end-time),points:leaf.path.map(point=>({time:Math.max(0,point.at),value:point.value})),step:true};
+              } else if(leaf.end!==undefined){
                 copy[key]={value,end:leaf.end,duration:end-time};
               } else {
                 copy[key]={value};
@@ -3316,6 +3409,29 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           else {
             if(sampleLeaf?.from!==undefined&&sampleLeaf?.to!==undefined){copy.from=sampleLeaf.from;copy.to=sampleLeaf.to;}
             emit([copy],base+n.offset+time,args,call,depth+1);
+          }
+          if(!chord&&noteLeaf?.arp){
+            const arp=noteLeaf.arp,chance=noteLeaf.arpChance??1;
+            let fires=true;
+            if(chance<1){
+              result.randomTimeSource=source;
+              const key=(900000+((noteLeaf.from??0)*131)+((noteLeaf.index??0)*17))>>>0;
+              fires=durationForCycle([0,1],result.seed,key,cycle)<chance;
+            }
+            const offsets=arpNoteOffsets(arp);
+            if(fires&&offsets.length>1&&result.events.length===start+1){
+              const baseEvent=result.events[start],cellDur=end-time;
+              const tempoAt=[...(result.tempos??[])].filter(x=>x.t<=baseEvent.t+1e-9).at(-1)?.bpm??60;
+              let unit=arpNoteUnitSeconds(arp,cellDur,tempoAt);
+              if(!(unit>0)||!Number.isFinite(unit))fail(n,'An arpeggio unit must be positive.');
+              if(unit*offsets.length>cellDur+1e-9)unit=cellDur/offsets.length;
+              const steps=offsets.map((offset,index)=>{
+                const transpose=(value:number)=>Math.max(20,Math.min(20000,value*2**(offset/12)));
+                const at=baseEvent.t+index*unit;
+                return {...baseEvent,id:baseEvent.id+index,t:at,dur:Math.max(.001,Math.min(unit,baseEvent.t+cellDur-at)),freq:{start:transpose(baseEvent.freq.start),end:transpose(baseEvent.freq.end),duration:Math.max(0,Math.min(baseEvent.freq.duration??0,unit)),...(baseEvent.freq.points?{points:baseEvent.freq.points.map(point=>({...point,value:transpose(point.value)}))}:{})}};
+              });
+              result.events.splice(start,1,...steps);
+            }
           }
           const slotSlice = result.events.slice(start);
           for(const event of slotSlice){

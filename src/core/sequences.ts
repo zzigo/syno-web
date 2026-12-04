@@ -1,16 +1,38 @@
 import {chordRanges,isMusicalSharp} from './chords';
 import type {Ramp} from './types';
+import type {ArpNoteSpec} from './arp-note';
 export type SequenceMode='continuous'|'articulated'|'spatial';
 export interface ScrubStep {pos:number;hold?:number;speed?:number;rest?:boolean}
 export interface SampleSpec {repo?:string;name:string;index?:number;url?:string;scrub?:ScrubStep[]}
 /** A per-cell modifier that moves during the cell: 40f9>1 = filter 9 to 1 across that step. */
 export interface ModifierSweep {end:number;exponential?:boolean}
 export type ModifierSweeps = Partial<Record<'delay'|'reverb'|'filter'|'volume'|'pan'|'chop',ModifierSweep>>;
-export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps}
+export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;/** `( … )_`: one frequency sweep from the first to the last cell. */portamento?:boolean;/** `(( … ))`: the cells connected without re-attacking. */legato?:boolean;/** A per-cell `'arp…` expansion; arpChance < 1 is a seeded conditional. */arp?:ArpNoteSpec;arpChance?:number}
 export interface Sequence {cells:Cell[];layers?:Cell[][]}
+/** One pitch point inside a legato group, relative to the group start. */
+export interface SeqPathPoint {at:number;value:number;degree?:boolean;octave?:number;end?:number;endDegree?:boolean;endOctave?:number}
 export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}
 export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.sample||c.children&&hasSamples({cells:c.children})||c.layers?.some(l=>hasSamples({cells:l})))||!!sequence?.layers?.some(l=>hasSamples({cells:l}));}
-export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps}
+export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[]}
+/** A group marked `( … )_` or `(( … ))` becomes one leaf over the group slot. */
+function collapseGroup(group:SeqLeaf[],cell:Cell,at:number,dur:number):SeqLeaf|undefined{
+ const notes=group.filter(leaf=>!leaf.rest&&!leaf.tie&&leaf.value!==undefined).sort((a,b)=>a.at-b.at||a.index-b.index);
+ if(!notes.length)return undefined;
+ const first=notes[0],last=notes.at(-1)!;
+ const target=last.end!==undefined?{value:last.end,degree:last.endDegree,octave:last.endOctave}:{value:last.value!,degree:last.degree,octave:last.octave};
+ const base:SeqLeaf={...first,at,dur,index:0,rest:false,tie:false,path:undefined};
+ if(cell.portamento)return {...base,end:target.value,endDegree:target.degree,endOctave:target.octave};
+ const path:SeqPathPoint[]=[];
+ const push=(point:SeqPathPoint)=>{const previous=path.at(-1);if(previous&&Math.abs(previous.at-point.at)<1e-9)path[path.length-1]=point;else path.push(point);};
+ for(const note of notes){
+  if(note.path?.length){for(const point of note.path)push({...point,at:Math.max(0,note.at-at+point.at)});}
+  else{
+   push({at:Math.max(0,note.at-at),value:note.value!,degree:note.degree,octave:note.octave});
+   if(note.end!==undefined)push({at:Math.max(0,note.at-at+note.dur),value:note.end,degree:note.endDegree,octave:note.endOctave});
+  }
+ }
+ return {...base,path,end:target.value,endDegree:target.degree,endOctave:target.octave};
+}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
  const leaves:SeqLeaf[]=[];let serial=0;
  const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
@@ -24,12 +46,18 @@ export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift
   for(const cell of rotated){
     const w=cell.weight??1;
     const unit=nested?(hasWeights?(w/totalWeight)*span:(span/list.length)):(hasWeights?(w/totalWeight)*layerSpan:step);
+    const connected=!!(cell.portamento||cell.legato);
+    const before=leaves.length;
     if(cell.layers?.length&&cell.layers.length>1){
       for(let li=0;li<cell.layers.length;li++)walkLayer(cell.layers[li],time,unit,true,li);
     }else if(cell.children){
       walkLayer(cell.children,time,unit,true,layerIdx);
     }else{
       leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
+    }
+    if(connected){
+      const collapsed=collapseGroup(leaves.splice(before),cell,time,unit);
+      if(collapsed)leaves.push({...collapsed,index:serial++,layer:layerIdx});
     }
     time+=unit;
   }
