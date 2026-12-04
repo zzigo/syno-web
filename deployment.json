@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://e6222bf1.notation-review-27.pages.dev",
+  "deploymentUrl": "https://ffcedcfa.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -17,19 +17,33 @@
     "caddySite": "/etc/caddy/syno.Caddyfile (imported from /etc/caddy/Caddyfile)",
     "apiProxy": "/api/ai/* -> https://notation-review-27.pages.dev (reuses the anonymous Pages function and its gateway anonymisation)",
     "dns": "syno.zztt.org A 46.225.154.68, Cloudflare proxied",
-    "deployedAt": "2026-12-03",
-    "verified": [
-      "index 200",
-      "per-path CSP with font-src data: for VexFlow",
-      "library JSON 200 (223 entries incl. 5 Pulse modulation studies and 17 credits)",
-      "anonymous library 222 entries, no credits, syno logo only",
-      "all six shared logos 200 image/svg+xml; brand index identified:true",
-      "/api/ai/v1/models 200 through the Pages function",
-      "SPA fallback 200"
-    ],
+    "deployedAt": "2026-12-04",
+    "verified": {
+      "url": "https://syno.zztt.org",
+      "index": 200,
+      "matchingBundle": "/assets/main-DFzDzRAu.js",
+      "controlStudies": 8,
+      "libraryEntries": 238,
+      "spaFallback": true,
+      "pathCsp": true,
+      "modelsApi": 200
+    },
     "build": "npm run build:identified (SYNO_IDENTIFIED=1): all shared logos and credits[] enabled",
-    "anonymousBuild": "npm run build: syno logo only, credits stripped from the Library, the film and the Help (scripts/anonymize-dist.mjs)"
+    "anonymousBuild": "npm run build: syno logo only, credits stripped from the Library, the film and the Help (scripts/anonymize-dist.mjs)",
+    "sourceDirty": true
   },
-  "deployedAt": "2026-12-03",
-  "deployedCommit": "255ab6f"
+  "deployedAt": "2026-12-04",
+  "deployedCommit": "11687cdfc661c9674ac99b1564baee2575c00a8a",
+  "sourceDirty": true,
+  "release": "Composable control functions and correlated stochastic processes",
+  "verified": {
+    "url": "https://notation-review-27.pages.dev",
+    "index": 200,
+    "matchingBundle": "/assets/main-Xi8Rafl2.js",
+    "controlStudies": 8,
+    "libraryEntries": 237,
+    "spaFallback": true,
+    "pathCsp": true,
+    "modelsApi": 200
+  }
 }

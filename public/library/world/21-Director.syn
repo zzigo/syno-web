@@ -4,13 +4,18 @@
 # empty for two seconds, then the first scene is written below the prompt.
 #
 # x&[prompt] · intention, content and curve in plain words. Optional:
-#   lang es          the language of new characters and of the narrator
+#   lang en+nb       languages: the first is the narrator's and the default for
+#                    new characters, the others are offered to the model for its
+#                    characters (nb = Norwegian Bokmål; locale codes such as nb_NO
+#                    and words such as Norwegian also work)
 #   arc 1>4>8>3'240  dramatic tension 0–9 spread over 240 s of the director's
 #                    clock. The curve governs FORM in code: music (silence,
 #                    drone, chorale, pulse, tension), the colour of unmarked
 #                    lines (calm when low, urgent when high) and the cutting
 #                    rate. The model writes CONTENT.
-#   day 300          the light runs sunrise → sunshine → sunset → night over 300 s
+#   day 3600         one continuous day over 3600 s of the director's clock
+#                    (env[daytime[from,to]] per scene): the sun climbs, crosses
+#                    and sets slowly; at night the moon
 #
 # WHAT THE AGENT CAN DO · bounded operations, never code:
 #   enter / exit (through the door, x 0.4) · say (a figure or "narrator",
@@ -64,6 +69,18 @@
 #   closely, shots cut on the lines; whisper and shout at most once a scene.
 #   The clock in the header shows the whole performance.
 #
+# MUSIC · written per scene from a seed, never a sustained bed: twelve-tone
+#   rows spread over sine, triangle, square and saw in several octaves,
+#   polytonal chords (two triads a tritone or a semitone apart, in different
+#   timbres), irregular durations. The cue follows the tension (rows, polychords,
+#   irregular pulse, rows + clusters). Under it, a texture drawn from syNo's own
+#   procedures (sine clouds, L-system cells, FM clusters, pulse fields).
+#   The env[] soundscapes are sparse and draw pitch, pan and silence each loop.
+#
+# CAMERA · a new shot on every line, never the same kind twice in a row,
+#   moving shots (track, orbit) alternating with framed ones; lines over 3.5 s
+#   are cut in two; whispers in close-up.
+#
 # LIVE · write x&+[the lights go out] anywhere outside the marks: the next
 #   scene must make it happen (each intervention is used once).
 #
@@ -79,4 +96,4 @@
 #   voices, much slower. Prosody, captions and DBAP work with both.
 
 !&dpsk !tts say
-x&[three bodies wait in one room for someone who never comes; it starts as a light comedy of manners and slowly turns into a quiet tragedy; mostly Spanish, one figure speaks German; lang es; arc 1>3>8>2'240; day 300]
+x&[three bodies wait in one room for someone who never comes; it starts as a light comedy of manners and slowly turns into a quiet tragedy; mostly Spanish, one figure speaks German; lang es+de; arc 1>3>8>2'600; day 3600]

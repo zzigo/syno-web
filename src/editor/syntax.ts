@@ -31,6 +31,7 @@ function maskBracketComments(body: string): string {
 export function sequenceTokens(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const hydras = [...hydraRanges(source),...worldRanges(source)];
+  const controlNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m=>m[1]));
   let depth = 0, start = -1;
   const processBracket = (bStart: number, bEnd: number, hasClosingBracket: boolean) => {
     const isMorph = /\$(?:x|y|z|depth|len|heading|path|order|rand)$/.test(source.slice(0, bStart));
@@ -39,6 +40,16 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
     const condHead = beforeBracket.match(/\?((?:\d+(?:\.\d*)?|\.\d+)?)$/);
     const rawBody = source.slice(bStart + 1, bEnd);
     const body = maskBracketComments(rawBody);
+    const isControl=rawBody.startsWith('=')||controlNames.has(rawBody.trim())||!!condHead&&(source[bEnd+1]==='['||beforeBracket.endsWith('~?'));
+    if(isControl){
+      spans.push({from:bStart,to:bStart+1,cls:'syno-punctuation'});
+      for(const m of rawBody.matchAll(/\$[a-z][A-Za-z_0-9]*|[a-z_][A-Za-z_0-9]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
+        const from=bStart+1+m.index!,token=m[0];spans.push({from,to:from+token.length,cls:token[0]==='$'?'syno-hydra-signal':/^[a-z_]/.test(token)?'syno-name':/^[\d.]/.test(token)?'syno-number':'syno-punctuation'});
+      }
+      if(hasClosingBracket)spans.push({from:bEnd,to:bEnd+1,cls:'syno-punctuation'});
+      return;
+    }
+
     const isCondMod = !!condHead && (
       condHead[1].length > 0 ||
       (!(/(?:^|[\s(=])(?:\d+(?:\.\d*)?)?\?$/).test(beforeBracket) &&

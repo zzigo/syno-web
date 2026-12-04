@@ -20,23 +20,50 @@ export const DOOR:[number,number]=[.4,ROOM[2]/2];
 export const MAX_CAST=4,MAX_OPS=14,MAX_LINES=5,MAX_TEXT=140,SYNOPSIS_EVERY=5;
 export const CLIPS=['atem','marsch','kreisel','geste','kopf','sprechen','wenden'] as const;
 export const GESTURES=['geste','kreisel','wenden','kopf','atem'] as const;
-/** Extradiegetic cues written for the exact scene length S, so the loop is the scene. */
+/** Extradiegetic music, written per scene for its exact length S from a seed: twelve-tone rows
+    spread over timbres and octaves, polytonal chords, irregular (non-isochronous) durations.
+    No sustained beds: everything articulates and leaves space. */
+const IRREGULAR=[.13,.21,.34,.17,.47,.29,.71,.23,.59,1.1] as const,TIMBRES=['s','t','q','a'] as const;
+function row(r:()=>number){const xs=[0,1,2,3,4,5,6,7,8,9,10,11];for(let i=11;i>0;i--){const j=Math.floor(r()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]];}return xs;}
+const hz=(base:number,semis:number)=>Math.round(base*2**(semis/12)*10)/10;
+function rowMelody(r:()=>number,S:number,base:number,density:number,level:number){
+ const tones=row(r),out:string[]=[];let t=r()*.4,i=0;
+ while(t<S-.2&&out.length<120){
+  const d=IRREGULAR[Math.floor(r()*IRREGULAR.length)]/density,oct=[-12,0,0,12,24][Math.floor(r()*5)],w=TIMBRES[i%4];
+  if(r()>.18)out.push(`${f1(t)}${w}${hz(base,tones[i%12]+oct)}'${f1(Math.max(.06,Math.min(d*.9,S-t)))}v${f1(level*(.7+.6*r()))}e0254r3p${f1(r()*2-1)}`);
+  t+=d;i++;
+ }
+ return out;
+}
+function polychords(r:()=>number,S:number,base:number,level:number){
+ const out:string[]=[];let t=0;
+ while(t<S-.5&&out.length<90){
+  const d=Math.min(S-t,1.3+r()*1.8),k=Math.floor(r()*12),other=k+[6,1,11,5][Math.floor(r()*4)];
+  const a=[0,4,7].map(x=>hz(base,k+x)),b=[0,3,7].map(x=>hz(base*2,other+x)),wa=TIMBRES[Math.floor(r()*4)],wb=TIMBRES[Math.floor(r()*4)];
+  for(const f of a)out.push(`${f1(t)}${wa}${f}'${f1(d*.85)}v${f1(level)}e2254r3p${f1(r()-.5)}`);
+  for(const f of b)out.push(`${f1(t+.05)}${wb}${f}'${f1(d*.7)}v${f1(level*.8)}e2254r3p${f1(r()-.5)}`);
+  t+=d+[0,.17,.29,.47][Math.floor(r()*4)];
+ }
+ return out;
+}
 export const MUSIC={
- silence:(_:number)=>'',
- drone:(S:number)=>`(s55v.12'${S}e0r8f[o u] s82.5v.06'${S}e0r8p.4 t110v0>.05>0'${S}e0r9p-.4)`,
- chorale:(S:number)=>{const h=f1(S/2),chord=(at:string,notes:number[])=>notes.map(f=>`${at}s${f}v.1'${h}e0264r8`).join(' ');return `(${chord('0',[220,277.2,330])} ${chord(h,[196,246.9,293.7])})`;},
- pulse:(S:number)=>`((t220'.08v.18e0p-.3 .5t330'.06v.12e0p.3 1t220'.08v.14e0p-.2 1.5t165'.1v.16e0)${Math.max(1,Math.floor(S/2))} s55v.08'${S}e0r6)`,
- tension:(S:number)=>`(z55[3 3.01]j40y.2~ni2>5'${S}v.05x6,5,4,5,2 s[110 116.5]v.08'${S}e0r6)`,
+ silence:(_S:number,_seed:string)=>'',
+ drone:(S:number,seed:string)=>{const r=rng(seed+':row'),base=hz(110,Math.floor(r()*12));return `(${rowMelody(r,S,base,.8,.22).join(' ')})`;},
+ chorale:(S:number,seed:string)=>{const r=rng(seed+':poly'),base=hz(130.8,Math.floor(r()*12));return `(${polychords(r,S,base,.14).join(' ')})`;},
+ pulse:(S:number,seed:string)=>{const r=rng(seed+':pulse'),base=hz(220,Math.floor(r()*12)),tones=row(r),cell=[0,1,2,3].map(()=>IRREGULAR[Math.floor(r()*5)]),out:string[]=[];let t=0,i=0;
+  while(t<S-.1&&out.length<120){out.push(`${f1(t)}${TIMBRES[(i>>1)%4]}${hz(base,tones[i%12]+(i%3?0:12))}'${f1(Math.min(.09,S-t))}v${f1(.28+.12*(i%2))}e0151p${f1((i%5)/2-1)}`);t+=cell[i%4];i++;}
+  return `(${out.join(' ')})`;},
+ tension:(S:number,seed:string)=>{const r=rng(seed+':tension'),base=hz(146.8,Math.floor(r()*12));return `(${[...rowMelody(r,S,base,2.2,.24),...polychords(r,S,base/2,.12)].join(' ')})`;},
 } as const;
 export type MusicCue=keyof typeof MUSIC;
 /** Object voices: what an object sounds like when it is found (and, quietly, while it waits). */
 export const OBJECT_SOUNDS={
- bell:"t880'.9v.4e0154r7 .02t1320'.7v.18e0154r7 .04t2217'.5v.08e0154r7",
- glass:"s2093'.6v.25e0154r8 .06s3136'.5v.15e0154r8 .12s2637'.5v.1e0154r8",
- wood:"n1'.06v.6f4e0 .14n1'.05v.4f4e0 .3n1'.07v.5f3e0",
- metal:"q311'.4v.2e0154r6f6 .01q467'.3v.12e0154r6f6",
- hum:"s146.8v0>.25>0'2.5e0r6 s220v0>.12>0'2.5e0r6",
- pulse:"(t330'.05v.25e0 .25t495'.05v.18e0)4",
+ bell:"t880'.9v.4e0154r2 .02t1320'.7v.18e0154r2 .04t2217'.5v.08e0154r2",
+ glass:"s2093'.6v.25e0154r3 .06s3136'.5v.15e0154r3 .12s2637'.5v.1e0154r3",
+ wood:"n1'.06v.5f4e0151 .14n1'.05v.35f4e0151 .3n1'.07v.4f3e0151",
+ metal:"q311'.4v.2e0154r2f6 .01q467'.3v.12e0154r2f6",
+ hum:"s146.8v0>.25>0'2.5e0193r2 s220v0>.12>0'2.5e0193r2",
+ pulse:"(t330'.05v.25e0151 .25t495'.05v.18e0151)4",
 } as const;
 export type ObjectSound=keyof typeof OBJECT_SOUNDS;
 export const MAX_OBJECTS=6;
@@ -83,8 +110,18 @@ export function arcTension(arc:ReturnType<typeof parseArc>,clock:number){
  if(!arc)return undefined;const u=Math.min(1,Math.max(0,clock/arc.seconds))*(arc.points.length-1),i=Math.min(arc.points.length-2,Math.floor(u));
  return arc.points[i]+(arc.points[i+1]-arc.points[i])*(u-i);
 }
-/** "lang es": language of new characters and the narrator. */
-export function promptLang(prompt:string):VoiceLang|undefined{const m=prompt.match(/\blang\s+([a-z-]+)/i);return m?parseLang(m[1]):undefined;}
+/** "lang en+nb" (or "lang en, nb_NO"): the first is the narrator's and the default for new
+    characters; all of them, plus languages the prompt names in words (Norwegian, Spanish …), are
+    the languages the model is asked to give its characters. */
+export function promptLangs(prompt:string):VoiceLang[]{
+ const out:VoiceLang[]=[],add=(l?:VoiceLang)=>{if(l&&!out.includes(l))out.push(l);};
+ const m=prompt.match(/\blang\s+([a-z_-]+(?:\s*[+,/]\s*[a-z_-]+)*)/i);
+ if(m)for(const code of m[1].split(/\s*[+,/]\s*/))add(parseLang(code));
+ for(const [word,lang] of [['english','en'],['british','gb'],['spanish','es'],['castellano','es'],['german','de'],['deutsch','de'],['french','fr'],['italian','it'],['portuguese','pt'],['norwegian','nb'],['bokm[aå]l','nb'],['norsk','nb'],['japanese','ja'],['chinese','zh'],['hindi','hi']] as const)
+  if(new RegExp(`\\b${word}`,'i').test(prompt))add(lang);
+ return out;
+}
+export function promptLang(prompt:string):VoiceLang|undefined{return promptLangs(prompt)[0];}
 /** "day 300": the light runs sunrise → sunshine → sunset → night over 300 s of the director clock. */
 export function promptDay(prompt:string){const m=prompt.match(/\bday\s+(\d+(?:\.\d+)?)/i);return m?Number(m[1]):undefined;}
 export function dayPreset(day:number,clock:number):EnvName{const u=(clock%day)/day;return u<.2?'sunrise':u<.5?'sunshine':u<.72?'sunset':'night';}
@@ -136,7 +173,7 @@ export function manifest(){
   figures:FIGURES,figure_notes:{chimera:'a speaking mask: appears where it enters, does not walk'},clips:CLIPS,gestures:GESTURES,
   languages:Object.keys(DEFAULT_VOICE),
   voices:{en:voices('en'),gb:voices('gb'),es:voices('es'),fr:voices('fr'),it:voices('it'),pt:voices('pt'),de:'no native voice: lang de with any voice (accented)'},
-  prosody:{delivery:['whisper','shout'],emotion:Object.keys(PROSODY).filter(p=>p!=='whisper'&&p!=='shout'),combine:'delivery/emotion, e.g. whisper/sad'},
+  prosody:{delivery:['whisper','shout'],emotion:Object.keys(PROSODY).filter(p=>!['whisper','shout','murmur'].includes(p)),combine:'delivery/emotion, e.g. whisper/sad'},
   objects:{kinds:['cube','sphere'],sounds:Object.keys(OBJECT_SOUNDS),max:MAX_OBJECTS},
   environments:Object.keys(ENV_PRESETS),music:Object.keys(MUSIC),shots:Object.keys(SHOT_KINDS),
   limits:{cast:MAX_CAST,ops:MAX_OPS,lines_per_scene:MAX_LINES,text_chars:MAX_TEXT},
@@ -157,7 +194,7 @@ Music, default prosody and cutting follow the tension when you do not set them. 
 PACE: this is live theatre, not a mood piece. Start in the middle of the action. Every scene has 3–5 lines of real exchange (characters answer each other) and changes something: new information, a decision, an arrival, a departure, a found object. By scene 3 the conflict is clear. Prosody is rare: most lines have none; whisper or shout at most once per scene, only when it means something. Every 3 or 4 scenes place or find an object that matters to the story.`;
 
 export function directorMessages(prompt:string,state:DirectorState,rejection='',library:CastLibrary={},asides:string[]=[]){
- const arc=parseArc(prompt),target=arcTension(arc,state.clock),next=arcTension(arc,state.clock+20);
+ const arc=parseArc(prompt),target=arcTension(arc,state.clock),next=arcTension(arc,state.clock+20),langs=promptLangs(prompt);
  const sheets=state.sheets??{},onStage=new Set(state.cast.map(m=>m.name));
  const sheetText=(name:string,s:Sheet)=>`${name}${onStage.has(name)?'':' (off stage)'}: ${[s.desire&&`wants ${s.desire}`,s.fear&&`fears ${s.fear}`,s.trait,...Object.entries(s.relations??{}).map(([to,f])=>`${f} toward ${to}`)].filter(Boolean).join('; ')||'no sheet yet'}`;
  const known=Object.entries(library).filter(([name])=>!sheets[name]).slice(0,8);
@@ -167,7 +204,7 @@ ${JSON.stringify(manifest())}
 ${SCHEMA}
 Each answer is ONE scene of about 15–30 seconds that continues the previous ones. Keep continuity of characters, their sheets and the story. Never more than ${MAX_CAST} on stage. Follow the requested intention, content and dramatic curve. Keep everything suitable for a general public audience: no hate, harassment, sexual content, real people or instructions for harm.`;
  const user=`PROMPT: ${prompt}
-SCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
+${langs.length?`LANGUAGES: ${langs.map((l,i)=>i===0?`${l} (narrator and default)`:l).join(', ')}. Give each character its language with enter "lang"; a character keeps it.\n`:''}SCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
 ${state.synopsis?`STORY SO FAR: ${state.synopsis}\n`:''}CAST ON STAGE: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
 SHEETS: ${Object.keys(sheets).length?Object.entries(sheets).map(([n,s])=>sheetText(n,s)).join(' | '):'none yet: give each new character a sheet'}
 ${(state.objects??[]).length?`OBJECTS IN THE ROOM: ${state.objects!.map(o=>`${o.name} (${o.kind}, ${o.sound}, at ${o.x.toFixed(1)},${o.z.toFixed(1)}: ${o.meaning}${o.found?`; found by ${o.found}`:'; not yet found'})`).join(' | ')}\n`:''}${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
@@ -209,11 +246,33 @@ export function makeMotif(name:string,figure:string):number[]{
 }
 function motifSyno(motif:number[],figure:string,start:number,level=1){
  const wave=figure==='spiralfigur01'?'s':figure==='scheibenfigur01'?'q':'t';
- return motif.map((f,i)=>`${f1(start+i*.22)}${wave}${f}'.2v${f1(.35*level)}e0254r5`).join(' ');
+ return motif.map((f,i)=>`${f1(start+i*.22)}${wave}${f}'.2v${f1(.35*level)}e0254r2`).join(' ');
 }
 function stepsSyno(figure:string,from:number,seconds:number){
- const sound=figure==='spiralfigur01'?"t2400'.02v.12e0":figure==='scheibenfigur01'?"n1'.05v.3f3e0":"n1'.03v.25fh1800e0";
+ const sound=figure==='spiralfigur01'?"t2400'.03v.1e0151":figure==='scheibenfigur01'?"n1'.05v.25f3e0151":"n1'.04v.2fh1800e0151";
  const out:string[]=[];for(let t=from+.25;t<from+seconds&&out.length<24;t+=.5)out.push(`${f1(t)}${sound}`);return out;
+}
+
+// ---------------------------------------------------------------- textures
+/** A small seeded generator: the same prompt and scene give the same texture; the next scene, another. */
+function rng(seed:string){let h=Number.parseInt(textHash(seed),16)||1;return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296;};}
+/** Under the dialogue, a generative layer from syNo's own procedures, chosen and mutated per scene
+    by tension: drawn sine clouds, L-system cells, FM clusters, pulse fields, filtered breath. Pitches,
+    pans and silences are drawn again every loop (s?[a:b], p?, ~?N); lengths fit the scene. */
+export function texture(seed:string,tension:number,S:number):string[]{
+ const r=rng(seed),pick=<T>(xs:readonly T[])=>xs[Math.floor(r()*xs.length)],between=(a:number,b:number)=>Math.round((a+(b-a)*r())*10)/10;
+ const kinds=tension<3?['cloud','lsys']:tension<6?['lsys','fm','cloud']:['fm','pulse','lsys'];
+ const kind=pick(kinds),lo=Math.round(between(110,440)),hi=Math.round(lo*between(2,4)),v=f1(.06+tension*.012),out:string[]=[];
+ if(kind==='cloud'){const d=between(.18,.45),n=Math.min(128,Math.max(1,Math.floor(S*.9/d)));out.push(`(s?[${lo}:${hi}]v${v}e0254'${d}r2p?~?${pick([3,4,5,6])})${n}`);}
+ if(kind==='fm'){const d=between(.3,.7),n=Math.min(128,Math.max(1,Math.floor(S*.9/d))),i=pick([2,3,4,6,8]);out.push(`(s?[${lo}:${hi}]:s?[${Math.round(lo/2)}:${Math.round(hi/2)}]i${i}v${v}e0254'${d}r2p?~?${pick([3,4,5])})${n}`);}
+ if(kind==='breath'){const d=between(.6,1.4),n=Math.min(128,Math.max(1,Math.floor(S*.9/d)));out.push(`(n1'${d}v${v}e9399fb${Math.round(lo*3)},${pick([3,4,6])}r2p?~?${pick([2,3,4])})${n}`);}
+ if(kind==='pulse'){out.push(`z${lo}[${pick([2,3,4])} ${pick([3.01,4.02,5.03])}]j${pick([20,40,60])}y.2~mi2>5'${f1(S)}v${f1(.04+tension*.006)}`);}
+ if(kind==='lsys'){
+  const a=between(.12,.3),b=between(.2,.45);let g=1;const len=(n:number)=>{let x=1,y=1;for(let i=0;i<n;i++)[x,y]=[x+y,x];return x;};
+  while(g<8&&len(g+1)*(a+b)/2<S*.85)g++;
+  out.push(`t_a=t?[${lo}:${hi}]v${v}e0254'${a}r2p?`,`t_b=s?[${Math.round(hi/2)}:${hi*2}]v${v}e0254'${b}r2p?~?3`,`L${g} A>AB B>A @A=t_a @B=t_b`);
+ }
+ return out;
 }
 
 // ---------------------------------------------------------------- applying a scene
@@ -223,7 +282,7 @@ interface Scene {
  lines:(Line&Timed&{voice:string;lang:VoiceLang;offstage?:boolean;r:number;v:number})[];
  paths:Map<string,{from:[number,number];steps:{to:[number,number];at:number;seconds:number}[];exit?:boolean;enter?:boolean}>;
  gestures:{name:string;clip:string;at:number}[];shots:{kind:ShotKind;target:string}[];summary:string[];exiting:Member[];entering:{name:string;at:number}[];
- found:{object:string;at:number}[];placed:string[];
+ found:{object:string;at:number}[];placed:string[];daySpan?:[number,number];
 }
 const NAME=/^[a-z]{2,10}$/;
 /** Validate operations against the state and turn them into a timed scene. Errors name the op. */
@@ -272,15 +331,17 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
     // Form from the curve: a line without prosody takes the tension's colour.
     let prosody=tag?.prosody??(tension>=8?['urgent' as Prosody]:undefined);
     // Whisper and shout keep their force by being rare: one of each per scene.
-    if(prosody?.includes('whisper')&&whispers++>0)prosody=prosody.filter(p=>p!=='whisper');
+    if((prosody?.includes('whisper')||prosody?.includes('murmur'))&&whispers++>0)prosody=prosody.filter(p=>p!=='whisper'&&p!=='murmur');
     if(prosody?.includes('shout')&&shouts++>0)prosody=prosody.filter(p=>p!=='shout');
     if(!prosody?.length)prosody=undefined;
+    // Sometimes a whisper is a murmur: 70 % breath, always in close-up.
+    if(prosody?.includes('whisper')&&hash(line)%3===0)prosody=prosody.map(p=>p==='whisper'?'murmur' as Prosody:p);
     const seconds=Math.min(8,lyricDuration(line)*(prosody?.includes('sad')||prosody?.includes('calm')?1.25:1));
     const sheet=sheets[op.name]??library[op.name];
     // Proxemics: the nearer the closest listener, the drier and quieter the voice.
     const others=[...cast.values()].filter(m=>m.name!==op.name),self=member??{x:DOOR[0],z:DOOR[1]};
     const near=others.length?Math.min(...others.map(m=>Math.hypot(m.x-self.x,m.z-self.z))):4;
-    const r=narrator?6:offstage?8:Math.round(clamp(2+near*.9,2,8)),v=narrator?5:prosody?.includes('shout')?6:prosody?.includes('whisper')?4:near<1.6?4:5;
+    const r=narrator?2:offstage?3:near<2?1:2,v=narrator?5:prosody?.includes('shout')?6:prosody?.includes('whisper')||prosody?.includes('murmur')?5:near<1.6?4:5;
     lines.push({who:op.name,text:line,...(prosody?{prosody}:{}),at:cursor,seconds,voice:member?.voice??sheet?.voice??state.narrator,lang:member?.lang??sheet?.lang??state.lang,...(offstage?{offstage}:{}),r,v});
     cursor+=seconds+.35;summary.push(`${op.name}${offstage?' (off)':''}: “${line.slice(0,40)}${line.length>40?'…':''}”`);break;
    }
@@ -322,13 +383,14 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
  const seconds=Math.round(clamp(Math.max(cursor+.8,pathEnd+.8,6),6,40)*10)/10;
  // Form from the curve: light by the day clock, music by tension, unless the scene set them.
  if(day&&!envSet)env=[env[0],dayPreset(day,state.clock+seconds/2)];
+ const daySpan:[number,number]|undefined=day&&!envSet?[.06+state.clock/day,.06+(state.clock+seconds)/day]:undefined; // clock 0 = first light
  for(const name of leaving)cast.delete(name);
  state.cast=[...cast.values()];state.env=env[1];state.music=music??cueFor(tension);state.tension=tension;state.intent=proposal.intent;
  if(proposal.synopsis)state.synopsis=cleanLine(proposal.synopsis,denylist,420)??state.synopsis;
  state.recent=[...state.recent,...lines.map(({who,text,prosody})=>({who,text,...(prosody?{prosody}:{})}))].slice(-8);
  state.scene++;state.clock+=seconds;
  if(proposal.intent==='interlude')state.interludes=(state.interludes??0)+1;
- return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed};
+ return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed,...(daySpan?{daySpan}:{})};
 }
 
 // ---------------------------------------------------------------- writing syNo
@@ -359,20 +421,27 @@ function lyric(line:Scene['lines'][number]){
  const tag=`@${line.voice}:${line.lang}${line.prosody?.length?'/'+line.prosody.join('/'):''}`;
  return `${f1(line.at)}l_[${tag} ${line.text}]v${line.v}'${f1(line.seconds)}r${line.r}`;
 }
-/** Shots cut on the lines: an establishing or gap shot until each line starts, the speaker for the
-    line (closer as tension rises), the finder when an object is found; the list fills the scene. */
-function camProgram(scene:Scene){
- const tension=scene.state.tension,shots:string[]=[];let t=0;
- const push=(shot:string,until:number)=>{until=Math.min(scene.seconds,until);if(until-t<.05)return;shots.push(`${shot}'${f1(until-t)}`);t=until;};
+/** Shots cut on the lines and never stand still: each beat gets a shot of a different kind from the
+    one before, moving shots (track, orbit) alternate with framed ones (close, side, low, zoom), a
+    line longer than 3.5 s is cut in two, whispers are close-ups, gaps take wide, top or orbit. */
+function camProgram(scene:Scene,seed:string){
+ const tension=scene.state.tension,shots:string[]=[],r=rng(seed+':cam');let t=0,last='';
+ const push=(shot:string,until:number)=>{until=Math.min(scene.seconds,until);if(until-t<.05)return;shots.push(`${shot}'${f1(until-t)}`);t=until;last=shot.slice(0,shot.indexOf('['));};
+ const pick=(options:string[])=>{const fresh=options.filter(o=>o.slice(0,o.indexOf('['))!==last);const pool=fresh.length?fresh:options;return pool[Math.floor(r()*pool.length)];};
  if(scene.shots.length){const each=scene.seconds/scene.shots.length;scene.shots.forEach((s,i)=>push(`${s.kind}[${s.target}${s.kind==='wide'||s.kind==='orbit'?',6,1':''}]`,(i+1)*each));return shots.join(' ');}
- const gaps=['wide[room0,7,1]','side[room0,6]','orbit[room0,6,.4]'];let gap=0;
- const beats=[...scene.lines.map(l=>({at:l.at,end:l.at+l.seconds+.35,who:l.who==='narrator'||l.offstage?'':l.who})),...scene.found.map(f=>({at:f.at,end:f.at+1.8,who:scene.state.objects?.find(o=>o.name===f.object)?.found??''}))].sort((a,b)=>a.at-b.at);
- for(const beat of beats){
-  push(gaps[gap++%gaps.length],beat.at);
-  push(beat.who?(tension>=7?`close[${beat.who}]`:tension>=4?`side[${beat.who},2.5]`:`zoom[${beat.who},4,1.5]`):'top[room0,9]',beat.end);
- }
- push('wide[room0,8,1.5]',scene.seconds);
- if(!shots.length)shots.push(`wide[room0,7,1]'${f1(scene.seconds)}`);
+ const framed=(who:string)=>tension>=6?[`close[${who}]`,`low[${who},1.6]`,`side[${who},2]`]:[`side[${who},2.5]`,`zoom[${who},4,1.5]`,`low[${who},2]`,`close[${who}]`];
+ const moving=(who:string)=>[`track[${who},2.2,${f1(1.4+r())}]`,`orbit[${who},${f1(2.5+r())},${f1(.4+r()*.5)}]`];
+ const gaps=['wide[room0,7,1]','top[room0,9]','orbit[room0,6,.4]','low[room0,2]'];
+ const beats=[...scene.lines.map(l=>({at:l.at,end:l.at+l.seconds+.35,who:l.who==='narrator'||l.offstage?'':l.who,close:!!l.prosody?.some(p=>p==='whisper'||p==='murmur')})),...scene.found.map(f=>({at:f.at,end:f.at+1.8,who:scene.state.objects?.find(o=>o.name===f.object)?.found??'',close:false}))].sort((a,b)=>a.at-b.at);
+ beats.forEach((beat,i)=>{
+  if(beat.at>t+.3)push(pick(gaps),beat.at);
+  if(!beat.who){push(pick(['top[room0,9]','wide[room0,8,1.5]','orbit[room0,6,.4]']),beat.end);return;}
+  const first=beat.close?`close[${beat.who}]`:pick(i%2?moving(beat.who):framed(beat.who));
+  if(beat.end-beat.at>3.5&&!beat.close){push(first,beat.at+(beat.end-beat.at)/2);push(pick(i%2?framed(beat.who):moving(beat.who)),beat.end);}
+  else push(first,beat.end);
+ });
+ if(scene.seconds>t+.05)push(pick(gaps),scene.seconds);
+ if(!shots.length)shots.push(`orbit[room0,6,.4]'${f1(scene.seconds)}`);
  return shots.join(' ');
 }
 /** The whole block: state, log, each character's sound (lines, motif, steps), music, the x[] scene. */
@@ -394,12 +463,13 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
  for(const o of s.objects??[]){const f=scene.found.find(x=>x.object===o.name);if(f)objectSound.set(o.name,`${f1(f.at)}(${OBJECT_SOUNDS[o.sound]})`);else if(!o.found)objectSound.set(o.name,`${f1(1+hash(o.name+s.scene)%Math.max(1,Math.floor(scene.seconds-2)))}(${OBJECT_SOUNDS[o.sound]})`);}
  for(const [who,list] of groups)out.push(`${who==='narrator'?'d_narr':'d_'+who}=(${list.join(' ')})`);
  for(const [name,item] of objectSound)out.push(`s_${name}=(${item})`);
- const cue=MUSIC[scene.music](scene.seconds);if(cue)out.push(`m_cue=${cue}`,'m_cue');
+ const cue=MUSIC[scene.music](scene.seconds,`${prompt}:${s.scene}`);if(cue)out.push(`m_cue=${cue}`,'m_cue');
+ out.push(...texture(`${prompt}:${s.scene}`,s.tension,scene.seconds));
  if(groups.has('narrator'))out.push('d_narr');
  // The space grows slowly by an L-system: rooms appear behind and beside the stage as scenes pass.
  const growth=s.scene<4?undefined:s.scene<10?0:s.scene<18?1:2;
  out.push('x[','  hear[12,2]',...(growth===undefined?[]:[`  L[${growth}:F/90 F>F[+F]F[-F],12,6,2]`]),`  room0[${ROOM.join(',')}]`,
-  scene.env[0]===scene.env[1]?`  env[${scene.env[1]}'${f1(scene.seconds)}]`:`  env[${scene.env[0]}'1 ${scene.env[1]}'${f1(scene.seconds-1)}]`);
+  scene.daySpan?`  env[daytime[${scene.daySpan[0].toFixed(4)},${scene.daySpan[1].toFixed(4)}]'${f1(scene.seconds)}]`:scene.env[0]===scene.env[1]?`  env[${scene.env[1]}'${f1(scene.seconds)}]`:`  env[${scene.env[0]}'1 ${scene.env[1]}'${f1(scene.seconds-1)}]`);
  for(const m of everyone){
   const sound=groups.has(m.name)?`,sound[d_${m.name}]`:'';
   if(m.figure==='chimera'){out.push(`  chimera[${at(m.x,m.z,1.6)},.9,name[${m.name}]${sound}]`);continue;}
@@ -408,7 +478,7 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
  for(const o of s.objects??[])out.push(`  ${o.kind}[${at(o.x,o.z,o.kind==='cube'?.2:.3)},${o.kind==='cube'?.35:.25},name[o_${o.name}]${objectSound.has(o.name)?`,sound[s_${o.name}]`:''}]`);
  // Voices from behind the door: a known character who is not on stage.
  for(const who of [...groups.keys()].filter(k=>k.endsWith('_off')))out.push(`  sphere[${at(.15,DOOR[1],1.6)},.02,name[${who}],sound[d_${who}]]`);
- out.push(`  cam[${camProgram(scene)}]`,']');
+ out.push(`  cam[${camProgram(scene,`${prompt}:${s.scene}`)}]`,']');
  out.push(`# prompt: ${prompt.replace(/\s+/g,' ').slice(0,200)}`,`${DIRECTOR_CLOSE}`);
  return out.join('\n')+'\n';
 }

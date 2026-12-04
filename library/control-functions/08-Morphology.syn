@@ -1,0 +1,5 @@
+!t[Vein pressure]
+amp=[0:0 .2:1 .7:.5 1:0]
+vein=(s*(220)v[=.4amp($u)]f[=2+5*$depth]p[=clip($x,-1,1)]e0'.3)
+L3:F/35 F>F[+F]F[-F]F @F=vein[=165+110*$depth]
+# $depth and $x are supplied by each turtle segment; controls never call the renderer.

@@ -2,6 +2,7 @@
 // Prosody on the lyric chain (voices.ts PROSODY): whisper, shout and emotional colour.
 // Whisper = 60 % of the voice itself, 40 % breath: its spectral envelope on noise (16-band vocoder,
 // noise carrier, 30 %) and the voice convolved with a short noise burst (10 %), so words stay clear.
+// murmur (whisper 1.75) turns it to 70 % breath, 30 % voice.
 // Shout = drive into a soft clipper, presence and fast compression. Emotions are filters and gain.
 import {lyricVocoder} from './lyric-vocoder';
 import type {ProsodyShape} from '../core/voices';
@@ -41,7 +42,7 @@ export function prosodyChain(ctx:BaseAudioContext,input:AudioNode,shape:ProsodyS
   const vocoded=ctx.createGain();vocoded.gain.value=.3*shape.whisper;vocoder.output.connect(vocoded).connect(mix);nodes.push(vocoded);
   const convolver=ctx.createConvolver();convolver.normalize=true;convolver.buffer=breathImpulse(ctx);
   const smear=ctx.createGain();smear.gain.value=.1*shape.whisper;input.connect(convolver).connect(smear).connect(mix);nodes.push(convolver,smear);
-  const dry=ctx.createGain();dry.gain.value=1-.4*shape.whisper;input.connect(dry).connect(mix);nodes.push(dry);
+  const dry=ctx.createGain();dry.gain.value=Math.max(.2,1-.4*shape.whisper);input.connect(dry).connect(mix);nodes.push(dry);
   out=mix;
  }
  if(shape.drive>0){

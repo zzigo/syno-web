@@ -1,0 +1,8 @@
+# accent is sampled ONCE per candidate, including silent ones.
+# Brightness, gain and stereo side inherit the same value.
+!t[One accent, three consequences]
+accent=[=?]
+vel=[=.2+.6accent]
+bright=[=2+6accent]
+side=[=2accent-1]
+(n2v[vel]f[bright]p[side]e1354'.6~?[.15])24

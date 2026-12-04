@@ -1,0 +1,8 @@
+# A strong attack also travels faster. The random accent holds for the gate.
+!t[Accent orbits]
+accent=[=?]
+vel=[=.2+.5accent]
+rate=[=.2+.8accent]
+orbit=[=sin(2*pi*rate*$t)]
+(n2v[=vel*sin(pi*$u)]p[orbit]f[=2+5accent]e0'1.6)12
+# rate is in cycles per second; $t keeps its global transport phase.

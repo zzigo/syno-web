@@ -8,7 +8,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir,platform} from 'node:os';
 import {join} from 'node:path';
 
-const LOCALE={en:'en_US',gb:'en_GB',es:'es_',fr:'fr_FR',it:'it_IT',pt:'pt_BR',hi:'hi_IN',ja:'ja_JP',zh:'zh_CN',de:'de_DE'};
+const LOCALE={en:'en_US',gb:'en_GB',es:'es_',fr:'fr_FR',it:'it_IT',pt:'pt_BR',hi:'hi_IN',ja:'ja_JP',zh:'zh_CN',de:'de_DE',nb:'nb_NO'};
 // Preferred natural voices per language and gender, then the multilingual Eloquence voices.
 const PREFER={
  en:{f:['Samantha','Ava','Allison','Susan','Victoria','Karen'],m:['Alex','Tom','Evan','Nathan','Aaron']},
@@ -18,6 +18,7 @@ const PREFER={
  it:{f:['Alice','Federica','Paola'],m:['Luca']},
  pt:{f:['Luciana','Fernanda','Joana'],m:['Felipe']},
  de:{f:['Anna','Petra','Helena'],m:['Markus','Yannick']},
+ nb:{f:['Nora'],m:['Henrik']},
  ja:{f:['Kyoko','O-ren'],m:['Otoya','Hattori']},zh:{f:['Tingting','Lili','Meijia'],m:[]},hi:{f:['Lekha'],m:[]},
 };
 const ELOQUENCE={f:['Flo','Sandy','Shelley','Grandma'],m:['Eddy','Reed','Rocko','Grandpa']};

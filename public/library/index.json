@@ -500,6 +500,56 @@
     "category": "Conditional randomness"
   },
   {
+    "name": "01 · Independent grains",
+    "detail": "Independent random draws / per-event duration / probability rests",
+    "file": "control-functions/01-Independent.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "02 · One accent, three consequences",
+    "detail": "One seeded accent per candidate / correlated gain, filter and pan",
+    "file": "control-functions/02-Correlated.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "03 · Two slow waves",
+    "detail": "Event-index pitch offset / continuous envelope / GEN composition",
+    "file": "control-functions/03-Two-waves.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "04 · Breathing probability",
+    "detail": "Periodic silence probability / candidates retain their temporal slots",
+    "file": "control-functions/04-Breathing-probability.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "05 · Accent orbits",
+    "detail": "Shared accent controls amplitude AND continuous pan speed",
+    "file": "control-functions/05-Accent-orbits.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "06 · Shared weather, different clocks",
+    "detail": "Event-rate FM index / continuous filter and gain / separate layers",
+    "file": "control-functions/06-Noise-FM.syn",
+    "category": "Control functions"
+  },
+  {
+    "name": "07 · Cycle garden",
+    "detail": "Transport-cycle macroform / enable Loop / gradual spectral evolution",
+    "file": "control-functions/07-Cycle-garden.syn",
+    "category": "Control functions",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Morphological controls",
+    "detail": "L-system morphology and GEN share the analytic control evaluator",
+    "file": "control-functions/08-Morphology.syn",
+    "category": "Control functions"
+  },
+  {
     "name": "01 · Reverb & roomsize",
     "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
     "file": "effects/01-Reverb-roomsize.syn",

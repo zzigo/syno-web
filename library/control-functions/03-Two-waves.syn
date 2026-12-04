@@ -1,0 +1,5 @@
+# $n counts candidates, not seconds. Here it advances every .3 s.
+!t[Two slow waves]
+pitch=[=20sin($n*.3)+15cos($n*.7)]
+shape=[0:0 .15:1 .7:.6 1:0]
+(s[=220+pitch]v[=.7shape($u)]p[=.6sin($n*.2)]e0'.3)40

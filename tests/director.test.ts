@@ -100,7 +100,8 @@ test('a marker named inside a comment is not the block',async()=>{
 test('pace: tight scenes, rare whispers, objects found with their sound, cuts on the lines, the space grows',async()=>{
   const ops=[{op:'enter',name:'gelb'},{op:'enter',name:'rosa',figure:'scheibenfigur01'},{op:'say',name:'gelb',text:'¿Quién cerró?',prosody:'whisper'},{op:'say',name:'rosa',text:'Nadie.',prosody:'whisper'},{op:'object',name:'llave',kind:'cube',at:[6,2],meaning:'la llave de la puerta',sound:'bell'},{op:'find',name:'rosa',object:'llave'}];
   const scene=stageScene(initialState('es'),{tension:3,intent:'',ops} as Proposal);assert.ok(typeof scene!=='string');
-  assert.deepEqual(scene.lines.map(l=>l.prosody),[['whisper'],undefined],'one whisper per scene');
+  assert.ok(['whisper','murmur'].includes(scene.lines[0].prosody![0]));assert.equal(scene.lines[1].prosody,undefined,'one whisper per scene');
+  assert.equal(scene.lines[0].r,1,'plate reverb, close');
   assert.ok(scene.seconds<16,'no padding beyond the action');assert.equal(scene.state.objects![0].found,'rosa');
   let {source}=await ok(start,{tension:3,intent:'',ops} as Proposal);
   const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);
@@ -110,7 +111,39 @@ test('pace: tight scenes, rare whispers, objects found with their sound, cuts on
   for(let i=0;i<4;i++)source=(await ok(source,interlude(readState(source)!))).source;
   assert.match(source,/^ {2}L\[0:F\/90/m);assert.ok(compile(source).world!.rooms.length>1);
 });
+test('whispers are sometimes murmurs, always in close-up; percussive sounds never start hard',async()=>{
+  const texts=Array.from({length:24},(_,i)=>'linea '+i);const kinds=new Set<string>();
+  for(const text of texts){const sc=stageScene(initialState('en'),{tension:2,intent:'',ops:[{op:'enter',name:'aa'},{op:'say',name:'aa',text,prosody:'whisper'}]} as Proposal);if(typeof sc!=='string')kinds.add(sc.lines[0].prosody![0]);}
+  assert.deepEqual([...kinds].sort(),['murmur','whisper']);
+  const {source}=await ok(start,{tension:2,intent:'',ops:[{op:'enter',name:'aa'},{op:'say',name:'aa',text:'cerca',prosody:'whisper'}]} as Proposal);
+  assert.match(source,/close\[aa\]/);assert.doesNotMatch(source.slice(source.search(/^#&\{/m)),/e0[^0-9]/);
+});
+test('day N writes a continuous day: an hour can hold the whole day',async()=>{
+  const p="a long day; day 3600";const r=await directStep(`x&[${p}]\n`,p,{tension:2,intent:'',ops:[{op:'enter',name:'aa'},{op:'say',name:'aa',text:'Morning.'}]} as Proposal);
+  assert.ok('source' in r);assert.match(r.source,/env\[daytime\[0\.0600,0\.06\d\d\]'/);assert.deepEqual(compile(r.source).diagnostics.map(d=>d.message),[]);
+});
+test('the camera never stands still for two lines',async()=>{
+  const ops=[{op:'enter',name:'aa'},{op:'enter',name:'bb'},...[1,2,3,4,5].map(i=>({op:'say',name:i%2?'aa':'bb',text:'one two three four five six seven eight '+i}))];
+  const {source}=await ok(start,{tension:3,intent:'',ops} as Proposal);
+  const shots=compile(source).world!.camera!.shots;
+  for(let i=1;i<shots.length;i++)assert.notEqual(shots[i].kind,shots[i-1].kind,'consecutive shots differ');
+  assert.ok(shots.some(s=>s.kind==='track'||s.kind==='orbit'),'there is movement');
+});
 test('the speech envelope follows the phrase and is normalised',()=>{
   const sr=1000,samples=new Float32Array(sr).map((_,i)=>i<500?0:Math.sin(i));const env=speechEnvelope(samples,sr,100);
   assert.equal(env.length,100);assert.equal(env[0],0);assert.ok(Math.abs(Math.max(...env)-1)<1e-6);
+});
+test('languages from the prompt: lang en+nb, locale codes and named languages',async()=>{
+  const {promptLangs}=await import('../src/agents/director/director');
+  assert.deepEqual(promptLangs('mostly English, one figure speaks Norwegian Bokmal; lang en+nb_NO'),['en','nb']);
+  assert.deepEqual(promptLangs('three bodies, one speaks Norwegian'),['nb']);
+  assert.deepEqual(promptLangs("x; lang es; arc 1>3'10"),['es']);
+  const p='a scene; lang en+nb';const r=await directStep(`x&[${p}]\n`,p,{tension:2,intent:'',ops:[{op:'enter',name:'nora',lang:'nb_NO'},{op:'say',name:'nora',text:'Hei.'}]} as Proposal);assert.ok('state' in r);const {state}=r;
+  assert.equal(state.lang,'en');assert.equal(state.cast[0].lang,'nb');
+  assert.match(directorMessages(p,state)[1].content,/LANGUAGES: en \(narrator and default\), nb/);
+});
+test('every scene carries a drawn texture that fits it and compiles',async()=>{
+  let source=start;
+  for(let i=0;i<8;i++){const {source:next}=await ok(source,i?interlude(readState(source)!):first);source=next;
+    const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);assert.ok(score.duration<=readState(source)!.clock+.6);}
 });

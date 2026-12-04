@@ -1,3 +1,4 @@
+import {parseControl,controlValue,controlRamp,controlRate,type ControlExpr,type ControlContext,type ControlLibrary} from './control-functions';
 import {ENV_PRESETS,type EnvName} from '../packages/world/env-presets';
 import {DEFAULT_SPEC,DEFAULT_VOICE,PROSODY,lyricVoiceTag,parseLang,parseVoice,resolveVoice,type Prosody,type VoiceLang} from './voices';
 import {simsModel} from '../packages/world/sims';
@@ -110,10 +111,11 @@ export interface RhythmTransform {
 }
 type Argument=number|{parameter:number};
 type Value=Argument|{choices:number[]};
-interface Setting {func?:string;warp?:{attack?:Value;decay?:Value;pointer?:string};followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
+interface Setting {control?:ControlExpr;controlBounds?:[number,number];func?:string;warp?:{attack?:Value;decay?:Value;pointer?:string};followGate?:boolean;random?:([number,number]|undefined)[]; value: Value; end?: Value; duration?: number; exponential?:boolean; contour?:{values:Value[];times:(number|undefined)[];control?:boolean;reverse?:boolean;ranges?:([number,number]|undefined)[];logarithmic?:boolean;bounds?:[number,number]};sequence?:Sequence }
 interface SpatialSetting {mode:'xyz'|'outputs';values:Setting[];route?:number[]}
 export interface ConditionalSpec extends Range {
   chance: number;
+  chanceControl?:ControlExpr;
   headTo: number;
   silence?: boolean;
   staccato?: boolean;
@@ -148,15 +150,15 @@ type ScalarDef={kind:'number';value:number}|{kind:'time';raw:string}|{kind:'valu
 interface CallSuffix{distortAmp?:{tone:number;tight:number;bias:number;mix:number};volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting;distort?:Setting;distortCurve?:number}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
-  | {kind:'rest';nodes:Ast[];chance:number}
+  | {kind:'rest';nodes:Ast[];chance:number;chanceControl?:ControlExpr}
   | {kind:'cond';nodes:Ast[];conditionals:ConditionalSpec[]}
   | {kind:'speakerPreset';key:string}
   | {kind:'room';room:import('./spatial').Room}
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
-  | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
   | { kind: 'view'; mode: VisualMode }
@@ -166,7 +168,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
   | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
-  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; points?:{t:number;v:number}[]; scalar?:ScalarDef }
+  | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; control?:ControlExpr; points?:{t:number;v:number}[]; scalar?:ScalarDef }
   | { kind: 'call'; name: string; args: (number|undefined)[];offset?:number; suffix?:CallSuffix; scoreMark?:boolean }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
@@ -199,6 +201,7 @@ class Reader {
   p = 0; parameter = 0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
   /** Voice and language of one phrase; omitted for the default English voice. */
   lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
+  controlNames=new Set<string>();genNames=new Set<string>();
   aliases = new Map<string, string>();
   scalars = new Map<string,ScalarDef>();
   paramDefaults:(number|undefined)[]=[];
@@ -415,9 +418,11 @@ class Reader {
     if (this.peek() !== '[') {
       this.error("Conditional modifier needs brackets, e.g. ?[o-1] or ?4[d.25]; for random duration write '?.");
     }
+    let chanceControl:ControlExpr|undefined;let bracketEnd=this.p+1,bracketDepth=1;while(bracketEnd<this.text.length&&bracketDepth){if(this.text[bracketEnd]==='[')bracketDepth++;if(this.text[bracketEnd]===']')bracketDepth--;bracketEnd++;}if(this.text[bracketEnd]==='[')chanceControl=this.controlBracket();
+    if(this.peek()!=='[')this.error('A probability control is followed by transformations: ?[prob][v2].');
     this.p++; // consume '['
     const headTo = this.p;
-    const spec: ConditionalSpec = { from: condFrom, to: this.p, headTo, chance };
+    const spec: ConditionalSpec = { from: condFrom, to: this.p, headTo, chance,chanceControl };
     let countOps = 0;
     while (this.p < this.text.length && this.peek() !== ']') {
       while (/[\s,]/.test(this.peek()) && this.peek()) this.p++;
@@ -516,7 +521,8 @@ class Reader {
       } else if (op === 'd') {
         spec.delay = this.value(0.3, undefined, [MIN_DELAY_SECONDS, MAX_DELAY_SECONDS]);
       } else if (op === 'r') {
-        if (this.peek() === '[') {
+        if(this.controlSettingAhead()){spec.reverb=this.value(4);}
+        else if (this.peek() === '[') {
           this.p++;
           spec.reverb = this.value(4);
           if (this.peek() === ',' || /\s/.test(this.peek())) {
@@ -1049,7 +1055,20 @@ class Reader {
     if(!validLayers.length)this.error('A sequence cannot be empty.');
     return {cells:validLayers[0],...(validLayers.length>1?{layers:validLayers}:{})};
   }
+  controlBracket(requireEquals=false):ControlExpr {
+    if(this.peek()!=='[')this.error('Expected a control bracket.');const start=++this.p;if(this.peek()==='=')this.p++;else if(requireEquals)this.error('An inline formula starts [= ...].');const bodyFrom=this.p;let depth=1;
+    while(this.p<this.text.length){const c=this.peek();if(c==='[')depth++;if(c===']'&&!--depth)break;this.p++;}
+    if(this.peek()!==']')this.error('Close the control expression with ].');const body=this.text.slice(bodyFrom,this.p);this.p++;
+    try{return parseControl(body,bodyFrom);}catch(error){this.error(error instanceof Error?error.message:String(error));}
+  }
+  controlSettingAhead():boolean {return this.peek()==='['&&(this.text[this.p+1]==='='||this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]??''));}
+  controlSetting(bounds:[number,number]):Setting|undefined {
+    if(this.peek()!=='[')return;const name=this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1];
+    if(this.text[this.p+1]==='='||name&&this.controlNames.has(name))return {value:1,control:this.controlBracket(),controlBounds:bounds,followGate:true};
+    if(name&&this.genNames.has(name)){this.p=this.text.indexOf(']',this.p)+1;return {value:1,func:name,followGate:true};}
+  }
   value(fallback: number,onRandom?:(part:number)=>Value,bounds:[number,number]=[0,9]): Setting {
+    const formula=this.controlSetting(bounds);if(formula)return formula;
     const named=this.scalarAt();
     if(named&&named.scalar.kind==='value'){
       const spec=named.scalar;this.p+=named.name.length;
@@ -1098,6 +1117,7 @@ class Reader {
     if(random.some(Boolean))result.random=random;return result;
   }
   functionApply(result:Setting){
+    if(this.peek()==='['&&this.text[this.p+1]==='='){result.control=this.controlBracket(true);result.followGate=true;return;}
     if(this.peek()!=='['||!/[a-z_]/.test(this.text[this.p+1]??''))return;
     const close=this.text.indexOf(']',this.p);
     if(close<=this.p)return;
@@ -1322,7 +1342,8 @@ class Reader {
           const op=this.peek();this.p++;
           if(op==='r'){
             let setting:Setting;let roomSize:number|undefined;
-            if(this.peek()==='['){
+            if(this.controlSettingAhead()){setting=this.value(1);}
+            else if(this.peek()==='['){
               this.p++;setting=this.value(1);
               if(this.peek()===','||/\s/.test(this.peek())){if(this.peek()===',')this.p++;while(/\s/.test(this.peek()))this.p++;roomSize=this.number()??undefined;}
               if(this.peek()===']')this.p++;
@@ -1426,7 +1447,8 @@ class Reader {
           const op=this.peek();this.p++;let setting:Setting;let roomSize:number|undefined;
           if(op==='v'){const volume=this.intensity();setting=volume.setting;if(volume.gate!==undefined)lifetime=volume.gate;}
           else if(op==='r'){
-            if(this.peek()==='['){
+            if(this.controlSettingAhead()){setting=this.value(1);}
+            else if(this.peek()==='['){
               this.p++;setting=this.value(1);
               if(this.peek()===','||/\s/.test(this.peek())){if(this.peek()===',')this.p++;while(/\s/.test(this.peek()))this.p++;roomSize=this.number()??undefined;}
               if(this.peek()===']')this.p++;
@@ -1496,11 +1518,12 @@ class Reader {
           if (assignment) {
             if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');
             this.p+=assignment[0].length;this.spaces();
+            if(/^\[=/.test(this.text.slice(this.p))){const control=this.controlBracket(true);this.controlNames.add(name);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,control});this.spaces();continue;}
             const scalar=this.scalarDefinition();
             if(scalar){this.scalars.set(name,scalar);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,scalar});this.spaces();continue;}
             const before = this.parameter; this.parameter = 0; this.paramDefaults = [];
             let children: Ast[];let collection:Sequence|undefined;
-            if(this.peek()==='['){const gclose=this.text.indexOf(']',this.p);if(gclose>this.p&&/^\[[^\]]*\d\s*:\s*-?[\d.]/.test(this.text.slice(this.p,gclose+1))){if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');this.p++;const pts:{t:number;v:number}[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;const t=this.number()!;while(/\s/.test(this.peek()))this.p++;if(this.peek()!==':')this.error('A function point is time:value, e.g. amp=[0:0 5:1 511:0].');this.p++;while(/\s/.test(this.peek()))this.p++;const v=this.number()!;pts.push({t,v});if(pts.length>64)this.error('A function has at most 64 points.');}if(this.peek()!==']')this.error('Close the function with ].');this.p++;if(pts.length<2)this.error('A function needs at least two time:value points.');if(pts.some((q,i)=>i&&q.t<pts[i-1].t))this.error('Function times must be non-decreasing.');if(pts.at(-1)!.t<=pts[0].t)this.error('A function must span a positive time range.');nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,points:pts});this.spaces();continue;}if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
+            if(this.peek()==='['){const gclose=this.text.indexOf(']',this.p);if(gclose>this.p&&/^\[[^\]]*\d\s*:\s*-?[\d.]/.test(this.text.slice(this.p,gclose+1))){if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');this.p++;const pts:{t:number;v:number}[]=[];while(this.peek()&&this.peek()!==']'){while(/[\s,]/.test(this.peek())&&this.peek())this.p++;if(this.peek()===']')break;const t=this.number()!;while(/\s/.test(this.peek()))this.p++;if(this.peek()!==':')this.error('A function point is time:value, e.g. amp=[0:0 5:1 511:0].');this.p++;while(/\s/.test(this.peek()))this.p++;const v=this.number()!;pts.push({t,v});if(pts.length>64)this.error('A function has at most 64 points.');}if(this.peek()!==']')this.error('Close the function with ].');this.p++;if(pts.length<2)this.error('A function needs at least two time:value points.');if(pts.some((q,i)=>i&&q.t<pts[i-1].t))this.error('Function times must be non-decreasing.');if(pts.at(-1)!.t<=pts[0].t)this.error('A function must span a positive time range.');this.genNames.add(name);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,points:pts});this.spaces();continue;}if(/^\[\s*n0(?:[\s,\]])/.test(this.text.slice(this.p)))this.error('Pitch positions start at 1; collection n0 is not supported.');collection=this.sequence(0,false,false,false,true);if(collection.cells.some(c=>c.children||c.rest||c.random||c.parameter!==undefined||c.chord||c.chordRef||c.chordExpression))this.error('A chord collection is a flat list of literal pitches, [n 1 3 5] or [220 275 330].');if(collection.cells.some(c=>c.degree)!==collection.cells.every(c=>c.degree))this.error('Use one n at the start of the collection.');children=[];}
             else
             if (this.peek() === '(') { this.p++; children = this.nodes(')', depth + 1); if (this.peek() !== ')') this.error('Missing definition parenthesis.'); this.p++; }
             else if (this.peek() === '"') {
@@ -1551,7 +1574,7 @@ class Reader {
           }
         } else {if(delayed)this.p=from;nodes.push(this.sound(depth));}
       }
-      if(this.peek()==='~'){this.p++;let chance=1;if(this.peek()==='?'){this.p++;const digit=this.text.slice(this.p).match(/^\d/)?.[0];chance=digit===undefined?.5:Number(digit)/10;if(digit)this.p++;}const child=nodes.pop()!;nodes.push({kind:'rest',nodes:[child],chance,from:child.from,to:this.p});}
+      if(this.peek()==='~'){this.p++;let chance=1,chanceControl:ControlExpr|undefined;if(this.peek()==='?'){this.p++;if(this.peek()==='[')chanceControl=this.controlBracket();else{const digit=this.text.slice(this.p).match(/^\d/)?.[0];chance=digit===undefined?.5:Number(digit)/10;if(digit)this.p++;}}const child=nodes.pop()!;nodes.push({kind:'rest',nodes:[child],chance,chanceControl,from:child.from,to:this.p});}
       if(this.isConditionalHead()&&nodes.length&&nodes.at(-1)!.kind!=='control'&&nodes.at(-1)!.kind!=='definition'&&nodes.at(-1)!.kind!=='config'){
         const conds:ConditionalSpec[]=[];
         while(this.isConditionalHead()){const cf=this.p;this.p++;conds.push(this.readConditionalSpec(cf));}
@@ -1600,6 +1623,7 @@ class Reader {
     return {mode,values};
   }
   panValue(){
+    const formula=this.controlSetting([-1,1]);if(formula)return {setting:formula,random:undefined};
     if(this.peek()==='[')return {setting:{value:0,sequence:this.sequence()} as Setting,random:undefined};
     const saved=this.p,parameter=this.parameter,candidate=this.value(0,undefined,[-1,1]);if(candidate.contour)return {setting:candidate,random:undefined};this.p=saved;this.parameter=parameter;
     const ranges:([number,number]|undefined)[]=[];
@@ -1613,6 +1637,7 @@ class Reader {
     return {setting,random};
   }
   intensity():{setting:Setting;gate?:number} {
+    const formula=this.controlSetting([0,9]);if(formula)return {setting:formula};
     if(this.peek()==='[')return {setting:{value:3,sequence:this.sequence()}};
     if(this.peek()==='?')return {setting:this.value(3)};
     const read=():Value=>{if(this.peek()==='*')return this.parameterValue();return this.number(false)??3;};
@@ -1639,7 +1664,7 @@ class Reader {
     const from=this.p++;const digits=this.text.slice(this.p).match(/^\d+/)?.[0];let iterations=this.number(false)??4,packedAngle:number|undefined,taper:number|undefined;if(digits?.length===3){iterations=Number(digits[0]);packedAngle=5+Number(digits[1])*10;taper=.45+Number(digits[2])*.05;}let axiom:string|undefined;
     if(this.peek()===':'){this.p++;axiom=this.text.slice(this.p).match(/^[A-Z+\[\]-]+/)?.[0];if(!axiom)this.error('Expected an uppercase L-system axiom after colon.');this.p+=axiom!.length;}
     let angle:number|undefined=packedAngle;if(this.peek()==='/'){this.p++;angle=this.number();if(!(angle!>0&&angle!<=180))this.error('L turtle angle must be greater than 0 and at most 180 degrees.');if(this.peek()===','){this.p++;taper=this.number();if(!(taper!>=.1&&taper!<=1))this.error('L taper must be 0.1–1.');}}
-    type BindingArg = {kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number};
+    type BindingArg = {kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number};
     const headerTo=this.p,rules:(RewriteRule&Range)[]=[],bindings:({symbol:string;name:string;args:BindingArg[]}&Range)[]=[];
     const readBindingArg=(required=false):BindingArg|undefined=>{
       if(this.peek()==='$'){
@@ -1660,6 +1685,7 @@ class Reader {
         this.p++;
         return {kind:'morph',source:source as MorphSource,min:min!,max:max!,from:argFrom,to:this.p};
       }
+      if(this.peek()==='[')return {kind:'control',expression:this.controlBracket()};
       const num=this.number(required);
       return num===undefined?undefined:{kind:'literal',value:num};
     };
@@ -1898,6 +1924,9 @@ class Reader {
           explicitDuration = true;
           continue;
         }
+        if(this.peek()==='['&&(this.text[this.p+1]==='='||this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]??''))){
+          result.durationControl=this.controlBracket();result.duration=1;result.durationPath=undefined;result.durationValue=undefined;result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;explicitDuration=true;continue;
+        }
         if (this.peek() === '[') {
           // Rhythm sequence or Euclidean operator: '[up], '[down], '[3, 8], '[3, 8, 1], '[rev], '[pal], '[pad], '[block], '[alberti], '[strum 0.02], '[16], '[1 0 1 1 0 1], '[x . x _]'5n
           this.p++; // consume [
@@ -2077,7 +2106,8 @@ class Reader {
           continue;
         }
         result.durationPath=undefined;result.durationValue=undefined;
-        if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
+        if(this.peek()==='['&&(this.text[this.p+1]==='='||this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]&&this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)![1]))){result.durationControl=this.controlBracket();result.duration=1;result.durationRange=undefined;result.durationChoices=undefined;}
+        else if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
         else if(this.peek()==='?'){
           const spec=this.randomSpec([.1,2],[.001,MAX_TIME_SECONDS]);result.durationChoices='choices'in spec?spec.choices:undefined;const range:[number,number]='choices'in spec?[Math.min(...spec.choices),Math.max(...spec.choices)]:spec.range;result.durationRange=range;result.duration=range[1];
         }else {result.duration=this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo);result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;if(this.peek()==='>'||this.peek()==='<'){const direction=this.peek(),values=[result.duration];while(this.peek()==='>'||this.peek()==='<'){if(this.peek()!==direction)this.error('Use one direction throughout a time path.');this.p++;values.push(this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo));if(values.length>16)this.error('Time paths support at most 16 values.');}if(direction==='<')values.reverse();result.duration=values[0];result.durationEnd=values.at(-1);if(values.length>2)result.durationPath=values;}}
@@ -2094,6 +2124,7 @@ class Reader {
           result.reverb = { value: 3 };
           continue;
         }
+        if(this.controlSettingAhead()){result.reverb=this.value(1);continue;}
         if (this.peek() === '[') {
           this.p++;
           result.reverb = this.value(1);
@@ -2268,13 +2299,35 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   let workBudget = 20000,growthInstance=0;
   const inputGains:Record<number,number>={};
   const functions=new Map<string,{t:number;v:number}[]>();
+  const controls=new Map<string,ControlExpr>(),constants=new Map<string,number>();
+  const controlLibrary:ControlLibrary={definitions:controls,tables:functions,constants};
+  let controlPointBudget=262144;
+  let candidateControlId=0,activeMorph:Record<string,number>|undefined,perCandidateRest=false;
+  let activeControl:ControlContext={seed:result.seed,cycle,event:0,time:elapsed,duration:1,random:new Map()};
+  const eventControls=new Map<number,ControlContext>();
+  const makeControl=(time:number,duration:number,node?:NoteEvent['node']):ControlContext=>({seed:result.seed,cycle,event:candidateControlId,time:elapsed+time,duration,random:activeControl.event===candidateControlId&&Math.abs(activeControl.time-(elapsed+time))<1e-9?activeControl.random:new Map(),morph:{...(activeMorph??{}),...(node?{x:node.x,y:node.y,z:node.z}: {})}});
+  const dynamic=(s?:Setting):boolean=>!!(s?.control||s?.func&&controls.has(s.func)||s?.warp?.pointer&&controls.has(s.warp.pointer));
+
   let sequenceMode:SequenceMode='continuous',tuning:Tuning|undefined,root=110,map:string|undefined,walk='born';
   let apomicticScopeDepth=0,restDraw=0,repeatDraw=0;
   let parameterDraw=0,sequenceDraw=0,inheritedGate:number|undefined;
   const futures:{name:string;every:number;count:number;shift:number}[]=[];
   const fail = (n: Range, message: string): never => { throw new SyntaxIssue(n.from, n.to, message); };
   const settingValue = (v: Value, args: number[]) => {if(typeof v==='number')return v;if('parameter'in v)return args[v.parameter];result.randomTimeSource=source;return v.choices[Math.min(v.choices.length-1,Math.floor(durationForCycle([0,v.choices.length],result.seed,2000000+parameterDraw++,cycle)))];};
+  const controlSettingRamp=(s:Setting,args:number[],n:Range,gate=activeControl.duration):Ramp=>{
+    try{const expr:ControlExpr=s.control??(s.warp?.pointer&&controls.has(s.warp.pointer)?{kind:'call',name:s.func!,args:[{kind:'name',name:s.warp.pointer}]}:{kind:'name',name:s.func!});const context={...activeControl,duration:gate};
+      if(controlRate(expr,controlLibrary)!=='constant')result.randomTimeSource=source;
+      const ramp=controlRamp(expr,context,controlLibrary,'inline:'+n.from+':'+JSON.stringify(expr));controlPointBudget-=ramp.points?.length??1;if(controlPointBudget<0)fail(n,'Control automation exceeds the 262144-point compilation budget. Shorten the patch or reduce overlapping controls.');const low=settingValue(s.value,args),high=s.end===undefined?undefined:settingValue(s.end,args);
+      const map=(v:number)=>high===undefined?low*v:low+(high-low)*v;const values=[ramp.start,ramp.end,...(ramp.points?.map(p=>p.value)??[])].map(map);
+      if(s.controlBounds&&values.some(v=>v<s.controlBounds![0]||v>s.controlBounds![1]))fail(n,'A control function is outside the parameter range; use clip(value,min,max).');
+      return {...ramp,start:map(ramp.start),end:map(ramp.end),points:ramp.points?.map(p=>({...p,value:map(p.value)}))};
+    }catch(error){if(error instanceof SyntaxIssue)throw error;return fail(n,error instanceof Error?error.message:String(error));}
+  };
+  const onsetControl=(expr:ControlExpr,n:Range,context=activeControl):number=>{try{if(controlRate(expr,controlLibrary)!=='constant')result.randomTimeSource=source;return controlValue(expr,{...context,u:0},controlLibrary,'onset:'+n.from);}catch(error){return fail(n,error instanceof Error?error.message:String(error));}};
+  const chanceAt=(expr:ControlExpr|undefined,fallback:number,n:Range,context=activeControl)=>{if(!expr)return fallback;result.randomTimeSource=source;const chance=onsetControl(expr,n,context);if(chance<0||chance>1)fail(n,'Probability controls are fractions 0–1; use clip(value,0,1).');return chance;};
   const functionRamp = (s: Setting, args: number[], n: Range, gate?: number): Ramp => {
+    if(s.func&&controls.has(s.func))return controlSettingRamp(s,args,n,gate);
+    if(s.warp?.pointer&&controls.has(s.warp.pointer)){const expr:ControlExpr={kind:'call',name:s.func!,args:[{kind:'name',name:s.warp.pointer}]};return controlSettingRamp({...s,control:expr},args,n,gate);}
     const fn=functions.get(s.func!);if(!fn)fail(n,`Unknown function '${s.func}'. Define it first, e.g. ${s.func}=[0:0 1:1 2:0].`);
     const low=settingValue(s.value,args);if(!Number.isFinite(low))fail(n,'A function needs a numeric magnitude, e.g. v4['+s.func+'].');
     const high=s.end===undefined?undefined:settingValue(s.end,args);
@@ -2294,6 +2347,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   };
   const resolve = (s: Setting, args: number[], n: Range): Ramp => {
     const get = (v: Value) => settingValue(v,args);
+    if(s.control)return controlSettingRamp(s,args,n,(n as {duration?:number}).duration);
     if(s.func)return functionRamp(s,args,n,(n as unknown as {duration?:number}).duration);
     if(s.contour){try{const c=s.contour,values=c.values.map((v,i)=>{const range=c.ranges?.[i]??s.random?.[i];if(range){result.randomTimeSource=source;const id=1000000+parameterDraw++;return c.logarithmic?frequencyForCycle(range,result.seed,id,cycle):durationForCycle(range,result.seed,id,cycle);}return get(v);});if(c.bounds&&values.some(v=>v<c.bounds![0]||v>c.bounds![1]))fail(n,'A contour waypoint is outside the parameter range.');if(c.control)return parameterContour(values,c.times,c.reverse,s.exponential);const ramp=intensityContour(values,c.times);if(!s.exponential)return ramp;if(!(ramp.start>0&&ramp.end>0))fail(n,'Exponential intensity ^ needs positive endpoints.');return {...ramp,exponential:true};}catch(error){if(error instanceof SyntaxIssue)throw error;fail(n,error instanceof Error?error.message:String(error));}}
     let start = get(s.value), end = s.end === undefined ? start : get(s.end);if(s.random){result.randomTimeSource=source;const id=1000000+parameterDraw++;if(s.random[0])start=durationForCycle(s.random[0],result.seed,id,cycle);end=s.end===undefined?start:s.random[1]?durationForCycle(s.random[1],result.seed^0xabc,id,cycle):end;}
@@ -2305,7 +2359,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if(!result.speakers)fail(range,'Spatial p needs !spk[[1 x y z] [2 x y z] ...].');
     if(setting.route){const route=setting.route,speakers=result.speakers!;if(route.some(id=>!speakers.some(s=>s.id===id)))fail(range,'Raw p paths need declared speaker IDs.');return {mode:'outputs',values:speakers.map(s=>{const values=route.map(id=>s.id===id?9:0),points=values.map((value,i)=>({time:route.length>1?duration*i/(route.length-1):0,value}));return {start:values[0],end:values.at(-1)!,duration:route.length>1?duration:0,...(route.length>1?{points}:{})};})};}
     if(setting.mode==='outputs'&&setting.values.length!==result.speakers!.length)fail(range,'p[o ...] needs exactly one gain per declared speaker, in row order.');
-    const values=setting.values.map(v=>{const ramp=resolve(v,args,range);if([ramp.start,ramp.end].some(x=>setting.mode==='xyz'?x< -1||x>1:x<0||x>9))fail(range,setting.mode==='xyz'?'Spatial XYZ is -1 to 1.':'Output gains are 0–9.');return v.followGate?fitRampDuration(ramp,duration):ramp;});
+    const values=setting.values.map(v=>{const ramp=dynamic(v)?controlSettingRamp(v,args,range,duration):resolve(v,args,range);if([ramp.start,ramp.end,...(ramp.points?.map(p=>p.value)??[])].some(x=>setting.mode==='xyz'?x< -1||x>1:x<0||x>9))fail(range,setting.mode==='xyz'?'Spatial XYZ is -1 to 1.':'Output gains are 0–9.');return v.followGate?fitRampDuration(ramp,duration):ramp;});
     return {mode:setting.mode,values};
   };
   const pushMutation=(m:MutationRegion)=>{
@@ -2446,7 +2500,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     ...(r.points ? { points: r.points.map(p => ({ ...p, value: fn(p.value) })) } : {}),
   });
   const fitCondRamp = (r: Ramp, s: Setting | undefined, dur: number): Ramp =>
-    s?.followGate || s?.contour?.control || s?.func ? fitRampDuration(r, dur) : r;
+    dynamic(s)?r:s?.followGate || s?.contour?.control || s?.func ? fitRampDuration(r, dur) : r;
   /** Resolve a recursive FM operator tree; GEN functions on an index fit the gate. */
   const resolveFmOperator = (op: FmOperatorAst, args: number[], n: Range, duration: number): FmOperator => {
     const freq=resolve(op.freq,args,n);
@@ -2458,6 +2512,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   };
   const countFmOperators = (list: FmOperatorAst[] | undefined): number => list ? list.reduce((sum,op)=>sum+1+countFmOperators(op.modulators),0) : 0;
   const applySpecToEvent = (ev: NoteEvent, spec: ConditionalSpec, args: number[], exprNode?: Range) => {
+    activeControl=eventControls.get(ev.id)??makeControl(ev.t,ev.dur,ev.node);
     if (exprNode && ev.traces?.length) {
       ev.traces = ev.traces.map(tr =>
         tr.from === exprNode.from && tr.to === exprNode.to && spec.from > exprNode.from
@@ -2592,7 +2647,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (sharedRoll) {
       for (const spec of specs) {
         const key = 700000 + condDraw++;
-        if (durationForCycle([0, 1], result.seed, key, cycle) < spec.chance) {
+        if (durationForCycle([0, 1], result.seed, key, cycle) < chanceAt(spec.chanceControl,spec.chance,spec,eventControls.get(slice[0]?.id))) {
           for (const ev of slice) applySpecToEvent(ev, spec, args, exprNode);
           for (const c of circuits) applySpecToCircuit(c, spec, args);
         }
@@ -2610,7 +2665,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       const specKeyBase = 700000 + condDraw * 256;
       condDraw++;
       for (let gi = 0; gi < onsetGroups.length; gi++) {
-        if (durationForCycle([0, 1], result.seed, specKeyBase + gi, cycle) < spec.chance) {
+        if (durationForCycle([0, 1], result.seed, specKeyBase + gi, cycle) < chanceAt(spec.chanceControl,spec.chance,spec,eventControls.get(onsetGroups[gi][0]?.id))) {
           for (const ev of onsetGroups[gi]) applySpecToEvent(ev, spec, args, exprNode);
         }
       }
@@ -2628,6 +2683,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
     for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
       let n = nodes[nodeIdx];
+      if(n.kind==='sound'){activeControl=makeControl(base+n.offset,n.duration);if(growthMode)activeControl.morph={x:0,y:0,z:0,...activeControl.morph};if(n.durationControl){const duration=onsetControl(n.durationControl,n);if(!(duration>=.001&&duration<=MAX_TIME_SECONDS))fail(n,'Duration controls must return 0.001–86400 seconds at onset.');n={...n,duration};activeControl.duration=duration;}}
+      else if(n.kind==='bus'||n.kind==='feedback')activeControl={...makeControl(base,n.duration??1),scope:n.kind+':'+(n.kind==='bus'?result.outputBuses.length:result.feedback.length)};
+
       const isSoli = !!(n.soli || parentSoli || call?.soli);
       if(n.kind==='sound'&&n.durationValue!==undefined){const duration=typeof n.durationValue==='number'?n.durationValue:args[n.durationValue.parameter];if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)fail(n,'Duration argument must be 0.001–86400 seconds.');n={...n,duration,durationValue:undefined};}
       if(n.kind==='sound'&&!n.gateExplicit&&inheritedGate!==undefined&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index].some(v=>v?.sequence)&&![n.freq,n.pan,n.volume,n.filter,n.chop,n.index,n.modulation,n.reverb,n.delay,n.wet,...(n.spatial?.values??[])].some(v=>v?.duration&&!v.followGate)){const duration=inheritedGate-base-n.offset;if(duration<.001)fail(n,'An inherited bus gate must end after the sound onset; give sequenced/repeated sounds their own times.');n={...n,duration,gateExplicit:true};}
@@ -2683,11 +2741,21 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if(n.kind==='section'){closeSectionAgents(finish);if(n.mutation)pushMutation(n.mutation);base=finish+n.wait;sectionStartT=base;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
       if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli));continue;}
-      if(n.kind==='rest'){const first=result.events.length;const key=restDraw++,stop=emit(n.nodes,base,args,call,depth+1,isSoli);for(const e of result.events.slice(first))e.restGates=[...(e.restGates??[]),{key,chance:n.chance}];finish=Math.max(finish,stop);continue;}
+      if(n.kind==='rest'){
+        const first=result.events.length,key=restDraw++,previousRest=perCandidateRest;
+        const perEvent=!!n.chanceControl&&n.nodes.length===1&&n.nodes[0].kind==='sound';
+        if(perEvent)perCandidateRest=true;
+        let stop:number;try{stop=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{perCandidateRest=previousRest;}
+        const frame=eventControls.get(result.events[first]?.id)??makeControl(base,stop-base);
+        const shared=perEvent?undefined:chanceAt(n.chanceControl,n.chance,n,frame);
+        for(const e of result.events.slice(first)){const chance=shared??chanceAt(n.chanceControl,n.chance,n,eventControls.get(e.id)??frame);e.restGates=[...(e.restGates??[]),{key:perEvent?restDraw++:key,chance}];}
+        finish=Math.max(finish,stop);continue;
+      }
       if(n.kind==='cond'){const evStart=result.events.length,fbStart=result.feedback.length,stop=emit(n.nodes,base,args,call,depth+1,isSoli);applyConditionalSpecs(evStart,fbStart,n.conditionals,args,true,n);finish=Math.max(finish,stop);continue;}
       if(n.kind==='config'){if(n.worldRenderer)result.worldRenderer=n.worldRenderer;if(n.monitor)result.monitor=true;if(n.agentConfig)result.agentConfig={...result.agentConfig,...n.agentConfig};if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
+        const busControl=activeControl;
         const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
           if(e.kind==='filter'&&e.setting?.sequence){const cells=e.setting.sequence.cells;if(cells.some(c=>c.children||c.random||c.rest||c.chord||c.chordRef||c.chordExpression||c.parameter!==undefined||typeof c.value!=='number'))fail(n,'A bus filter sequence is a flat list of cutoff values, e.g. f[400 800 1600].');const vals=cells.map(c=>c.value as number);const points=vals.map((v,i)=>({time:vals.length>1?i/vals.length:0,value:v}));points.push({time:1,value:vals.at(-1)!});return {kind:'filter',value:vals[0],ramp:stepped(points,1),...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};}
           const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize,...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};});
@@ -2698,7 +2766,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const firstEvent=result.events.length,firstCircuit=result.feedback.length,id=result.outputBuses.length;
         const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
         const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
-        effects.forEach((effect,i)=>{if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
+        activeControl={...busControl,duration:bus.dur};
+        effects.forEach((effect,i)=>{const setting=n.effects[i].setting;if(dynamic(setting)){const ramp=controlSettingRamp(setting!,args,n,bus.dur);effect.value=ramp.start;effect.ramp=ramp.duration?ramp:undefined;}if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
+        if(dynamic(n.volume))bus.volume=controlSettingRamp(n.volume!,args,n,bus.dur);
+        if(effects.some(e=>e.vowels?false:[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:e.kind==='filter'?v<0||v>20000:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h must be 0–9; f is 0–9 or 20–20000 Hz; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
+        bus.tail=effects.reduce((sum,e)=>sum+(e.kind==='reverb'?(e.roomSize??reverbSeconds(e.ramp?rampPeak(e.ramp):e.value)):e.kind==='delay'?echoTail(e.ramp?rampPeak(e.ramp):e.value):0),0);
         if(firstEvent===result.events.length)fail(n,'An output bus needs a sound or a circuit.');
         if(n.duration!==undefined&&result.events.slice(firstEvent).some(e=>e.t+(e.durationRange?.[1]??e.dur)>base+bus.dur)||bus.dur<end-base||bus.dur<=0||base+bus.dur>MAX_TIME_SECONDS)fail(n,'Output bus lifetime must cover its contents and fit within 86400 seconds.');
         let childTail=0;
@@ -2710,7 +2782,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if(n.kind==='feedback'){
         if(result.feedback.length>=16)fail(n,'At most 16 feedback circuits.');
-        const id=result.feedback.length,first=result.events.length,firstOutput=result.outputBuses.length;
+        const id=result.feedback.length,first=result.events.length,firstOutput=result.outputBuses.length,circuitControl=activeControl;
         const circuit:FeedbackCircuit={id,t:base,dur:n.duration??8,from:n.from,to:n.to,delay:resolve(n.delay,args,n),gain:resolve(n.gain,args,n),filter:resolve(n.filter,args,n),volume:resolve(n.volume,args,n),cross:n.cross,...(n.crossSetting?{crossRamp:resolve(n.crossSetting,args,n)}:{})};if(circuit.crossRamp)circuit.cross=circuit.crossRamp.start;
         if(n.delayRight)circuit.delayRight=resolve(n.delayRight,args,n);
         if(n.gainRight)circuit.gainRight=resolve(n.gainRight,args,n);
@@ -2730,9 +2802,20 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(first===result.events.length)fail(n,'A digital feedback circuit needs an excitation, e.g. {n1v0.03\'0.02}.');
         if(result.events.slice(first).some(e=>e.feedbackBus!==undefined))fail(n,'Nested feedback circuits are not supported yet.');
         if(n.duration===undefined)circuit.dur=Math.max(8,end-base,...result.events.slice(first).map(e=>e.t+(e.durationRange?.[1]??e.dur)-base),circuit.delay.duration,circuit.gain.duration,circuit.filter.duration,circuit.volume.duration,...(band?[...band.frequency.map(f=>f.duration),band.drive.duration]:[]),n.delayRight?.duration??0,n.gainRight?.duration??0,circuit.crossRamp?.duration??0,...(band?.rqRamps?.map(r=>r.duration)||[]));
-        for(const key of ['delay','gain','filter','volume','delayRight','gainRight'] as const){const setting=n[key];if(setting?.followGate&&setting.contour?.control&&circuit[key])circuit[key]=fitRampDuration(circuit[key]!,circuit.dur);}
+        activeControl={...circuitControl,duration:circuit.dur};
+        for(const key of ['delay','gain','filter','volume','delayRight','gainRight'] as const){const setting=n[key];if(dynamic(setting))circuit[key]=controlSettingRamp(setting!,args,n,circuit.dur);if(setting?.followGate&&setting.contour?.control&&circuit[key])circuit[key]=fitRampDuration(circuit[key]!,circuit.dur);}
+        if(dynamic(n.crossSetting)){circuit.crossRamp=controlSettingRamp(n.crossSetting!,args,n,circuit.dur);circuit.cross=circuit.crossRamp.start;}
         if(n.crossSetting?.followGate&&n.crossSetting.contour?.control&&circuit.crossRamp)circuit.crossRamp=fitRampDuration(circuit.crossRamp,circuit.dur);
         if(band){band.frequency=band.frequency.map((r,i)=>n.band?.[i].followGate&&n.band?.[i].contour?.control?fitRampDuration(r,circuit.dur):r) as [Ramp,Ramp];if(band.rqRamps)band.rqRamps=band.rqRamps.map((r,i)=>n.rq?.[i].followGate&&n.rq?.[i].contour?.control?fitRampDuration(r,circuit.dur):r) as [Ramp,Ramp];if(n.drive?.followGate&&n.drive.contour?.control)band.drive=fitRampDuration(band.drive,circuit.dur);}
+        if(band){
+          n.band?.forEach((setting,i)=>{if(dynamic(setting))band.frequency[i]=controlSettingRamp(setting,args,n,circuit.dur);});
+          n.rq?.forEach((setting,i)=>{if(dynamic(setting)){const r=controlSettingRamp(setting,args,n,circuit.dur);band.rqRamps![i]=r;band.rq[i]=r.start;}});
+          if(dynamic(n.drive))band.drive=controlSettingRamp(n.drive!,args,n,circuit.dur);
+        }
+        if(!bounds(circuit.delay,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS)||circuit.delayRight&&!bounds(circuit.delayRight,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS))fail(n,'Circuit delay control is outside 0.001–9 seconds.');
+        if(!bounds(circuit.gain,0,1.5)||circuit.gainRight&&!bounds(circuit.gainRight,0,1.5))fail(n,'Circuit return control is outside 0–1.5.');
+        if(!bounds(circuit.filter,0,9)||!bounds(circuit.volume,0,9)||circuit.crossRamp&&!bounds(circuit.crossRamp,0,1))fail(n,'Circuit controls exceed their range; use clip.');
+        if(band&&(band.frequency.some(r=>!bounds(r,40,8000))||band.rqRamps?.some(r=>!bounds(r,.01,1))||!bounds(band.drive,0,10)))fail(n,'Band controls exceed their range; use clip.');
         if(result.events.slice(first).some(e=>e.t+(e.durationRange?.[1]??e.dur)>base+circuit.dur)||!(circuit.dur>=.025&&base+circuit.dur<=MAX_TIME_SECONDS)||end>base+circuit.dur)fail(n,'Circuit lifetime must cover its sounds and fit within 86400 seconds.');
         for(const event of result.events.slice(first)){event.feedbackBus=id;event.traces=[{from:n.from,to:n.to},...event.traces];}
         finish=Math.max(finish,base+circuit.dur);continue;
@@ -2767,11 +2850,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const segment=segments.get(index),at=cursor;
           const resolvedArgs=binding.args.map(arg=>{
             if(arg.kind==='literal')return arg.value;
+            if(arg.kind==='control')return onsetControl(arg.expression,binding,{...makeControl(cursor,1),morph:segment?.morph});
             const phi=segment?.morph?.[arg.source]??0;
             return arg.min+(arg.max-arg.min)*phi;
           });
           const firstEvent=result.events.length;
-          cursor=emit([{kind:'call',name:binding.name,args:resolvedArgs,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1);
+          const previousMorph=activeMorph;activeMorph=segment?.morph;try{cursor=emit([{kind:'call',name:binding.name,args:resolvedArgs,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1);}finally{activeMorph=previousMorph;}
           if(segment){segment.t=at;segment.dur=cursor-at;}
           const parent=trace!.generations.at(-1)!.parents[index];
           const parentSymbol=n.iterations>0?trace!.generations[n.iterations-1].word[parent]:undefined;
@@ -2785,7 +2869,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
       if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
-      if (n.kind === 'definition') { defs.set(n.name, {...n, soli: isSoli}); continue; }
+      if (n.kind === 'definition') {defs.set(n.name,{...n,soli:isSoli});if(n.control)controls.set(n.name,n.control);if(n.scalar?.kind==='number')constants.set(n.name,n.scalar.value);continue;}
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; if(n.operator==='B')boids=n.boids??{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}; }
         else if (n.operator === 'N') {
@@ -2802,6 +2886,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const def = defs.get(n.name); if (!def) fail(n, `Unknown variable '${n.name}'.`);
         if(def!.scalar)fail(n,`${n.name} is a value, not a musical call; use it as a number or time, e.g. f100>${n.name} or '${n.name}.`);
         if(def!.collection)fail(n,'A pitch collection is played inside a chord list: s[c '+n.name+'].');
+        if(def!.control)fail(n,n.name+' is a control function; bind it to a parameter with ['+n.name+'].');
         if(def!.points)fail(n,n.name+' is a function; apply it to a parameter, e.g. v4['+n.name+'].');
         if (n.args.length > def!.parameters) fail(n, `${n.name} takes ${def!.parameters} arguments; ${n.args.length} were written.`);
         const callArgs:number[]=[];
@@ -2821,6 +2906,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(n.suffix){
           const suffix=n.suffix;
           for(const event of added){
+            activeControl={...(eventControls.get(event.id)??makeControl(event.t,event.dur)),duration:suffix.duration??event.dur};
             if(suffix.duration!==undefined)event.dur=suffix.duration;
             if(suffix.volume){
               const ramp=fitCondRamp(resolve(suffix.volume,callArgs,n),suffix.volume,event.dur);
@@ -3043,12 +3129,14 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const sampleSequence=lists.some(l=>l.leaves.some(leaf=>leaf.sample));
         const hasArticulationCells=lists.some(l=>l.leaves.some(leaf=>leaf.accent||leaf.staccato||leaf.tie));
         const hasDirectAccents=lists.some(l=>l.leaves.some(leaf=>leaf.accent));
-        let lastSlotEvents:NoteEvent[]=[];
+        let lastSlotEvents:NoteEvent[]=[];let controlCursor=0;
         for(let slot=0;slot<times.length;slot++){
-          const rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;let rest=false,tie=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
+          let rawTime=times[slot],time=warp(rawTime),end=slot+1<times.length?warp(times[slot+1]):duration;
+          if(n.durationControl){time=controlCursor;activeControl=makeControl(base+n.offset+time,n.duration);const gate=onsetControl(n.durationControl,n);if(!(gate>=.001&&gate<=MAX_TIME_SECONDS))fail(n,'Duration controls must return 0.001–86400 seconds at onset.');end=time+gate;controlCursor=end;}
+          let rest=false,tie=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
           let sample:import('./sequences').SampleSpec|undefined,sampleLeaf:import('./sequences').SeqLeaf|undefined;
           let noteLeaf:import('./sequences').SeqLeaf|undefined;
-          const copy={...n,rhythmTransforms:undefined,conditionals:undefined,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
+          const copy={...n,rhythmTransforms:undefined,conditionals:undefined,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationControl:undefined,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
           for(const {key,leaves} of lists){
             const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;
             if(leaf.rest){rest=true;break;}
@@ -3318,6 +3406,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             }
           }
         }
+        if(n.durationControl)duration=controlCursor;
         if(n.conditionals?.length&&result.events.length>first){
           applyConditionalSpecs(first,result.feedback.length,n.conditionals,args,false,n);
         }
@@ -3325,7 +3414,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         // would retrigger per step, so such a sequence simply stays articulated.
         const effectOf=(e:NoteEvent,key:'delay'|'reverb'):Ramp|undefined=>key==='delay'?e.delay:(e.reverbRamp??(e.reverb!==undefined?{start:e.reverb,end:e.reverb,duration:0}:undefined));
         const droppedCellEffect=events.length>1&&(['delay','reverb'] as const).some(key=>{const values=events.map(e=>effectOf(e,key)?.start??null);return values.some(value=>value!==values[0]);});
-        if(sequenceMode==='continuous'&&!droppedCellEffect&&n.wave!=='k'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
+        if(sequenceMode==='continuous'&&!perCandidateRest&&!n.durationControl&&!sequenceFields.some(key=>dynamic(n[key]))&&!dynamic(n.reverb)&&!dynamic(n.delay)&&!droppedCellEffect&&n.wave!=='k'&&events.length&&!growthMode&&!chordSequence&&!sampleSequence&&!hasArticulationCells&&!n.rhythmTransforms?.length&&!n.conditionals?.length){
           const firstEvent=events[0],start=base+n.offset;const merged={...firstEvent,...(n.lyrics?{lyrics:n.lyrics}:{}),soli:isSoli,t:start,dur:duration,sequence:{...firstEvent.sequence!,slot:undefined},from:call?call.from:n.from,to:call?call.to:n.to,soundRange:{from:n.from,to:n.to},exprRange:call?{from:call.from,to:call.to}:{from:n.from,to:n.to},traces:control?[control,{from:call?call.from:n.from,to:call?call.to:n.to}]:[{from:call?call.from:n.from,to:call?call.to:n.to}]};
           // Per-cell modifiers are honoured even when the sound has no sequence for them.
           const cellFields=sequenceFields.filter(key=>!fields.includes(key)&&lists.some(list=>list.leaves.some(leaf=>(leaf as unknown as Record<string,unknown>)[key]!==undefined)));
@@ -3357,25 +3446,31 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,base+n.offset+duration);continue;
       }
       const range = call || n;
-      const freq = resolve(n.freq, args, n), volume = resolve(n.volume, args, n), pan = resolve(n.pan, args, n);
+      let freq = resolve(n.freq, args, n), volume = resolve(n.volume, args, n), pan = resolve(n.pan, args, n);
       if ([volume.start,volume.end,...(volume.points?.map(point=>point.value)||[])].some(value=>value<0||value>9)) fail(n, 'Volume endpoints must be between 0 and 9.');
-      const distortSetting=n.distort&&resolve(n.distort,args,n);if(distortSetting&&[distortSetting.start,distortSetting.end,...(distortSetting.points?.map(point=>point.value)??[])].some(value=>value<0||value>9))fail(n,'Distortion x must be 0–9.');
+      let distortSetting=n.distort&&resolve(n.distort,args,n);if(distortSetting&&[distortSetting.start,distortSetting.end,...(distortSetting.points?.map(point=>point.value)??[])].some(value=>value<0||value>9))fail(n,'Distortion x must be 0–9.');
       if ([pan.start, pan.end].some(v => v < -1 || v > 1)) fail(n, 'Pan must be between -1 and 1.');
       if (!n.sample && n.wave==='z' && !n.pm && (freq.start < 0.01 || freq.start > 2000 || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start))) fail(n,'z impulse rates are fixed Hz between 0.01 and 2000.');
       else if (!n.sample && n.wave!=='z' && ((n.wave === 'n' && !n.chord) || n.wave === 'i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:3) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000))) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':(n.wave === 'n' && !n.chord) ? 'Noise variants: n1 white, n2 pink, n3 brown.' : 'Frequency must be between 20 and 20000 Hz.');
-      const reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9)||(n.roomSize!==undefined&&(n.roomSize<0.05||n.roomSize>60)))fail(n,'Reverb r and chopper h must be 0–9; roomsize is 0.05–60 seconds.');
-      const delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
-      const filter=n.filter&&resolve(n.filter,args,n);
+      let reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9)||(n.roomSize!==undefined&&(n.roomSize<0.05||n.roomSize>60)))fail(n,'Reverb r and chopper h must be 0–9; roomsize is 0.05–60 seconds.');
+      let delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
+      let filter=n.filter&&resolve(n.filter,args,n);
       if(filter&&[filter.start,filter.end,...(filter.points?.map(p=>p.value)??[])].some(v=>v<0||v>20000))fail(n,'Filter value must be 0–9 (perceptual) or 20–20000 (Hz).');
-      const modulation = n.modulation && resolve(n.modulation, args, n);
+      let modulation = n.modulation && resolve(n.modulation, args, n);
       const subModulators = n.subModulators?.map(s=>({wave:s.wave,freq:resolve(s.freq,args,n),index:resolve(s.index,args,n)}));
       if((n.wave==='n'||n.wave==='i')&&modulation)fail(n,'FM with a noise carrier is not implemented. Use s, t, a or q.');
       if(n.wave==='k'&&(modulation||n.fmModulators||n.skew||n.sample||n.lyrics))fail(n,'A struck body takes no FM, skew, sample or lyrics; use k<f0>,<modes>,<strike>.');
-      const wet=(n.lyrics?.vocoder||(n.sample&&n.modulation))?resolve(n.wet??{value:9},args,n):undefined;if(wet&&[wet.start,wet.end].some(v=>v<0||v>9))fail(n,'Vocoder blend w must be 0–9.');
-      const index=resolve(n.index,args,n);if([index.start,index.end].some(value=>value<0||value>20))fail(n,'FM index i must be between 0 and 20.');
+      let wet=(n.lyrics?.vocoder||(n.sample&&n.modulation))?resolve(n.wet??{value:9},args,n):undefined;if(wet&&[wet.start,wet.end].some(v=>v<0||v>9))fail(n,'Vocoder blend w must be 0–9.');
+      let index=resolve(n.index,args,n);if([index.start,index.end].some(value=>value<0||value>20))fail(n,'FM index i must be between 0 and 20.');
       if (modulation && [modulation.start,modulation.end].some(v=>v<.1||v>12000)) fail(n,'FM modulator frequency must be 0.1–12000 Hz.');
       const add = (time: number, node?: NoteEvent['node']) => {
-        const duration=n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,result.events.length,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,result.events.length,cycle):n.duration;
+        const previousControl=activeControl;activeControl=makeControl(time,n.duration,node);if(previousControl.event===candidateControlId&&Math.abs(previousControl.time-activeControl.time)<1e-9)activeControl.random=previousControl.random;candidateControlId++;
+        const duration=n.durationControl?onsetControl(n.durationControl,n,activeControl):n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,result.events.length,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,result.events.length,cycle):n.duration;
+        if(!(duration>=.001&&duration<=MAX_TIME_SECONDS))fail(n,'Duration must be 0.001–86400 seconds.');activeControl.duration=duration;
+        if(dynamic(n.freq))freq=controlSettingRamp(n.freq,args,n,duration);if(dynamic(n.volume))volume=controlSettingRamp(n.volume,args,n,duration);if(dynamic(n.pan))pan=controlSettingRamp(n.pan,args,n,duration);
+        if(dynamic(n.reverb))reverb=controlSettingRamp(n.reverb,args,n,duration);if(dynamic(n.delay))delay=controlSettingRamp(n.delay!,args,n,duration);if(dynamic(n.filter))filter=controlSettingRamp(n.filter!,args,n,duration);if(dynamic(n.chop))chop=controlSettingRamp(n.chop!,args,n,duration);
+        if(dynamic(n.index))index=controlSettingRamp(n.index,args,n,duration);if(dynamic(n.modulation))modulation=controlSettingRamp(n.modulation!,args,n,duration);if(dynamic(n.wet))wet=controlSettingRamp(n.wet!,args,n,duration);if(dynamic(n.distort))distortSetting=controlSettingRamp(n.distort!,args,n,duration);
+
       const pm = n.pm ? (()=>{
         const {jumpRamp,leakRamp,...rest}=n.pm as unknown as {jumpRamp?:Setting;leakRamp?:Setting}&Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>;
         const resolved:import('./types').PulsePmSpec={...rest};
@@ -3438,15 +3533,24 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(node?.capsule&&e.modulation){const start=e.freq.start/freq.start,end=e.freq.end/freq.end;e.modulation={...e.modulation,start:Math.min(12000,e.modulation.start*start),end:Math.min(12000,e.modulation.end*end),points:e.modulation.points?.map(p=>({...p,value:Math.min(12000,p.value*start)}))};}
         const hasControlPath=[n.freq,n.volume,n.pan,n.index,n.filter,n.delay,n.modulation,n.chop,n.reverb,n.wet,n.skew].some(s=>s?.contour?.control||s?.func);
         const fit=(r:Ramp,s:Setting|undefined):Ramp=>{
+          if(dynamic(s))return r;
           if(s?.func&&s.warp)return functionRamp(s,args,n,duration);
           return (n.gateExplicit||hasControlPath)&&s?.followGate?{...r,duration,...(r.points?{points:r.points.map(p=>({...p,time:r.duration?p.time*duration/r.duration:0}))}:{})}:r;
         };
         e.freq=fit(e.freq,n.freq);e.volume=fit(e.volume,n.volume);e.pan=fit(e.pan,n.pan);e.index=fit(e.index,n.index);
-        if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);if(skewValue)e.skew=mapRamp(fit(skewValue,n.skew),value=>Math.max(.01,1+value));
+
+
+        if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(dynamic(n.chop)){const r=fit(chop!,n.chop);e.chop=r.start;e.chopRamp=r.duration?r:undefined;}else if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(dynamic(n.reverb)){const r=fit(reverb,n.reverb);e.reverb=Math.max(r.start,r.end,...(r.points?.map(p=>p.value)??[]));e.reverbRamp=r.duration?r:undefined;}else if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);if(skewValue)e.skew=mapRamp(fit(skewValue,n.skew),value=>Math.max(.01,1+value));
+        if(dynamic(n.wet)&&wet)e.vocoderMix=fit(wet,n.wet);if(dynamic(n.distort)&&distortSetting)e.distort=fit(distortSetting,n.distort);
+        const checkControl=(s:Setting|undefined,r:Ramp|undefined,lo:number,hi:number,label:string)=>{if(dynamic(s)&&r&&[r.start,r.end,...(r.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||v<lo||v>hi))fail(n,label+' control is outside '+lo+'–'+hi+'; use clip.');};
+        checkControl(n.freq,e.freq,n.wave==='n'||n.wave==='i'?1:20,n.wave==='n'?3:n.wave==='i'?8:20000,'Frequency');
+        checkControl(n.volume,e.volume,0,9,'Intensity');checkControl(n.pan,e.pan,-1,1,'Pan');checkControl(n.index,e.index,0,20,'FM index');
+        checkControl(n.filter,e.filter,0,20000,'Filter');checkControl(n.delay,e.delay,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS,'Delay');checkControl(n.modulation,e.modulation,.1,12000,'Modulator');
+        checkControl(n.chop,e.chopRamp??chop,0,9,'Chopper');checkControl(n.reverb,e.reverbRamp??reverb,0,9,'Reverb');checkControl(n.wet,e.vocoderMix,0,9,'Blend');checkControl(n.distort,e.distort,0,9,'Distortion');
         if(randomRange||randomEndRange)e.freq=frequencyRampForCycle(e,result.seed,cycle);
         if(n.panRandom)e.pan=panForCycle(pan,n.panRandom,result.seed,e.id,cycle,duration);
         if (time + (n.durationRange?.[1]??duration) > MAX_TIME_SECONDS) fail(n, 'Cycle exceeds the 86400-second budget.');
-        result.events.push(e); finish = Math.max(finish, time + duration);
+        eventControls.set(e.id,activeControl);result.events.push(e); finish = Math.max(finish, time + duration);
       };
       if(n.wave==='i'&&growthMode)fail(n,'Keep input channels beside growth voices, in a separate expression.');
       if (growthMode) {

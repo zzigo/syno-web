@@ -2,9 +2,10 @@
 // Kokoro-82M v1.0 voices and the languages syNo can speak with them.
 // English (en, gb) uses kokoro-js's own phonemizer. Every other language is phonemized by
 // espeak-ng (wasm, loaded on first use) and read by the chosen voice's style vector.
-// German has no Kokoro voice: espeak gives German phonemes, read by a foreign voice (accented).
+// German and Norwegian (nb) have no Kokoro voice: espeak gives their phonemes, read by a foreign
+// voice (accented). With !tts say the macOS voices speak them natively (Anna, Nora …).
 
-export type VoiceLang='en'|'gb'|'es'|'fr'|'it'|'pt'|'hi'|'ja'|'zh'|'de';
+export type VoiceLang='en'|'gb'|'es'|'fr'|'it'|'pt'|'hi'|'ja'|'zh'|'de'|'nb';
 /** engine 'say': the macOS system voice through the dev server (fast); default: Kokoro in the browser. */
 export type VoiceEngine='say';
 export interface VoiceSpec {voice:string;lang:VoiceLang;speed?:number;engine?:VoiceEngine}
@@ -22,15 +23,16 @@ export const KOKORO_VOICES=[
 ] as const;
 
 /** espeak-ng voice for each language (English too, when a foreign voice reads it). */
-export const ESPEAK_LANG:Record<VoiceLang,string>={en:'en-us',gb:'en-gb',es:'es',fr:'fr-fr',it:'it',pt:'pt-br',hi:'hi',ja:'ja',zh:'cmn',de:'de'};
+export const ESPEAK_LANG:Record<VoiceLang,string>={en:'en-us',gb:'en-gb',es:'es',fr:'fr-fr',it:'it',pt:'pt-br',hi:'hi',ja:'ja',zh:'cmn',de:'de',nb:'nb'};
 
 /** Voice used when only a language is given. German borrows a male Spanish voice. */
-export const DEFAULT_VOICE:Record<VoiceLang,string>={en:'af_heart',gb:'bf_emma',es:'ef_dora',fr:'ff_siwis',it:'if_sara',pt:'pf_dora',hi:'hf_alpha',ja:'jf_alpha',zh:'zf_xiaoxiao',de:'em_alex'};
+export const DEFAULT_VOICE:Record<VoiceLang,string>={en:'af_heart',gb:'bf_emma',es:'ef_dora',fr:'ff_siwis',it:'if_sara',pt:'pf_dora',hi:'hf_alpha',ja:'jf_alpha',zh:'zf_xiaoxiao',de:'em_alex',nb:'bm_george'};
 export const DEFAULT_SPEC:VoiceSpec={voice:'af_heart',lang:'en'};
 
-const LANG_ALIASES:Record<string,VoiceLang>={en:'en',us:'en','en-us':'en',gb:'gb',uk:'gb','en-gb':'gb',es:'es',sp:'es',fr:'fr',it:'it',pt:'pt',br:'pt','pt-br':'pt',hi:'hi',ja:'ja',jp:'ja',zh:'zh',cn:'zh',de:'de',ge:'de'};
+const LANG_ALIASES:Record<string,VoiceLang>={nb:'nb',no:'nb','nb-no':'nb',nn:'nb',norwegian:'nb',norsk:'nb',bokmal:'nb','bokmål':'nb',english:'en',spanish:'es',german:'de',french:'fr',italian:'it',portuguese:'pt','es-es':'es','es-mx':'es','es-ar':'es','de-de':'de','fr-fr':'fr','it-it':'it',en:'en',us:'en','en-us':'en',gb:'gb',uk:'gb','en-gb':'gb',es:'es',sp:'es',fr:'fr',it:'it',pt:'pt',br:'pt','pt-br':'pt',hi:'hi',ja:'ja',jp:'ja',zh:'zh',cn:'zh',de:'de',ge:'de'};
 
-export function parseLang(name:string):VoiceLang|undefined{return LANG_ALIASES[name.toLowerCase()];}
+/** en, gb, es, … also nb_NO / es-AR / Norwegian: locale codes and English names are accepted. */
+export function parseLang(name:string):VoiceLang|undefined{return LANG_ALIASES[name.toLowerCase().replace(/_/g,'-')];}
 
 /** Full id ('em_alex') or short name ('alex'). A short name shared by several languages
     (dora, alex, santa) resolves to the voice of the preferred language when it has one. */
@@ -103,6 +105,7 @@ export interface ProsodyShape {
 const NEUTRAL:ProsodyShape={speed:1,pitch:0,whisper:0,drive:0,lowpass:0,highpass:0,presence:0,gain:1};
 export const PROSODY={
  whisper:{speed:.92,whisper:1,highpass:300,presence:2,gain:.75},
+ murmur:{speed:.9,whisper:1.75,highpass:300,presence:1,gain:.8},
  shout:{speed:1.1,pitch:2,drive:1,highpass:160,presence:6,gain:.9},
  calm:{speed:.85,pitch:-1,lowpass:5200,gain:.95},
  urgent:{speed:1.25,pitch:1,presence:4,highpass:120},
@@ -111,11 +114,11 @@ export const PROSODY={
  cold:{speed:1,pitch:-1,highpass:260,lowpass:6500,gain:.9},
 } satisfies Record<string,Partial<ProsodyShape>>;
 export type Prosody=keyof typeof PROSODY;
-const DELIVERY=new Set<Prosody>(['whisper','shout']);
+const DELIVERY=new Set<Prosody>(['whisper','murmur','shout']);
 /** At most one delivery (whisper, shout) and one emotion; they combine. */
 function checkProsody(modes:Prosody[]):Prosody[]|string{
- if(modes.length>2)return 'A lyric takes at most two prosody marks: one delivery (whisper, shout) and one emotion.';
- if(modes.filter(m=>DELIVERY.has(m)).length>1)return 'whisper and shout exclude each other.';
+ if(modes.length>2)return 'A lyric takes at most two prosody marks: one delivery (whisper, murmur, shout) and one emotion.';
+ if(modes.filter(m=>DELIVERY.has(m)).length>1)return 'whisper, murmur and shout exclude each other.';
  if(modes.filter(m=>!DELIVERY.has(m)).length>1)return 'One emotion per phrase: calm, urgent, sad, joy or cold.';
  return modes;
 }

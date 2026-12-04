@@ -1,0 +1,8 @@
+!t[Shared weather]
+accent=[=?]
+idx=[=.5+5accent]
+noise=(n2v[=.3sin(pi*$u)]f[=3+2sin($t*.8)]p[=sin($t*.6)]e0'2.4)
+metal=(t[=110+20sin($n*.4)]:s27.5i[idx]v[=.2+.2accent]f[=5+3sin($u*pi)]p[=1-2accent]e1354'.6)
+(noise)8
+(metal)32
+# Each layer has its own candidate accent. References within ONE event share it.

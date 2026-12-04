@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 // Spatial score data, independent of rendering and audio.
-import {ENV_ALIASES} from './env-presets';
+import {ENV_ALIASES,dayPresetAt} from './env-presets';
 import {generateRooms} from './procedural';
 export type Vec3 = [number, number, number];
 export interface Room { id: string; size: Vec3; origin?:Vec3 }
@@ -113,7 +113,12 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
       if(env)fail('Declare env[] once per world.');expect('[');env=[];let at=0;skip();
       while(source[p]!==']'){
         if(p>=source.length)fail('Close env[] with ].');if(env.length>=64)fail('env[] accepts at most 64 segments.');
-        const label=name(),preset=ENV_ALIASES[label];if(!preset)fail('Unknown environment '+label+'. Use sunrise, sunshine, sunset, night (or dawn, day, dusk).');
+        const label=name();
+        // daytime[from,to]'seconds: a stretch of one continuous day (0 = midnight before dawn … 1),
+        // so a whole day can pass over an hour: the sun climbs and sets without jumps.
+        if(label==='daytime'){expect('[');const from=number(0,1e6);expect(',');const to=number(0,1e6);expect(']');if(to<from)fail('daytime[from,to] needs to ≥ from.');
+          let seconds=10;if(source[p]==="'"){p++;seconds=number(.5,1e6);}env.push({preset:dayPresetAt((from+to)/2),at,seconds,day:[from,to]});at+=seconds;skip();continue;}
+        const preset=ENV_ALIASES[label];if(!preset)fail('Unknown environment '+label+'. Use sunrise, sunshine, sunset, night (or dawn, day, dusk), or daytime[from,to].');
         let seconds=10;if(source[p]==="'"){p++;seconds=number(.5,1e6);}
         env.push({preset,at,seconds});at+=seconds;skip();
       }

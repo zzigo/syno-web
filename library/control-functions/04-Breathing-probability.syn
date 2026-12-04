@@ -1,0 +1,6 @@
+# prob is the probability of an ATTACK; ~? takes probability of SILENCE.
+!t[Breathing probability]
+prob=[=clip(.5+.45sin($n*.17),.05,.95)]
+(n2v.6f6p?e0254'.12~?[1-prob])128
+# Conditional transformation probability uses a separate pair of brackets:
+# (s330v.4'.2?[prob][o+1r4])64
