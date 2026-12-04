@@ -27,12 +27,15 @@ the echo/arpeggio transformations of the old impro pod. This document is about
 
 ## 2. The MIDI source
 
-`m1` is **device input 1** (the selected device), an event source:
+`m1` … `m16` are **MIDI channel sources**: `m1` is channel 1, `m15` channel
+15. One device is selected by `!mdev`; the channel comes from the score, not
+from the device. Each source carries the incoming note event: pitch, velocity,
+gate, channel.
 
 ```
-m1                    # the incoming note: pitch, velocity, gate, channel
-m1c2                  # only channel 2 (default: all channels)
-m1c1-4                # channels 1–4
+m1                    # channel 1 of the selected device
+m16                   # channel 16
+sm1nvm1v              # a sine at the channel-1 note, volume from its velocity
 ```
 
 `m1` alone is an **action**: each incoming note sounds as one voice with the
@@ -50,55 +53,26 @@ instruA= s{midiNote}v{midiVelocity}
 
 Dots are not syNo. Candidates:
 
-**A. Context-resolved `m1`** — in a frequency position `m1` is the note; in a
-velocity position (`v`) it is the velocity; in a gate position (`'`) the gate:
+**Chosen: B — single-letter field suffixes.** The event fields are selected by
+one letter after the channel source, like every other one-character syNo value:
 
 ```
-instA=sm1vm1            # sine at the incoming note, velocity follows the key
-```
-
-Reads confusing (both sides identical) and breaks as soon as velocity has to
-drive something else, e.g. a filter.
-
-**B. Field suffixes, single letters** — the event fields are selected by one
-letter after the source, like syNo's one-character values:
-
-```
-m1n   note number            m1v   velocity (0–127)
-m1g   gate seconds           m1c   channel
+m1n   note (MIDI number; in a pitch position it is the 12-TET frequency, A4=440)
+m1v   velocity as the 0–9 v scale (127 → 9)
+m1g   gate: the held seconds (note-on to note-off)
 ```
 
 ```
-instA=sm1nvm1v          # sine at note, volume from velocity
-instB=sm1nvm1vf(m1v)    # velocity also opens the filter
+instA=sm1nvm1v          # sine at the note, volume from velocity
+instB=sm1nvm1vf6        # fixed filter; a velocity-driven filter is a later
+                        # rhythm/expression feature (see the rhythm plan)
 ```
 
-Explicit, composable, no dots. The cost is that `sm1n` can read as "sine of
-midi note" only after the reader knows the convention.
+## 4. Instruments and live transforms (no `P`)
 
-**C. Field prefixes** — `nm1` = note of m1, `vm1` = velocity of m1:
+The composer dropped the separate proliferation operator: `'arp` itself covers
+tap and arpeggio from a note (see `docs/plan-arp-rhythm.md`). There is no `P`.
 
-```
-instA=s nm1 v vm1       # same mapping, fields read first
-```
-
-**D. Event variables** — inside a MIDI-driven scope the event fields are bound
-as scalars, like the existing `@name` values:
-
-```
-instA=s@n v@v f@v        # note, velocity, velocity again for the filter
-```
-
-`@n`, `@v`, `@g`, `@c` exist only while an event is being played; outside a MIDI
-scope they are a precise error. This is the most general (any field can drive
-any parameter) and reads like syNo's `@name` values.
-
-**Recommendation: D as the general form, B as the short form.** The common
-case is `instA=sm1nvm1v` (or `s@n v@v` inside the MIDI scope); when a field
-drives a non-obvious parameter, `@n/@v/@g/@c` is unambiguous. To decide before
-coding.
-
-## 4. Instruments and live transforms
 
 An instrument is an ordinary named definition over the source:
 
@@ -108,17 +82,15 @@ instB=am1nv0.4          # ramp, fixed velocity
 instA'P3'n8             # play it with three echoes (see proliferation plan)
 ```
 
-- **tap = one echo**: `instA'P` (bare proliferation: one +7 st echo).
-- **arpeggio from the note** (the impro `arpU/D/B`): the proliferation ladder
-  `P4`, `P4d<`, `P4b`.
-- **passes and spacing** (impro `rep`, `every`, `stretch`, `decay`, `tail`):
-  `P4rep3every1.5stretch1.25decay.8tail3`, all on the proliferation operator.
-- **hold** (impro `holdU/D/B/R`): arpeggiate the *held notes*, not one note.
-  In syNo the held set is what is sounding; that reads the engine state, so
-  `Ph`/`Phold` is a later phase with its own semantics.
-- The old `division` targets (other manuals) map to **buses**: echoes can go to
-  another timbre with `P4bus[choir]`; without a target they stay in the same
-  voice.
+- **tap = `'arp0`** — interval 0, the note repeated (see the arp/rhythm plan).
+- **arpeggio from the note**: `'arp5`, `'arp7`, `'arp-12` — accumulating
+  semitone steps.
+- **passes and spacing**: `'arp7'/2)3` = fifths, each step half the parent gate,
+  three times (the composer's default).
+- **hold**: arpeggiate the *held notes*, not one note; the held set is what is
+  sounding, so this is a later phase with its own semantics.
+- The old `division` destinations map to **buses**: echoes can go to another
+  timbre; without a target they stay in the same voice.
 
 ## 5. Local transforms inside sequences
 
@@ -164,9 +136,8 @@ keeps the written score canonical:
 
 1. **Spike**: `!mlist` + `!mdev` + `m1` emitting events (no transforms), live
    display of incoming notes; one written instrument `instA=sm1nvm1v`.
-2. **Field access**: chosen syntax, tests, and the instrument mapping.
-3. **Proliferation**: `P` written transforms (per the proliferation plan),
-   applied to live notes and to written notes.
+2. **Field access**: the chosen suffixes, tests, and the instrument mapping.
+3. **`'arp` from a note**: interval echoes and taps (see the arp/rhythm plan).
 4. **Local transforms** in sequences (`?` per cell).
 5. **Hold** and **freeze a take**.
 6. **Buses/divisions** for echo timbres.
