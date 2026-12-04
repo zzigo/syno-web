@@ -3407,6 +3407,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
               }
             }
           }
+          if(noteLeaf?.connect)(copy as any).connect=noteLeaf.connect;
           if(rest){lastSlotEvents=[];continue;}
           if(tie){
             if(lastSlotEvents.length){
@@ -3554,6 +3555,33 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             }
           }
           lastSlotEvents = noteLeaf?.staccato ? [] : slotSlice;
+        }
+        const connectedGroups=new Map<number,{kind:'portamento'|'legato';end:number;events:NoteEvent[]}>();
+        for(const event of result.events.slice(first)){
+          const tag=(event as unknown as {connect?:{id:number;kind:'portamento'|'legato';end:number}}).connect;
+          if(!tag)continue;
+          delete (event as unknown as {connect?:unknown}).connect;
+          const group=connectedGroups.get(tag.id)??{kind:tag.kind,end:tag.end,events:[]};
+          group.events.push(event);connectedGroups.set(tag.id,group);
+        }
+        for(const group of connectedGroups.values()){
+          const notes=[...group.events].sort((a,b)=>a.t-b.t||a.id-b.id);
+          if(!notes.length)continue;
+          const head=notes[0],last=notes.at(-1)!;
+          const span=Math.max(.001,last.t+last.dur-head.t);
+          const final=(event:NoteEvent)=>event.freq.end!==undefined?event.freq.end:event.freq.start;
+          if(group.kind==='portamento'){
+            head.dur=span;head.freq={start:head.freq.start,end:final(last),duration:span};
+          }else{
+            const points:{time:number;value:number}[]=[];
+            const push=(time:number,value:number)=>{const previous=points.at(-1);if(previous&&Math.abs(previous.time-time)<1e-9)previous.value=value;else points.push({time,value});};
+            for(const note of notes){
+              push(note.t-head.t,note.freq.start);
+              if(note.freq.end!==note.freq.start&&note.freq.duration>0)push(note.t-head.t+note.freq.duration,note.freq.end);
+            }
+            head.dur=span;head.freq={start:points[0].value,end:points.at(-1)!.value,duration:span,points,step:true};
+          }
+          for(const note of notes.slice(1)){const index=result.events.indexOf(note);if(index>=0)result.events.splice(index,1);}
         }
         const events=result.events.slice(first);
         if(n.rhythmTransforms?.length&&events.length){

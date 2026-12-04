@@ -13,28 +13,25 @@ export interface Sequence {cells:Cell[];layers?:Cell[][]}
 export interface SeqPathPoint {at:number;value:number;degree?:boolean;octave?:number;end?:number;endDegree?:boolean;endOctave?:number}
 export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}
 export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.sample||c.children&&hasSamples({cells:c.children})||c.layers?.some(l=>hasSamples({cells:l})))||!!sequence?.layers?.some(l=>hasSamples({cells:l}));}
-export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[]}
-/** A group marked `( … )_` or `(( … ))` becomes one leaf over the group slot. */
-function collapseGroup(group:SeqLeaf[],cell:Cell,at:number,dur:number):SeqLeaf|undefined{
- const notes=group.filter(leaf=>!leaf.rest&&!leaf.tie&&leaf.value!==undefined).sort((a,b)=>a.at-b.at||a.index-b.index);
- if(!notes.length)return undefined;
- const first=notes[0],last=notes.at(-1)!;
- const target=last.end!==undefined?{value:last.end,degree:last.endDegree,octave:last.endOctave}:{value:last.value!,degree:last.degree,octave:last.octave};
- const base:SeqLeaf={...first,at,dur,index:0,rest:false,tie:false,path:undefined};
- if(cell.portamento)return {...base,end:target.value,endDegree:target.degree,endOctave:target.octave};
- const path:SeqPathPoint[]=[];
- const push=(point:SeqPathPoint)=>{const previous=path.at(-1);if(previous&&Math.abs(previous.at-point.at)<1e-9)path[path.length-1]=point;else path.push(point);};
- for(const note of notes){
-  if(note.path?.length){for(const point of note.path)push({...point,at:Math.max(0,note.at-at+point.at)});}
-  else{
-   push({at:Math.max(0,note.at-at),value:note.value!,degree:note.degree,octave:note.octave});
-   if(note.end!==undefined)push({at:Math.max(0,note.at-at+note.dur),value:note.end,degree:note.endDegree,octave:note.endOctave});
-  }
- }
- return {...base,path,end:target.value,endDegree:target.degree,endOctave:target.octave};
-}
+export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[];/** A legato/portamento phrase: leaves of one group share this tag. */connect?:{id:number;kind:'portamento'|'legato';end:number}}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
- const leaves:SeqLeaf[]=[];let serial=0;
+ const leaves:SeqLeaf[]=[];let serial=0;let connectSerial=0;
+ /** Push the children of a marked group as sibling cells: each one keeps the
+  * outer step, so :n1 gives every note n1 and the group lasts their sum. */
+ const walkConnected=(cells:Cell[],at:number,unit:number,layerIdx:number,kind:'portamento'|'legato'):number=>{
+  let time=at;
+  for(const cell of cells){
+   if(!cell.children||!cell.children.length){
+    leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
+    time+=unit;
+    continue;
+   }
+   if(cell.portamento||cell.legato){time+=walkConnected(cell.children,time,unit,layerIdx,kind);continue;}
+   walkLayer(cell.children,time,unit,true,layerIdx);
+   time+=unit;
+  }
+  return time-at;
+ };
  const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
   const list=cells.flatMap(cell=>[...(spatial?Array.from({length:cell.gap??0},()=>({rest:true} as Cell)):[]),cell]);
   if(!list.length)throw Error('A sequence cannot be empty.');
@@ -47,17 +44,20 @@ export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift
     const w=cell.weight??1;
     const unit=nested?(hasWeights?(w/totalWeight)*span:(span/list.length)):(hasWeights?(w/totalWeight)*layerSpan:step);
     const connected=!!(cell.portamento||cell.legato);
-    const before=leaves.length;
+    if(connected&&cell.children?.length){
+      const id=connectSerial++,kind=cell.portamento?'portamento' as const:'legato' as const,before=leaves.length;
+      const groupSpan=walkConnected(cell.children,time,unit,layerIdx,kind);
+      const end=time+groupSpan;
+      for(let i=before;i<leaves.length;i++)leaves[i].connect={id,kind,end};
+      time+=groupSpan;
+      continue;
+    }
     if(cell.layers?.length&&cell.layers.length>1){
       for(let li=0;li<cell.layers.length;li++)walkLayer(cell.layers[li],time,unit,true,li);
     }else if(cell.children){
       walkLayer(cell.children,time,unit,true,layerIdx);
     }else{
       leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
-    }
-    if(connected){
-      const collapsed=collapseGroup(leaves.splice(before),cell,time,unit);
-      if(collapsed)leaves.push({...collapsed,index:serial++,layer:layerIdx});
     }
     time+=unit;
   }
