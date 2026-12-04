@@ -156,7 +156,7 @@ export const libraryStudies = [
     "name": "08 · Rhythm inside a sustained sound",
     "detail": "No oscillator retriggers · volume cells / FM / smooth filter",
     "file": "rhythm/08-Continuous-timbre.syn",
-    "code": "# RHYTHM 08 /  holds one oscillator through the phrase; v zero makes a rest.\n# Compare : the same cells retrigger the ADSR per step.\n!b120\ns[110 165 220 330]:s27.5i0.2>6'8v[1 0 0.7 0 1.2 0 0.4 0]f2>8'8p-0.8>0.8'8e0:n4\n",
+    "code": "# RHYTHM 08 / articulated cells with one timbre family; v zero makes a rest.\n# The old continuous mode is now an explicit group mark ( … )_; see Rhythms 05.\n!b120\ns[110 165 220 330]:s27.5i0.2>6'8v[1 0 0.7 0 1.2 0 0.4 0]f2>8'8p-0.8>0.8'8e0:n4\n",
     "category": "Arpeggiators & sequences"
   },
   {
@@ -219,7 +219,7 @@ export const libraryStudies = [
     "name": "Continuous timbre",
     "detail": "!sc · living voice · independent parameter lengths",
     "file": "sequences/Continuous.syn",
-    "code": "# Default : one oscillator survives all pitch/filter/intensity steps.\n# Different list lengths combine over their least common multiple (12 steps here).\n!b100\ns[110 165 220 330]f[2 7 4]v[1 2 1.4 2.5]e0:n8\n",
+    "code": "# Four cells, three filter steps and four intensity steps meet over their least\n# common period (12 steps). Articulated by default, each cell is its own voice;\n# for one sustained gesture mark a group ( … )_ (see Rhythms 05).\n!b100\ns[110 165 220 330]f[2 7 4]v[1 2 1.4 2.5]e0:n8\n",
     "category": "Arpeggiators & sequences"
   },
   {
@@ -233,7 +233,7 @@ export const libraryStudies = [
     "name": "Per-cell effects · sweeps inside a step",
     "detail": "40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells",
     "file": "sequences/Per-cell-effects.syn",
-    "code": "# LOCAL EFFECTS PER CELL — a modifier glued to a note applies to that cell only,\n# and can move across it:\n#   m 40f9        filter 9 for that step\n#   m 40f9>1      filter 9 → 1 across that step\n#   m 40p-1<1     pan 1 → -1   (< reverses, as everywhere)\n#   m 40f9^1      the same exponentially\n#   hh.f9>2       also on a sample or drum cell\n# In  every cell is its own voice, so per-cell delay and reverb work too.\n# In continuous mode (default) the steps become stepped ramps and a swept cell\n# interpolates inside its own step; per-cell delay/reverb then need .\n!b104\n;swept-cell\na[m 33 40f9>1 45 40p-1<1]:0.3v4e0\n;long-sweep\na[m 33 40f9>2 45 40f2<9 33]:0.3v3f9e0\n;articulated\n\na[m 33 40f9>1 45 40v3^7d0.05]:0.3v4e0\n;drums\n\ns[bd sdp-1>1 hh.f9>3 bd]:0.25v5\n",
+    "code": "# LOCAL EFFECTS PER CELL — a modifier glued to a note applies to that cell only,\n# and can move across it:\n#   m 40f9        filter 9 for that step\n#   m 40f9>1      filter 9 → 1 across that step\n#   m 40p-1<1     pan 1 → -1   (< reverses, as everywhere)\n#   m 40f9^1      the same exponentially\n#   hh.f9>2       also on a sample or drum cell\n# Articulated, every cell is its own voice, so per-cell delay and reverb work\n# too. A swept cell interpolates inside its own step. A group marked ( … )_ or\n# (( … )) collapses the cells, so it cannot carry different per-cell delays.\n!b104\n;swept-cell\na[m 33 40f9>1 45 40p-1<1]:0.3v4e0\n;long-sweep\na[m 33 40f9>2 45 40f2<9 33]:0.3v3f9e0\n;articulated\n\na[m 33 40f9>1 45 40v3^7d0.05]:0.3v4e0\n;drums\n\ns[bd sdp-1>1 hh.f9>3 bd]:0.25v5\n",
     "category": "Arpeggiators & sequences"
   },
   {
@@ -1291,7 +1291,7 @@ export const libraryStudies = [
     "name": "Questions inside cells",
     "detail": "Random pitch / time / chopper · nested rhythm",
     "file": "Questions-in-cells.syn",
-    "code": "# Spaces subdivide rhythmic cells. Commas and spaces separate exact alternatives; colons delimit random intervals.\n# Random time is sampled per ROOT cell; children subdivide that sampled duration.\n# In  each event gets its own timbre/envelope;  holds one atom for the phrase.\n!b100\ns[[300 ?] [400 500]]v1e0254:?[0.1:1]p-0.5\n?[300 [400 500]]v0.7e0254:n8p0.5\na[300 [400 500]]h?v0.3e0254:n8f5\n# Other valid forms: s?[300:400]  s[n 1 ? 3 ?[2:5]]  h?[0.1:3]\n",
+    "code": "# Spaces subdivide rhythmic cells. Commas and spaces separate exact alternatives; colons delimit random intervals.\n# Random time is sampled per ROOT cell; children subdivide that sampled duration.\n# Articulated, each event gets its own timbre/envelope; a group marked ( … )_\n# holds one gesture for the phrase.\n!b100\ns[[300 ?] [400 500]]v1e0254:?[0.1:1]p-0.5\n?[300 [400 500]]v0.7e0254:n8p0.5\na[300 [400 500]]h?v0.3e0254:n8f5\n# Other valid forms: s?[300:400]  s[n 1 ? 3 ?[2:5]]  h?[0.1:3]\n",
     "category": "Randomness"
   },
   {
@@ -1340,7 +1340,7 @@ export const libraryStudies = [
     "name": "hyper-speculation · ruin the scale",
     "detail": "euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded",
     "file": "rhythms/07-Hyper-speculation.syn",
-    "code": "# 07 · HYPER-SPECULATION — ruin the scale with everything at once\n#\n# Musical: the signature is repeated until it becomes a texture: a Euclidean\n# pulse, a conditional octave, a growth-like density and a slow portamento under\n# it. The motif survives as a memory, not as a melody.\n# Engineering: orthogonal layers compose here — grid (Euclidean), articulation\n# (staccato/accents), conditional randomness (seeded), and continuous glide\n# (today ; later a portamento mark). Each layer is independent, so the result\n# is complex but reproducible from the seed.\n!b100\ns[n 1 3 5 8]'[5,8,1]'n8?4[o+1v-1]e0151\ns[n 1 3 5 8]:n1?3[o+1]e0253v0.8\nG200(s[n 1 3 5 8]'[x . x .]'n8?2[f6])\n",
+    "code": "# 07 · HYPER-SPECULATION — ruin the scale with everything at once\n#\n# Musical: the signature is repeated until it becomes a texture: a Euclidean\n# pulse, a conditional octave, a growth-like density and a slow portamento under\n# it. The motif survives as a memory, not as a melody.\n# Engineering: orthogonal layers compose here — grid (Euclidean), articulation\n# (staccato/accents), conditional randomness (seeded), and continuous glide\n# (a group marked ( … )_). Each layer is independent, so the result\n# is complex but reproducible from the seed.\n!b100\ns[n 1 3 5 8]'[5,8,1]'n8?4[o+1v-1]e0151\ns[n (1 3 5 8)_]'n1?3[o+1]e0253v0.8\nG200(s[n 1 3 5 8]'[x . x .]'n8?2[f6])\n",
     "category": "Rhythms"
   },
   {
@@ -1354,7 +1354,7 @@ export const libraryStudies = [
     "name": "portamento · one gesture, not four attacks",
     "detail": "!sc today / the line starts and stops / later a portamento mark on the group",
     "file": "rhythms/05-Portamento.syn",
-    "code": "# 05 · PORTAMENTO — one gesture instead of four attacks\n#\n# Musical: the same four degrees become one sustained sweep; the phrase is a\n# line, not four notes. The listening question is where the line starts and\n# where it stops, not which degrees it passes through.\n# Engineering:  is today's continuous mode (one event, frequency ramp from\n# first to last value); the plan replaces the mode with a portamento mark on the\n# group, e.g. (1 3 5 8)_, because the choice belongs to notation, not to a\n# global switch.\n!b100\ns[n 1 3 5 8]:n4v2e0151\ns[n 1 3 5 8]:n4v1.5e0253d0.1\n",
+    "code": "# 05 · PORTAMENTO — one gesture instead of four attacks\n#\n# Musical: the same four degrees become one sustained sweep; the phrase is a\n# line, not four notes. The listening question is where the line starts and\n# where it stops, not which degrees it passes through.\n# Engineering: ( … )_ collapses the group into one frequency ramp from its\n# first to its last cell, while the group still occupies its written slot. The\n# mark is notation, not a global mode, so every other phrase stays articulated.\n# The second line adds a short delay and a brighter envelope to the same sweep.\n!b100\ns[n (1 3 5 8)_]:n4v2e0151\ns[n (1 3 5 8)_]:n4v1.5e0253d0.1\n",
     "category": "Rhythms"
   },
   {

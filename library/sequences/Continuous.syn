@@ -1,4 +1,5 @@
-# Default : one oscillator survives all pitch/filter/intensity steps.
-# Different list lengths combine over their least common multiple (12 steps here).
+# Four cells, three filter steps and four intensity steps meet over their least
+# common period (12 steps). Articulated by default, each cell is its own voice;
+# for one sustained gesture mark a group ( … )_ (see Rhythms 05).
 !b100
 s[110 165 220 330]f[2 7 4]v[1 2 1.4 2.5]e0:n8
