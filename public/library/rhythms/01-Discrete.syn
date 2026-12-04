@@ -1,0 +1,9 @@
+# 01 · DISCRETE — the smallest rhythm is a list of cells
+#
+# Musical: four degrees, one per cell; the phrase duration decides how long the
+# cell lasts, the cells decide which note. Nothing else happens: this is the
+# reference every later study transforms.
+# Engineering: a list is a sequence of slots; !sa keeps them articulated
+# (today's spelling; the plan makes articulated the default and removes !sa).
+!b100 !sa
+s[n1 3 5 8]'n4

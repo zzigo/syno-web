@@ -1,0 +1,13 @@
+# 07 · HYPER-SPECULATION — ruin the scale with everything at once
+#
+# Musical: the signature is repeated until it becomes a texture: a Euclidean
+# pulse, a conditional octave, a growth-like density and a slow portamento under
+# it. The motif survives as a memory, not as a melody.
+# Engineering: orthogonal layers compose here — grid (Euclidean), articulation
+# (staccato/accents), conditional randomness (seeded), and continuous glide
+# (today !sc; later a portamento mark). Each layer is independent, so the result
+# is complex but reproducible from the seed.
+!b100 !sa
+s[n1 3 5 8]'[5,8,1]'n8?4[o+1v-1]e0151
+s[n1 3 5 8]'n1?3[o+1]e0253v0.8
+G200(s[n1 3 5 8]'[x . x .]'n8?2[f6])

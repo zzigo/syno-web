@@ -1,0 +1,11 @@
+# 06 · NESTED RANDOMS — a random decision inside a pattern
+#
+# Musical: the grid stays, but sometimes an octave or a softer attack appears on
+# a step. The phrase is still the signature; the surprise is local and seeded.
+# Engineering: ?N[…] is a conditional transformation on slots (deterministic per
+# seed and cycle). It is applied after the rhythm is built, so it cannot change
+# how many slots exist — only what they are. New scribes start with a low
+# probability, as here: 3/10 on the talea, 2/10 on the second voice.
+!b100 !sa
+s[n1 3 5 8]'[x . x x]'n2?3[o+1v-1]
+s[n1 3 5 8]'[x x . x]'n2?2[o-1f6]p0.4

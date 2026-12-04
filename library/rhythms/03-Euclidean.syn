@@ -1,0 +1,11 @@
+# 03 · EUCLIDEAN — the same notes, evenly spread
+#
+# Musical: three onsets in eight positions, later five in eight with a rotation;
+# the pattern is a distribution, not a melody, so the same four notes become a
+# different dance without changing pitch material.
+# Engineering: the rhythm operator already reads k,n[,rotation]; the Euclidean
+# transformation runs before articulation, so accents and staccato still apply
+# to the resulting slots.
+!b100 !sa
+s[n1 3 5 8]'[3,8]'n2
+s[n1 3 5 8]'[5,8,1]'n2v1.2

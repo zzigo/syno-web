@@ -1150,6 +1150,48 @@
     "category": "Randomness"
   },
   {
+    "name": "discrete · the smallest rhythm",
+    "detail": "four degrees, one per cell / total vs cells / the reference for every later study",
+    "file": "rhythms/01-Discrete.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "euclidean · evenly spread onsets",
+    "detail": "k,n,rotation / the same notes as a distribution / articulation still applies",
+    "file": "rhythms/03-Euclidean.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "hyper-speculation · ruin the scale",
+    "detail": "euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded",
+    "file": "rhythms/07-Hyper-speculation.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "nested randoms · a local surprise",
+    "detail": "?N[…] is conditional on slots / seeded / cannot change how many slots exist",
+    "file": "rhythms/06-Nested-randoms.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "portamento · one gesture, not four attacks",
+    "detail": "!sc today / the line starts and stops / later a portamento mark on the group",
+    "file": "rhythms/05-Portamento.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "repetition · repeat and rotate",
+    "detail": "(…)N is repetition, not grouping / the pitch list is the memory",
+    "file": "rhythms/04-Repetition.syn",
+    "category": "Rhythms"
+  },
+  {
+    "name": "talea · grid independent from notes",
+    "detail": "x onset . rest X accent x. staccato / two parallel layers / LCM period",
+    "file": "rhythms/02-Talea.syn",
+    "category": "Rhythms"
+  },
+  {
     "name": "friction · grasp and slide",
     "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
     "file": "simulation/01-Friction-grasp.syn",

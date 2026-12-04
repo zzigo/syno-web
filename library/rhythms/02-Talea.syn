@@ -1,0 +1,11 @@
+# 02 · TALEA — the grid is independent from the notes
+#
+# Musical: the same four notes, but the rhythm is a repeating pattern; rests and
+# accents are part of the grid, not of the pitch list. Exchange the grid and the
+# pitches survive; exchange the pitches and the grid survives.
+# Engineering: two parallel layers, one for cells (degrees) and one for the
+# talea (x onset, . rest, X accent, x. staccato); the LCM of their lengths is the
+# phrase period.
+!b100 !sa
+s[n1 3 5 8]'[x . x x]'n2
+s[n1 3 5 8]'[X x . x x .]'n2v1.4p0.3

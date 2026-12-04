@@ -1323,6 +1323,55 @@ export const libraryStudies = [
     "category": "Randomness"
   },
   {
+    "name": "discrete · the smallest rhythm",
+    "detail": "four degrees, one per cell / total vs cells / the reference for every later study",
+    "file": "rhythms/01-Discrete.syn",
+    "code": "# 01 · DISCRETE — the smallest rhythm is a list of cells\n#\n# Musical: four degrees, one per cell; the phrase duration decides how long the\n# cell lasts, the cells decide which note. Nothing else happens: this is the\n# reference every later study transforms.\n# Engineering: a list is a sequence of slots; !sa keeps them articulated\n# (today's spelling; the plan makes articulated the default and removes !sa).\n!b100 !sa\ns[n1 3 5 8]'n4\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "euclidean · evenly spread onsets",
+    "detail": "k,n,rotation / the same notes as a distribution / articulation still applies",
+    "file": "rhythms/03-Euclidean.syn",
+    "code": "# 03 · EUCLIDEAN — the same notes, evenly spread\n#\n# Musical: three onsets in eight positions, later five in eight with a rotation;\n# the pattern is a distribution, not a melody, so the same four notes become a\n# different dance without changing pitch material.\n# Engineering: the rhythm operator already reads k,n[,rotation]; the Euclidean\n# transformation runs before articulation, so accents and staccato still apply\n# to the resulting slots.\n!b100 !sa\ns[n1 3 5 8]'[3,8]'n2\ns[n1 3 5 8]'[5,8,1]'n2v1.2\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "hyper-speculation · ruin the scale",
+    "detail": "euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded",
+    "file": "rhythms/07-Hyper-speculation.syn",
+    "code": "# 07 · HYPER-SPECULATION — ruin the scale with everything at once\n#\n# Musical: the signature is repeated until it becomes a texture: a Euclidean\n# pulse, a conditional octave, a growth-like density and a slow portamento under\n# it. The motif survives as a memory, not as a melody.\n# Engineering: orthogonal layers compose here — grid (Euclidean), articulation\n# (staccato/accents), conditional randomness (seeded), and continuous glide\n# (today !sc; later a portamento mark). Each layer is independent, so the result\n# is complex but reproducible from the seed.\n!b100 !sa\ns[n1 3 5 8]'[5,8,1]'n8?4[o+1v-1]e0151\ns[n1 3 5 8]'n1?3[o+1]e0253v0.8\nG200(s[n1 3 5 8]'[x . x .]'n8?2[f6])\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "nested randoms · a local surprise",
+    "detail": "?N[…] is conditional on slots / seeded / cannot change how many slots exist",
+    "file": "rhythms/06-Nested-randoms.syn",
+    "code": "# 06 · NESTED RANDOMS — a random decision inside a pattern\n#\n# Musical: the grid stays, but sometimes an octave or a softer attack appears on\n# a step. The phrase is still the signature; the surprise is local and seeded.\n# Engineering: ?N[…] is a conditional transformation on slots (deterministic per\n# seed and cycle). It is applied after the rhythm is built, so it cannot change\n# how many slots exist — only what they are. New scribes start with a low\n# probability, as here: 3/10 on the talea, 2/10 on the second voice.\n!b100 !sa\ns[n1 3 5 8]'[x . x x]'n2?3[o+1v-1]\ns[n1 3 5 8]'[x x . x]'n2?2[o-1f6]p0.4\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "portamento · one gesture, not four attacks",
+    "detail": "!sc today / the line starts and stops / later a portamento mark on the group",
+    "file": "rhythms/05-Portamento.syn",
+    "code": "# 05 · PORTAMENTO — one gesture instead of four attacks\n#\n# Musical: the same four degrees become one sustained sweep; the phrase is a\n# line, not four notes. The listening question is where the line starts and\n# where it stops, not which degrees it passes through.\n# Engineering: !sc is today's continuous mode (one event, frequency ramp from\n# first to last value); the plan replaces the mode with a portamento mark on the\n# group, e.g. (1 3 5 8)_, because the choice belongs to notation, not to a\n# global switch.\n!b100 !sc\ns[n1 3 5 8]'n4v2e0151\ns[n1 3 5 8]'n4v1.5e0253d0.1\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "repetition · repeat and rotate",
+    "detail": "(…)N is repetition, not grouping / the pitch list is the memory",
+    "file": "rhythms/04-Repetition.syn",
+    "code": "# 04 · REPETITION — repeat the phrase, rotate the material\n#\n# Musical: the four notes repeat three times; the repetition is literal at the\n# grid and the pitch list is the memory that keeps it recognisable. Listen for\n# where the repeat begins, not only for the notes.\n# Engineering: (…)N repeats one execution; the parentheses are repetition, not\n# grouping. The same N applies to the internal clock of the loop.\n!b100 !sa\n(s[n1 3 5 8]'n4)3\n(s[n1 3 5 8]'[x x .]'n4)2v1.2\n",
+    "category": "Rhythms"
+  },
+  {
+    "name": "talea · grid independent from notes",
+    "detail": "x onset . rest X accent x. staccato / two parallel layers / LCM period",
+    "file": "rhythms/02-Talea.syn",
+    "code": "# 02 · TALEA — the grid is independent from the notes\n#\n# Musical: the same four notes, but the rhythm is a repeating pattern; rests and\n# accents are part of the grid, not of the pitch list. Exchange the grid and the\n# pitches survive; exchange the pitches and the grid survives.\n# Engineering: two parallel layers, one for cells (degrees) and one for the\n# talea (x onset, . rest, X accent, x. staccato); the LCM of their lengths is the\n# phrase period.\n!b100 !sa\ns[n1 3 5 8]'[x . x x]'n2\ns[n1 3 5 8]'[X x . x x .]'n2v1.4p0.3\n",
+    "category": "Rhythms"
+  },
+  {
     "name": "friction · grasp and slide",
     "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
     "file": "simulation/01-Friction-grasp.syn",

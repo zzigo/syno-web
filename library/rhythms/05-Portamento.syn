@@ -1,0 +1,12 @@
+# 05 · PORTAMENTO — one gesture instead of four attacks
+#
+# Musical: the same four degrees become one sustained sweep; the phrase is a
+# line, not four notes. The listening question is where the line starts and
+# where it stops, not which degrees it passes through.
+# Engineering: !sc is today's continuous mode (one event, frequency ramp from
+# first to last value); the plan replaces the mode with a portamento mark on the
+# group, e.g. (1 3 5 8)_, because the choice belongs to notation, not to a
+# global switch.
+!b100 !sc
+s[n1 3 5 8]'n4v2e0151
+s[n1 3 5 8]'n4v1.5e0253d0.1
