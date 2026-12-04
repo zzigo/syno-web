@@ -20,24 +20,38 @@ export const DOOR:[number,number]=[.4,ROOM[2]/2];
 export const MAX_CAST=4,MAX_OPS=14,MAX_LINES=5,MAX_TEXT=140,SYNOPSIS_EVERY=5;
 export const CLIPS=['atem','marsch','kreisel','geste','kopf','sprechen','wenden'] as const;
 export const GESTURES=['geste','kreisel','wenden','kopf','atem'] as const;
+/** Extradiegetic cues written for the exact scene length S, so the loop is the scene. */
 export const MUSIC={
- silence:'',
- drone:"(s55v.12'8.4e0r8f[o u] s82.5v.06'8.4e0r8p.4 t110v0>.05>0'8.4e0r9p-.4)",
- chorale:"(s[220 277.2 330]v.14'4e0264r8 4s[196 246.9 293.7]v.14'4.4e0264r8)",
- pulse:"((t220'.08v.18e0p-.3 .5t330'.06v.12e0p.3 1t220'.08v.14e0p-.2 1.5t165'.1v.16e0)4 s55v.08'8.4e0r6)",
- tension:"(z55[3 3.01]j40y.2~ni2>5'8.4v.05x6,5,4,5,2 s[110 116.5]v.08'8.4e0r6)",
+ silence:(_:number)=>'',
+ drone:(S:number)=>`(s55v.12'${S}e0r8f[o u] s82.5v.06'${S}e0r8p.4 t110v0>.05>0'${S}e0r9p-.4)`,
+ chorale:(S:number)=>{const h=f1(S/2),chord=(at:string,notes:number[])=>notes.map(f=>`${at}s${f}v.1'${h}e0264r8`).join(' ');return `(${chord('0',[220,277.2,330])} ${chord(h,[196,246.9,293.7])})`;},
+ pulse:(S:number)=>`((t220'.08v.18e0p-.3 .5t330'.06v.12e0p.3 1t220'.08v.14e0p-.2 1.5t165'.1v.16e0)${Math.max(1,Math.floor(S/2))} s55v.08'${S}e0r6)`,
+ tension:(S:number)=>`(z55[3 3.01]j40y.2~ni2>5'${S}v.05x6,5,4,5,2 s[110 116.5]v.08'${S}e0r6)`,
 } as const;
 export type MusicCue=keyof typeof MUSIC;
+/** Object voices: what an object sounds like when it is found (and, quietly, while it waits). */
+export const OBJECT_SOUNDS={
+ bell:"t880'.9v.4e0154r7 .02t1320'.7v.18e0154r7 .04t2217'.5v.08e0154r7",
+ glass:"s2093'.6v.25e0154r8 .06s3136'.5v.15e0154r8 .12s2637'.5v.1e0154r8",
+ wood:"n1'.06v.6f4e0 .14n1'.05v.4f4e0 .3n1'.07v.5f3e0",
+ metal:"q311'.4v.2e0154r6f6 .01q467'.3v.12e0154r6f6",
+ hum:"s146.8v0>.25>0'2.5e0r6 s220v0>.12>0'2.5e0r6",
+ pulse:"(t330'.05v.25e0 .25t495'.05v.18e0)4",
+} as const;
+export type ObjectSound=keyof typeof OBJECT_SOUNDS;
+export const MAX_OBJECTS=6;
 /** Figures: the Library GLBs plus the chimera head (a mask: it appears and speaks, it does not walk). */
 const FIGURES=[...Object.keys(BUNDLED_ASSETS),'chimera'];
-const RESERVED=new Set(['narrator','room','world','env','cam','view','credits','hear','player','door',...Object.keys(ENV_PRESETS),...Object.keys(ENV_ALIASES),...Object.keys(MUSIC)]);
+const RESERVED=new Set(['narrator','object','room','world','env','cam','view','credits','hear','player','door',...Object.keys(ENV_PRESETS),...Object.keys(ENV_ALIASES),...Object.keys(MUSIC)]);
 
 export interface Member {name:string;figure:string;voice:string;lang:VoiceLang;x:number;z:number}
 /** A character sheet: what the character wants, fears and feels for the others, its motif. */
 export interface Sheet {desire?:string;fear?:string;trait?:string;relations?:Record<string,string>;motif:number[];figure:string;voice:string;lang:VoiceLang}
 export interface Line {who:string;text:string;prosody?:Prosody[]}
 export interface DirectorState {v:1;scene:number;clock:number;env:EnvName;music:MusicCue;lang:VoiceLang;narrator:string;tension:number;cast:Member[];recent:Line[];intent?:string;
- synopsis?:string;sheets?:Record<string,Sheet>;asides?:string[];interludes?:number}
+ synopsis?:string;sheets?:Record<string,Sheet>;asides?:string[];interludes?:number;objects?:StoryObject[]}
+/** A found object: it sits in the room, hints at itself with its sound, and means something. */
+export interface StoryObject {name:string;kind:'cube'|'sphere';x:number;z:number;meaning:string;sound:ObjectSound;found?:string}
 export type Op=
  |{op:'enter';name:string;figure?:string;voice?:string;lang?:string;at?:[number,number];sheet?:Partial<Sheet>}
  |{op:'exit';name:string}
@@ -47,6 +61,8 @@ export type Op=
  |{op:'withdraw';name:string;from:string}
  |{op:'gesture';name:string;clip:string}
  |{op:'sheet';name:string;desire?:string;fear?:string;trait?:string;relation?:{to:string;feeling:string}}
+ |{op:'object';name:string;kind?:string;at?:[number,number];meaning?:string;sound?:string}
+ |{op:'find';name:string;object:string}
  |{op:'env';preset:string}
  |{op:'music';cue:string}
  |{op:'shot';kind:string;target?:string;seconds?:number};
@@ -73,7 +89,7 @@ export function promptLang(prompt:string):VoiceLang|undefined{const m=prompt.mat
 export function promptDay(prompt:string){const m=prompt.match(/\bday\s+(\d+(?:\.\d+)?)/i);return m?Number(m[1]):undefined;}
 export function dayPreset(day:number,clock:number):EnvName{const u=(clock%day)/day;return u<.2?'sunrise':u<.5?'sunshine':u<.72?'sunset':'night';}
 /** Music chosen by tension when the scene names none. */
-export function cueFor(tension:number):MusicCue{return tension<2?'silence':tension<4?'drone':tension<6?'chorale':tension<8?'pulse':'tension';}
+export function cueFor(tension:number):MusicCue{return tension<3?'drone':tension<5?'chorale':tension<7?'pulse':'tension';}
 
 // ---------------------------------------------------------------- block, asides, takes in the score
 const bracket=(source:string,open:number)=>{let level=0;for(let i=open;i<source.length;i++){if(source[i]==='[')level++;else if(source[i]===']'&&--level===0)return i;}return -1;};
@@ -121,6 +137,7 @@ export function manifest(){
   languages:Object.keys(DEFAULT_VOICE),
   voices:{en:voices('en'),gb:voices('gb'),es:voices('es'),fr:voices('fr'),it:voices('it'),pt:voices('pt'),de:'no native voice: lang de with any voice (accented)'},
   prosody:{delivery:['whisper','shout'],emotion:Object.keys(PROSODY).filter(p=>p!=='whisper'&&p!=='shout'),combine:'delivery/emotion, e.g. whisper/sad'},
+  objects:{kinds:['cube','sphere'],sounds:Object.keys(OBJECT_SOUNDS),max:MAX_OBJECTS},
   environments:Object.keys(ENV_PRESETS),music:Object.keys(MUSIC),shots:Object.keys(SHOT_KINDS),
   limits:{cast:MAX_CAST,ops:MAX_OPS,lines_per_scene:MAX_LINES,text_chars:MAX_TEXT},
  };
@@ -133,8 +150,11 @@ Operations (in scene order):
 {"op":"move","name":"rosa","to":[x,z]} · {"op":"approach","name":"rosa","target":"gelb"} · {"op":"withdraw","name":"rosa","from":"gelb"}
 {"op":"gesture","name":"rosa","clip":"geste|kreisel|wenden|kopf|atem"}
 {"op":"sheet","name":"rosa","desire":"...","fear":"...","relation":{"to":"gelb","feeling":"..."}}  update what a character wants, fears or feels
+{"op":"object","name":"llave","kind":"cube|sphere","at":[x,z],"meaning":"what it means in the story","sound":"bell|glass|wood|metal|hum|pulse"}  place an object that matters; it hints at itself with its sound
+{"op":"find","name":"rosa","object":"llave"}  a character walks to an object and finds it: its sound rings out
 {"op":"env","preset":"sunrise|sunshine|sunset|night"} · {"op":"music","cue":"silence|drone|chorale|pulse|tension"} · {"op":"shot","kind":"wide|close|zoom|track|orbit|low|side|top","target":"rosa"}
-Music, default prosody and cutting follow the tension when you do not set them. Names: lowercase letters, 2–10 characters. Lines are short and speakable; no stage directions inside text. Let desires and fears drive what characters say and do.`;
+Music, default prosody and cutting follow the tension when you do not set them. Names: lowercase letters, 2–10 characters. Lines are short and speakable; no stage directions inside text. Let desires and fears drive what characters say and do.
+PACE: this is live theatre, not a mood piece. Start in the middle of the action. Every scene has 3–5 lines of real exchange (characters answer each other) and changes something: new information, a decision, an arrival, a departure, a found object. By scene 3 the conflict is clear. Prosody is rare: most lines have none; whisper or shout at most once per scene, only when it means something. Every 3 or 4 scenes place or find an object that matters to the story.`;
 
 export function directorMessages(prompt:string,state:DirectorState,rejection='',library:CastLibrary={},asides:string[]=[]){
  const arc=parseArc(prompt),target=arcTension(arc,state.clock),next=arcTension(arc,state.clock+20);
@@ -150,7 +170,7 @@ Each answer is ONE scene of about 15–30 seconds that continues the previous on
 SCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
 ${state.synopsis?`STORY SO FAR: ${state.synopsis}\n`:''}CAST ON STAGE: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
 SHEETS: ${Object.keys(sheets).length?Object.entries(sheets).map(([n,s])=>sheetText(n,s)).join(' | '):'none yet: give each new character a sheet'}
-${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
+${(state.objects??[]).length?`OBJECTS IN THE ROOM: ${state.objects!.map(o=>`${o.name} (${o.kind}, ${o.sound}, at ${o.x.toFixed(1)},${o.z.toFixed(1)}: ${o.meaning}${o.found?`; found by ${o.found}`:'; not yet found'})`).join(' | ')}\n`:''}${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
 ${state.intent?`LAST INTENT: ${state.intent}\n`:''}${asides.length?`PERFORMER INTERVENTIONS — make these happen in this scene: ${asides.join(' | ')}\n`:''}${(state.scene+1)%SYNOPSIS_EVERY===0?'Include "synopsis": the whole story so far in at most 3 sentences.\n':''}${rejection?`YOUR LAST ANSWER WAS REJECTED: ${rejection}. Fix that.\n`:''}Write the next scene.`;
  return [{role:'system' as const,content:system},{role:'user' as const,content:user}];
 }
@@ -177,15 +197,15 @@ export function parseProposal(text:string):Proposal|string{
     light and music go on. The fiction never stops. */
 export function interlude(state:DirectorState):Proposal{
  const ops:Op[]=state.cast.map((m,i)=>({op:'gesture',name:m.name,clip:(['kopf','atem','wenden'] as const)[(state.scene+i)%3]}));
- return {tension:state.tension,intent:'interlude',ops:ops.length?ops:[{op:'music',cue:state.music}]};
+ return {tension:state.tension,intent:'interlude',ops:[...ops,{op:'music',cue:state.music==='silence'?'drone':state.music}]};
 }
 
 // ---------------------------------------------------------------- motifs and footsteps
 const hash=(text:string)=>[...text].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 /** A four-note motif from the name: pentatonic degrees over a register set by the figure. */
 export function makeMotif(name:string,figure:string):number[]{
- const base=figure==='spiralfigur01'?392:figure==='scheibenfigur01'?146.8:figure==='chimera'?261.6:220,steps=[0,2,4,7,9,12,14];let h=hash(name);
- return Array.from({length:4},()=>{const s=steps[h%steps.length];h=Math.floor(h/7)+13;return Math.round(base*2**(s/12)*10)/10;});
+ const base=figure==='spiralfigur01'?392:figure==='scheibenfigur01'?146.8:figure==='chimera'?261.6:220,steps=[0,2,4,7,9,12,14];
+ return Array.from({length:4},(_,i)=>Math.round(base*2**(steps[hash(`${name}:${i}`)%steps.length]/12)*10)/10);
 }
 function motifSyno(motif:number[],figure:string,start:number,level=1){
  const wave=figure==='spiralfigur01'?'s':figure==='scheibenfigur01'?'q':'t';
@@ -203,15 +223,16 @@ interface Scene {
  lines:(Line&Timed&{voice:string;lang:VoiceLang;offstage?:boolean;r:number;v:number})[];
  paths:Map<string,{from:[number,number];steps:{to:[number,number];at:number;seconds:number}[];exit?:boolean;enter?:boolean}>;
  gestures:{name:string;clip:string;at:number}[];shots:{kind:ShotKind;target:string}[];summary:string[];exiting:Member[];entering:{name:string;at:number}[];
+ found:{object:string;at:number}[];placed:string[];
 }
 const NAME=/^[a-z]{2,10}$/;
 /** Validate operations against the state and turn them into a timed scene. Errors name the op. */
 export function stageScene(previous:DirectorState,proposal:Proposal,options:StepOptions&{prompt?:string}={}):Scene|string{
  const denylist=options.denylist??[],library=options.library??{};
  const state:DirectorState=JSON.parse(JSON.stringify(previous));state.sheets??={};const cast=new Map(state.cast.map(m=>[m.name,m]));const sheets=state.sheets;
- const lines:Scene['lines']=[],paths:Scene['paths']=new Map(),gestures:Scene['gestures']=[],shots:Scene['shots']=[],summary:string[]=[],entering:Scene['entering']=[];
+ const lines:Scene['lines']=[],paths:Scene['paths']=new Map(),gestures:Scene['gestures']=[],shots:Scene['shots']=[],summary:string[]=[],entering:Scene['entering']=[],found:Scene['found']=[],placed:string[]=[];state.objects??=[];const objects=state.objects;let whispers=0,shouts=0;
  const arc=parseArc(options.prompt??''),day=promptDay(options.prompt??''),tension=Math.round(arcTension(arc,state.clock)??proposal.tension);
- let cursor=1,env:[EnvName,EnvName]=[state.env,state.env],music:MusicCue|undefined;const leaving=new Set<string>(),exiting:Member[]=[];let envSet=false;
+ let cursor=.4,env:[EnvName,EnvName]=[state.env,state.env],music:MusicCue|undefined;const leaving=new Set<string>(),exiting:Member[]=[];let envSet=false;
  const isChimera=(name:string)=>cast.get(name)?.figure==='chimera';
  const walk=(name:string,to:[number,number],flags:{exit?:boolean;enter?:boolean}={})=>{
   const member=cast.get(name)!;if(member.figure==='chimera'){member.x=to[0];member.z=to[1];return 0;}
@@ -249,15 +270,19 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
     const line=cleanLine(String(op.text??''),denylist);if(!line)return `${where}: the line is empty or not allowed.`;
     const tag=op.prosody?lyricVoiceTag('@/'+String(op.prosody).replace(/^\/+/,'')):undefined;if(tag?.error)return `${where}: ${tag.error}`;
     // Form from the curve: a line without prosody takes the tension's colour.
-    const prosody=tag?.prosody??(tension>=8?['urgent' as Prosody]:tension<=1?['calm' as Prosody]:undefined);
+    let prosody=tag?.prosody??(tension>=8?['urgent' as Prosody]:undefined);
+    // Whisper and shout keep their force by being rare: one of each per scene.
+    if(prosody?.includes('whisper')&&whispers++>0)prosody=prosody.filter(p=>p!=='whisper');
+    if(prosody?.includes('shout')&&shouts++>0)prosody=prosody.filter(p=>p!=='shout');
+    if(!prosody?.length)prosody=undefined;
     const seconds=Math.min(8,lyricDuration(line)*(prosody?.includes('sad')||prosody?.includes('calm')?1.25:1));
     const sheet=sheets[op.name]??library[op.name];
     // Proxemics: the nearer the closest listener, the drier and quieter the voice.
     const others=[...cast.values()].filter(m=>m.name!==op.name),self=member??{x:DOOR[0],z:DOOR[1]};
     const near=others.length?Math.min(...others.map(m=>Math.hypot(m.x-self.x,m.z-self.z))):4;
-    const r=narrator?6:offstage?8:Math.round(clamp(2+near*.9,2,8)),v=narrator?5:prosody?.includes('shout')||prosody?.includes('whisper')?6:near<1.6?4:5;
+    const r=narrator?6:offstage?8:Math.round(clamp(2+near*.9,2,8)),v=narrator?5:prosody?.includes('shout')?6:prosody?.includes('whisper')?4:near<1.6?4:5;
     lines.push({who:op.name,text:line,...(prosody?{prosody}:{}),at:cursor,seconds,voice:member?.voice??sheet?.voice??state.narrator,lang:member?.lang??sheet?.lang??state.lang,...(offstage?{offstage}:{}),r,v});
-    cursor+=seconds+.6;summary.push(`${op.name}${offstage?' (off)':''}: “${line.slice(0,40)}${line.length>40?'…':''}”`);break;
+    cursor+=seconds+.35;summary.push(`${op.name}${offstage?' (off)':''}: “${line.slice(0,40)}${line.length>40?'…':''}”`);break;
    }
    case 'move':{const to=point(op.to);if(!cast.has(op.name)||!to)return `${where}: needs a cast name and to:[x,z].`;if(isChimera(op.name))return `${where}: chimera does not walk.`;walk(op.name,to);summary.push(`${op.name} moves`);break;}
    case 'approach':case 'withdraw':{
@@ -272,6 +297,21 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
     if(op.relation&&typeof op.relation==='object'&&sheets[op.relation.to]&&op.relation.to!==op.name){const feeling=text(op.relation.feeling,60);if(feeling)sheet.relations={...(sheet.relations??{}),[op.relation.to]:feeling};}
     summary.push(`sheet ${op.name}`);break;
    }
+   case 'object':{
+    if(!NAME.test(op.name??'')||RESERVED.has(op.name)||cast.has(op.name)||sheets[op.name])return `${where}: object name must be 2–10 lowercase letters, not a character or reserved word.`;
+    if(objects.some(o=>o.name===op.name))return `${where}: ${op.name} is already in the room.`;
+    if(objects.length>=MAX_OBJECTS)return `${where}: at most ${MAX_OBJECTS} objects.`;
+    const meaning=text(op.meaning,90);if(!meaning)return `${where}: an object needs a meaning.`;
+    const sound=(op.sound&&op.sound in OBJECT_SOUNDS?op.sound:Object.keys(OBJECT_SOUNDS)[hash(op.name)%6]) as ObjectSound;
+    const where2=point(op.at)??[1.5+hash(op.name)%5,1+hash(op.name+'z')%4];
+    objects.push({name:op.name,kind:op.kind==='sphere'?'sphere':'cube',x:where2[0],z:where2[1],meaning,sound});placed.push(op.name);summary.push(`object ${op.name}`);break;
+   }
+   case 'find':{
+    const member=cast.get(op.name),object=objects.find(o=>o.name===op.object);if(!member||!object)return `${where}: needs a cast name and an object in the room.`;
+    if(member.figure!=='chimera'){const dx=object.x-member.x,dz=object.z-member.z,d=Math.hypot(dx,dz)||1;walk(op.name,point([object.x-dx/d*.7,object.z-dz/d*.7])!);}
+    const arrive=Math.max(cursor,...(paths.get(op.name)?.steps.map(s=>s.at+s.seconds)??[0]));
+    found.push({object:object.name,at:arrive});object.found=op.name;gestures.push({name:op.name,clip:'geste',at:arrive});cursor=Math.max(cursor,arrive+1.2);summary.push(`${op.name} finds ${object.name}`);break;
+   }
    case 'env':{const preset=ENV_ALIASES[String(op.preset)];if(!preset)return `${where}: environment must be ${Object.keys(ENV_PRESETS).join(', ')}.`;env=[env[0],preset];envSet=true;summary.push(`env ${preset}`);break;}
    case 'music':{if(!(op.cue in MUSIC))return `${where}: cue must be ${Object.keys(MUSIC).join(', ')}.`;music=op.cue as MusicCue;summary.push(`music ${op.cue}`);break;}
    case 'shot':{if(!(op.kind in SHOT_KINDS))return `${where}: shot must be ${Object.keys(SHOT_KINDS).join(', ')}.`;const target=op.target&&cast.has(op.target)?op.target:'room0';shots.push({kind:op.kind as ShotKind,target});break;}
@@ -279,7 +319,7 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
   }
  }
  const pathEnd=Math.max(0,...[...paths.values()].flatMap(p=>p.steps.map(s=>s.at+s.seconds)));
- const seconds=Math.round(clamp(Math.max(cursor+1.5,pathEnd+1.5,12),12,40)*10)/10;
+ const seconds=Math.round(clamp(Math.max(cursor+.8,pathEnd+.8,6),6,40)*10)/10;
  // Form from the curve: light by the day clock, music by tension, unless the scene set them.
  if(day&&!envSet)env=[env[0],dayPreset(day,state.clock+seconds/2)];
  for(const name of leaving)cast.delete(name);
@@ -288,7 +328,7 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
  state.recent=[...state.recent,...lines.map(({who,text,prosody})=>({who,text,...(prosody?{prosody}:{})}))].slice(-8);
  state.scene++;state.clock+=seconds;
  if(proposal.intent==='interlude')state.interludes=(state.interludes??0)+1;
- return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering};
+ return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed};
 }
 
 // ---------------------------------------------------------------- writing syNo
@@ -319,16 +359,20 @@ function lyric(line:Scene['lines'][number]){
  const tag=`@${line.voice}:${line.lang}${line.prosody?.length?'/'+line.prosody.join('/'):''}`;
  return `${f1(line.at)}l_[${tag} ${line.text}]v${line.v}'${f1(line.seconds)}r${line.r}`;
 }
+/** Shots cut on the lines: an establishing or gap shot until each line starts, the speaker for the
+    line (closer as tension rises), the finder when an object is found; the list fills the scene. */
 function camProgram(scene:Scene){
- const shots:string[]=[];const tension=scene.state.tension;
- if(scene.shots.length){const each=scene.seconds/scene.shots.length;for(const s of scene.shots)shots.push(`${s.kind}[${s.target}${s.kind==='wide'||s.kind==='orbit'?',6,1':''}]'${f1(each)}`);return shots.join(' ');}
- let t=0;const establishing=tension>=6?2:4;shots.push(`wide[room0,7,1]'${f1(establishing)}`);t=establishing;
- for(const line of scene.lines){
-  if(line.at>t+.2){shots.push(`${tension>=5?'side':'orbit'}[room0,6,.5]'${f1(line.at-t)}`);t=line.at;}
-  const target=line.who==='narrator'||line.offstage?'room0':line.who;
-  shots.push(target==='room0'?`top[room0,9]'${f1(line.seconds+.6)}`:`${tension>=7?'close':tension>=4?'zoom':'track'}[${target}${tension>=7?'':',5,2'}]'${f1(line.seconds+.6)}`);t+=line.seconds+.6;
+ const tension=scene.state.tension,shots:string[]=[];let t=0;
+ const push=(shot:string,until:number)=>{until=Math.min(scene.seconds,until);if(until-t<.05)return;shots.push(`${shot}'${f1(until-t)}`);t=until;};
+ if(scene.shots.length){const each=scene.seconds/scene.shots.length;scene.shots.forEach((s,i)=>push(`${s.kind}[${s.target}${s.kind==='wide'||s.kind==='orbit'?',6,1':''}]`,(i+1)*each));return shots.join(' ');}
+ const gaps=['wide[room0,7,1]','side[room0,6]','orbit[room0,6,.4]'];let gap=0;
+ const beats=[...scene.lines.map(l=>({at:l.at,end:l.at+l.seconds+.35,who:l.who==='narrator'||l.offstage?'':l.who})),...scene.found.map(f=>({at:f.at,end:f.at+1.8,who:scene.state.objects?.find(o=>o.name===f.object)?.found??''}))].sort((a,b)=>a.at-b.at);
+ for(const beat of beats){
+  push(gaps[gap++%gaps.length],beat.at);
+  push(beat.who?(tension>=7?`close[${beat.who}]`:tension>=4?`side[${beat.who},2.5]`:`zoom[${beat.who},4,1.5]`):'top[room0,9]',beat.end);
  }
- if(scene.seconds>t+.2)shots.push(`wide[room0,8,1.5]'${f1(scene.seconds-t)}`);
+ push('wide[room0,8,1.5]',scene.seconds);
+ if(!shots.length)shots.push(`wide[room0,7,1]'${f1(scene.seconds)}`);
  return shots.join(' ');
 }
 /** The whole block: state, log, each character's sound (lines, motif, steps), music, the x[] scene. */
@@ -345,17 +389,23 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
   if(sheet&&scene.exiting.includes(m))add(m.name,motifSyno([...sheet.motif].reverse(),m.figure,Math.max(0,scene.seconds-1.2),.6));
   for(const step of scene.paths.get(m.name)?.steps??[])for(const item of stepsSyno(m.figure,step.at,step.seconds))add(m.name,item);
  }
+ // Objects: a quiet hint while waiting, the full sound when found.
+ const objectSound=new Map<string,string>();
+ for(const o of s.objects??[]){const f=scene.found.find(x=>x.object===o.name);if(f)objectSound.set(o.name,`${f1(f.at)}(${OBJECT_SOUNDS[o.sound]})`);else if(!o.found)objectSound.set(o.name,`${f1(1+hash(o.name+s.scene)%Math.max(1,Math.floor(scene.seconds-2)))}(${OBJECT_SOUNDS[o.sound]})`);}
  for(const [who,list] of groups)out.push(`${who==='narrator'?'d_narr':'d_'+who}=(${list.join(' ')})`);
- const repeats=Math.max(1,Math.ceil(scene.seconds/8.4));
- if(MUSIC[scene.music])out.push(`m_cue=${MUSIC[scene.music]}`,`(m_cue)${repeats}`);
+ for(const [name,item] of objectSound)out.push(`s_${name}=(${item})`);
+ const cue=MUSIC[scene.music](scene.seconds);if(cue)out.push(`m_cue=${cue}`,'m_cue');
  if(groups.has('narrator'))out.push('d_narr');
- out.push('x[','  hear[12,2]',`  room0[${ROOM.join(',')}]`,
+ // The space grows slowly by an L-system: rooms appear behind and beside the stage as scenes pass.
+ const growth=s.scene<4?undefined:s.scene<10?0:s.scene<18?1:2;
+ out.push('x[','  hear[12,2]',...(growth===undefined?[]:[`  L[${growth}:F/90 F>F[+F]F[-F],12,6,2]`]),`  room0[${ROOM.join(',')}]`,
   scene.env[0]===scene.env[1]?`  env[${scene.env[1]}'${f1(scene.seconds)}]`:`  env[${scene.env[0]}'1 ${scene.env[1]}'${f1(scene.seconds-1)}]`);
  for(const m of everyone){
   const sound=groups.has(m.name)?`,sound[d_${m.name}]`:'';
   if(m.figure==='chimera'){out.push(`  chimera[${at(m.x,m.z,1.6)},.9,name[${m.name}]${sound}]`);continue;}
   out.push(`  asset[${m.figure},${at(m.x,m.z)},2,name[${m.name}]${sound}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
  }
+ for(const o of s.objects??[])out.push(`  ${o.kind}[${at(o.x,o.z,o.kind==='cube'?.2:.3)},${o.kind==='cube'?.35:.25},name[o_${o.name}]${objectSound.has(o.name)?`,sound[s_${o.name}]`:''}]`);
  // Voices from behind the door: a known character who is not on stage.
  for(const who of [...groups.keys()].filter(k=>k.endsWith('_off')))out.push(`  sphere[${at(.15,DOOR[1],1.6)},.02,name[${who}],sound[d_${who}]]`);
  out.push(`  cam[${camProgram(scene)}]`,']');

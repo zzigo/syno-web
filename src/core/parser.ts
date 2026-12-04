@@ -1246,8 +1246,9 @@ class Reader {
         else if(command==='tts'){
           // !tts say: the macOS system voice through the dev server (fast); !tts kokoro: the browser model.
           while(this.peek()===' '||this.peek()==='=')this.p++;
-          const engine=this.text.slice(this.p).match(/^[a-z]+/i)?.[0]?.toLowerCase();if(engine!=='say'&&engine!=='kokoro')this.error('Use !tts say (macOS system voice, dev server) or !tts kokoro.');
-          this.p+=engine!.length;if(engine==='say')this.voiceDefaults={...this.voiceDefaults,tts:'say'};else{const rest={...this.voiceDefaults};delete rest.tts;this.voiceDefaults=rest;}
+          const word=this.text.slice(this.p).match(/^[a-z]+/i)?.[0];const engine={say:'say',system:'say',mac:'say',macos:'say',os:'say',kokoro:'kokoro',model:'kokoro',browser:'kokoro'}[word?.toLowerCase()??''];
+          if(!engine)this.error(`Unknown speech engine '${word??''}'. Use !tts say (macOS system voices through the dev server) or !tts kokoro (the browser model).`);
+          this.p+=word!.length;if(engine==='say')this.voiceDefaults={...this.voiceDefaults,tts:'say'};else{const rest={...this.voiceDefaults};delete rest.tts;this.voiceDefaults=rest;}
         }
         else if(command==='mood'){
           while(this.peek()===' '||this.peek()==='=')this.p++;
@@ -2647,8 +2648,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const name=segment.preset,range={from:n.from,to:n.to};
           if(!defs.has(name))defs.set(name,builtinEnvDefinition(name,range));
           const call=(at:number)=>emit([{kind:'call',name,args:[],...range}],at,[],undefined,depth+1,isSoli);
-          const start=base+segment.at,first=call(start),chunk=first-start;
-          if(chunk>.05)for(let k=1;k<Math.round(segment.seconds/chunk);k++)call(start+k*chunk);
+          const start=base+segment.at,firstEvent=result.events.length,first=call(start),chunk=first-start;
+          if(chunk>.05)for(let k=1;k<Math.ceil(segment.seconds/chunk-.01);k++)call(start+k*chunk);
+          // The soundscape ends with its segment: later onsets go, longer beds are cut at the end.
+          const end=start+segment.seconds,kept=result.events.slice(firstEvent).filter(e=>e.t<end-.01);for(const e of kept)if(e.t+e.dur>end)e.dur=Math.max(.01,end-e.t);
+          result.events.splice(firstEvent,result.events.length-firstEvent,...kept);kept.forEach((e,i)=>{e.id=firstEvent+i;});
           finish=Math.max(finish,start+segment.seconds);
         }
         continue;

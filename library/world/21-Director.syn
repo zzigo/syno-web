@@ -52,6 +52,18 @@
 #   Everything outside the marks is yours: edit the prompt between scenes and
 #   the next scene follows it. Undo in Agents reverts a scene.
 #
+# OBJECTS · the director places cubes and spheres that matter to the story
+#   (object: a name, a meaning, a sound: bell, glass, wood, metal, hum, pulse);
+#   an unfound object hints at itself once per scene; when a character finds
+#   it (find), it walks there, gestures, and the object rings out.
+#
+# SPACE · the room grows slowly by an L-system: from scene 4 a passage and a
+#   room appear behind the stage, then more rooms at scenes 10 and 18.
+#
+# PACE · scenes last as long as their action (6–40 s), lines follow each other
+#   closely, shots cut on the lines; whisper and shout at most once a scene.
+#   The clock in the header shows the whole performance.
+#
 # LIVE · write x&+[the lights go out] anywhere outside the marks: the next
 #   scene must make it happen (each intervention is used once).
 #

@@ -102,7 +102,7 @@ export interface ProsodyShape {
 }
 const NEUTRAL:ProsodyShape={speed:1,pitch:0,whisper:0,drive:0,lowpass:0,highpass:0,presence:0,gain:1};
 export const PROSODY={
- whisper:{speed:.9,whisper:1,highpass:350,presence:3,gain:1.3},
+ whisper:{speed:.92,whisper:1,highpass:300,presence:2,gain:.75},
  shout:{speed:1.1,pitch:2,drive:1,highpass:160,presence:6,gain:.9},
  calm:{speed:.85,pitch:-1,lowpass:5200,gain:.95},
  urgent:{speed:1.25,pitch:1,presence:4,highpass:120},

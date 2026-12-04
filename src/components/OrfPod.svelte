@@ -97,9 +97,9 @@
       failed or rejected answer becomes a code-written interlude, so the fiction never stops. */
   let directedAt=0;
   async function directRegion(region:MutationRegion){
-    // One scene ahead, never more: wait while an adopted scene is queued for the loop, and let each
-    // adopted scene play at least half its length before asking for the next.
-    if(session.pendingHotEdit||performance.now()-directedAt<session.score.duration*500)return;
+    // One scene ahead, never more: wait while an adopted scene is queued for the loop; once it plays,
+    // ask for the next at once (a short guard only stops runaway interludes).
+    if(session.pendingHotEdit||performance.now()-directedAt<Math.max(1500,session.score.duration*200))return;
     const prompt=region.directive??'',beforeSource=session.source,state=readState(beforeSource)??initialState(promptLang(prompt));
     const adopt=async(proposal:Proposal,label:string)=>{
       const result=await directStep(beforeSource,prompt,proposal,{denylist:directorDenylist(),library:loadCast()});

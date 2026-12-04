@@ -82,9 +82,11 @@ test('form: the arc, the day clock and the music by tension',()=>{
   const arc=parseArc(prompt)!;assert.deepEqual(arc,{points:[1,8,3],seconds:120});
   assert.equal(arcTension(arc,0),1);assert.equal(arcTension(arc,60),8);assert.equal(arcTension(arc,500),3);
   assert.deepEqual([0,100,180,260].map(t=>dayPreset(300,t)),['sunrise','sunshine','sunset','night']);
-  assert.deepEqual([0,3,5,7,9].map(cueFor),['silence','drone','chorale','pulse','tension']);
+  assert.deepEqual([0,3,5,7,9].map(cueFor),['drone','chorale','pulse','tension','tension']);
+  const loud=stageScene(initialState('en'),{tension:0,intent:'',ops:[{op:'enter',name:'aa'},{op:'say',name:'aa',text:'Now.'}]} as Proposal,{prompt:"arc 9>9'60"});
+  assert.deepEqual(typeof loud!=='string'&&loud.lines[0].prosody,['urgent'],'the curve, not the model, colours an unmarked line');
   const quiet=stageScene(initialState('en'),{tension:9,intent:'',ops:[{op:'enter',name:'aa'},{op:'say',name:'aa',text:'Hush.'}]} as Proposal,{prompt:"arc 0>0'60"});
-  assert.deepEqual(typeof quiet!=='string'&&quiet.lines[0].prosody,['calm'],'the curve, not the model, colours an unmarked line');
+  assert.equal(typeof quiet!=='string'&&quiet.lines[0].prosody,undefined,'low tension leaves lines plain');
 });
 test('x&[prompt] alone compiles to a sounding dawn stage that the director can fill',()=>{
   const score=compile(`!&dpsk\nx&[${prompt}]`);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);
@@ -94,6 +96,19 @@ test('x&[prompt] alone compiles to a sounding dawn stage that the director can f
 test('a marker named inside a comment is not the block',async()=>{
   const commented=`# the marks #&{ x& director … #&} x& director\n${start}`;assert.equal(findBlock(commented),undefined);
   const {source}=await ok(commented,first);assert.ok(source.startsWith('# the marks #&{ x& director'));assert.equal(findBlock(source)!.from,source.indexOf('\n#&{ x& director')+1);
+});
+test('pace: tight scenes, rare whispers, objects found with their sound, cuts on the lines, the space grows',async()=>{
+  const ops=[{op:'enter',name:'gelb'},{op:'enter',name:'rosa',figure:'scheibenfigur01'},{op:'say',name:'gelb',text:'¿Quién cerró?',prosody:'whisper'},{op:'say',name:'rosa',text:'Nadie.',prosody:'whisper'},{op:'object',name:'llave',kind:'cube',at:[6,2],meaning:'la llave de la puerta',sound:'bell'},{op:'find',name:'rosa',object:'llave'}];
+  const scene=stageScene(initialState('es'),{tension:3,intent:'',ops} as Proposal);assert.ok(typeof scene!=='string');
+  assert.deepEqual(scene.lines.map(l=>l.prosody),[['whisper'],undefined],'one whisper per scene');
+  assert.ok(scene.seconds<16,'no padding beyond the action');assert.equal(scene.state.objects![0].found,'rosa');
+  let {source}=await ok(start,{tension:3,intent:'',ops} as Proposal);
+  const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);
+  assert.ok(score.world!.props.some(p=>p.kind==='cube'&&p.name==='o_llave'&&p.sound));
+  const cam=score.world!.camera!.shots,total=cam.reduce((a,s)=>a+s.seconds,0);assert.ok(Math.abs(total-readState(source)!.clock)<.11,'the shot list is the scene');
+  assert.ok(Math.abs(score.duration-readState(source)!.clock)<.2,'the loop is the scene');
+  for(let i=0;i<4;i++)source=(await ok(source,interlude(readState(source)!))).source;
+  assert.match(source,/^ {2}L\[0:F\/90/m);assert.ok(compile(source).world!.rooms.length>1);
 });
 test('the speech envelope follows the phrase and is normalised',()=>{
   const sr=1000,samples=new Float32Array(sr).map((_,i)=>i<500?0:Math.sin(i));const env=speechEnvelope(samples,sr,100);

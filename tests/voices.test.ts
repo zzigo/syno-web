@@ -69,3 +69,13 @@ test('the system voice WAV (32-bit float) parses to samples',async()=>{
   put(36,'data');view.setUint32(40,samples.byteLength,true);new Float32Array(buffer,44).set(samples);
   const pcm=parseFloatWav(buffer);assert.equal(pcm.sampleRate,24000);assert.deepEqual([...pcm.samples],[0,.5,-.5,.25]);
 });
+test('!tts, !lang, !voice and !mood highlight as messages with their value as a name',async()=>{
+  const {syntaxSpans}=await import('../src/editor/syntax');
+  for(const source of ['!tts=say','!lang es','!voice = dora','!mood whisper/sad']){
+    const spans=syntaxSpans(source),valueAt=source.search(/[a-z][a-z/]*$/);
+    assert.ok(spans.some(s=>s.from===0&&/message/.test(s.cls)),source+' message');
+    assert.ok(spans.some(s=>s.from===valueAt&&/name/.test(s.cls)&&s.to===source.length),source+' value');
+  }
+  assert.match(compile('!tts=sam\nl[a]').diagnostics[0].message,/Unknown speech engine 'sam'/);
+  assert.equal(compile('!tts=system\nl[a]').events[0].lyrics!.tts,'say');
+});

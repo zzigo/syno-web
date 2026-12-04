@@ -58,7 +58,8 @@ export default defineConfig({
       configure:proxy=>proxy.on('proxyReq',request=>request.removeHeader('origin'))}
   }},
   // Hydra stays out of dependency pre-bundling so the no-eval sandbox replacement also applies in dev.
-  optimizeDeps:{exclude:['hydra-synth','espeak-ng'],include:['three','three/addons/loaders/GLTFLoader.js','three/addons/utils/SkeletonUtils.js','hydra-synth > regl','hydra-synth > raf-loop','hydra-synth > meyda']},
+  // right-now (raf-loop, under Hydra) reads Node's `global`: give the pre-bundled copy the browser's.
+  optimizeDeps:{esbuildOptions:{define:{global:'globalThis'}},exclude:['hydra-synth','espeak-ng'],include:['three','three/addons/loaders/GLTFLoader.js','three/addons/utils/SkeletonUtils.js','hydra-synth > regl','hydra-synth > raf-loop','hydra-synth > meyda']},
   worker:{format:'es'},
   build:{sourcemap:false,rollupOptions:{maxParallelFileOps:16,input:{main:fileURLToPath(new URL('./index.html',import.meta.url)),embed:fileURLToPath(new URL('./embed.html',import.meta.url)),hydra:fileURLToPath(new URL('./hydra.html',import.meta.url))}}}
 });

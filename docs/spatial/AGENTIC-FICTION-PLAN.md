@@ -106,6 +106,8 @@ Segunda vuelta ✓ (2026-12-03, propuestas 1–8):
 7. `x&+[texto]`: intervención del performer, usada una vez.
 8. ❄ congelar: tomas `#& take` → score que se repite sin modelo, mismos hashes.
 
+Tercera vuelta (después de la primera prueba larga, 2026-12-03): escenas sin relleno (duran lo que su acción, 6–40 s; frases encadenadas; música escrita a la longitud exacta de la escena; el paisaje sonoro de `env[]` se corta con su segmento), reglas de ritmo en el prompt (in medias res, 3–5 réplicas, conflicto antes de la escena 3), planos cortados sobre las réplicas, susurro 60 % voz / 40 % aliento y más bajo, a lo sumo un susurro y un grito por escena, reloj de cabecera con el tiempo total, objetos con significado y sonido (`object`, `find`), crecimiento paulatino del espacio por L-system.
+
 Pendiente: personajes con su propio `&` (§8.3); moderación más fuerte que una lista local; base compartida de elenco.
 
 Ciclo por sección (o cada N segundos):
