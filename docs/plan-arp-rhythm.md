@@ -144,3 +144,45 @@ This is the intuitive decision requested; the alternative is `:` only.
    (`'arp[0 7 14 7 0]`) later?
 6. Which rhythm-duration candidate is the most urgent: per-cell durations,
    parent-relative fractions, or the figure postfixes?
+
+## 7. Wiring recipe (next focused session)
+
+The pure model is done in `src/core/arp-note.ts` (tested in
+`tests/arp-note.test.ts`). To make it sound, touch only these places, in this
+order, and run the full suite after each step:
+
+1. **Sound-level `'arp`** (single note), e.g. `s220'1'arp7'/2)3`.
+   - In `src/core/parser.ts`, `sound()` already parses the rhythm operator after
+     the sound (the `'` branch that builds `rhythmTransforms`). Capture there a
+     note-arp: after the apostrophe, if the text starts with `arp`, try
+     `parseArpNote` (from `src/core/arp-note.ts`) and store it on the sound AST
+     (`result.noteArp`), next to `rhythmTransforms`.
+   - In the emitter (`emit`, the `n.kind==='sound'` branch), after the events
+     for this sound are appended, if `noteArp` is present and the sound produced
+     exactly one event per gate (no chord/sequence), append `count` events:
+     `t = base onset + k*unitSeconds`, `freq = seedFreq * 2**(offset/12)`,
+     `dur = min(unitSeconds, remaining)`, copying the rest of the event fields
+     (volume, pan, wave, effects). Keep the seed event itself for `offset 0`.
+   - Tests: bare `'arp` = 3 taps, `'arp7'/2)3` = fifths at gate/2, loop, list,
+     `')N`, and a regression that `s[cm gm]'arp5` (chord arp) is unchanged.
+
+2. **Per-cell `'arp`** inside a sequence, e.g. `s[n3 1 2 3 4'arp5]'n1`.
+   - In `src/core/sequences.ts`, extend the cell type with `arp?: ArpNoteSpec`
+     (`SequenceCell` union) and parse it in `sequence()` where a cell's suffix
+     region is read: after the cell value, if the next character is `'` and the
+     text starts with `arp`, use `parseArpNote`.
+   - The conditional form `4?1['arp5']` reuses the existing conditional cell
+     transform list: add `'arp…` to its accepted transformations and store the
+     same `ArpNoteSpec` on the cell; the existing seeded probability decides
+     whether it applies per step.
+   - In emission, where a sequence cell becomes one event, expand that cell only
+     (same maths as step 1) and keep the other cells untouched. The sequence
+     gate stays the total; echo steps that exceed the cell may either extend
+     the next slots (decide then) or be clipped to the cell — the composer's
+     question in section 6.
+   - Tests: only the fourth cell arpeggiates, the other cells and the total
+     duration are unchanged, the conditional fires per seed, and existing
+     sequence studies are byte-identical.
+
+3. **Help status**: only after step 2 passes, change the INPUT/MIDI Help section
+   wording from "planned" to executable for the arp examples.
