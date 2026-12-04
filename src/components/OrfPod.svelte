@@ -95,18 +95,21 @@
   /** x&[prompt]: one scene per step; code validates the operations and writes the syNo.
       One scene stays buffered: no request while an adopted scene waits for the loop. A late,
       failed or rejected answer becomes a code-written interlude, so the fiction never stops. */
+  let directedAt=0;
   async function directRegion(region:MutationRegion){
-    if(session.pendingHotEdit)return;
+    // One scene ahead, never more: wait while an adopted scene is queued for the loop, and let each
+    // adopted scene play at least half its length before asking for the next.
+    if(session.pendingHotEdit||performance.now()-directedAt<session.score.duration*500)return;
     const prompt=region.directive??'',beforeSource=session.source,state=readState(beforeSource)??initialState(promptLang(prompt));
     const adopt=async(proposal:Proposal,label:string)=>{
       const result=await directStep(beforeSource,prompt,proposal,{denylist:directorDenylist(),library:loadCast()});
       if('error' in result)return result.error;
       const adopted=await commitMutation(result.source,`AI x& · scene ${result.state.scene} · ${label}${result.summary.slice(0,90)}`);
       if(adopted===false)return 'the written scene did not compile';
-      saveCast(result.state.sheets);saveTake(prompt,result.state.scene,result.proposal);return undefined;
+      directedAt=performance.now();saveCast(result.state.sheets);saveTake(prompt,result.state.scene,result.proposal);return undefined;
     };
     const fallback=async(reason:string)=>{
-      session.mutationLastRejection=reason;const error=await adopt(interlude(state),'interlude · ');
+      session.mutationLastRejection=reason;const error=await adopt(interlude(state),'');
       session.mutationStatus=error?`x& stalled · ${reason} · ${error}`:`x& interlude · ${reason}`;
     };
     // A frozen performance replays its takes without a model.
