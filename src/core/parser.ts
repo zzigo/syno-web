@@ -1740,8 +1740,18 @@ class Reader {
     return node;
   }
   sound(_depth: number): Ast {
-    const from = this.p,soundTempo=this.tempo;if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.tempo=60;
-    const offset = this.number(false) ?? 0;
+    const from = this.p,soundTempo=this.tempo;
+    // Musical time shifts and silent gaps in written figures: n4s100, n8s100,
+    // and n1)10~ = ten whole-note gaps of silence. n is the note, b the beat;
+    // both resolve with the current tempo, exactly like written gates.
+    const figureWait=(unit:string,value:number):number=>unit==='n'?(4/value)*(60/this.tempo):value*(60/this.tempo);
+    const gap=this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)\)(\d+)~?/i);
+    if(gap){const amount=figureWait(gap[1].toLowerCase(),Number(gap[2]))*Number(gap[3]);this.p+=gap[0].length;return {kind:'shift',nodes:[],offset:amount,from,to:this.p};}
+    const figure=this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)(?=[staqnikyz(])/i);
+    let figureOffset:number|undefined;
+    if(figure){const save=this.p;this.p+=figure[0].length;try{figureOffset=figureWait(figure[1].toLowerCase(),Number(figure[2]));}catch{this.p=save;figureOffset=undefined;}}
+if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.tempo=60;
+    const offset = figureOffset ?? this.number(false) ?? 0;
     const pendingMutations:{target:MutationTarget;directive?:string;locus:{from:number;to:number};seedText?:string;algorithm?:MutationAlgorithm}[]=[];
     const captureParamAgent=(target:MutationTarget,seedText?:string,algorithm:MutationAlgorithm='p')=>{
       const ampFrom=this.p;this.p++;const dir=this.readAgentDirective();
