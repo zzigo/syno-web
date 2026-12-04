@@ -77,7 +77,7 @@ export const MAX_OBJECTS=6;
 const FIGURES=[...Object.keys(BUNDLED_ASSETS),'chimera'];
 const RESERVED=new Set(['narrator','object','room','world','env','cam','view','credits','hear','player','door',...Object.keys(ENV_PRESETS),...Object.keys(ENV_ALIASES),...Object.keys(MUSIC)]);
 
-export interface Member {name:string;figure:string;voice:string;lang:VoiceLang;x:number;z:number}
+export interface Member {name:string;figure:string;voice:string;lang:VoiceLang;x:number;z:number;room?:string}
 /** A character sheet: what the character wants, fears and feels for the others, its motif. */
 export interface Sheet {desire?:string;fear?:string;trait?:string;relations?:Record<string,string>;motif:number[];figure:string;voice:string;lang:VoiceLang}
 export interface Line {who:string;text:string;prosody?:Prosody[]}
@@ -210,7 +210,7 @@ ${JSON.stringify(manifest())}
 ${SCHEMA}
 Each answer is ONE scene of about 15–30 seconds that continues the previous ones. Keep continuity of characters, their sheets and the story. Never more than ${MAX_CAST} on stage. Follow the requested intention, content and dramatic curve. Keep everything suitable for a general public audience: no hate, harassment, sexual content, real people or instructions for harm.`;
  const user=`PROMPT: ${prompt}
-${langs.length?`LANGUAGES: ${langs.map((l,i)=>i===0?`${l} (narrator and default)`:l).join(', ')}. Give each character its language with enter "lang"; a character keeps it.\n`:''}SCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
+${langs.length?`LANGUAGES: ${langs.map((l,i)=>i===0?`${l} (narrator and default)`:l).join(', ')}. Give each character its language with enter "lang"; a character keeps it.\n`:''}DOORS: the stage is growing by an L-system; the code walks a character through each newly opened door (it may change room between scenes). Narrate the discovery, never teleport.\nSCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
 ${state.synopsis?`STORY SO FAR: ${state.synopsis}\n`:''}CAST ON STAGE: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
 SHEETS: ${Object.keys(sheets).length?Object.entries(sheets).map(([n,s])=>sheetText(n,s)).join(' | '):'none yet: give each new character a sheet'}
 ${(state.objects??[]).length?`OBJECTS IN THE ROOM: ${state.objects!.map(o=>`${o.name} (${o.kind}, ${o.sound}, at ${o.x.toFixed(1)},${o.z.toFixed(1)}: ${o.meaning}${o.found?`; found by ${o.found}`:'; not yet found'})`).join(' | ')}\n`:''}${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
@@ -261,6 +261,7 @@ function stepsSyno(figure:string,from:number,seconds:number){
 
 // ---------------------------------------------------------------- textures
 /** A small seeded generator: the same prompt and scene give the same texture; the next scene, another. */
+import {generateRooms} from '../../packages/world/procedural';
 function rng(seed:string){let h=Number.parseInt(textHash(seed),16)||1;return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296;};}
 /** Under the dialogue, a generative layer from syNo's own procedures, chosen and mutated per scene
     by tension: drawn sine clouds, L-system cells, FM clusters, pulse fields, filtered breath. Pitches,
@@ -287,6 +288,7 @@ interface Scene {
  seconds:number;state:DirectorState;env:[EnvName,EnvName];music:MusicCue;
  lines:(Line&Timed&{voice:string;lang:VoiceLang;offstage?:boolean;r:number;v:number})[];
  paths:Map<string,{from:[number,number];steps:{to:[number,number];at:number;seconds:number}[];exit?:boolean;enter?:boolean}>;
+ discovery?:{member:string;fromRoom:string;toRoom:string;doorFrom:[number,number];doorTo:[number,number];inside:[number,number]};
  gestures:{name:string;clip:string;at:number}[];shots:{kind:ShotKind;target:string}[];summary:string[];exiting:Member[];entering:{name:string;at:number}[];
  found:{object:string;at:number}[];placed:string[];daySpan?:[number,number];
 }
@@ -407,12 +409,36 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
    steps.push({at,to:[Math.max(-ROOM[0]/2+.5,Math.min(ROOM[0]/2-.5,m.x+dx)),Math.max(-ROOM[2]/2+.5,Math.min(ROOM[2]/2-.5,m.z+dz))],seconds:t-at});}
   if(steps.length)paths.set(m.name,{from:[m.x,m.z],steps});
  }
- return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed,...(daySpan?{daySpan}:{})};
+ // Doors: when the L-system opens a new wing, someone hears it and walks through.
+ const growth=state.scene>=18?2:state.scene>=10?1:state.scene>=4?0:undefined;
+ let discovery:Scene['discovery'];
+ if((state.scene===4||state.scene===10||state.scene===18)&&growth!==undefined&&state.cast.length){
+  const generated=generateRooms(`${growth}:F/90 F>F[+F]F[-F],12,6,2`);
+  const rooms=generated.rooms;
+  if(rooms.length>1){
+   const member=state.cast[state.scene%state.cast.length],fromRoom=member.room??'room0';
+   const plain=generateRooms(`${Math.max(0,growth-1)}:F/90 F>F[+F]F[-F],12,6,2`).rooms.map(r=>r.id);
+   const fresh=rooms.filter(r=>r.id!==fromRoom&&!plain.includes(r.id));
+   const target=fresh[0]??rooms.find(r=>r.id!==fromRoom)??rooms[1];
+   const targetRoom=target,originA=rooms.find(r=>r.id===fromRoom)?.origin??[0,0,0],originB=targetRoom.origin??[0,0,0];
+   const size=targetRoom.size[0]??6,axis=Math.abs(originB[0]-originA[0])>=Math.abs(originB[2]-originA[2])?'x':'z',sign=(axis==='x'?originB[0]-originA[0]:originB[2]-originA[2])>=0?1:-1;
+   const nearFrom:[number,number]=axis==='x'?[sign>0?size*.5-0.5:size*.5+0.5,size*.5]:[size*.5,sign>0?size*.5-0.5:size*.5+0.5];
+   const doorTo:[number,number]=axis==='x'?[sign>0?0.5:size-0.5,size*.5]:[size*.5,sign>0?0.5:size-0.5];
+   const inside:[number,number]=axis==='x'?[sign>0?2:size-2,size*.5]:[size*.5,sign>0?2:size-2];
+   discovery={member:member.name,fromRoom,toRoom:targetRoom.id,doorFrom:nearFrom,doorTo,inside};
+   member.room=targetRoom.id;member.x=inside[0];member.z=inside[1];
+   const walk=paths.get(member.name);
+   if(walk)paths.set(member.name,{from:[member.x,member.z],steps:[]});
+   summary.push(`a door opened: ${member.name} walked into ${targetRoom.id}`);
+  }
+ }
+ return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed,...(daySpan?{daySpan}:{}),...(discovery?{discovery}:{})};
 }
 
 // ---------------------------------------------------------------- writing syNo
 const f1=(n:number)=>String(Math.round(n*10)/10);
-const at=(x:number,z:number,y=1)=>`room0[${f1(x)},${f1(y)},${f1(z)}]`;
+const at=(x:number,z:number,y=1,room='room0')=>`${room}[${f1(x)},${f1(y)},${f1(z)}]`;
+const roomAt=(room:string,x:number,z:number,y=1)=>at(x,z,y,room);
 function clipProgram(name:string,scene:Scene){
  // Base: listening (kopf) when someone else speaks, breath otherwise; own lines → sprechen,
  // walking → marsch, gestures → their clip for 3 s. Later marks win; the program fills the scene.
@@ -427,6 +453,11 @@ function clipProgram(name:string,scene:Scene){
  return `clip[${runs.join(' ')},1,.3]`;
 }
 function pathProgram(name:string,member:{x:number;z:number},scene:Scene){
+ const discovery=scene.discovery;
+ if(discovery&&discovery.member===name){
+  const tail=Math.max(.5,scene.seconds-3.5);
+  return `,\n    path[${roomAt(discovery.fromRoom,discovery.doorFrom[0],discovery.doorFrom[1])}'1.5 ${roomAt(discovery.toRoom,discovery.doorTo[0],discovery.doorTo[1])}'1.5 ${roomAt(discovery.toRoom,discovery.inside[0],discovery.inside[1])}'${f1(tail)}]`;
+ }
  // path[p'seconds …]: the first point holds, each next point is reached in its seconds.
  const entry=scene.paths.get(name);if(!entry)return '';
  let t=Math.max(.1,entry.steps[0].at),pos=entry.from;const parts=[`${at(...pos)}'${f1(t)}`];
@@ -499,7 +530,7 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
  for(const m of everyone){
   const sound=groups.has(m.name)?`,sound[d_${m.name}]`:'';
   if(m.figure==='chimera'){out.push(`  chimera[${at(m.x,m.z,1.6)},.9,name[${m.name}]${sound}]`);continue;}
-  out.push(`  asset[${m.figure},${at(m.x,m.z)},2,name[${m.name}]${sound}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
+  out.push(`  asset[${m.figure},${at(m.x,m.z,1,m.room??'room0')},2,name[${m.name}]${sound}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
  }
  for(const o of s.objects??[])out.push(`  ${o.kind}[${at(o.x,o.z,o.kind==='cube'?.2:.3)},${o.kind==='cube'?.35:.25},name[o_${o.name}]${objectSound.has(o.name)?`,sound[s_${o.name}]`:''}]`);
  // Physical bodies: with story objects on stage, inertia/gravity/bouncing bodies add foley.
