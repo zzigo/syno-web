@@ -5,6 +5,7 @@ import {simsModel} from '../packages/world/sims';
 import {parseChordExpression,resolveChordExpression,hasRandomChord} from './chord-expressions';
 import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type ChordVoicing} from './chords';
 import {readArpeggio,arpeggioPlan,arpeggioBase,arpeggioDraw,type ArpeggioSpec} from './arpeggio';
+import {parseArpNote,arpNoteOffsets,arpNoteUnitSeconds,type ArpNoteSpec} from './arp-note';
 import {normalizeScoreSeparators} from './score-separators';
 import {vowelsFromText,isVocalText} from './vocal-text';
 import {alignApomicticMotif} from './apomixis';
@@ -157,7 +158,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
@@ -2101,6 +2102,12 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
+        // On a note (no chord list) 'arp grows interval echoes: 'arp7'/2)3, 'arp[0 7 14], 'arp0)4.
+        if(/^arp/i.test(this.text.slice(this.p))&&!result.chord&&!(result.freq.sequence&&hasChords(result.freq.sequence))){
+          try{const read=parseArpNote(this.text.slice(this.p).toLowerCase());this.p+=read.end;result.noteArp=read.spec;}
+          catch(error){this.error(error instanceof Error?error.message:String(error));}
+          continue;
+        }
         // The arpeggio token ends where its own grammar ends; a suffix (v/p/f…) may follow it directly.
         const arpMatch = this.text.slice(this.p).match(/^arp\d*(?:[sdl])?\d*\??/i);
         const wordMatch = arpMatch ?? this.text.slice(this.p).match(/^(bass|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
@@ -2248,7 +2255,17 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
     }
     if (!(result.duration >= .001 && result.duration <= MAX_TIME_SECONDS)) this.error('Note duration must be between 0.001 and 86400 seconds.');
     if (!(offset >= 0 && offset <= 120)) this.error('Time offset must be between 0 and 120 seconds.');
-    this.tempo=soundTempo;return result;
+    this.tempo=soundTempo;
+    if(result.noteArp){
+      const arp=result.noteArp;
+      if(typeof result.freq.value!=='number'||result.freq.sequence||result.lyrics||result.sample||result.conv||!['s','t','a','q'].includes(result.wave)||!(result.duration>0))
+        this.error("A note arpeggio needs a written tonal frequency and a gate, e.g. s220'1'arp7'/2)3.");
+      const base=result.freq.value as number,unit=arpNoteUnitSeconds(arp,result.duration,this.tempo);
+      const offsets=arpNoteOffsets(arp);
+      const nodes:Ast[]=offsets.map((offset,index)=>({...result,freq:{value:base*2**(offset/12)},offset:result.offset+index*unit,duration:unit,noteArp:undefined}));
+      return {kind:'shift',nodes,offset:0,from,to:this.p};
+    }
+    return result;
   }
 }
 

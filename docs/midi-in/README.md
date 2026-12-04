@@ -67,6 +67,14 @@ s[n4 1!2 2 3 4]'n1                # relative weights inside the total
 `:` sets absolute cell durations, `!` sets relative weights, `)` stays the
 single-event count, `*` stays arguments.
 
+## Implemented so far
+
+- `!mlist` / `!mdev` are accepted; they list/select Web MIDI inputs.
+- `'arp` from a **single written tone** is executable: `s220'1'arp` (tap),
+  `s220'1'arp7'/2)3` (fifths), `s220'1'arp[0 7 14 7 0]` (list).
+- Still planned: the MIDI note path (`m1…m16`, fields) and the per-cell local
+  form (`s[n3 1 2 3 4'arp5]'n1`).
+
 ## Limits of the plan
 
 - Web MIDI permission, device availability and browser support are handled at

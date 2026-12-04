@@ -1349,7 +1349,7 @@ m1n  m1v  m1g                   note, velocity, gate of channel 1
 instA=sm1nvm1v                  sine at the note, volume from velocity
 'arp                            tap: the note, repeated
 'arp7'/2)3                      fifths as echoes, half the parent each
-s[n3 1 2 3 4'arp5]'n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> lists the MIDI inputs in the status bar and <code>!mdev</code> selects one. The note path (<code>m1…m16</code>, the field suffixes and the arp examples) is still planned and nothing else sounds yet; the executable arp today is the chord arp, <code>s[gm]'arp5s</code>. Full plan: <code>docs/midi-in/README.md</code>.</p>
+s[n3 1 2 3 4'arp5]'n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> lists the MIDI inputs in the status bar and <code>!mdev</code> selects one. The MIDI note path (<code>m1…m16</code> and its field suffixes) is still planned, but the arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is still planned. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
 
 </details>
 
