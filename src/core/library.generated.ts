@@ -1323,6 +1323,13 @@ export const libraryStudies = [
     "category": "Randomness"
   },
   {
+    "name": "friction · grasp and slide",
+    "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
+    "file": "simulation/01-Friction-grasp.syn",
+    "code": "# SIMULATION 01 — friction and grasp, custom with what syNo already has\n#\n# A friction/grasp sound model built from existing mechanisms, no new operator:\n# noise (n), a chopper (h) for stick-slip pulses, moving band-passes (f[..] /\n# f<gen>) for the contact texture, and a short modal ring (s with a fast\n# envelope) for the grasp contact. Pressure and slip are named values: change\n# them at the top and every gesture follows.\n#\n# NOT a rigid-contact solver: this is the foley layer for touching, sliding,\n# gripping and knocking. A true velocity/pressure-coupled friction model\n# (elastic stick-slip with a Stribeck curve) would be an operator with state;\n# this study is the custom version first, to hear whether the gesture is worth\n# it. Loop OFF.\n!b96\n# Pressure contour of a grip: soft at the start, firm in the middle, let go.\npress=[0:.25 40:1 90:.6]\n\n# grasp · contact noise + a short modal ring: light, normal, heavy\ngrasp_soft=(n1'0.07v0.8e0131r2 0.04s420>'0.22v0.6e0152r2)\ngrasp=(n1'0.05v1.4e0131r2 0.03s600>'0.25v1e0152r2)\ngrasp_hard=(n1'0.03v2.2e0141r2 0.02s900>'0.3v1.6e0152r2)\n\n# friction · noise through a moving band-pass, gated by the chopper (stick-slip),\n# pressure contour on the filter, slip contour on the chopper\nfriction=n1'2.4v1.2h4>9f4[press]e0123r2\nfriction_wall=n1'2v1.1h3>6f3[press]e0123r2\n\n# grab · grasp then friction, the two together: a hand takes a body\ngrab=(0grasp 0.03n1'1.4v1h4>9f3[press]e0123r2)\n\n;grasp\n0.1grasp_soft 0.5grasp 1.1grasp_hard\n;friction\n0.1friction 2.8friction_wall\n;grab\n0.1grab 2.4grab\n",
+    "category": "Simulation"
+  },
+  {
     "name": "01 · Raw speakers",
     "detail": "One signal per output · explicit IDs · no spatial algorithm",
     "file": "spatial/01-Raw-speakers.syn",

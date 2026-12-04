@@ -1,0 +1,36 @@
+# SIMULATION 01 — friction and grasp, custom with what syNo already has
+#
+# A friction/grasp sound model built from existing mechanisms, no new operator:
+# noise (n), a chopper (h) for stick-slip pulses, moving band-passes (f[..] /
+# f<gen>) for the contact texture, and a short modal ring (s with a fast
+# envelope) for the grasp contact. Pressure and slip are named values: change
+# them at the top and every gesture follows.
+#
+# NOT a rigid-contact solver: this is the foley layer for touching, sliding,
+# gripping and knocking. A true velocity/pressure-coupled friction model
+# (elastic stick-slip with a Stribeck curve) would be an operator with state;
+# this study is the custom version first, to hear whether the gesture is worth
+# it. Loop OFF.
+!b96
+# Pressure contour of a grip: soft at the start, firm in the middle, let go.
+press=[0:.25 40:1 90:.6]
+
+# grasp · contact noise + a short modal ring: light, normal, heavy
+grasp_soft=(n1'0.07v0.8e0131r2 0.04s420>'0.22v0.6e0152r2)
+grasp=(n1'0.05v1.4e0131r2 0.03s600>'0.25v1e0152r2)
+grasp_hard=(n1'0.03v2.2e0141r2 0.02s900>'0.3v1.6e0152r2)
+
+# friction · noise through a moving band-pass, gated by the chopper (stick-slip),
+# pressure contour on the filter, slip contour on the chopper
+friction=n1'2.4v1.2h4>9f4[press]e0123r2
+friction_wall=n1'2v1.1h3>6f3[press]e0123r2
+
+# grab · grasp then friction, the two together: a hand takes a body
+grab=(0grasp 0.03n1'1.4v1h4>9f3[press]e0123r2)
+
+;grasp
+0.1grasp_soft 0.5grasp 1.1grasp_hard
+;friction
+0.1friction 2.8friction_wall
+;grab
+0.1grab 2.4grab
