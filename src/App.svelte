@@ -66,6 +66,28 @@
   function openShare(){try{shareDialog={patch:patchSnapshot({version:1,grammar:2,title:session.title,source:session.source,seed:session.seed,loop:session.loop}),incoming:false};}catch(error){session.message=error instanceof Error?error.message:String(error);}}
   function openPatch(patch:PatchSnapshot,event?:MouseEvent){stop();session.seed=patch.seed;session.loop=patch.loop;engine.loop=patch.loop;session.mutationPaused=false;session.mutationHistory=[];workspace?.openFile(patch.source,patch.title,patch.title.endsWith('.syn')?patch.title:patch.title+'.syn','local:'+patch.title+':'+patch.source,patch.seed,patch.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');session.message='Patch opened · press Play when ready';}
   const embed=embedOptions(location.href);
+  let midiSignature='';
+  $effect(()=>{
+    const score=session.score;
+    if(!score)return;
+    const signature=`${!!score.midiList}|${score.midiDevice??''}`;
+    if(signature===midiSignature)return;
+    midiSignature=signature;
+    if(!score.midiList&&score.midiDevice===undefined)return;
+    void ((async()=>{
+      try{
+        const access=await (navigator as unknown as {requestMIDIAccess?:()=>Promise<{inputs:Map<string,{name?:string|null}>}>}).requestMIDIAccess?.();
+        if(!access){session.message='This browser has no Web MIDI.';return;}
+        const inputs=[...access.inputs.values()];
+        if(score.midiList)session.message=inputs.length?`MIDI inputs: ${inputs.map((input,index)=>`${index+1} ${input.name??'input'}`).join(' · ')}`:'No MIDI input devices found.';
+        if(score.midiDevice!==undefined){
+          const picked=typeof score.midiDevice==='number'?inputs[score.midiDevice-1]:inputs.find(input=>input.name===score.midiDevice)??inputs.find(input=>input.name?.toLowerCase().includes(String(score.midiDevice).toLowerCase()));
+          session.message=picked?`MIDI device: ${picked.name??'input'} · the note path is still planned`:'MIDI device not found (use !mlist).';
+        }
+      }catch(error){session.message=`MIDI unavailable · ${error instanceof Error?error.message:'permission denied'}`;}
+    })());
+  });
+
   let embedReady=$state(false);
   let shareRead=0;
   async function readSharedLink(){const generation=++shareRead;try{const patch=await patchFromHash(location.hash);if(patch&&generation===shareRead){if(embed.enabled){openPatch(patch);session.infoHidden=true;embedReady=true;}else shareDialog={patch,incoming:true};}}catch(error){session.message=error instanceof Error?error.message:String(error);}}
