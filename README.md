@@ -1312,4 +1312,25 @@ prob=[=clip(.5+.4sin($n*.2),.05,.95)]
 (s[=220+pitch]v[vel]p[=sin(2*pi*rate*$t)]e1354'.4~?[1-prob])64</pre><p><b>$t</b>: absolute transport seconds. <b>$n</b>: candidate index from 0, in expansion order within the cycle (including probability-silent candidates). <b>$u</b>: local event time 0–1. <b>$c</b>: transport cycle number; enable Loop. Groups, calls and sections share the candidate counter; simultaneous layers receive separate indices. Growth/L-system contexts also supply their existing morphology, including $x/$y/$z and, for L, $depth/$len/$heading/$path/$order/$rand.</p><p>A named random control draws once per event and all its parameter references share the draw. Separate ? expressions are independent; ?[low:high] gives a uniform range. Duration and probability sample at onset. <code>'[=.1+.02*$n]</code> returns seconds. <code>~?[1-prob]</code> takes a silence fraction 0–1; <code>?[prob][v2]</code> takes a transformation fraction. The old <code>~?4</code> still means 40%. A group's postfix probability shares one roll; a sound's dynamic probability rolls for each candidate without collapsing the clock.</p><p>Continuous formulas compile to linearly interpolated control curves at nominal 100 Hz, capped at 8193 points per curve. These are not audio-rate oscillators. Existing parameter units/ranges apply; clip explicitly. GEN and musical definitions remain compatible. Formula-driven sequences retain articulated candidates. Hydra clocks keep their earlier meanings; spectral/MIDI/Agent sources are not yet connected to audio formulas. See Library → <b>Control functions</b> (eight studies), and <code>docs/control-functions.md</code> for exact scope, rates, limits and verification.</p>
 
 </details>
+
+<details>
+<summary>MIDI IN · channels, arp from a note (planned, not implemented)</summary>
+
+<div class="eyebrow">PLANNED · NOT IMPLEMENTED</div><h3>MIDI IN</h3><p>The next input path: a live keyboard feeds the score. Nothing on this page sounds today; it documents the accepted design. Today's executable arp is the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+!mdev=1
+!mdev="Klais"
+!mdev=0
+instA=sm1nvm1v</pre><p><b>!mlist</b> lists the MIDI input devices when evaluated; <b>!mdev</b> selects device 1 by list number, by a unique part of its name, or 0 for none. <b>m1 … m16</b> are MIDI <b>channels</b> of the selected device. Fields use single-letter suffixes: <code>m1n</code> note (12-TET, A4=440 in a pitch position), <code>m1v</code> velocity as the 0–9 v scale (127 → 9), <code>m1g</code> held seconds. The instrument above is a sine at the note with velocity from the key.</p><h3>'arp from a note</h3><pre>'arp                  tap: the note, 3 times at half the parent
+'arp7'/2)3            fifths: 0 +7 +14, each half the parent
+'arp5'/2)3            fourths
+'arp-12'/1)2          octave down
+'arp7'n8)4            fifths, each an eighth
+'arp7'0.25)4          fifths, each 250 ms
+'arp7l'/2             loop up and back
+'arp[0 7 14 7 0]      explicit interval list, 12-TET</pre><p>On a single note or a sequence cell the number is an <b>interval in semitones</b>, discrete 12-TET; in a chord context it stays a chord-tone index. Steps accumulate (<code>'arp7</code> = 0, +7, +14…), defaulting to a TAP. <code>'/N</code> divides the parent gate, a figure (<code>n8</code>) or seconds are also accepted, and <code>)N</code> is the count (1–64) — <code>*</code> stays function arguments.</p><h3>Local and conditional</h3><pre>s[n3 1 2 3 4'arp5]'n1          only the 4th cell arpeggiates
+s[n3 1 2 3 4?1['arp5']]'n1     10% of the time</pre><h3>Rhythm durations (also planned)</h3><pre>s[n4 1 2 3 4]:n4                  every cell a quarter
+s[n4 1 2 3 4]:[n4 n8 n8 n4 n4]    one duration per cell
+s[n4 1!2 2 3 4]'n1                relative weights inside the total</pre><p><b>:</b> sets absolute cell durations, <b>!</b> sets relative weights, <b>)</b> stays the single-event count, <b>*</b> stays arguments. Full plan: <code>docs/midi-in/README.md</code>.</p>
+
+</details>
 <!-- SYNO_HELP_END -->

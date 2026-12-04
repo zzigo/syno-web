@@ -1,0 +1,76 @@
+# MIDI IN · planned (not implemented)
+
+Planned syntax for bringing live MIDI into syNo. **Nothing here is implemented
+yet**: no `!mlist`, no `m1`, no `'arp` from a note. This folder documents the
+accepted design so the implementation can follow it. The executable arp today is
+the chord arp (`s[cm gm]'arp5s`).
+
+## Devices and channels
+
+```
+!mlist                # evaluate: list the MIDI input devices below the editor
+!mdev=1               # select device 1 from that list
+!mdev="Klais"         # or by a unique part of the device name
+!mdev=0               # no MIDI input (default)
+```
+
+`m1` … `m16` are **MIDI channels** (1–16) of the selected device. The channel
+comes from the score, not from the device.
+
+## Fields · single-letter suffixes
+
+```
+m1n    note (MIDI number; in a pitch position, 12-TET with A4 = 440)
+m1v    velocity as the 0–9 v scale (127 → 9)
+m1g    gate: the held seconds
+```
+
+```
+instA=sm1nvm1v        # sine at the note, volume from velocity
+instB=am1nvm1v        # ramp instead of sine
+```
+
+## `'arp` from a note (single note or sequence cell)
+
+There are no chord tones on a single note, so the number is an **interval in
+semitones**, discrete 12-TET. Chord context keeps its chord-tone indices.
+
+```
+'arp                  # TAP: the note, 3 times at half the parent (default)
+'arp7'/2)3            # fifths: 0 +7 +14, each half the parent gate
+'arp5'/2)3            # fourths: 0 +5 +10
+'arp-12'/1)2          # octave down, each the parent's length
+'arp7'n8)4            # fifths, each an eighth note
+'arp7'0.25)4          # fifths, each 250 ms
+'arp7l'/2             # loop up and back (the existing l)
+'arp[0 7 14 7 0]      # explicit interval list, 12-TET semitones
+```
+
+- `)N` is the count (1–64), chosen instead of `*N` because `*` is function
+  arguments.
+- units: `/N` (parent ÷ N), written figures, or seconds — all three.
+- local application inside a sequence:
+
+```
+s[n3 1 2 3 4'arp5]'n1          # only the 4th cell arpeggiates
+s[n3 1 2 3 4?1['arp5']]'n1     # the 4th cell, 10% of the time
+```
+
+## Rhythm durations (proposed)
+
+```
+s[n4 1 2 3 4]:n4                  # every cell lasts a quarter
+s[n4 1 2 3 4]:[n4 n8 n8 n4 n4]    # a duration per cell
+s[n4 1!2 2 3 4]'n1                # relative weights inside the total
+```
+
+`:` sets absolute cell durations, `!` sets relative weights, `)` stays the
+single-event count, `*` stays arguments.
+
+## Limits of the plan
+
+- Web MIDI permission, device availability and browser support are handled at
+  runtime; the written score stays canonical.
+- A live take cannot be rendered offline; the plan includes a freeze that writes
+  the take as ordinary events.
+- `hold` (arpeggiating the currently sounding notes) is a later phase.
