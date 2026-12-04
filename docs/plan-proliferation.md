@@ -1,107 +1,93 @@
 # Proliferation · `P` · plan (not implemented)
 
-A note-derived transformation after the old HYLON impro pod: there, the organ
-keyboard improvisation was transformed on MIDI out in real time — octaves,
-ascending/descending/random intervals and many more options. In syNo the score
-is written and deterministic, but the idea survives: **every note is a seed, and
-based on that note something is derived**. Working name: *proliferation*
-(one cell becomes many), close to the unused biological operator *polyembryony*.
+A written translation of the HYLON **IMPRO** pod (`apps/hylon/src/impro-pod.js`
+plus `packages/hylon-impro/model.js`): there the composer improvised on the
+organ and the MIDI out was re-sent to other manuals as **echoes after delays,
+transposed, with tails**. In syNo the stream is written instead of played, but
+the idea survives: **every note is a seed; based on that note, derived notes
+happen**. Working name: proliferation (one cell becomes many), after the unused
+biological operator *polyembryony*. The seed stays audible: the note is
+"rescued" and the derived notes orbit it.
 
-## What it is not
+## The IMPRO vocabulary, as found in the source
 
-`'arp` (arpeggio) already repeats a fixed set: the chord tones, in a written or
-seeded order, on a sixteenth grid. It needs a chord and it reorders, it does not
-derive. Proliferation instead takes **any note** (a single tone, a sequence
-cell, a group, a chord tone) and grows additional notes from it using
-intervals, registers, directions, timing and probability.
+Patch line: `impro src I tap II 7 500 tap III 12 1000 rep 2 every 1500
+stretch 1.25 tail 3`.
 
-| | `'arp` | `P` (proposed) |
-|---|---|---|
-| source | chord voicing | any note, per cell |
-| material | chord tones | interval set or scale steps |
-| shape | order / repetition | count, direction, register spread, recursion |
-| timing | fixed sixteenth grid | inside the gate, after it, or as a lead-in |
-| random | seeded order (`?`) | seeded direction, interval, count, probability |
-| anchor | — | the original note can stay as the anchor ("rescue the note") |
+| clause | meaning |
+|---|---|
+| `tap DIV SEMITONES DELAY` | one echo: transposed, after a delay |
+| `tapA COUNT DIVS SEMITONE DELAY` | arithmetic: the same leap and gap every step |
+| `tapL COUNT DIVS SEMITONE DELAY [RATIO]` | geometric: leap and gap × ratio each step |
+| `tapR COUNT [MAXINTERVAL] [MAXDELAY]` | random division, ±interval, ≤delay, redrawn for every key |
+| `arpU / arpD / arpB COUNT DIVS STEP DELAY` | ladder from the note: up, down, up-and-back; `L` geometric, `R` random |
+| `holdU / holdD / holdB / holdR DIVS MS [OCT]` | arpeggiate the keys held on the source, every MS, over OCT octaves |
+| `rep N`, `every MS`, `stretch F`, `decay P`, `tail F`, `min MS`, `max MS`, `vel F` | globals: passes, pass spacing, time scaling, thinning, echo length, clamps |
+| `src X` | source manual per group; a line may hold one group per manual |
+| divisions `I II III IV P` | destination manuals (own timbre/register); `*` = every other manual |
+| `fold` | echoes are folded into each division's range (P 24–55, manuals 36–96) |
+| random | FNV draw seeded by (key serial, salt, clause kind): new for every played key |
 
-## Proposed surface (one letter exposes the defaults)
+Per note: each tap becomes `{division, midi=note+interval, delay}`, passes repeat
+the chain at `(delay + pass·every)·stretch^pass`, `decay^pass` thins later
+passes, and the echo gate is the held time × `tail`, clamped `min..max`.
+
+## Translation to syNo: `P`
 
 Uppercase `P` at the start of a scope owns the remainder, like the growth
-letters: `P …sound/scope…`. Bare `P` uses every hidden default.
+letters. The seed is each written note (or each cell of a sequence); derived
+notes are ordinary events, so the engine and every effect work unchanged.
+Seconds replace milliseconds (syNo time is seconds); the seed note always plays
+(default `keep1`); `division` destinations become **buses** (another timbre) or
+a pitch register.
 
 ```
-P s220'1                  # 3 derived notes, upward, inside the gate, original kept
-P4 s220'1                 # four derived notes
-P4i[2 5 7] s220'1         # interval set, semitones or scale steps
-P4i[2 5 7]d< s220'1       # descending
-P4i[2 5 7]d? s220'1       # seeded random direction
-P4i[2 5 7]at2 s220'1      # after the seed note, not inside its gate
-P4i[2 5 7]oct0>2 s220'1   # spread over two octaves while proliferating
-P4?3i[2 5 7] s220'1       # each seed proliferates only 30% of the time
-P4d2 s220'1               # recursive: derived notes proliferate again (depth 2)
+P s220'1                         # defaults: one echo +7 st after .2 s, seed kept
+P4 s220'1                        # four constant echoes (+7 st each, .2 s apart)
+P4L1.5 s220'1                    # geometric: leap and gap ×1.5 each step
+P4? s220'1                       # random: seeded interval and delay per seed
+P4d< s220'1                      # descending ladder from the note (arpD-like)
+P4b s220'1                       # up-and-back ladder (arpB-like)
+P4rep3every1.5stretch1.25 s220'1  # passes: (delay + pass·every)·stretch^pass
+P4decay.8 s220'1                 # thin later passes
+P4tail3 s220'1                   # echo gate = seed gate × 3, clamped .05–32 s
+P4bus[choir] s220'1              # route the echoes to another bus (a "division")
+P4oct2 s220'1                    # ladder spans two octaves
+P4hold s220'1                    # arpeggiate simultaneous notes (holdU-like)
 ```
 
-Compact form (defaults law, like `G583`): `P<count><spread><direction>` — e.g.
-`P432` = four notes, spread 3, direction table 2 (upward). Long form uses
-two-letter tags (boids precedent) so the grammar never collides:
+Compact law: `P<count>` sets the count; a single letter after the count picks
+the family — `L` geometric, `R`/`?` random, `b` up-and-back, `d` down; tags
+refine everything (`rep`, `every`, `stretch`, `decay`, `tail`, `bus[...]`,
+`oct`, `keep0`). Long form (boids precedent) for dense cases:
 
 ```
-P(4, sp3, dr2, i[2 5 7], at2, vel.6, keep1)
+P(4, i7, at.2, rep2, every1.5, stretch1.25, decay.8, tail3, keep1, bus[choir])
 ```
 
-Parameters to decide:
+Defaults, hidden, from IMPRO: interval +7 st, delay .2 s, tail 1.5, rep 1,
+decay 1, keep 1, count 3 (IMPRO pad count 5; syNo proposes 3 for written music).
 
-| tag | meaning | proposed default |
-|---|---|---|
-| count | derived notes per seed (1–64) | 3 |
-| `i[…]` | interval set: semitones or degrees of the active `u` scale | scale steps |
-| `dr` | direction: asc / desc / alternating / seeded random | upward |
-| `at` | timing: inside the gate (subdivide), after it, before it | inside |
-| `sp` | register spread / octave span | 1 |
-| `vel` | velocity of derived notes (original = 1) | 0.6 |
-| `keep` | keep the original note as anchor | 1 |
-| `?N` | probability per seed | 1 (always) |
-| depth | recursion bound | 1 (no recursion) |
+## Decisions still open
 
-## Evaluation
+1. Name: `P` (proliferation/polyembryony) or another letter?
+2. Count default 3 or 5? Interval default +7 or scale degrees of the active `u`?
+3. Timing default: echoes **after** the seed (IMPRO) or inside its gate?
+4. `bus[...]` destinations: needed now (echoes to another timbre) or later?
+5. `hold`: arpeggiate simultaneous notes (chords) — include in the first phase?
+6. Random: redraw per seed (written, deterministic per event) — confirmed?
+7. Live MIDI: syNo has no MIDI-in today. The written operator is phase 1; a
+   Web MIDI input that feeds the same evaluator (the real impro pod) is phase 3,
+   separate and larger. Do you want that path planned too?
 
-- Derived notes are ordinary events: the engine and every effect work unchanged;
-  the evaluator builds them from the seed's pitch, onset, gate and seed stream.
-- Determinism: one seeded stream per scope + cycle, the same family as `?`, `~?`
-  and growth. Same score, same seed, same stream.
-- Scope: per cell of a sequence (each cell is a seed) or once per group, like
-  `?N[…]` granularity. A chord seed may proliferate each tone or the whole chord.
-- Inside `?N[…]`: `?3[P4i[2 5 7]…]` = the proliferation itself is conditional.
-- Musical input to the next phase: the "rescue the note" reading means the seed
-  stays audible as the anchor and derived notes orbit it; the alternative
-  "replace" mode is a flag.
+## Phases
 
-## Relation to the old impro pod
-
-The impro pod transformed MIDI **in performance**, so the source was a stream of
-played notes. syNo has no MIDI input today; its live input is audio (`i`), which
-does not carry note events. So the written score is the first phase; a live
-MIDI-in path (and the real-time transformation of the impro pod) is a later,
-separate project. The `P` operator is written so that a future live-note source
-can feed the same proliferation evaluator.
-
-## Phases (when the plan is accepted)
-
-1. **Spike** in `experiments/`: pure `proliferate(note, spec, draw)` evaluator,
-   event-count and determinism checks, a couple of WAV renders.
-2. **Grammar**: compact + long form, validation and precise errors; tests for
-   intervals, directions, timing, probability (no engine change).
-3. **Library + docs + Help**: one study (single tone, sequence, chord, recursive).
-4. **Live MIDI** (separate): an input path that produces note events, then
-   route them to the same evaluator; the impro-pod options become a preset.
-
-## Open questions for the composer
-
-1. Name: `P` (proliferation / polyembryony) or another letter?
-2. Defaults: which count, interval set (scale steps or semitones), direction?
-3. Keep the seed note by default (rescue) or replace it?
-4. Timing default: subdivide the gate, or play the derived notes after it?
-5. Recursion: allowed with a depth, or never?
-6. Per-cell or per-scope default granularity in a sequence?
-7. Is the live MIDI-in path wanted now, or is the written operator enough for
-   the paper/performance first?
+1. **Spike** in `experiments/`: pure `proliferate(note, spec, draw)` with the
+   IMPRO maths (taps/families/passes/fold), event counts and determinism checks,
+   and a rendered WAV of a written solo.
+2. **Grammar**: `P` compact and long forms, validation and precise errors; tests
+   for families, passes, randomness, clamps. No engine change.
+3. **Library + docs + Help**: one study that "rescues" a written melody with
+   proliferation; one with buses; one with holds.
+4. **Live MIDI** (separate): Web MIDI in → note seeds → same evaluator, with the
+   IMPRO pod options as a preset; the performance path of the organ piece.
