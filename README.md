@@ -76,7 +76,7 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `t` | Triangle oscillator. | `t330` |
 | `a` | Sawtooth oscillator. | `a110` |
 | `q` | Square oscillator. After a feedback block, reciprocal filter bandwidth instead. | `q220`; `{n1}g1.1b220q0.2` |
-| `n` | Noise source: 1 white, 2 pink, 3 brown. At the start of a pitch list, switches the list to one-based tuning positions. In a time value, selects a musical denominator. | `n2`; `s[n1 3 5]`; `'n8` |
+| `n` | Noise source: 1 white, 2 pink, 3 brown. At the start of a pitch list it is the scale-degree clef (and sets the register); in a time value it selects a musical denominator. | `n2`; `s[n 1 3 5]`; `s[n3 1 2]`; `'n8` |
 | `i` | FM index after a sound; at the beginning of a sound, live input, default channel 1. | `s220:s55i3`; `i1h2` |
 | `%` | Frequency skew: one multiplier `1 + amount × function(t)` applied to every oscillator of the graph. | `s1000:[s1618i2 s2618i1]%.016[skew]` |
 | `v` | Intensity 0–9; scalar, ramp, multipoint contour or sequence. | `v2`; `v0>2>0'4` |
@@ -88,7 +88,7 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `r` | Reverb 0–9. Zero is dry; larger values increase wet mix and decay. | `r8`; `r1>7'4` |
 | `d` | Ordinary delay in seconds, 0.001–9; scalar or ramp. In feedback, loop delay; a comma can provide a second asymmetric delay. | `d0.3`; `{n1}d0.013,0.029g1.1` |
 | `w` | Lyric-vocoder mix 0–9: natural voice through fully vocoded sound. | `l[we grow]:s220w4` |
-| `l` | Literal lyric voice; `l_` additionally shows synchronized cinema-style subtitles. Colon introduces a vocoder carrier. | `l_[we grow]:s[n1 3 5]'n4` |
+| `l` | Literal lyric voice; `l_` additionally shows synchronized cinema-style subtitles. Colon introduces a vocoder carrier. | `l_[we grow]:s[n 1 3 5]:n4` |
 | `g` | Feedback return gain after `{…}`; may exceed 1 for self-oscillation. As an @ target, a continuous tonal/FM generator bank 0–9. | `{n1}d0.02g1.1`; `@gop` |
 | `b` | Feedback band-pass center frequency, optionally paired. In a time token, beats; in `!b`, BPM. | `{n1}g1.1b145,620`; `'b2`; `!b100` |
 | `k` | Feedback saturation/drive. | `{n1}g1.1b220k4` |
@@ -147,7 +147,7 @@ Individual signatures begin with [A · apomixis](docs/growth/A-apomixis.md); see
 | `@` | Three XYZ parameter targets, or an L-system symbol binding. | `@fov`; `G234@gop`; `@F=vein` |
 | `_` | Ignore an XYZ axis; after l, enable lyric subtitles. | `@p_o`; `l_[words]` |
 | `/` | Growth traversal selector, L turn angle, time fraction or tuning ratio, depending on position. | `@pov/dfs`; `L3:F/25`; `u[1/1 3/2 2/1]` |
-| `+` / `-` | Octave registers inside one-n pitch lists; L turtle turns; minus also signs numeric parameters. | `s[n1 +2 --1]`; `p-0.5` |
+| `+` / `-` | Octave registers inside pitch lists; L turtle turns; minus also signs numeric parameters. | `s[n 1 +2 --1]`; `p-0.5` |
 | `;` | Advance to the preceding section's end; optional adjacent wait and/or section name. Section origin is local to groups/calls. | `intro ;groove groove`; `;10s220` |
 | `#` | Comment outside literal lyrics/title text. It is not pitch-class syntax. | `# this is a comment` |
 | `!` | Message namespace: tempo, sequencing behavior, title, visual, room, speaker or input setup. | `!b120`; `!vc` |
@@ -164,9 +164,9 @@ Random lists: `?[110 220 440]` chooses exactly those values; `?[110:880]` draws 
 | Message | Function |
 | --- | --- |
 | `!b100` | Tempo in BPM. |
-| `!sc` | Continuous sequence behavior (default). |
-| `!sa` | Articulate each sequence step. |
-| `!sx` | Spatial/spacing rhythm behavior. |
+| `!sc` | Legacy alias for the old continuous glide; lists articulate by default. |
+| `!sa` | Deprecated no-op (articulation is the default). |
+| `!sx` | Spatial/spacing rhythm behavior (unchanged). |
 | `!f6:48 phrase 1` | Future scheduler: rotate phrase by one step every six seconds, 48 times. |
 | `!t[Title]`, `!title[Title]` | Piece title. |
 | `!i1=0.9` | Input-channel gain configuration. |
@@ -184,7 +184,7 @@ Random lists: `?[110 220 440]` chooses exactly those values; `?[110:880]` draws 
 
 ## Tuning, sequences and sections
 
-Tuning aliases: `uJMA`, `uJMI`, `uPTH`, `uPEN`, `uDOR`, `uMAJ`, `uMIN`, `uPEL`, `uSLD`, `uBPJ`, `uHEX`, `uWCA`. Numeric `u31` selects equal divisions. `u[0 100 400 700 1200]` is cents, `u[1/1 9/8 5/4 3/2 2/1]` is ratios, and `u[f 110 165 220]` is a discrete Hz table. One n at the start of `s[n1 3 5 +1]` selects one-based positions, rather than Hz.
+Tuning aliases: `uJMA`, `uJMI`, `uPTH`, `uPEN`, `uDOR`, `uMAJ`, `uMIN`, `uPEL`, `uSLD`, `uBPJ`, `uHEX`, `uWCA`. Numeric `u31` selects equal divisions. `u[0 100 400 700 1200]` is cents, `u[1/1 9/8 5/4 3/2 2/1]` is ratios, and `u[f 110 165 220]` is a discrete Hz table. A leading `n` in `s[n 1 3 5 +1]` marks one-based positions and sets their register; without it 1–12 are still degrees and 20+ are Hz.
 
 Traversal after @ is `/born`, `/dfs`, `/bfs` or `/nnb`. The @ targets are p pan, o frequency, v intensity, f filter, r reverb, h chopper, d delay, i FM index, g harmonic generator morph and _ ignored. Default growth mapping is @pov. Explicit written controls and unsupported routes are annotated in the cube axes.
 
@@ -549,11 +549,15 @@ ending</pre><p>The optional wait must touch the semicolon. A bare ; on its own l
 </details>
 
 <details>
-<summary>Sequences · one clock, three behaviors</summary>
+<summary>Sequences · totals, cells, groups and arps</summary>
 
-<h3>Sequences · one clock, articulated by default</h3><pre>!b120
-s[110 165 220 330]f[2 5 8]v2e0'n8
-s[n1 3 [5 6 7] 8]v2'n4</pre><p>Lists <b>articulate by default</b>: every cell is its own note, with its own timbre, envelope and side effects. The total duration comes from <code>'</code> (the rhythm operator); there is no global mode to switch. <code>!sx</code> is the exception and stays: it is the positional rhythm of ixi-lang, not an articulation switch. A sustained one-event gesture (the old continuous mode) will return as an explicit portamento mark on a group, <code>(1 3 5 8)_</code>, not as a mode; see <code>docs/plan-sequence-modes.md</code>.</p>
+<h3>Sequences · totals, cells, groups and arps</h3><pre>!b120
+s[110 165 220 330]f[2 5 8]:n8
+s[n 1 3 5 8]'n1
+s[n (1 3 5 8)_]'n1
+s[n ((1 3 5 8))]'n1
+s[n3 1 2 3 4]:n4
+s[n 1 2 3 4'arp5]:n1</pre><p>Lists <b>articulate by default</b>: every cell is its own note, with its own timbre, envelope and side effects. <code>'</code> gives the whole phrase one duration and divides it between the cells; <code>:</code> gives every cell its own duration, written as one value (<code>:n4</code>) or a list (<code>:[n4 n8 n8 n4 n4]</code>). Writing both is an error. Chord lists keep their per-chord rule. <code>!sx</code> stays: it is the positional rhythm of ixi-lang, not an articulation switch.</p><p>A group marked <code>( … )_</code> becomes one frequency sweep from its first to its last cell; <code>(( … ))</code> connects the same cells with one attack and stepped pitch. Both keep the group slot and the phrase total. A per-cell <code>'arp</code> expands only its cell (<code>n 1 2 3 4'arp5</code>); <code>?N['arp5']</code> makes one seeded decision per cell and cycle. The degree clef is <code>n&lt;octave&gt;</code> at the start of a list: <code>n3 1 2 3 4</code> is four degrees one octave below the default register; a bare <code>n</code> keeps it, and <code>1–12</code> are degrees without any clef.</p>
 
 </details>
 
@@ -562,7 +566,7 @@ s[n1 3 [5 6 7] 8]v2'n4</pre><p>Lists <b>articulate by default</b>: every cell is
 
 <h3>Future · a named phrase shifts over time</h3><pre>!b180 !sx
 uDOR o329.6275569
-reich=(t[n1 2 5 6 7 2 1 6 5 2 7 6]v2'n8p-0.6)
+reich=(t[n 1 2 5 6 7 2 1 6 5 2 7 6]v2'n8p-0.6)
 reichp=(t[n6 1 2 5 6 7 2 1 6 5 2 7]v2'n8p0.6)
 !f6:48 reichp 1
 reich reichp</pre><p>Enable transport LOOP. Every 6 seconds, up to 48 rotations, reichp shifts right by one cell at its next phrase boundary. A negative shift moves left. Other voices retain their order. This is discrete phase rotation, with synthetic voices; it does not change the source or gradually accelerate a piano recording. Future is deterministic and resets on Play. Tempo inside parentheses is lexical to that group. Future declarations belong at score level.</p>
@@ -573,7 +577,7 @@ reich reichp</pre><p>Enable transport LOOP. Every 6 seconds, up to 48 rotations,
 <summary>Tuning · cents, ratios, periods</summary>
 
 <h3>Tuning · cents, ratios, periods</h3><pre>uJMA o220
- s[n1 3 5 8]'n8
+ s[n 1 3 5 8]'n8
 u31
 u[0 100 270 540 785 950]
 u[1/1 5/4 3/2]:3/1</pre><p>u2–u512 selects equal divisions of the octave. Aliases: JMA, JMI, PTH, PEN, DOR, MAJ, MIN, PEL, SLD, BPJ, HEX, WCA. Alt/Option+↑/↓ on a named tuning (for example uDOR) cycles this alias list, wrapping at either end; the caret stays in place and the U update mode determines when audio changes. Numeric u15 keeps digit editing. Custom brackets hold either cents or ratios; do not mix them. A final 2/1 or 3/1 marks the period, or write it explicitly after the bracket. <code>o</code> sets the reference frequency (default 110 Hz), written either as exact Hz (<code>o220</code>, <code>o130.81</code>) or as note letters with accidentals and octave registers (<code>oC3</code>, <code>oC4</code>, <code>oA4</code>, <code>oA220</code>, <code>oEb3</code>, <code>oF#2</code>). Octave prefixes shift register. Growth frequencies are quantized when tuning is selected; noise remains noise.</p>
@@ -584,9 +588,9 @@ u[1/1 5/4 3/2]:3/1</pre><p>u2–u512 selects equal divisions of the octave. Alia
 <summary>Pitch lists · one n, octave registers and Hz</summary>
 
 <h3>Pitch lists · one n, octave registers and Hz</h3><pre>uJMA o110
-s[n1 2 3 4 5 6 7 -1 +2 --1]
+s[n 1 2 3 4 5 6 7 -1 +2 --1]
 s[300 400 500]
-s[n1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including nested cells. Positions start at 1 in the chosen tuning, rather than fixed twelve-tone pitch classes. -1 is position 1 one octave below; +2 is position 2 one octave above; --1 / ++1 shift two octaves. Explicit octave signs use 2/1 even when the tuning period is 3/1. Positions beyond the degree count wrap through the tuning’s own period. Bare numeric lists are Hz. Pitch positions are violet; Hz numbers are cyan. Noise n1 outside a list keeps its original meaning. Existing repeated-n, zero-based scores remain readable, but new examples use one n.</p>
+s[n 1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including nested cells. Positions start at 1 in the chosen tuning, rather than fixed twelve-tone pitch classes. -1 is position 1 one octave below; +2 is position 2 one octave above; --1 / ++1 shift two octaves. Explicit octave signs use 2/1 even when the tuning period is 3/1. Positions beyond the degree count wrap through the tuning’s own period. Bare numeric lists are Hz. Pitch positions are violet; Hz numbers are cyan. Noise n1 outside a list keeps its original meaning. Existing repeated-n, zero-based scores remain readable, but new examples use one n.</p>
 
 </details>
 
@@ -594,7 +598,7 @@ s[n1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including ne
 <summary>Absolute frequency tables · u[f ...]</summary>
 
 <h3>Absolute frequency tables · u[f ...]</h3><pre>u[f 178.496293 190.365394 203.031695]
- s[n1 2 3 2]v2e0254'0.3</pre><p>Define 1–512 distinct frequencies, each 20–20000 Hz, separated by spaces or commas. Written order is preserved. n positions start at 1; out-of-table positions are errors, with no automatic wrap. o does not transpose an absolute table; explicit + / - register prefixes still move by octaves. Growth quantizes to the nearest listed frequency. Relative cents/ratio u[...] tables retain their o root and period. See Tunings → Absolute Hz and Pieces → After Studie II.</p>
+ s[n 1 2 3 2]v2e0254'0.3</pre><p>Define 1–512 distinct frequencies, each 20–20000 Hz, separated by spaces or commas. Written order is preserved. n positions start at 1; out-of-table positions are errors, with no automatic wrap. o does not transpose an absolute table; explicit + / - register prefixes still move by octaves. Growth quantizes to the nearest listed frequency. Relative cents/ratio u[...] tables retain their o root and period. See Tunings → Absolute Hz and Pieces → After Studie II.</p>
 
 </details>
 
@@ -672,8 +676,8 @@ s?[110,880]
 s?[110:880]
 s?[110:]
 s?[:880]
-s[300 400 500]'?[0.1,1]</pre><p>Spaces and commas are interchangeable array separators. ?[100 200 400] chooses exactly 100, 200 or 400; ?[110,880] chooses either 110 or 880. A colon requests intermediate values: ?[110:880] draws continuously, logarithmically for Hz. Open ends use random defaults: Hz 55–1760, seconds 0.1–2, pan -1–1, ordinary controls 0–9, FM index 0–20. Invalid or reversed intervals are rejected. Duplicate choices give extra weight.</p><p>Without ?, [300 400] is an ordered sequence. Commas do not introduce spatial rests; extra spaces without commas retain !sx spacing. Nested cells remain valid: s[[300 ?] [400 500]], ?[300 [400 500]], a[300 [400 500]]h?. Inside a tuned n list, ? selects a tuning position; ?[2 5] chooses positions 2 or 5 and ?[2:5] permits positions 2 through 5. Leading ? selects a sound atom; ?[s,a]165 limits its timbres.</p><pre>s220v?[1 3 5]p?[-1 0 1]h?[0.1:3]'?[0.1,1]
-s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle;  can hold one continuous phrase while  articulates cells. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
+s[300 400 500]:?[0.1,1]</pre><p>Spaces and commas are interchangeable array separators. ?[100 200 400] chooses exactly 100, 200 or 400; ?[110,880] chooses either 110 or 880. A colon requests intermediate values: ?[110:880] draws continuously, logarithmically for Hz. Open ends use random defaults: Hz 55–1760, seconds 0.1–2, pan -1–1, ordinary controls 0–9, FM index 0–20. Invalid or reversed intervals are rejected. Duplicate choices give extra weight.</p><p>Without ?, [300 400] is an ordered sequence. Commas do not introduce spatial rests; extra spaces without commas retain !sx spacing. Nested cells remain valid: s[[300 ?] [400 500]], ?[300 [400 500]], a[300 [400 500]]h?. Inside a tuned n list, ? selects a tuning position; ?[2 5] chooses positions 2 or 5 and ?[2:5] permits positions 2 through 5. Leading ? selects a sound atom; ?[s,a]165 limits its timbres.</p><pre>s220v?[1 3 5]p?[-1 0 1]h?[0.1:3]'?[0.1,1]
+s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle; every cell articulates by default. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
 
 </details>
 
@@ -955,7 +959,7 @@ L322:F F&gt;F[+F]F[-F]F @F=bark$len[0:1],$depth[2:9],$x[-1:1],$len[.05:.3]</pre>
 
 <h3>Lyrics · l[text] · voice and vocoder</h3><pre>l_[the trees are singing]:a[220 330 440 220]w2&gt;8v4'1r3</pre><p>l_[text] adds yellow cinema subtitles to the same voice. One complete verse cue follows its actual sounding gate, repeats with the loop, and clears on Stop or at the end. Captions are also drawn into video and PNG captures, independent of the CC command-subtitle switch. This is phrase synchronization, not inferred word/phoneme alignment. During a lyric cue, technical command subtitles yield to the verse. Two overlapping distinct verses may be displayed.</p><p>w is the lyric vocoder wet/dry blend: w0 raw voice, w9 fully vocoded (default), w4 a mixture. w2&gt;8 traverses the full phrase; w2&gt;8'4 sets four seconds. Equal-power blending helps retain an intelligible direct voice. w is available only on l[text]:s/t/a/q; ordinary oscillator FM keeps i for index. Alt arrows and PLAY expose w as a 0–9 numeric parameter; valid compatible updates use Glide.</p><pre>l[this is a verse of my first song]v4'4r2
 !b120  uDOR o110
-l[the trees are singing]:s[n1 3 5 8]'n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>In continuous mode (default ), one verse crosses the whole melody, without automatic word-to-note alignment. In , notes consume consecutive slices of the same buffer. A sequence duration such as 'n4 is per cell. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
+l[the trees are singing]:s[n 1 3 5 8]:n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>Articulated by default, notes consume consecutive slices of the same phrase buffer; a group marked ( … )_ or (( … )) keeps one sustained carrier. A sequence duration such as :n4 is per cell, while 'n4 is the total for the whole phrase. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
 l[this]:a220'n8 ;
 l[is]:a247'n16 ;
 l[the]:a262'n16 ;
@@ -1157,7 +1161,7 @@ afreq(300)   # the same, parenthesised</pre><p><code>*</code> without a number i
 
 <h3>Golden pseudo-octave</h3><p>φ = (1+√5)/2 ≈ 1.6180339887. Its pseudo-octave is 1200·log2(φ) ≈ 833.0903 cents. <code>uGOL9</code> divides it into nine equal steps and <code>uGOL18</code> into eighteen; positions in <code>[n …]</code> and growth follow the active table.</p><pre>uGOL9
 o1000
-s[n1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The historical rounded ratio 1.618 and explicitly stored frequencies are distinct: write <code>u[…]:1.618/1</code> for the rounded period, or an absolute <code>u[f …]</code> table for stored Hz. Nothing is requantized to 12-EDO.</p>
+s[n 1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The historical rounded ratio 1.618 and explicitly stored frequencies are distinct: write <code>u[…]:1.618/1</code> for the rounded period, or an absolute <code>u[f …]</code> table for stored Hz. Nothing is requantized to 12-EDO.</p>
 
 </details>
 
@@ -1308,9 +1312,9 @@ ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses 
 </details>
 
 <details>
-<summary>MIDI IN · channels, arp from a note (planned, not implemented)</summary>
+<summary>MIDI IN · channels (planned) · arp from a note (executable)</summary>
 
-<div class="eyebrow">PLANNED · NOT IMPLEMENTED</div><h3>MIDI IN</h3><p>The next input path: a live keyboard feeds the score. Nothing on this page sounds today; it documents the accepted design. Today's executable arp is the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+<div class="eyebrow">LIVE KEYBOARD PLANNED · ARP EXECUTABLE</div><h3>MIDI IN</h3><p>The live keyboard path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>) is still a design: nothing there listens yet. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
 !mdev=1
 !mdev="Klais"
 !mdev=0
@@ -1321,21 +1325,21 @@ instA=sm1nvm1v</pre><p><b>!mlist</b> lists the MIDI input devices when evaluated
 'arp7'n8)4            fifths, each an eighth
 'arp7'0.25)4          fifths, each 250 ms
 'arp7l'/2             loop up and back
-'arp[0 7 14 7 0]      explicit interval list, 12-TET</pre><p>On a single note or a sequence cell the number is an <b>interval in semitones</b>, discrete 12-TET; in a chord context it stays a chord-tone index. Steps accumulate (<code>'arp7</code> = 0, +7, +14…), defaulting to a TAP. <code>'/N</code> divides the parent gate, a figure (<code>n8</code>) or seconds are also accepted, and <code>)N</code> is the count (1–64) — <code>*</code> stays function arguments.</p><h3>Local and conditional</h3><pre>s[n3 1 2 3 4'arp5]'n1          only the 4th cell arpeggiates
-s[n3 1 2 3 4?1['arp5']]'n1     10% of the time</pre><h3>Rhythm durations (also planned)</h3><pre>s[n4 1 2 3 4]:n4                  every cell a quarter
-s[n4 1 2 3 4]:[n4 n8 n8 n4 n4]    one duration per cell
-s[n4 1!2 2 3 4]'n1                relative weights inside the total</pre><p><b>:</b> sets absolute cell durations, <b>!</b> sets relative weights, <b>)</b> stays the single-event count, <b>*</b> stays arguments. Full plan: <code>docs/midi-in/README.md</code>.</p>
+'arp[0 7 14 7 0]      explicit interval list, 12-TET</pre><p>On a single note or a sequence cell the number is an <b>interval in semitones</b>, discrete 12-TET; in a chord context it stays a chord-tone index. Steps accumulate (<code>'arp7</code> = 0, +7, +14…), defaulting to a TAP. <code>'/N</code> divides the parent gate, a figure (<code>n8</code>) or seconds are also accepted, and <code>)N</code> is the count (1–64) — <code>*</code> stays function arguments.</p><h3>Local and conditional</h3><pre>s[n3 1 2 3 4'arp5]:n1          only the 4th cell arpeggiates
+s[n3 1 2 3 4?1['arp5']]:n1     10% of the time</pre><h3>Rhythm durations</h3><pre>s[n 1 2 3 4]:n4                  every cell a quarter
+s[n 1 2 3 4]:[n4 n8 n8 n4 n4]    one duration per cell
+s[n 1 2 3 4]'n1                  one whole note for the phrase</pre><p><b>:</b> sets absolute cell durations, <b>'</b> sets the phrase total, <b>)</b> is the single-event arp count, <b>*</b> stays arguments. Portamento <code>( … )_</code> and legato <code>(( … ))</code> are in the Sequences section.</p>
 
 </details>
 
 <details>
 <summary>Input + MIDI · one page for both signal paths</summary>
 
-<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today; the MIDI path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>, fields <code>m1n/m1v/m1g</code>) is planned and marked so in its own section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
+<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today; the live MIDI path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>, fields <code>m1n/m1v/m1g</code>) is planned and marked so in its own section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
 ih3r3v3e0'30                     a mic or line input, chopped and reverberated
 
 instA=sm1nvm1v                  planned MIDI instrument: sine, note and velocity from the key
-instA'arp7'/2)3                 planned: fifths as echoes of the played note</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. While the MIDI path is not implemented, the same instrument can be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
+instA'arp7'/2)3                 executable when instA is a written sound</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. While the MIDI path is not implemented, the same instrument can be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
 i2'8                            channel 2 (a second channel, not a second device)
 !i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · planned</h3><pre>!mlist                          list MIDI input devices when evaluated
 !mdev=1                         select device 1 (or "name")
@@ -1343,7 +1347,7 @@ m1n  m1v  m1g                   note, velocity, gate of channel 1
 instA=sm1nvm1v                  sine at the note, volume from velocity
 'arp                            tap: the note, repeated
 'arp7'/2)3                      fifths as echoes, half the parent each
-s[n3 1 2 3 4'arp5]'n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> lists the MIDI inputs in the status bar and <code>!mdev</code> selects one. The MIDI note path (<code>m1…m16</code> and its field suffixes) is still planned, but the arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is still planned. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
+s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> lists the MIDI inputs in the status bar and <code>!mdev</code> selects one. The MIDI note path (<code>m1…m16</code> and its field suffixes) is still planned, but the arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
 
 </details>
 
@@ -1362,7 +1366,7 @@ s200'1 # the second voice
 <details>
 <summary>Degrees and intervals · 1-based positions, 0-based distances</summary>
 
-<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes (future, explicit notation)</td><td><b>0</b> = C</td><td>0–11 mod 12, Babbitt/Forte style; never reuse <code>n</code> for this</td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). The clef inside a list sets the octave of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 in octave 3. The root is set with <code>!o</code> (Hz); its default is <b>C4</b>. Example: <code>!b60</code> with <code>s[n3 1 2 3 4]'n1</code> should give four notes on scale degrees 1–4 of the active tuning, in octave 3, spread over the total n1.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
+<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes (future, explicit notation)</td><td><b>0</b> = C</td><td>0–11 mod 12, Babbitt/Forte style; never reuse <code>n</code> for this</td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). Note letters need the n clef and use that scientific octave: <code>s[n c e f]</code> is C4 E4 F4 and <code>s[n4 c d]</code> fixes octave 4. The root is set with <code>!o</code> (Hz); its default is <b>110 Hz</b> (A2), not C4. In a scale-degree list the clef sets the register of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 one octave below the default register, and a bare <code>n</code> keeps the default. Values 1–12 are scale degrees; 20 and above are Hz. Example: <code>!b60</code> with <code>s[n 1 3 5 8]'n1</code> gives four notes on scale degrees 1, 3, 5 and 8 in the default register.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
 
 </details>
 <!-- SYNO_HELP_END -->

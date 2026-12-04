@@ -148,7 +148,14 @@ This is the intuitive decision requested; the alternative is `:` only.
 6. Which rhythm-duration candidate is the most urgent: per-cell durations,
    parent-relative fractions, or the figure postfixes?
 
-## 7. Wiring recipe (next focused session)
+## 7. Wiring recipe — implemented (2026-12-04)
+
+Status: the sound-level arp and the local per-cell arp are live. The chosen
+local spelling is `s[n 1 2 3 4'arp5]:n1` (only the fourth cell) and
+`s[n 1 2 3 4?1['arp5']]:n1` (10%, one seeded decision per cell and cycle).
+Steps fit inside the cell: an explicit unit is honoured unless count × unit
+would exceed the cell, in which case the unit shrinks. The chord arp is
+unchanged. The recipe below is kept as the design record.
 
 The pure model is done in `src/core/arp-note.ts` (tested in
 `tests/arp-note.test.ts`). To make it sound, touch only these places, in this

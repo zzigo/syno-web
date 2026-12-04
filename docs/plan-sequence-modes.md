@@ -1,4 +1,23 @@
-# Sequence modes migration · plan (not implemented)
+# Sequence modes migration · plan
+
+## Status (2026-12-04) — implemented
+
+The articulated default, the group marks and the duration split are live:
+
+- `( … )_` collapses a group into one frequency sweep; `(( … ))` connects the
+  cells with one attack and stepped pitch. Both keep the group slot and the
+  phrase total.
+- `'` gives the whole phrase one duration and divides it between the cells;
+  `:` gives every cell its own duration (`:n4`, `:[n4 n8 n8 n4 n4]`), and writing
+  both is a precise error. Chord lists keep their per-chord rule.
+- `n<octave>` at the start of a list is the degree clef and does not sound;
+  bare `n` keeps the default register, and 1–12 are degrees without any clef.
+- A per-cell `'arp` and its conditional `?N['arp5']` expand only that cell.
+- `!sa` remains a deprecated no-op; `!sc` remains a legacy alias. The Library
+  and tests were migrated from `'` to `:` (502 files, zero event differences)
+  and from `[n1 …]` to `[n 1 …]` so their sound is unchanged.
+
+The original plan follows for the record.
 
 Goal (composer): remove `!sa` / `!sc` from documentation and examples; make the
 **articulated** behaviour the default; keep `!sx` (ixi-lang positional rhythm).
@@ -38,9 +57,9 @@ lose the glide now and decide later which pieces need portamento).
    `!sx` is positional"; portamento documented only when the group mark exists.
 5. Deploy both targets and record the deployment.
 
-## Later
+## Delivered after the modes migration
 
-- Portamento mark on a group: `(1 3 5 8)_` (design agreed in
-  `docs/plan-arp-rhythm.md`), plus legato `((…))`, per-cell durations
-  `]:n4`, and the note-arp wiring for local cells. These are separate from the
-  modes migration.
+- Portamento `( … )_`, legato `(( … ))`, per-cell durations `]:n4`, the phrase
+  total `]'n1`, and the local `'arp`/`?N['arp5']`. The exact spellings and
+  acceptance tests are in the README/Help and `tests/sequence-marks.test.ts`
+  plus `tests/local-arp.test.ts`.

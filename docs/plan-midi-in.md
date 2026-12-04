@@ -108,9 +108,9 @@ The intent: only one cell of the pitch list is arpeggiated (or transformed), and
   `[n3 1 2 3 4?4['arp5']]` or the short `'arp5?4` inside the cell;
 - the resulting notes stay inside the cell's own time slot.
 
-Exact spelling to decide: keep the raw `.1` fraction, or reuse `?N[…]`
-conditional modifiers (`[n3 1 2 3 4?1['arp5']]`). The conditional form already
-exists and is deterministic, so it is the recommendation.
+Implemented spelling (2026-12-04): the conditional form
+`s[n3 1 2 3 4?1['arp5']]` is live and seeded per cell and cycle; the
+unconditional form is `s[n 1 2 3 4'arp5]`. See `tests/local-arp.test.ts`.
 
 ## 6. Live input is not score data
 
