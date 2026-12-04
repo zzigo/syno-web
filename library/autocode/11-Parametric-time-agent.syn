@@ -1,6 +1,6 @@
 # Parametric & temporal & loci · '& f& p& i&
 # & operates directly on duration/talea, frequency, filter, pan and FM index.
 # Default fallback values sound immediately while the agent replaces each locus in place.
-!b116 !sa !&dpsk
+!b116  !&dpsk
 s[n a3 c4 e4 g4]'&[polyrhythmic 7/8 talea]v0.45f&[slow vowel formant filter]p&[wide stereo pendulum]r3
 a110:s55i&[metallic FM envelope]v0.3e0254'4p0.1

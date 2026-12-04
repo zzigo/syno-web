@@ -15,7 +15,7 @@
 # ma / mb / mc / md / me = mixture spacing 1 / 2 / 3 / 4 / 5.
 # Call arguments: root Hz, first linear intensity, last linear intensity, gate seconds.
 # * opens the next argument; *2 reuses argument 2; apostrophe * takes gate from an argument.
-!sc
+
 !vt
 
 # One reusable relative lattice; each mixture supplies its own root.

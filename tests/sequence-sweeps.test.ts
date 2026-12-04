@@ -27,7 +27,7 @@ test('a continuous sequence honours per-cell effects as stepped ramps',()=>{
  assert.deepEqual(filter.points!.map(p=>p.value),[3,9,2]);
  assert.equal(filter.points!.every(p=>p.step===undefined),true);
  assert.equal(filter.step,true);
- const pan=compile("a[m 33p-1 40p1 45p0]v5e0").events[0].pan;
+ const pan=compile("!sc\na[m 33p-1 40p1 45p0]v5e0").events[0].pan;
  assert.deepEqual(pan.points!.map(p=>p.value),[-1,1,0]);
 });
 
@@ -54,11 +54,11 @@ test('per-cell delay or reverb keeps a continuous sequence articulated',()=>{
  assert.deepEqual(delay.diagnostics,[]);
  assert.equal(delay.events.length,2,'one voice cannot retrigger an echo, so the cells stay separate');
  assert.equal(delay.events[1].delay?.start,0.4);
- const reverb=compile("a[m 33r1 40r6]v5e0");
+ const reverb=compile("!sc\na[m 33r1 40r6]v5e0");
  assert.equal(reverb.events.length,2);
  assert.equal(reverb.events[1].reverb,6);
  // The same value on every cell still merges into one continuous voice.
- assert.equal(compile("a[m 33d0.1 40d0.1]v5e0").events.length,1);
+ assert.equal(compile("!sc\na[m 33d0.1 40d0.1]v5e0").events.length,1);
  // An explicit articulated mode keeps working as before.
  assert.deepEqual(compile("!sa a[m 33d0.1 40d0.4]v5e0").diagnostics,[]);
 });

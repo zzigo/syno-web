@@ -4,12 +4,12 @@
 # Demonstrates the integration of:
 # 1. CHORDS [c ...]: chromatic, non-functional harmony with 2-hand Alberti arpeggiation (LH octave 3, RH octave 4).
 # 2. VOICE l_[...]: sung melody over the harmony with yellow subtitles (l_) and 16-band vocoder mix (w).
-# 3. LEAD SYNTH (!sa): expressive articulated lines with filter sweeps and modal intervals.
+# 3. LEAD SYNTH (): expressive articulated lines with filter sweeps and modal intervals.
 # 4. DRUMS & BASS: modular rhythm section organized per bar.
 # 5. ELECTRONIC EFFECTS: risers, glitches and feedback chambers in parallel buses.
 # 6. SECTIONS (;): exact temporal advancement across musical scenes.
 !t[Cancion integrada · Song architecture]
-!b120 !sa
+!b120
 
 # ==============================================================================
 # LAYER 1: DRUMS AND PERCUSSION (each pattern fills 1 bar of 4/4 = 2.0s at 120 BPM)
@@ -52,22 +52,22 @@ electronicChamber=({n2v0.02'0.05e0}g1.02d0.015f6v0.4'b16)
 # ==============================================================================
 # LAYER 5: LEAD SOLO SYNTH (melodic statements and fills, 4 bars = 8.0s)
 # ==============================================================================
-soloLeadA=(!sa o110 a[n 5 8 11 14 17 14 11 8 6 9 12 15 18 15 12 9 7 10 13 16 19 16 13 10 8 11 14 17 20 17 14 11]v0.8e0283'n8f4>8p0.35d0.25r2)
-soloLeadB=(!sa o110 t[n 11 14 17 20 23 20 17 14 12 15 18 21 24 21 18 15 13 16 19 22 25 22 19 16 14 17 20 23 26 23 20 17]:s110i0.5>2.5v0.75e0193'n8f5>9p-0.35d0.25r3)
-soloFill=(!sa o110 a[n ~ ~ ~ ~ 14 17 20 23 20 17 14 ~ ~ ~ ~]v0.65e0283'n8f5>8p0.4d0.2r2)
+soloLeadA=( o110 a[n 5 8 11 14 17 14 11 8 6 9 12 15 18 15 12 9 7 10 13 16 19 16 13 10 8 11 14 17 20 17 14 11]v0.8e0283'n8f4>8p0.35d0.25r2)
+soloLeadB=( o110 t[n 11 14 17 20 23 20 17 14 12 15 18 21 24 21 18 15 13 16 19 22 25 22 19 16 14 17 20 23 26 23 20 17]:s110i0.5>2.5v0.75e0193'n8f5>9p-0.35d0.25r3)
+soloFill=( o110 a[n ~ ~ ~ ~ 14 17 20 23 20 17 14 ~ ~ ~ ~]v0.65e0283'n8f5>8p0.4d0.2r2)
 
 # ==============================================================================
 # LAYER 6: VOICE (English phrases over chord roots, 4 bars per phrase = 8.0s)
 # ==============================================================================
-verseOneA=(!sc l_[The wind brings shadows through the silent air.]:s[185 220 277 370 330 277 220 185]w2>5v3'n2r3)
-verseOneB=(!sc l_[a waking cadence where the waters flare.]:s[208 247 330 392 370 294 247 196]w3>6v3'n2r3)
-verseTwoA=(!sc l_[Our steps are charting every hidden sign,]:s[156 247 294 370 330 294 220 185]w2>5v3'n2r3)
-verseTwoB=(!sc l_[as distance falters on the borderline.]:s[139 220 277 370 330 277 220 139]w4>2v3'n2r3)
+verseOneA=( l_[The wind brings shadows through the silent air.]:s[185 220 277 370 330 277 220 185]w2>5v3'n2r3)
+verseOneB=( l_[a waking cadence where the waters flare.]:s[208 247 330 392 370 294 247 196]w3>6v3'n2r3)
+verseTwoA=( l_[Our steps are charting every hidden sign,]:s[156 247 294 370 330 294 220 185]w2>5v3'n2r3)
+verseTwoB=( l_[as distance falters on the borderline.]:s[139 220 277 370 330 277 220 139]w4>2v3'n2r3)
 
-chorusOneA=(!sc l_[Sing through the arches, cross the open sky,]:a[311 392 466 587 440 370 330 277]w2>7v3.5'n4r2)
-chorusOneB=(!sc l_[unlock the doorways where the futures lie.]:s[277 370 440 554 523 440 370 262]w3>5v3.5'n4r2)
+chorusOneA=( l_[Sing through the arches, cross the open sky,]:a[311 392 466 587 440 370 330 277]w2>7v3.5'n4r2)
+chorusOneB=( l_[unlock the doorways where the futures lie.]:s[277 370 440 554 523 440 370 262]w3>5v3.5'n4r2)
 
-outroVoiceA=(!sc l_[Now falls the echo in the quiet stone.]:s[196 147 139 123 139 147 139 110]w4>1v3'n2r4)
+outroVoiceA=( l_[Now falls the echo in the quiet stone.]:s[196 147 139 123 139 147 139 110]w4>1v3'n2r4)
 outroVoiceB=(l_[Only the light remains alone.]v2'8r4)
 
 # ==============================================================================

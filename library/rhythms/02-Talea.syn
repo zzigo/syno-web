@@ -6,6 +6,6 @@
 # Engineering: two parallel layers, one for cells (degrees) and one for the
 # talea (x onset, . rest, X accent, x. staccato); the LCM of their lengths is the
 # phrase period.
-!b100 !sa
+!b100
 s[n1 3 5 8]'[x . x x]'n2
 s[n1 3 5 8]'[X x . x x .]'n2v1.4p0.3

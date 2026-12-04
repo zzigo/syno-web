@@ -1,7 +1,7 @@
 # CONDITIONAL RANDOMNESS · 04 EXPERIMENTAL ELECTRONICS / FM fracture, vocoder & waveguide
 # Chained ?N[...] blocks mutate FM topology, cross-vocode drums (:a110w8), inject 14ms comb delays,
 # and transpose a nonlinear Karplus feedback waveguide ({...}d0.013g0.95) by +1 octave on 50% of loops.
-!b132 !sa
+!b132
 a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.45
 s[bd sn cb hh]'n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3
 ({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1.05'1.8)?[o+1]

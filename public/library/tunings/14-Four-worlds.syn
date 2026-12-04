@@ -2,7 +2,7 @@
 # Four u scopes in growths coexist with three rhythmic cells using those worlds.
 # Single comma / cents alternatives and every alias are in 00 Scale desk.
 # The cell step durations accelerate or slow smoothly across their root cells.
-!b96 !sa
+!b96
 canopy=(u31 o110 G N20 U0.05 D0.8 s165:t27.5i0.3>6'0.4v0.6e0254'0.4r3)
 branches=(uHEX o165 H N18 U0.08 D0.9 @pov/dfs t220v0.45e0254'0.32r2)
 roots=(uBPJ o55 K N16 U0.09 D0.9 q82.5v0.25e0254'0.45f3>6'0.45h3r3)

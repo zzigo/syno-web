@@ -6,6 +6,6 @@
 # Engineering: the rhythm operator already reads k,n[,rotation]; the Euclidean
 # transformation runs before articulation, so accents and staccato still apply
 # to the resulting slots.
-!b100 !sa
+!b100
 s[n1 3 5 8]'[3,8]'n2
 s[n1 3 5 8]'[5,8,1]'n2v1.2

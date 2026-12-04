@@ -551,15 +551,9 @@ ending</pre><p>The optional wait must touch the semicolon. A bare ; on its own l
 <details>
 <summary>Sequences · one clock, three behaviors</summary>
 
-<h3>Sequences · one clock, three behaviors</h3><pre>!b120 !sc
+<h3>Sequences · one clock, articulated by default</h3><pre>!b120
 s[110 165 220 330]f[2 5 8]v2e0'n8
-!sa
-s[n1 3 [5 6 7] 8]v2'n4</pre>
-  <p><code>!sc</code> is the default: one sustained voice with stepped parameters. <code>!sa</code> articulates an envelope at each step. <code>!sx</code> articulates spatially: each extra space inside a list inserts a silent step; FOLD shows the grid. Modes inside named expressions stay local. Lists work on frequency, v, p, f, h and i. Different list lengths meet at their least common period, up to 128 steps. Nested lists subdivide a step; ~ is a rest. A sequence and a biological growth currently need separate expressions.</p>
-  <p><code>'n8</code> means an eighth note; n4 a quarter, n16 a sixteenth, n2 a half. <code>'b1/3</code> is one third of a beat. Bare apostrophe numbers remain seconds. Set BPM at score level with !b; default 120. Values inside pitch lists are Hz, or scale degrees prefixed n (position 1 is the root).</p><p>Step-time transitions: <code>s[110 220 330 440]'n8&gt;n32</code> accelerates from an eighth to a thirty-second gate across the four cells. <code>'0.1&gt;0.5</code> slows in seconds. Nested tuplets subdivide the changing parent gate. These change local step times, not the global BPM; the transport loop returns to the initial speed.</p><h3>Samples, Strudel repos &amp; Euclidean rhythm</h3><pre>s[bd sd, (hh)4]'0.5v6
-s[yaxu/clean-breaks kool sport rill]'[5, 8]'0.4v5
-s[c f g cd.3]'strum.02'2v4
-s[100 200&lt;300]'0.25v4</pre><p><code>s</code> acts as a polymorphic sound operator (sinetone, sound, sample). Standard drum tokens (<code>bd, sd, hh, oh, cp, cb</code>) provide zero-latency synthesized percussion. Commas separate parallel polyphonic layers inside brackets: <code>s[bd sd, (hh)4]</code> plays a hihat layer over kick/snare.</p><p>GitHub repositories load remote audio samples via their <code>strudel.json</code> manifest (e.g. <code>s[yaxu/clean-breaks kool sport:2]</code>). Repositories are highlighted in distinct cyan (<code>syno-repo</code>) and cache decoded AudioBuffers immediately. Direct URLs (<code>bassdrum="https://..."</code>) and aliases (<code>@breaks = yaxu/clean-breaks</code>) are resolved dynamically.</p><p><strong>Procesos locales en notas, acordes o muestras:</strong> Dentro de una secuencia, cualquier elemento puede incluir modificadores directos de efecto: <code>cd.3</code> añade un delay de 0.3s al acorde <code>c</code>; <code>snarer4</code> aplica reverb 4 a la caja; <code>cf800</code> filtra el acorde a 800Hz; <code>cv5</code> ajusta volumen local. Se pueden encadenar (<code>cd.3r4</code>) y el resaltador de sintaxis colorea cada fragmento de forma independiente.</p><p><strong>Rhythm operators &amp; Articulaciones de acordes:</strong> <code>'[k, n]</code> o <code>'[k, n, rotation]</code> calcula la distribución euclidiana de Bjorklund (ej. <code>'[5, 8]</code> cinquillo). <code>'[16]</code> genera 16 pulsos homogéneos y <code>'[1 0 1 1 0 1]</code> aplica una máscara binaria. Las articulaciones de acordes pueden escribirse con o sin corchetes: <code>'pad</code> o <code>'block</code> (acorde sostenido en bloque), <code>'up</code> y <code>'down</code> (arpegio estricto ascendente/descendente), <code>'alberti</code> (arpegio dos manos) y <code>'strum.02</code> (rasgueo polifónico con retardo en segundos).</p><p><strong>Glissando dentro de secuencias:</strong> Tanto frecuencias numéricas como notas admiten rampas directas: <code>s[100 200&lt;300]'0.25</code>, <code>s[300&gt;200]</code> o <code>s[c&gt;g]'0.5</code> (glissando continuo de Do a Sol).</p><p><strong>Talea · Isorritmo, repetición y modulor:</strong> Desacopla la secuencia de alturas o muestras (<em>Color</em>) del patrón rítmico recurrente (<em>Talea</em>): <code>s[c d e]'[x . X _]'4</code> o <code>s[(b)3 c)2 a'3)3 d)3 e)2 c'5]'[(x x .)4 x . x . [x .]]'5n</code>.</p><ul><li><code>x</code> / <code>1</code>: Ataque normal (toma el siguiente elemento del Color).</li><li><code>X</code>: Ataque acentuado (+30% de volumen relativo).</li><li><code>.</code> / <code>0</code> / <code>~</code>: Silencio (avanza el tiempo sin emitir sonido).</li><li><code>_</code> / <code>-</code>: Ligadura (prolonga la duración del evento sonoro anterior).</li><li><code>( ... )N</code>: Repite el grupo de pasos N veces.</li><li><code>[ ... ]</code>: Subdivide proporcionalmente dentro de un pulso.</li><li><code>'N</code>: Ponderación de duración de paso (ej. <code>x'3</code>; también en Color: <code>a'3</code>).</li><li><code>)N</code>: Azúcar de repetición para un token único sin paréntesis de apertura: <code>c)3</code> equivale a <code>(c)3</code>.</li><li><code>'5n</code> / <code>'2b</code> / <code>'4</code>: <strong>Modulor</strong> tras el corchete, escala la duración total de la frase a segundos o valores de compás/BPM.</li></ul>
+s[n1 3 [5 6 7] 8]v2'n4</pre><p>Lists <b>articulate by default</b>: every cell is its own note, with its own timbre, envelope and side effects. The total duration comes from <code>'</code> (the rhythm operator); there is no global mode to switch. <code>!sx</code> is the exception and stays: it is the positional rhythm of ixi-lang, not an articulation switch. A sustained one-event gesture (the old continuous mode) will return as an explicit portamento mark on a group, <code>(1 3 5 8)_</code>, not as a mode; see <code>docs/plan-sequence-modes.md</code>.</p>
 
 </details>
 
@@ -579,7 +573,7 @@ reich reichp</pre><p>Enable transport LOOP. Every 6 seconds, up to 48 rotations,
 <summary>Tuning · cents, ratios, periods</summary>
 
 <h3>Tuning · cents, ratios, periods</h3><pre>uJMA o220
-!sa s[n1 3 5 8]'n8
+ s[n1 3 5 8]'n8
 u31
 u[0 100 270 540 785 950]
 u[1/1 5/4 3/2]:3/1</pre><p>u2–u512 selects equal divisions of the octave. Aliases: JMA, JMI, PTH, PEN, DOR, MAJ, MIN, PEL, SLD, BPJ, HEX, WCA. Alt/Option+↑/↓ on a named tuning (for example uDOR) cycles this alias list, wrapping at either end; the caret stays in place and the U update mode determines when audio changes. Numeric u15 keeps digit editing. Custom brackets hold either cents or ratios; do not mix them. A final 2/1 or 3/1 marks the period, or write it explicitly after the bracket. <code>o</code> sets the reference frequency (default 110 Hz), written either as exact Hz (<code>o220</code>, <code>o130.81</code>) or as note letters with accidentals and octave registers (<code>oC3</code>, <code>oC4</code>, <code>oA4</code>, <code>oA220</code>, <code>oEb3</code>, <code>oF#2</code>). Octave prefixes shift register. Growth frequencies are quantized when tuning is selected; noise remains noise.</p>
@@ -600,7 +594,7 @@ s[n1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including ne
 <summary>Absolute frequency tables · u[f ...]</summary>
 
 <h3>Absolute frequency tables · u[f ...]</h3><pre>u[f 178.496293 190.365394 203.031695]
-!sa s[n1 2 3 2]v2e0254'0.3</pre><p>Define 1–512 distinct frequencies, each 20–20000 Hz, separated by spaces or commas. Written order is preserved. n positions start at 1; out-of-table positions are errors, with no automatic wrap. o does not transpose an absolute table; explicit + / - register prefixes still move by octaves. Growth quantizes to the nearest listed frequency. Relative cents/ratio u[...] tables retain their o root and period. See Tunings → Absolute Hz and Pieces → After Studie II.</p>
+ s[n1 2 3 2]v2e0254'0.3</pre><p>Define 1–512 distinct frequencies, each 20–20000 Hz, separated by spaces or commas. Written order is preserved. n positions start at 1; out-of-table positions are errors, with no automatic wrap. o does not transpose an absolute table; explicit + / - register prefixes still move by octaves. Growth quantizes to the nearest listed frequency. Relative cents/ratio u[...] tables retain their o root and period. See Tunings → Absolute Hz and Pieces → After Studie II.</p>
 
 </details>
 
@@ -679,7 +673,7 @@ s?[110:880]
 s?[110:]
 s?[:880]
 s[300 400 500]'?[0.1,1]</pre><p>Spaces and commas are interchangeable array separators. ?[100 200 400] chooses exactly 100, 200 or 400; ?[110,880] chooses either 110 or 880. A colon requests intermediate values: ?[110:880] draws continuously, logarithmically for Hz. Open ends use random defaults: Hz 55–1760, seconds 0.1–2, pan -1–1, ordinary controls 0–9, FM index 0–20. Invalid or reversed intervals are rejected. Duplicate choices give extra weight.</p><p>Without ?, [300 400] is an ordered sequence. Commas do not introduce spatial rests; extra spaces without commas retain !sx spacing. Nested cells remain valid: s[[300 ?] [400 500]], ?[300 [400 500]], a[300 [400 500]]h?. Inside a tuned n list, ? selects a tuning position; ?[2 5] chooses positions 2 or 5 and ?[2:5] permits positions 2 through 5. Leading ? selects a sound atom; ?[s,a]165 limits its timbres.</p><pre>s220v?[1 3 5]p?[-1 0 1]h?[0.1:3]'?[0.1,1]
-s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle; !sc can hold one continuous phrase while !sa articulates cells. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
+s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle;  can hold one continuous phrase while  articulates cells. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
 
 </details>
 
@@ -960,8 +954,8 @@ L322:F F&gt;F[+F]F[-F]F @F=bark$len[0:1],$depth[2:9],$x[-1:1],$len[.05:.3]</pre>
 <summary>Lyrics · l[text] · voice and vocoder</summary>
 
 <h3>Lyrics · l[text] · voice and vocoder</h3><pre>l_[the trees are singing]:a[220 330 440 220]w2&gt;8v4'1r3</pre><p>l_[text] adds yellow cinema subtitles to the same voice. One complete verse cue follows its actual sounding gate, repeats with the loop, and clears on Stop or at the end. Captions are also drawn into video and PNG captures, independent of the CC command-subtitle switch. This is phrase synchronization, not inferred word/phoneme alignment. During a lyric cue, technical command subtitles yield to the verse. Two overlapping distinct verses may be displayed.</p><p>w is the lyric vocoder wet/dry blend: w0 raw voice, w9 fully vocoded (default), w4 a mixture. w2&gt;8 traverses the full phrase; w2&gt;8'4 sets four seconds. Equal-power blending helps retain an intelligible direct voice. w is available only on l[text]:s/t/a/q; ordinary oscillator FM keeps i for index. Alt arrows and PLAY expose w as a 0–9 numeric parameter; valid compatible updates use Glide.</p><pre>l[this is a verse of my first song]v4'4r2
-!b120 !sc uDOR o110
-l[the trees are singing]:s[n1 3 5 8]'n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>In continuous mode (default !sc), one verse crosses the whole melody, without automatic word-to-note alignment. In !sa, notes consume consecutive slices of the same buffer. A sequence duration such as 'n4 is per cell. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
+!b120  uDOR o110
+l[the trees are singing]:s[n1 3 5 8]'n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>In continuous mode (default ), one verse crosses the whole melody, without automatic word-to-note alignment. In , notes consume consecutive slices of the same buffer. A sequence duration such as 'n4 is per cell. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
 l[this]:a220'n8 ;
 l[is]:a247'n16 ;
 l[the]:a262'n16 ;
@@ -1041,7 +1035,7 @@ G234@fov (s165v1e0254'0.5)</pre><p>!room or !r takes X width, Y height and Z dep
 <summary>Hydra · h[] visual material · $ signals · !vh</summary>
 
 <h3>Hydra · h[] visual material · $ signals · !vh</h3><pre>!vh
-!b120 !sa
+!b120 
 kick=(s[55 ~ ~ ~]v4e0094'n16)
 h[osc(30 .05 $b).kaleid($o*6+2).modulate(src(fold) $x*.3).out()]
 kick
@@ -1079,7 +1073,7 @@ s110v6'2</pre><p>Output is neutral by default: what you hear is what Render and 
 <details>
 <summary>Autocode · local suffix G and agentic &G</summary>
 
-<h3>Agentic growth · preserve the music</h3><pre>!b100 !sa
+<h3>Agentic growth · preserve the music</h3><pre>!b100 
 G234&amp; (
 s[165 220 247.5 330]v0.5e0254'n8p-0.4
 0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4

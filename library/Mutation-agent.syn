@@ -2,7 +2,7 @@
 # Play starts agentic growth. The agent continues when its pod is closed.
 # Only this region is sent; proposals are compiled before applying.
 # Manual edits during generation discard the stale proposal. Stop/pause cancels adoption.
-!b100 !sa
+!b100
 uJMA o110
 (
 s[n1 3 5 3]v0.8e0254'n8p-0.5

@@ -1,7 +1,7 @@
 # CLEFS, DRUM FX & CYCLIC TALEA / [n ...] [n4 ...] [m ...] / pad chords / ? random
 # Clefs switch pitch grammar inside [...]: chords (c/d dm c7), MIDI (m60 62), notes (n c4 d4 / n4 c d / nd5).
 # Chords with Talea play intact ('pad default). Drumset accepts dotted sn.d.3 or compact hhp-1d.3.
-!b120 !sa
+!b120
 s[100 200 300]'[(x [x . .])2]v2.2e0142p-0.35
 s[c/d f g]'[x . X _]v1.1r3p0.25
 s[bd sn.d.3 hh.p-1 hhp0.8d0.15]'[X x. ? [x ?]]v3.2

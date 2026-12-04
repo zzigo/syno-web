@@ -5,7 +5,7 @@
 # The two diminished links replace dominant links in the ordinary omnibus.
 # Educational model, not a transcription of the supplied 1802 book.
 !t[Diminished departure]
-!b60 !sa
+!b60
 u12 o55
 lowVogler=(s[n14 13 12 11 10]v0.8e1322p-0.3r2'n1)
 innerVogler=(t[n23 23 24 26 26]v0.45e1322p0.2r2'n1)

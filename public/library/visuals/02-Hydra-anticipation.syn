@@ -3,6 +3,6 @@
 # BEFORE each written onset, then $o takes over at the attack.
 # The image breathes in, the sound breathes out. Sparse onsets make it visible.
 !vh
-!b60 !sa
+!b60
 h[shape(4 $a*.4+.1 .02).rotate($a*.8).diff(osc(6 .1 1).mult(shape(64 $o*.8 .3))).out()]
 s[110 ~ ~ 165 ~ ~ ~ 220]v4e0258'n4r4

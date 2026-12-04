@@ -4,7 +4,7 @@
 # Sections below repeat a PARALLEL group, then ; waits for that section to finish.
 # LOOP OFF: hear the complete form once. Alt+Enter auditions a selected row/section.
 # G is a growth generator, not the transport loop. Keep it inside spores' own scope.
-!b170 !sa
+!b170
 
 # INSTRUMENT ROWS — start with kick alone, then add snare / hats / bass.
 kick=(s[55 ~ ~ ~ ~ ~ 55 ~ ~ ~ 48 ~ ~ ~ ~ ~]v3.8e0094'n16p0)

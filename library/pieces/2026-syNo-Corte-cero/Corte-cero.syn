@@ -35,7 +35,6 @@ beatd=(
  0.335n1v0.8p0.6e0031'0.04
 )
 
-
 arc=({
  # ARC: pulse / torn surface / sub pressure / moving sideband.
  {

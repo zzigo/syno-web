@@ -2,7 +2,7 @@
 # Each ;section carries its own agentic regime saved directly in the .syn patch:
 #   &3[...]     -> compose 3 expressions inside this section
 #   &2'5[...]   -> compose up to 2 expressions, stepping every 5 seconds
-!b112 !sa !&dpsk
+!b112  !&dpsk
 ;seccion1
 s100v1.8e0254'2
 ;seccion2

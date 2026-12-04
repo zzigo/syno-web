@@ -1,6 +1,6 @@
 # Audiovisual co-evolution · !vh + h&[directive][hydra] + &(...)
 # Both musical voices and Hydra shaders evolve together as pure syNo data.
-!b106 !sa !vh !&dpsk
+!b106  !vh !&dpsk
 h&[slow amber spectral feedback trails modulated by onsets][osc(8,0.08,0.6).modulate(noise(3,0.1),$o*0.35).color(1,0.75,0.35).out()]
 &[keep high spatial clarity and sparse FM percussion](
 s[220 330 440]'[(x . X .)]'n4:s110i2.2v0.4p-0.4>0.4r3

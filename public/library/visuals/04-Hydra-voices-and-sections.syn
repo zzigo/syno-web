@@ -4,7 +4,7 @@
 # An h[] after ;name is a visual cue: the scene changes when that section is heard.
 !vh
 !t[Two rooms of light]
-!b124 !sa
+!b124
 kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094'n16)
 pad=(t[220 275 330 412.5]v1.2e3358'n2r5)
 ;dark

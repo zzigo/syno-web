@@ -3,7 +3,7 @@
 # Play starts agentic growth; open Agents to choose model or behavior.
 # Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.
 # Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.
-!b100 !sa
+!b100
 G234& (
 uJMA o110
 s[n1 3 5 3]v0.8e0254'n8p-0.5

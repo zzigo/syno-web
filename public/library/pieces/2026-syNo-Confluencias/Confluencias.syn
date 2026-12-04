@@ -44,7 +44,6 @@ root=(K N2 U0.08 D1.2
  35s110v0.65e0154'0.05
 )
 
-
 parta=({
  # I / UMBRAL: three continuous strands; fragile common attacks.
  s110v0'3>0.7'29>0.45'8p-0.55e1395
@@ -62,7 +61,6 @@ parta=({
  32a220v0.75p0.65e0254'0.32f6
 }r1.2)
 
-
 partb=({
  # II / DESDOBLAMIENTO: a moving canon, still tied to the opening cell.
  s110v0.45>0.8'40p-0.65>0.2'40e1395
@@ -77,7 +75,6 @@ partb=({
  20a330v0.9p0.65e0254'0.32f6
 }d0.31r2.2)
 
-
 partc=({
  # III / GRAVEDAD: a lower centre and a synchronized closing diaphragm.
  s82.5v0.65>0.85'40p-0.45e1395
@@ -90,7 +87,6 @@ partc=({
  38t165v0.8p0e0254'0.32f6
  38a165v0.8p0.65e0254'0.32f6
 }h6>1.2'40r3.5>1.5'40)
-
 
 partd=({
  # IV / CAIDA: the branches stretch into octave-related descending layers.
@@ -110,7 +106,6 @@ partd=({
  38.3t165v0.7p0e0254'0.4f6
  38.3a165v0.7p0.65e0254'0.4f6
 }r2)
-
 
 parte=({
  # V / GARGANTA: resonance takes the foreground; five attacks meet two returns.
@@ -143,7 +138,6 @@ parte=({
  32s330v1.85p0.65e0254'0.8f6
 }h3>0.1'32r2>6'40)
 
-
 partf=({
  # VI / MEMORIA: the same three strands finally agree, then disappear.
  s110v0.7'4>0.9'28>0'8p-0.5>0'32e0f5>1'40
@@ -159,7 +153,6 @@ partf=({
  28t110v0.55p0e0254'0.38f6
  28a110v0.55p0.65e0254'0.38f6
 }r4>0'40)
-
 
 # One rewrite: ABC -> AB CD EF. The pairs are opening/branching,
 # pressure/fall, throat/memory. Each binding lasts forty seconds.
