@@ -46,7 +46,7 @@
     return id;
   }
   export function open(id:PodId){
-    if(!api)return;let panel=api.getPanel(id==='editor'&&api.getPanel('editor')?session.activeDocumentId:id);
+    if(!api)return;if(session.zenPhase&&!zenBusy)zen(0);let panel=api.getPanel(id==='editor'&&api.getPanel('editor')?session.activeDocumentId:id);
     if(panel){panel.api.setActive();if(id==='editor'){activateEditorFile(panel.id);panel.view.content.element.querySelector<HTMLElement>('.cm-content')?.focus();}return;}
     const reference=api.getPanel('editor');
     panel=api.addPanel({id,component:id,title:id==='editor'?(session.editorFiles.find(f=>f.id==='editor')?.name??'score.syn'):titles[id],...(reference&&innerWidth>700?{position:{direction:'right' as const,referencePanel:reference}}:{})});
@@ -55,6 +55,26 @@
   export function toggle(id:PodId){if(!api)return;if(id==='editor'){open(id);return;}const panel=api.getPanel(id);if(panel)api.removePanel(panel);else open(id);}
   export function focus(){if(!api)return;open('editor');const panel=api.getPanel(session.activeDocumentId)??api.getPanel('editor')!;if(session.focusMode){api.exitMaximizedGroup();session.focusMode=false;}else{api.maximizeGroup(panel);session.focusMode=true;}focusEditor();}
   export function reset(){if(!api)return;api.clear();session.focusMode=false;open('editor');}
+  let zenBusy=false;
+  const zenHide=(panel:{group?:{element?:HTMLElement}},hidden:boolean)=>panel.group?.element?.classList.toggle('zen-hide',hidden);
+  /** Zen cycle: 1 fold no code · 2 fold + code · 3 world no code · 4 world + code · 0 normal. */
+  export function zen(phase:number){
+    if(!api)return;
+    session.zenPhase=phase;
+    if(phase===0){for(const panel of api.panels)zenHide(panel,false);api.exitMaximizedGroup();session.focusMode=false;session.infoHidden=false;return;}
+    zenBusy=true;
+    const ensure=(id:PodId)=>{let panel=api!.getPanel(id);if(!panel)open(id);return api!.getPanel(id);};
+    const worldPhase=phase===3||phase===4, showCode=phase===2||phase===4;
+    const target=worldPhase?ensure('world'):ensure('fold');
+    if(!target){zenBusy=false;return;}
+    for(const panel of api.panels)zenHide(panel,true);
+    zenHide(target,false);
+    if(showCode)for(const panel of api.panels)if(session.editorFiles.some(file=>file.id===panel.id))zenHide(panel,false);
+    api.exitMaximizedGroup();session.focusMode=false;
+    if(!showCode)api.maximizeGroup(target);
+    session.infoHidden=!worldPhase&&!showCode;
+    zenBusy=false;
+  }
   $effect(()=>{for(const file of session.editorFiles)api?.getPanel(file.id)?.api.setTitle(file.name);});
   onMount(()=>{
     ensureEditorFile();
@@ -110,3 +130,4 @@
   });
 </script>
 <div class="workspace" bind:this={container}></div>
+<style>:global(.zen-hide){display:none !important}</style>

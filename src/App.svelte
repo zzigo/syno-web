@@ -183,7 +183,7 @@
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
-    {name:'Toggle visuals-only mode',key:'Ctrl ⇧ M',run:toggleInfo},
+    {name:'Cycle zen · fold/world · code on/off',key:'Ctrl ⇧ Z',run:toggleInfo},
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -208,7 +208,8 @@
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
-  function toggleInfo(){session.infoHidden=!session.infoHidden;palette=false;if(!libraryPinned)library=false;if(session.infoHidden)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());else requestAnimationFrame(focusEditor);}
+  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0)requestAnimationFrame(focusEditor);else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
+  function toggleInfo(){setZen(((session.zenPhase??0)+1)%5);}
   async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{session.message='Fullscreen is unavailable in this browser window.';}}
   function save(){download(session.fileName,session.source,'text/plain');session.message='Score downloaded';}
   function togglePalette(){palette=!palette;query='';if(!libraryPinned)library=false;}
@@ -246,6 +247,7 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
       const emptyMode=emptyEditorShortcut(e);
       if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
+      if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.shiftKey&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;toggleInfo();}return;}
       const mixAction=mixerShortcut(e);
       if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleLoop();return;}
@@ -255,7 +257,7 @@
       else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();e.stopImmediatePropagation();void toggleFullscreen();}
       else if(((e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))||e.key==='Escape'){
         e.preventDefault();e.stopImmediatePropagation();stop();
-        if(e.key==='Escape'){shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
+        if(e.key==='Escape'){if(session.zenPhase)setZen(0);shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
       }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){e.preventDefault();e.stopImmediatePropagation();togglePalette();}
     };
     window.addEventListener('keydown',panic,{capture:true});
@@ -304,6 +306,7 @@
 </script>
 <svelte:window onkeydown={keydown}/>
 <div class="app-shell" class:embed-mode={embed.enabled} class:visuals-only={session.infoHidden}>
+  {#if session.zenPhase}<button type="button" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase}/4 · Esc</button>{/if}
   <header class="masthead">
     <div class="brand" title="synthetic Notation"><span class="brand-mark">sy<span>N</span>o</span></div>
     <EnvelopeMini/>
