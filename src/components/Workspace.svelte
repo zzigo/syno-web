@@ -56,27 +56,27 @@
   export function focus(){if(!api)return;open('editor');const panel=api.getPanel(session.activeDocumentId)??api.getPanel('editor')!;if(session.focusMode){api.exitMaximizedGroup();session.focusMode=false;}else{api.maximizeGroup(panel);session.focusMode=true;}focusEditor();}
   export function reset(){if(!api)return;api.clear();session.focusMode=false;open('editor');}
   let zenBusy=false;
-  let zenStyled:HTMLElement[]=[];
-  const zenClear=()=>{for(const element of zenStyled){element.style.cssText='';element.classList.remove('zen-overlay','zen-fullscreen');}zenStyled=[];};
-  /** Zen states: 1 normal · 2 fold full screen, no code · 3 code over the fold (live coding) · 4 world, no code · 5 code over the world. */
+  let zenGroups:HTMLElement[]=[];
+  const zenForget=()=>{for(const element of zenGroups)element.classList.remove('zen-none','zen-full','zen-code');zenGroups=[];};
+  /** Zen states: 1 normal · 2 fold, no code · 3 code over the fold · 4 world, no code · 5 code over the world. */
   export function zen(phase:number){
     if(!api)return;
     session.zenPhase=phase;
-    zenClear();api.exitMaximizedGroup();session.focusMode=false;
+    zenForget();api.exitMaximizedGroup();session.focusMode=false;
     if(phase===0){session.infoHidden=false;return;}
     zenBusy=true;
     const groupOf=(panelId:string|undefined)=>{const panel=panelId?api!.getPanel(panelId):undefined;return panel?.group.element;};
     const editorGroup=()=>session.editorFiles.map(file=>groupOf(file.id)??groupOf('editor')).find(Boolean);
-    if(phase===1){for(const panel of api.panels)zenStyled.push(panel.group.element);for(const element of zenStyled)element.style.display='none';session.infoHidden=true;zenBusy=false;return;}
-    if(phase===2){ensurePod('world');for(const panel of api.panels)zenStyled.push(panel.group.element);for(const element of zenStyled)element.style.display='none';const world=groupOf(api.getPanel('world')?.id);if(world){world.style.cssText='display:block;position:fixed;inset:0;z-index:20';world.classList.add('zen-fullscreen');zenStyled.push(world);}session.infoHidden=false;zenBusy=false;return;}
-    if(phase===3){for(const panel of api.panels)zenStyled.push(panel.group.element);for(const element of zenStyled)element.style.display='none';const editor=editorGroup();if(editor){editor.style.cssText='display:block;position:fixed;inset:0;z-index:20';editor.classList.add('zen-overlay');zenStyled.push(editor);}session.infoHidden=false;zenBusy=false;return;}
-    // 4 and 5 stack world behind an overlay editor
+    const groups=()=>[...new Set(api!.panels.map(panel=>panel.group.element))];
+    const hideAll=()=>{for(const element of groups()){element.classList.add('zen-none');zenGroups.push(element);}};
+    if(phase===1){hideAll();session.infoHidden=true;zenBusy=false;return;}
+    if(phase===2){const editor=editorGroup();hideAll();if(editor){editor.classList.remove('zen-none');editor.classList.add('zen-code');zenGroups.push(editor);}session.infoHidden=false;zenBusy=false;return;}
     ensurePod('world');
-    for(const panel of api.panels)zenStyled.push(panel.group.element);
-    for(const element of zenStyled)element.style.display='none';
     const world=groupOf(api.getPanel('world')?.id);
-    if(world){world.style.cssText='display:block;position:fixed;inset:0;z-index:20';world.classList.add('zen-fullscreen');zenStyled.push(world);}
-    if(phase===5){const editor=editorGroup();if(editor){editor.style.cssText='display:block;position:fixed;inset:0;z-index:21';editor.classList.add('zen-overlay');zenStyled.push(editor);}}
+    if(phase===3){hideAll();if(world){world.classList.remove('zen-none');world.classList.add('zen-full');zenGroups.push(world);}session.infoHidden=false;zenBusy=false;return;}
+    const editor=editorGroup();hideAll();
+    if(world){world.classList.remove('zen-none');world.classList.add('zen-full');zenGroups.push(world);}
+    if(editor){editor.classList.remove('zen-none');editor.classList.add('zen-code');zenGroups.push(editor);}
     session.infoHidden=false;zenBusy=false;
   }
   const ensurePod=(id:PodId)=>{if(!api!.getPanel(id))open(id);};

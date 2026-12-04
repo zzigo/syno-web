@@ -486,15 +486,6 @@ R453@pog t110v2i3e1354'0.8</pre><p>g is an XYZ target: @gov means X generator fa
 </details>
 
 <details>
-<summary>Input · i, channel trim, mic and effects</summary>
-
-<h3>Input · i, channel trim, mic and effects</h3><pre>!i1=(0.9)
-id0.3v3e0'30
-ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses its second physical channel, not a second device; channels 1–8 are supported when the device exposes them. Input permission is requested only on explicit Play of an input score. !i1=(0.9) sets a 0–1 input trim; v retains the 0–9 voice scale; input defaults to v9, unity before trim and master level. id3 is channel 1 with a three-second delay; ih3 is channel 1 with chopper h3. Bare input uses an eight-second gate and no ADSR. A timed effect supplies its gate when no separate note duration is written: <code>2i1h.1p1&gt;-1'0.5</code> starts at 2 seconds and lasts 0.5 seconds, like the constant-pan form. Write <code>2i1h.1p1&gt;-1'0.5'8</code> to sweep in 0.5 seconds while keeping input open for 8 seconds. Stop releases the microphone tracks. New input routing needs Play; it is not activated by a background mutation. Here i is an input atom; after an oscillator it remains FM index, as in s220:s55i2.</p>
-
-</details>
-
-<details>
 <summary>Time · duration, onset and pulse</summary>
 
 <h3>Time · duration, onset and pulse</h3><pre>!b60
@@ -1314,6 +1305,15 @@ prob=[=clip(.5+.4sin($n*.2),.05,.95)]
 </details>
 
 <details>
+<summary>Input · i, channel trim, mic and effects</summary>
+
+<h3>Input · i, channel trim, mic and effects</h3><pre>!i1=(0.9)
+id0.3v3e0'30
+ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses its second physical channel, not a second device; channels 1–8 are supported when the device exposes them. Input permission is requested only on explicit Play of an input score. !i1=(0.9) sets a 0–1 input trim; v retains the 0–9 voice scale; input defaults to v9, unity before trim and master level. id3 is channel 1 with a three-second delay; ih3 is channel 1 with chopper h3. Bare input uses an eight-second gate and no ADSR. A timed effect supplies its gate when no separate note duration is written: <code>2i1h.1p1&gt;-1'0.5</code> starts at 2 seconds and lasts 0.5 seconds, like the constant-pan form. Write <code>2i1h.1p1&gt;-1'0.5'8</code> to sweep in 0.5 seconds while keeping input open for 8 seconds. Stop releases the microphone tracks. New input routing needs Play; it is not activated by a background mutation. Here i is an input atom; after an oscillator it remains FM index, as in s220:s55i2.</p>
+
+</details>
+
+<details>
 <summary>MIDI IN · channels, arp from a note (planned, not implemented)</summary>
 
 <div class="eyebrow">PLANNED · NOT IMPLEMENTED</div><h3>MIDI IN</h3><p>The next input path: a live keyboard feeds the score. Nothing on this page sounds today; it documents the accepted design. Today's executable arp is the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
@@ -1331,6 +1331,25 @@ instA=sm1nvm1v</pre><p><b>!mlist</b> lists the MIDI input devices when evaluated
 s[n3 1 2 3 4?1['arp5']]'n1     10% of the time</pre><h3>Rhythm durations (also planned)</h3><pre>s[n4 1 2 3 4]:n4                  every cell a quarter
 s[n4 1 2 3 4]:[n4 n8 n8 n4 n4]    one duration per cell
 s[n4 1!2 2 3 4]'n1                relative weights inside the total</pre><p><b>:</b> sets absolute cell durations, <b>!</b> sets relative weights, <b>)</b> stays the single-event count, <b>*</b> stays arguments. Full plan: <code>docs/midi-in/README.md</code>.</p>
+
+</details>
+
+<details>
+<summary>Input + MIDI · one page for both signal paths</summary>
+
+<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today; the MIDI path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>, fields <code>m1n/m1v/m1g</code>) is planned and marked so in its own section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
+ih3r3v3e0'30                     a mic or line input, chopped and reverberated
+
+instA=sm1nvm1v                  planned MIDI instrument: sine, note and velocity from the key
+instA'arp7'/2)3                 planned: fifths as echoes of the played note</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. While the MIDI path is not implemented, the same instrument can be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
+i2'8                            channel 2 (a second channel, not a second device)
+!i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · planned</h3><pre>!mlist                          list MIDI input devices when evaluated
+!mdev=1                         select device 1 (or "name")
+m1n  m1v  m1g                   note, velocity, gate of channel 1
+instA=sm1nvm1v                  sine at the note, volume from velocity
+'arp                            tap: the note, repeated
+'arp7'/2)3                      fifths as echoes, half the parent each
+s[n3 1 2 3 4'arp5]'n1           local arp on one cell</pre><p>Nothing here sounds yet: it documents the accepted syntax so the implementation can follow. The executable arp today is the chord arp, <code>s[cm gm]'arp5s</code>. Full plan: <code>docs/midi-in/README.md</code>.</p>
 
 </details>
 <!-- SYNO_HELP_END -->
