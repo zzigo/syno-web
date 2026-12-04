@@ -25,18 +25,20 @@ s[n3 1 2 3 4'arp5]'n1  # the 4th cell echoes a fourth up, then a fifth, …
 'arp <interval> [ ' <unit> ] [ ) <count> ]
 ```
 
-- **interval**: signed semitones, `-36…36`, default `7`. The steps accumulate:
-  step *k* is at `k × interval` from the seed note (0, +7, +14, …). `'arp0` is
-  a tap: the same note repeated.
-- **unit**: after another `'`, the duration of each step.
-  - `/N` = the parent gate divided by N (N 1–16): `'/2` = half the note,
-    `'/3` = a triplet of the note, `'/1` = the note itself;
-  - a written figure (`n4`, `n8`, `b1`) = that figure at the written tempo;
-  - a literal in seconds (`.25`).
-  Default `/2`.
-- **count**: `)N` after the unit, 1–64; default `3`.
-- Defaults law: bare `'arp` = `'arp7'/2)3` — fifths at half the parent, three
-  times (the composer's expression).
+- **interval**: signed semitones, `-36…36`, **default `0`**: a single note
+  defaults to TAP (the note repeated), not to a fifth. Steps accumulate: step
+  *k* is at `k × interval` (0, +7, +14, …). `'arp7` is the fifth ladder;
+  `'arp5` the fourths; `'arp-12` octaves down.
+- **unit**: after another `'`, the duration of each step. Three forms, all
+  accepted: `/N` = the parent gate divided by N (`/2` half, `/3` triplet,
+  `/1` the note itself); a written figure (`n4`, `n8`, `b1`); and literal
+  seconds (`.25`, milliseconds). Default `/2`.
+- **count**: `)N` after the unit, 1–64; default `3`. The parenthesis form is
+  chosen because it reads as "this one event, repeated N times"; `*` stays
+  reserved for function arguments.
+- Defaults law: bare `'arp` = `'arp0'/2)3` — three taps at half the parent.
+  `'arp7'/2)3` — fifths at half the parent, three times — is the composer's
+  example, written in full.
 - Steps extend the score past the parent's gate (echoes, like the impro pod's
   taps), unless the count and unit fit inside it. The exact clip/extension rule
   is open.
@@ -44,13 +46,20 @@ s[n3 1 2 3 4'arp5]'n1  # the 4th cell echoes a fourth up, then a fifth, …
 Examples:
 
 ```
-'arp                    # 0 +7 +14, each half the parent gate
-'arp5'/2)3              # fourths (5, 10, 15)
-'arp0'/2)3              # three taps on the note
+'arp                    # TAP: the note, three times at half the parent
+'arp7'/2)3              # fifths: 0 +7 +14, each half the parent gate
+'arp5'/2)3              # fourths: 0 +5 +10
 'arp-12'/1)2            # octave down, each the parent's length
 'arp7'n8)4              # fifths, each an eighth note
 'arp7'0.25)4            # fifths, each 250 ms
+'arp7l'/2              # loop: up the fifths and back (the l we already have)
+'arp[0 7 14 7 0]        # explicit interval list, discrete 12-TET for notes
 ```
+
+The interval **list** is cheap and wanted: in a note/sequence context it is a
+list of discrete 12-TET transpositions from the seed, and `l` then loops it up
+and back. In a chord context the numbers stay chord-tone **indices**, never
+semitones: the two contexts keep two different kinds of number.
 
 ## 3. Local application
 
@@ -79,32 +88,44 @@ position).
 | `arpB` (up and back) | later: a direction token, `'arp7b` or a sign list |
 | `rep/every/stretch/decay/tail` | later: rhythm/echo modifiers on `'arp` |
 
-## 5. The rhythm-duration problem (parked)
+## 5. The rhythm-duration problem
 
 The composer's "most annoying" case:
 
 ```
-s[n4 1 2 3 4]'n1      # n1 is the duration of the whole series …
+s[n4 1 2 3 4]'n1      # n1 is the duration of the whole series, cells divide it
 ```
 
-… but there is no way to say how long **each** cell lasts. The rhythm operator
-(`'`) currently sets a total or a figure, and `<`/`>` are reserved for
-interpolation. Candidates:
+Strudel does this in mini-notation: the cycle is divided evenly by default,
+`@` elongates one event's weight (`"bd@2 sd"`), `!` repeats an event, `_`
+shortens, `[]` subdivides. In syNo `@` is the scalar prefix, `_` is the score
+mark and `*` is function arguments, so those spellings are out.
 
-1. **Cell durations in the rhythm operator**: a list of fractions, one per cell:
-   `s[n4 1 2 3 4]'[1/8 1/8 1/4 1/4 1/4]` (or with figures: `'[n8 n8 n4 n4 n4]`).
-2. **Per-cell annotation inside the sequence**: `n4 1:1/8 2:1/8 3:1/4 4:1/4`
-   (colon is already FM/argument territory; risky).
-3. **Parent-relative fractions in the cell suffix**: `1/8` written after a cell
-   means "a fraction of the parent gate": `s[n4 1/8 2/8 3/4 4/4]`.
-4. **Strudel/Tidal-style postfixes on figures**: `n8@3` (hold ×3), `n8!3`
-   (repeat), `n8_` (shorten), adapted to the one-character law.
-5. **Duration distribution**: `'n1/5` = five equal parts, and a deviation list
-   for the exceptions.
+The composer's two candidates were `:4n` and `!4n` after the bracket. Proposal:
 
-The composer mentioned Strudel/Tidal's functions and `<`/`>` being reserved; the
-design needs a music-literate rhythm layer, not more number parsing. Decision
-deferred: this document records the need and the candidates.
+**A. `:` after the sequence = the duration of each cell.**
+```
+s[n4 1 2 3 4]:n4       # every cell lasts a quarter note
+s[n4 1 2 3 4]:n8       # every cell an eighth
+s[n4 1 2 3 4]:[n4 n8 n8 n4 n4]   # a written list, one duration per cell
+```
+Reads "its duration is"; after a `]` a colon cannot be the FM/vocoder colon, so
+the context is unambiguous. The total becomes the sum.
+
+**B. `!` inside a cell = a relative weight (Strudel's `@`).**
+```
+s[n4 1!2 2 3 4]'n1     # the second cell weighs twice as much; the total stays n1
+```
+Keeps the written total; the weights divide it proportionally. `!` is free
+inside brackets (a message prefix only at score level), and reads as "stronger,
+longer".
+
+**Proposal: both, with different jobs.** `:` sets absolute cell durations (the
+common case: every cell a figure, or a written list); `!` sets relative weights
+inside a sequence whose total is already declared by `'`. `)` stays the
+single-event count of `'arp`; `*` stays arguments.
+
+This is the intuitive decision requested; the alternative is `:` only.
 
 ## 6. Questions for the composer
 
