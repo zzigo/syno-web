@@ -70,7 +70,8 @@
 #   The clock in the header shows the whole performance.
 #
 # MUSIC · written per scene from a seed, never a sustained bed: twelve-tone
-#   rows spread over sine, triangle, square and saw in several octaves,
+#   rows spread over sine, triangle, square and saw in several octaves; the
+#   opera cues aria, litania, tutti, corale, finale and coda join the moods
 #   polytonal chords (two triads a tritone or a semitone apart, in different
 #   timbres), irregular durations. The cue follows the tension (rows, polychords,
 #   irregular pulse, rows + clusters). Under it, a texture drawn from syNo's own
@@ -96,4 +97,4 @@
 #   voices, much slower. Prosody, captions and DBAP work with both.
 
 !&dpsk !tts say
-x&[three bodies wait in one room for someone who never comes; it starts as a light comedy of manners and slowly turns into a quiet tragedy; mostly Spanish, one figure speaks German; lang es+de; arc 1>3>8>2'600; day 3600]
+x&[an opera for three bodies in one room, in seven numbers: aria, litania, tutti, corale, solo, finale, coda; it starts as a light comedy of manners and slowly turns into a quiet tragedy, and the last number is the end of the story: nobody waits any more; the figures walk, cross the room, approach and withdraw; at least a third of the lines are sung over a carrier, and the choir answers in the tutti; the camera keeps moving: wide scrolls of the room, travelling with whoever walks, close-ups on whispers; the objects are physical bodies that fall, bounce and knock the floor and the walls; after the finale the film shows its credits with the three character names and the model that directed; mostly Spanish, one figure speaks German; lang es+de; arc 1>3>8>3'900; day 3600]

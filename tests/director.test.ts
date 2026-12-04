@@ -145,5 +145,5 @@ test('languages from the prompt: lang en+nb, locale codes and named languages',a
 test('every scene carries a drawn texture that fits it and compiles',async()=>{
   let source=start;
   for(let i=0;i<8;i++){const {source:next}=await ok(source,i?interlude(readState(source)!):first);source=next;
-    const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);assert.ok(score.duration<=readState(source)!.clock+.6);}
+    const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);assert.ok(score.duration<=readState(source)!.clock+.6+(score.world?.credits?60:0),'credits may extend the tail');}
 });

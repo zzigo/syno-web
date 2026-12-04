@@ -54,6 +54,12 @@ export const MUSIC={
   while(t<S-.1&&out.length<120){out.push(`${f1(t)}${TIMBRES[(i>>1)%4]}${hz(base,tones[i%12]+(i%3?0:12))}'${f1(Math.min(.09,S-t))}v${f1(.28+.12*(i%2))}e0151p${f1((i%5)/2-1)}`);t+=cell[i%4];i++;}
   return `(${out.join(' ')})`;},
  tension:(S:number,seed:string)=>{const r=rng(seed+':tension'),base=hz(146.8,Math.floor(r()*12));return `(${[...rowMelody(r,S,base,2.2,.24),...polychords(r,S,base/2,.12)].join(' ')})`;},
+ // Opera shapes: the form of a scene, not a mood.
+ aria:(S:number,seed:string)=>{const r=rng(seed+':aria'),base=hz(220,Math.floor(r()*12));return `(${rowMelody(r,S,base,1.1,.26).join(' ')})`;},
+ litania:(S:number,seed:string)=>{const r=rng(seed+':litania'),base=hz(164.8,Math.floor(r()*12)),tones=[0,3,5,7,10,7,5,3],out:string[]=[];let t=0;while(t<S-.1&&out.length<140){out.push(`${f1(t)}t${hz(base,tones[out.length%8])}'${f1(Math.min(.55,S-t))}v.2e0253r3`);t+=.6;}return `(${out.join(' ')})`;},
+ tutti:(S:number,seed:string)=>{const r=rng(seed+':tutti'),base=hz(130.8,Math.floor(r()*12));return `(${[...rowMelody(r,S,base,1.4,.26),...polychords(r,S,base/2,.16)].join(' ')})`;},
+ finale:(S:number,seed:string)=>{const r=rng(seed+':finale'),base=hz(110,Math.floor(r()*12));const chord=(t:number)=>`${f1(t)}a${hz(base,[0,3,7,12,15,19].map(x=>x+Math.floor(r()*3))[0])}'${f1(Math.min(2.2,S-t))}v.24r4`;const out:string[]=[];let t=0;while(t<S-.1&&out.length<40){out.push(chord(t));t+=2.2;}return `(${out.join(' ')})`;},
+ coda:(S:number,seed:string)=>{const r=rng(seed+':coda'),base=hz(164.8,Math.floor(r()*12));return `(${rowMelody(r,S,base,2.6,.14).join(' ')})`;},
 } as const;
 export type MusicCue=keyof typeof MUSIC;
 /** Object voices: what an object sounds like when it is found (and, quietly, while it waits). */
@@ -189,7 +195,7 @@ Operations (in scene order):
 {"op":"sheet","name":"rosa","desire":"...","fear":"...","relation":{"to":"gelb","feeling":"..."}}  update what a character wants, fears or feels
 {"op":"object","name":"llave","kind":"cube|sphere","at":[x,z],"meaning":"what it means in the story","sound":"bell|glass|wood|metal|hum|pulse"}  place an object that matters; it hints at itself with its sound
 {"op":"find","name":"rosa","object":"llave"}  a character walks to an object and finds it: its sound rings out
-{"op":"env","preset":"sunrise|sunshine|sunset|night"} · {"op":"music","cue":"silence|drone|chorale|pulse|tension"} · {"op":"shot","kind":"wide|close|zoom|track|orbit|low|side|top","target":"rosa"}
+{"op":"env","preset":"sunrise|sunshine|sunset|night"} · {"op":"music","cue":"${Object.keys(MUSIC).join("|")}"} · {"op":"shot","kind":"wide|close|zoom|track|orbit|low|side|top","target":"rosa"}
 Music, default prosody and cutting follow the tension when you do not set them. Names: lowercase letters, 2–10 characters. Lines are short and speakable; no stage directions inside text. Let desires and fears drive what characters say and do.
 PACE: this is live theatre, not a mood piece. Start in the middle of the action. Every scene has 3–5 lines of real exchange (characters answer each other) and changes something: new information, a decision, an arrival, a departure, a found object. By scene 3 the conflict is clear. Prosody is rare: most lines have none; whisper or shout at most once per scene, only when it means something. Every 3 or 4 scenes place or find an object that matters to the story.`;
 
@@ -390,6 +396,17 @@ export function stageScene(previous:DirectorState,proposal:Proposal,options:Step
  state.recent=[...state.recent,...lines.map(({who,text,prosody})=>({who,text,...(prosody?{prosody}:{})}))].slice(-8);
  state.scene++;state.clock+=seconds;
  if(proposal.intent==='interlude')state.interludes=(state.interludes??0)+1;
+ // Nobody stands still: characters without a move op walk a small pacing loop of their own.
+ const pace=rng(`${state.scene}:pacing`);
+ for(const m of state.cast){
+  if(paths.has(m.name)||exiting.includes(m))continue;
+  const steps:{at:number;to:[number,number];seconds:number}[]=[];
+  const span=Math.max(2,Math.min(8,seconds/3)),t0=.4+pace()*1.2,legs:[number,number][]=[[.8,0],[.8,.8],[0,.8],[0,0]];
+  let t=t0;
+  for(const [dx,dz] of legs){const at=t;t=Math.min(seconds-.1,t+span);if(t-at<.2)break;
+   steps.push({at,to:[Math.max(-ROOM[0]/2+.5,Math.min(ROOM[0]/2-.5,m.x+dx)),Math.max(-ROOM[2]/2+.5,Math.min(ROOM[2]/2-.5,m.z+dz))],seconds:t-at});}
+  if(steps.length)paths.set(m.name,{from:[m.x,m.z],steps});
+ }
  return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering,found,placed,...(daySpan?{daySpan}:{})};
 }
 
@@ -417,9 +434,11 @@ function pathProgram(name:string,member:{x:number;z:number},scene:Scene){
  if(scene.seconds>t+.05)parts.push(`${at(member.x,member.z)}'${f1(scene.seconds-t)}`);
  return `,\n    path[${parts.join(' ')}]`;
 }
-function lyric(line:Scene['lines'][number]){
+function lyric(line:Scene['lines'][number],sung=false){
  const tag=`@${line.voice}:${line.lang}${line.prosody?.length?'/'+line.prosody.join('/'):''}`;
- return `${f1(line.at)}l_[${tag} ${line.text}]v${line.v}'${f1(line.seconds)}r${line.r}`;
+ // A sung line: the same phrase through a carrier, blended 30% vocoded (w3) — the opera voice.
+ const carrier=sung?`:s${Math.round(220*(1+((line.text.length%5)*.25)))}w3`:'';
+ return `${f1(line.at)}l_[${tag} ${line.text}]${carrier}v${line.v}'${f1(line.seconds)}r${line.r}`;
 }
 /** Shots cut on the lines and never stand still: each beat gets a shot of a different kind from the
     one before, moving shots (track, orbit) alternate with framed ones (close, side, low, zoom), a
@@ -444,13 +463,19 @@ function camProgram(scene:Scene,seed:string){
  if(!shots.length)shots.push(`orbit[room0,6,.4]'${f1(scene.seconds)}`);
  return shots.join(' ');
 }
+/** The film credits: characters, craft, and the model that directed. */
+function creditsBlock(state:DirectorState,prompt:string){
+ const model=/!&dpsk\b/.test(prompt)?'DeepSeek chat (dpsk)':(prompt.match(/!&ollama:([\w.\-]+)/)?.[1]?`Ollama ${prompt.match(/!&ollama:([\w.\-]+)/)![1]}`:'local model');
+ const names=state.cast.map(member=>`Character, ${member.name} (${member.figure})`);
+ return ['A FILM FOR THREE BODIES','',...names,'','Direction, syNo x& director','Libretto and score, syNo','Figures, Library GLB','Voice, Kokoro with espeak-ng','Sound, syNo synthesis · DBAP spatialisation',`Direction model, ${model}`,'','synthetic Notation · 0BSD'];
+}
 /** The whole block: state, log, each character's sound (lines, motif, steps), music, the x[] scene. */
 export function writeBlock(scene:Scene,log:string[],prompt:string){
  const s=scene.state,out:string[]=[`${DIRECTOR_OPEN} · scene ${s.scene} · ${f1(scene.seconds)} s · edits outside these marks stay yours`];
  out.push(`#& state ${JSON.stringify(s)}`);for(const line of log.slice(-6))out.push(line);
  out.push(`# ${s.intent??''}`.trimEnd());
  const groups=new Map<string,string[]>(),add=(who:string,item:string)=>{const list=groups.get(who)??[];list.push(item);groups.set(who,list);};
- for(const line of scene.lines)add(line.offstage?`${line.who}_off`:line.who,lyric(line));
+ scene.lines.forEach((line,index)=>add(line.offstage?`${line.who}_off`:line.who,lyric(line,index%3===0)));
  const everyone=[...s.cast,...scene.exiting];
  for(const m of everyone){
   const sheet=s.sheets?.[m.name],enter=scene.entering.find(e=>e.name===m.name);
@@ -463,6 +488,7 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
  for(const o of s.objects??[]){const f=scene.found.find(x=>x.object===o.name);if(f)objectSound.set(o.name,`${f1(f.at)}(${OBJECT_SOUNDS[o.sound]})`);else if(!o.found)objectSound.set(o.name,`${f1(1+hash(o.name+s.scene)%Math.max(1,Math.floor(scene.seconds-2)))}(${OBJECT_SOUNDS[o.sound]})`);}
  for(const [who,list] of groups)out.push(`${who==='narrator'?'d_narr':'d_'+who}=(${list.join(' ')})`);
  for(const [name,item] of objectSound)out.push(`s_${name}=(${item})`);
+ out.push("s_body=(n1'.07v.32f3e0151 .16n1'.05v.22f3e0151)");
  const cue=MUSIC[scene.music](scene.seconds,`${prompt}:${s.scene}`);if(cue)out.push(`m_cue=${cue}`,'m_cue');
  out.push(...texture(`${prompt}:${s.scene}`,s.tension,scene.seconds));
  if(groups.has('narrator'))out.push('d_narr');
@@ -476,6 +502,12 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
   out.push(`  asset[${m.figure},${at(m.x,m.z)},2,name[${m.name}]${sound}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
  }
  for(const o of s.objects??[])out.push(`  ${o.kind}[${at(o.x,o.z,o.kind==='cube'?.2:.3)},${o.kind==='cube'?.35:.25},name[o_${o.name}]${objectSound.has(o.name)?`,sound[s_${o.name}]`:''}]`);
+ // Physical bodies: with story objects on stage, inertia/gravity/bouncing bodies add foley.
+ if((s.objects??[]).length){
+  out.push(`  sims[${at(-1.6,1.6)},.9,seed[${41+s.scene}],evolve[2,4],name[body0],sound[s_body]]`);
+  if(s.scene>=3)out.push(`  sims[${at(1.8,-1.4)},.8,seed[${73+s.scene}],evolve[2,4],name[body1],sound[s_body]]`);
+ }
+ if(s.scene>=6)out.push(`  credits[scroll'1,1.4\n    ${creditsBlock(s,prompt).join('\n\n    ')}\n  ]`);
  // Voices from behind the door: a known character who is not on stage.
  for(const who of [...groups.keys()].filter(k=>k.endsWith('_off')))out.push(`  sphere[${at(.15,DOOR[1],1.6)},.02,name[${who}],sound[d_${who}]]`);
  out.push(`  cam[${camProgram(scene,`${prompt}:${s.scene}`)}]`,']');
