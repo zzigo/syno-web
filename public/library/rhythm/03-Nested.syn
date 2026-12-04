@@ -2,4 +2,4 @@
 # The second divides in two, the third in three, the fourth in five.
 !b90
 uPEN o165
-s[n1 [2 3] [1 3 4] [5 4 3 2 1]]v1.5e0254'n4
+s[n1 [2 3] [1 3 4] [5 4 3 2 1]]v1.5e0254:n4

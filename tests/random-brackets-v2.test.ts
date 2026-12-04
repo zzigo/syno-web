@@ -12,8 +12,8 @@ test('colon intervals and open ends retain intermediate values and domain defaul
 });
 test('choices apply to duration, pan, continuous controls and nested sequence cells',()=>{
  for(let cycle=0;cycle<12;cycle++){
-  const s=compile("!sa s[300,400,500]'?[0.1,1]v?[1,3,5]p?[-1,0,1]h?[0.1,2,4]",3181,cycle);assert.deepEqual(s.diagnostics,[]);assert.ok(s.events.every(e=>[.1,1].some(d=>Math.abs(d-e.dur)<1e-9)&&[1,3,5].includes(e.volume.start)&&[-1,0,1].includes(e.pan.start)&&[.1,2,4].includes(e.chop!)));
-  const cell=compile("!sa s[?[100,200,400] 500]v[?[:4] 2]'0.2",3181,cycle);assert.deepEqual(cell.diagnostics,[]);assert.ok([100,200,400].includes(cell.events[0].freq.start));assert.ok(cell.events[0].volume.start>=0&&cell.events[0].volume.start<=4);
+  const s=compile("!sa s[300,400,500]:?[0.1,1]v?[1,3,5]p?[-1,0,1]h?[0.1,2,4]",3181,cycle);assert.deepEqual(s.diagnostics,[]);assert.ok(s.events.every(e=>[.1,1].some(d=>Math.abs(d-e.dur)<1e-9)&&[1,3,5].includes(e.volume.start)&&[-1,0,1].includes(e.pan.start)&&[.1,2,4].includes(e.chop!)));
+  const cell=compile("!sa s[?[100,200,400] 500]v[?[:4] 2]:0.2",3181,cycle);assert.deepEqual(cell.diagnostics,[]);assert.ok([100,200,400].includes(cell.events[0].freq.start));assert.ok(cell.events[0].volume.start>=0&&cell.events[0].volume.start<=4);
  }
  assert.deepEqual(compile('?[s,a]220').diagnostics,[]);
 });

@@ -9,8 +9,8 @@
 uDOR oA220
 
 # Two contrasting polyphonic voices
-tenor = ((s[n 1 3 5 7]e0154'n4p-0.5v3)2)
-soprano = ((t[n 8 10 12 10]e0254'n8p0.5v2)4)
+tenor = ((s[n 1 3 5 7]e0154:n4p-0.5v3)2)
+soprano = ((t[n 8 10 12 10]e0254:n8p0.5v2)4)
 
 # Shared acoustic bus: 12-second cathedral tail + 250ms stereo echo
 {

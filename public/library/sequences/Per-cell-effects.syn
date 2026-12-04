@@ -10,12 +10,12 @@
 # interpolates inside its own step; per-cell delay/reverb then need .
 !b104
 ;swept-cell
-a[m 33 40f9>1 45 40p-1<1]'0.3v4e0
+a[m 33 40f9>1 45 40p-1<1]:0.3v4e0
 ;long-sweep
-a[m 33 40f9>2 45 40f2<9 33]'0.3v3f9e0
+a[m 33 40f9>2 45 40f2<9 33]:0.3v3f9e0
 ;articulated
 
-a[m 33 40f9>1 45 40v3^7d0.05]'0.3v4e0
+a[m 33 40f9>1 45 40v3^7d0.05]:0.3v4e0
 ;drums
 
-s[bd sdp-1>1 hh.f9>3 bd]'0.25v5
+s[bd sdp-1>1 hh.f9>3 bd]:0.25v5

@@ -6,7 +6,7 @@
 #   8d.6>0'2      a tear that heals in 2 s
 #   11d1 11h8     a full break, strobe doubled; 12d0 12h0 clean again
 !b120
-beat=((s[bd hh sd hh]'n8v4)16)
+beat=((s[bd hh sd hh]:n8v4)16)
 beat
 x[room0[6,4,6]
   asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[marsch]]

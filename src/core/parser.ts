@@ -158,7 +158,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
@@ -207,7 +207,7 @@ class Reader {
   scalars = new Map<string,ScalarDef>();
   paramDefaults:(number|undefined)[]=[];
   sampleDefs = new Map<string, string[]>();
-  constructor(private text: string) {}
+  constructor(private text: string, public trace?: CompileTrace) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
   peek() { return this.text[this.p] || ''; }
   spaces() {
@@ -412,6 +412,54 @@ class Reader {
       if (cell.children) this.validateConnectedGroup(cell.children);
       if (cell.layers) for (const layer of cell.layers) this.validateConnectedGroup(layer);
     }
+  }
+  /** Any parameter list defines a sequence clock on this sound. */
+  hasSoundSequence(result: Ast & {kind:'sound'}): boolean {
+    return [result.freq,result.pan,result.volume,result.filter,result.chop,result.index].some(setting=>!!setting?.sequence);
+  }
+  /** After `:`, a bracketed list with one time per cell. */
+  cellDurationListAhead(): boolean {
+    const rest=this.text.slice(this.p);
+    if(!rest.startsWith('['))return false;
+    const body=rest.match(/^\[([^\]]*)\]/)?.[1];
+    if(body===undefined)return false;
+    return /^(?:\s*(?:[nb]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?)?)\s*,?)+$/.test(body);
+  }
+  /** After `:`, a written time (list, control, random, parameter or path) means cell durations, not FM. */
+  cellDurationAhead(): boolean {
+    const rest=this.text.slice(this.p);
+    if(rest.startsWith('[')){
+      if(this.cellDurationListAhead())return true;
+      if(/^\[\s*=/.test(rest))return true;
+      const name=rest.match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1];
+      return !!name&&this.controlNames.has(name);
+    }
+    return /^(?:[nb]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?)?|\?|\*|@)/.test(rest);
+  }
+  readCellDurationList(): number[] {
+    if(this.peek()!=='[')return [this.time(this.tempo)];
+    this.p++;const values:number[]=[];
+    while(this.peek()&&this.peek()!==']'){
+      while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
+      if(this.peek()===']')break;
+      values.push(this.time(this.tempo));
+      while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
+      if(values.length>128)this.error('At most 128 per-cell durations.');
+    }
+    if(this.peek()!==']')this.error('Close the per-cell duration list with ].');
+    this.p++;
+    if(!values.length)this.error('A per-cell duration list needs at least one time.');
+    return values;
+  }
+  /** The written time after a sound: gate, random choice, parameter or path. */
+  readDurationSetting(result: Ast & {kind:'sound'}): void {
+    result.durationPath=undefined;result.durationValue=undefined;
+    const tempo=hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo;
+    if(this.peek()==='['&&(this.text[this.p+1]==='='||this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]&&this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)![1]))){result.durationControl=this.controlBracket();result.duration=1;result.durationRange=undefined;result.durationChoices=undefined;}
+    else if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
+    else if(this.peek()==='?'){
+      const spec=this.randomSpec([.1,2],[.001,MAX_TIME_SECONDS]);result.durationChoices='choices'in spec?spec.choices:undefined;const range:[number,number]='choices'in spec?[Math.min(...spec.choices),Math.max(...spec.choices)]:spec.range;result.durationRange=range;result.duration=range[1];
+    }else {result.duration=this.time(tempo);result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;if(this.peek()==='>'||this.peek()==='<'){const direction=this.peek(),values=[result.duration];while(this.peek()==='>'||this.peek()==='<'){if(this.peek()!==direction)this.error('Use one direction throughout a time path.');this.p++;values.push(this.time(tempo));if(values.length>16)this.error('Time paths support at most 16 values.');}if(direction==='<')values.reverse();result.duration=values[0];result.durationEnd=values.at(-1);if(values.length>2)result.durationPath=values;}}
   }
   /** A per-cell `'arp…` or its conditional `?N['arp…']` form, parsed after a cell. */
   sequenceCellArp(cell: Cell): void {
@@ -1985,6 +2033,15 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       if(op==='&'){this.p--;captureParamAgent('free',undefined,'&');continue;}
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
+        if(this.hasSoundSequence(result)&&this.cellDurationAhead()){
+          if(result.totalDuration!==undefined)this.error("Use either a total duration ('n1) or per-cell durations (:n4), not both.");
+          if(result.cellDurationExplicit)this.error('Write the per-cell durations once.');
+          result.cellDurationExplicit=true;
+          if(this.cellDurationListAhead()){result.cellDurations=this.readCellDurationList();result.duration=result.cellDurations.reduce((a,b)=>a+b,0);}
+          else this.readDurationSetting(result);
+          explicitDuration=true;
+          continue;
+        }
         if(result.wave==='k')this.error('A struck body is not an FM carrier; write the modes directly with k<f0>,<modes>.');
         if(this.peek()==='['){
           if(result.conv)this.error('One impulse response per sound.');
@@ -2223,12 +2280,20 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
           }
           continue;
         }
-        result.durationPath=undefined;result.durationValue=undefined;
-        if(this.peek()==='['&&(this.text[this.p+1]==='='||this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]&&this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)![1]))){result.durationControl=this.controlBracket();result.duration=1;result.durationRange=undefined;result.durationChoices=undefined;}
-        else if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
-        else if(this.peek()==='?'){
-          const spec=this.randomSpec([.1,2],[.001,MAX_TIME_SECONDS]);result.durationChoices='choices'in spec?spec.choices:undefined;const range:[number,number]='choices'in spec?[Math.min(...spec.choices),Math.max(...spec.choices)]:spec.range;result.durationRange=range;result.duration=range[1];
-        }else {result.duration=this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo);result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;if(this.peek()==='>'||this.peek()==='<'){const direction=this.peek(),values=[result.duration];while(this.peek()==='>'||this.peek()==='<'){if(this.peek()!==direction)this.error('Use one direction throughout a time path.');this.p++;values.push(this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo));if(values.length>16)this.error('Time paths support at most 16 values.');}if(direction==='<')values.reverse();result.duration=values[0];result.durationEnd=values.at(-1);if(values.length>2)result.durationPath=values;}}
+        if(this.hasSoundSequence(result)&&!hasChords(result.freq.sequence)){
+          // On a list, an apostrophe is the total duration of the phrase; :n…
+          // gives each cell its own duration.
+          if(this.trace){
+            (this.trace.sequenceDurations??=[]).push(this.p-1);
+            this.readDurationSetting(result);
+          } else {
+            if(this.peek()==='['||this.peek()==='*'||this.peek()==='?')this.error("A total sequence duration takes one written time; use :n… for per-cell timing.");
+            const total=this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo);
+            if(this.peek()==='>'||this.peek()==='<')this.error("A total sequence duration takes one written time; use :n… for per-cell timing.");
+            if(result.cellDurationExplicit)this.error("Use either a total duration ('n1) or per-cell durations (:n4), not both.");
+            result.totalDuration=total;result.duration=total;
+          }
+        } else this.readDurationSetting(result);
         explicitDuration=true;
       }
       else if (op === 'e') {
@@ -2415,7 +2480,8 @@ function builtinEnvDefinition(name:EnvName,range:Range){
   relocate(nodes);
   return nodes.find((node):node is Ast&{kind:'definition'}=>node.kind==='definition')!;
 }
-export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false): CompiledScore {
+export interface CompileTrace { sequenceDurations?: number[] }
+export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false, trace?: CompileTrace): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
   const canonical = /!sx(?:\s|$)/.test(stripped)?stripped.trim():stripped.trim().replace(/\s+/g,' ');
   const result: CompiledScore = { events: [], feedback:[], outputBuses:[], duration: 0, canonical, seed: seed >>> 0, generator: null, visualization:'cube', viewMessages:[], lSystems:[], diagnostics: [] };
@@ -3251,8 +3317,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(connectedRef&&!lists.every(l=>l.leaves.length===connectedRef.length&&l.leaves.every((leaf,i)=>Math.abs(leaf.at-connectedRef[i].at)<1e-9)))
           fail(n,'A portamento or legato group sets the phrase timing; every other parameter list must follow the same cells.');
         const lengths=lists.map(l=>Math.round((l.leaves.at(-1)!.at+l.leaves.at(-1)!.dur)/n.duration));
-        const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const stepDurations=Array.from({length:steps},(_,i)=>n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};let duration=boundaries[steps];
-        const times=[...new Set(lists.flatMap((l,index)=>Array.from({length:steps/lengths[index]},(_,repeat)=>l.leaves.map(v=>Number((v.at+repeat*lengths[index]*n.duration).toFixed(12)))).flat()))].sort((a,b)=>a-b);
+        const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a;const steps=lengths.reduce((a,b)=>a*b/gcd(a,b),1);if(steps>128)fail(n,'Combined sequence period exceeds 128 steps.');const durationAt=(i:number)=>{const values=n.durationPath;if(!values)return n.durationEnd===undefined?n.duration:n.duration+(n.durationEnd-n.duration)*(steps===1?0:i/(steps-1));const position=steps===1?0:i/(steps-1)*(values.length-1),low=Math.floor(position),high=Math.min(values.length-1,low+1);return values[low]+(values[high]-values[low])*(position-low);};const times=[...new Set(lists.flatMap((l,index)=>Array.from({length:steps/lengths[index]},(_,repeat)=>l.leaves.map(v=>Number((v.at+repeat*lengths[index]*n.duration).toFixed(12)))).flat()))].sort((a,b)=>a-b);
+        if(n.cellDurations&&n.cellDurations.length>1&&n.cellDurations.length!==steps)fail(n,`Per-cell durations need one value per cell (${steps} cells).`);
+        if(n.cellDurations&&n.cellDurations.length>1&&times.length!==steps)fail(n,'Per-cell durations apply to a flat list; nested groups keep their own division.');
+        const stepDurations=Array.from({length:steps},(_,i)=>n.cellDurations?(n.cellDurations.length===1?n.cellDurations[0]:n.cellDurations[i]!):n.durationChoices?n.durationChoices[Math.min(n.durationChoices.length-1,Math.floor(durationForCycle([0,n.durationChoices.length],result.seed,100000+draw*128+i,cycle)))]:n.durationRange?durationForCycle(n.durationRange,result.seed,100000+draw*128+i,cycle):durationAt(i));
+        if(n.totalDuration!==undefined){const sum=stepDurations.reduce((a,b)=>a+b,0);if(!(sum>0))fail(n,'A total sequence duration needs positive cell durations.');const scale=n.totalDuration/sum;for(let i=0;i<stepDurations.length;i++)stepDurations[i]*=scale;}
+        const boundaries=[0];for(const d of stepDurations)boundaries.push(boundaries.at(-1)!+d);const warp=(time:number)=>{const step=time/n.duration,index=Math.min(steps-1,Math.floor(step+1e-9));return step>=steps?boundaries[steps]:boundaries[index]+(step-index)*stepDurations[index];};let duration=boundaries[steps];
         const chordCache=new Map<string,Chord>();
         const resolveReference=(name:string)=>{const def=defs.get(name);if(!def?.collection)fail(n,'Define the pitch collection '+name+' before using it in [c ...].');const frequencies=def!.collection!.cells.map(cell=>cell.degree?degreeHz(cell.value!,tuning??parseTuning('12'),root)*2**(cell.octave??0):cell.value!);return chordFromFrequencies(name,frequencies);};
         const first=result.events.length;let previousVoicing:ChordVoicing|undefined;
@@ -3267,7 +3337,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           let rest=false,tie=false,chord:Chord|undefined,chordLeaf:import('./sequences').SeqLeaf|undefined;
           let sample:import('./sequences').SampleSpec|undefined,sampleLeaf:import('./sequences').SeqLeaf|undefined;
           let noteLeaf:import('./sequences').SeqLeaf|undefined;
-          const copy={...n,rhythmTransforms:undefined,conditionals:undefined,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationControl:undefined,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
+          const copy={...n,rhythmTransforms:undefined,conditionals:undefined,totalDuration:undefined,cellDurations:undefined,cellDurationExplicit:undefined,...(n.lyrics?{lyrics:{...n.lyrics,from:time/duration,to:end/duration}}:{}),offset:0,duration:end-time,durationControl:undefined,durationRange:undefined,durationChoices:undefined,durationEnd:undefined,durationPath:undefined};
           for(const {key,leaves} of lists){
             const span=leaves.at(-1)!.at+leaves.at(-1)!.dur,local=rawTime%span,leaf=[...leaves].reverse().find(v=>v.at<=local+1e-9)!;
             if(leaf.rest){rest=true;break;}
@@ -3794,7 +3864,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     return finish;
   };
   try {
-    const reader = new Reader(normalizeScoreSeparators(source)); const ast = reader.nodes();
+    const reader = new Reader(normalizeScoreSeparators(source), trace); const ast = reader.nodes();
     const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
     const directors=ast.filter((n):n is Ast&{kind:'director'}=>n.kind==='director');if(directors.length>1)fail(directors[1],'Write one x&[] director per score.');
     // Before the director's first scene: an empty room at dawn. Its soundscape makes the score
@@ -3845,6 +3915,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (!(e instanceof SyntaxIssue)) throw e;
     return { ...result, world:undefined, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
   }
+}
+/** Tooling: source positions of the `'` durations that now mean a sequence total. */
+export function sequenceDurationMarks(source: string, seed = 3181): number[] {
+  const trace: CompileTrace = {};
+  compile(source, seed, 0, 0, false, trace);
+  return trace.sequenceDurations ?? [];
 }
 export async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('');

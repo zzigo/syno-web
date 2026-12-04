@@ -15,7 +15,7 @@ test('navigator lanes follow voices and keep time-proportional cells',()=>{
 });
 
 test('a stepped pitch list is drawn as its cells, not one long bar',()=>{
-  const score=compile("s[100 200 300]'2");
+  const score=compile("s[100 200 300]:2");
   const model=buildNavigatorModel(score);
   assert.equal(model.lanes.length,1);
   assert.deepEqual(model.lanes[0].cells.map(c=>[+c.from.toFixed(3),+c.to.toFixed(3)]),[[0,2],[2,4],[4,6]]);

@@ -22,7 +22,7 @@ stolonRoot=(S132@pof ae1322[c d.#11 c#4 c# c.2]v0.5r3)
 
 # RHYTHMIC ANCHORS:
 groundSub=((s55v2.2e0082'n4p0)4)
-spark=(n[~ 1 ~ 1]v0.32e0001'n8f8.5p0.4r1.5)
+spark=(n[~ 1 ~ 1]v0.32e0001:n8f8.5p0.4r1.5)
 
 # SECTION 1: GERMINATION (Phyllotaxis & Apomixis)
 germination=({

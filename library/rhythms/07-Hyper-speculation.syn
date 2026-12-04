@@ -9,5 +9,5 @@
 # is complex but reproducible from the seed.
 !b100
 s[n1 3 5 8]'[5,8,1]'n8?4[o+1v-1]e0151
-s[n1 3 5 8]'n1?3[o+1]e0253v0.8
+s[n1 3 5 8]:n1?3[o+1]e0253v0.8
 G200(s[n1 3 5 8]'[x . x .]'n8?2[f6])

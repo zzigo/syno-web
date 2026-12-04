@@ -59,14 +59,14 @@ test('duration controls advance sequence clocks and reuse the event random accen
 });
 
 test('dynamic silence samples each candidate once and preserves identities and time',()=>{
- const r=score("s[220 330 440]'.2~?[$n/2]");assert.equal(r.events.length,3);assert.deepEqual(r.events.map(e=>e.restGates![0].chance),[0,.5,1]);assert.deepEqual(r.events.map(e=>e.id),[0,1,2]);near(r.duration,.6);
+ const r=score("s[220 330 440]:.2~?[$n/2]");assert.equal(r.events.length,3);assert.deepEqual(r.events.map(e=>e.restGates![0].chance),[0,.5,1]);assert.deepEqual(r.events.map(e=>e.id),[0,1,2]);near(r.duration,.6);
  const silent=score("(s220'.02~?[1])100");assert.ok(silent.events.every(e=>probabilisticSilence(e.restGates,silent.seed,0)));near(silent.duration,2);
  const varied=score("((s220'.01~?[.3])100)10");const count=varied.events.filter(e=>probabilisticSilence(e.restGates,varied.seed,0)).length;assert.ok(count>240&&count<360,`${count}/1000`);
  const group=score("(s220'.2 t330'.3)~?[.4]");assert.equal(group.events[0].restGates![0].key,group.events[1].restGates![0].key);
 });
 
 test('dynamic conditionals change attacks and keep the original candidate schedule',()=>{
- const r=score("!sa s[220 330 440]'.1?[$n/2][v0]");assert.equal(r.events.length,3);assert.equal(r.events[0].volume.start,3);assert.equal(r.events[2].volume.start,0);near(r.duration,.3);
+ const r=score("!sa s[220 330 440]:.1?[$n/2][v0]");assert.equal(r.events.length,3);assert.equal(r.events[0].volume.start,3);assert.equal(r.events[2].volume.start,0);near(r.duration,.3);
 });
 
 test('GEN tables and analytic pointers interoperate without altering old GEN syntax',()=>{

@@ -55,7 +55,7 @@ test('capability registry and score analysis provide accurate compiled timing an
   assert.match(TIMING_RULES, /4 \* 0\.8 = 3\.2 seconds/);
   assert.ok(capabilitiesForStage(3, 'process').some(c => c.id === 'feedback.nonlinear'));
 
-  const score = "!b144 !sa\nG234& (\ns[165 220 330 220]'n8\n)";
+  const score = "!b144 !sa\nG234& (\ns[165 220 330 220]:n8\n)";
   const parsed = compile(score, 3181);
   const region = parsed.mutations![0];
   const analyzed = analyzeCompiledScore(score, region, 3181);

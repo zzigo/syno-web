@@ -10,28 +10,28 @@ uJMA o110
 {
 (s[@y think ~ amen ~ funkydrummer ~ do]'[5 8]'0.5v4f4>7h2>4p-0.3>0.3)3
 (s[@y impeach ~ apache ~ sesame]'[2 5]'1v3p0.4>-0.4)2
-(s[n1 5 8 12]'4v2e3558)2
+(s[n1 5 8 12]:4v2e3558)2
 }r7d0.33
 ;drift
 o146.667
 {
 (s[@y amen think apache king around riffin kool neworleans]'[7 12]'0.4v4h3>5p-0.4>0.4)3
 (s[@y sport rill swat hitormiss action hotline]:t110w5'[3 8]'0.6v2.5p0.5>-0.5)3
-(s[n1 3 6 10 13]'3.2v2e3558)2
+(s[n1 3 6 10 13]:3.2v2e3558)2
 }r8d0.4
 ;bloom
 o137.5
 {
-l[dream inside the machine]:s[n1 3 5 8]'n2r4w7v3
+l[dream inside the machine]:s[n1 3 5 8]:n2r4w7v3
 (s[@y funkydrummer think amen boogiewoogie delight groove sneakin squib ripple mechanicalman]'[9 16]'0.35v4h3>6p-0.5>0.5)3
 (s[@y hungup newday movement eeloil useme fireeater]:s82.5w5'[5 9]'0.7v2.5p-0.3>0.3)2
-(s[@y sesame mechanicalman neworleans hotline action hitormiss fireeater]:s110w4'0.5v2.5p0.4>-0.4)2
-(s[n2 5 9 12 16]'3.6v2e3558)2
+(s[@y sesame mechanicalman neworleans hotline action hitormiss fireeater]:s110w4:0.5v2.5p0.4>-0.4)2
+(s[n2 5 9 12 16]:3.6v2e3558)2
 }r7d0.45
 ;dissolve
 o110
 {
-(s[@y think ~ ~ ~ amen ~ marymary ~]'1.5v3h1)2
-s[@y riffin ~ ~ sneakin ~ ~ squib]:s55w6'3v2.5r9
+(s[@y think ~ ~ ~ amen ~ marymary ~]:1.5v3h1)2
+s[@y riffin ~ ~ sneakin ~ ~ squib]:s55w6:3v2.5r9
 t220v0>2.5>0'10e0
 }r9d0.5

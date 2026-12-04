@@ -82,7 +82,7 @@ test('the marker works on named calls without changing their events',()=>{
 });
 
 test('a stepped continuous sequence becomes one note per step',()=>{
- const s=compile("!b96 !sc\ns_[n a b c]'n8");assert.deepEqual(s.diagnostics,[]);
+ const s=compile("!b96 !sc\ns_[n a b c]:n8");assert.deepEqual(s.diagnostics,[]);
  assert.equal(s.events.length,1,'the compiler still merges it into one voice');
  const notes=notationOf(s,{markedOnly:true}).staves.flatMap(staff=>staff.lanes.flatMap(lane=>lane.notes));
  assert.deepEqual(notes.map(note=>[+note.beat.toFixed(2),note.spellings[0].letter]),[[0,'a'],[.5,'b'],[1,'c']]);

@@ -9,7 +9,7 @@
 # formants, stamping the vowel onto ANY source (tone, saw, noise, sample).
 !b96
 ;<low-pass staircase>
-a110f[300 600 1200 2400 4800]'4v6
+a110f[300 600 1200 2400 4800]:4v6
 ;<high-pass sweep, perceptual>
 n2fh2>8'4v5
 ;<narrow band-pass>

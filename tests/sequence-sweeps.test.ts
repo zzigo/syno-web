@@ -4,18 +4,18 @@ import {compile,eventData} from '../src/core/parser';
 import {rampValueAt} from '../src/core/curves';
 
 test('a modifier can move inside its own cell in articulated mode',()=>{
- const s=compile("!sa a[m 33 40f9>1]'0.5v4e0");assert.deepEqual(s.diagnostics,[]);
+ const s=compile("!sa a[m 33 40f9>1]:0.5v4e0");assert.deepEqual(s.diagnostics,[]);
  const [first,second]=s.events;
  assert.equal(first.filter,undefined);
  assert.deepEqual({...second.filter},{start:9,end:1,duration:.5});
- const pan=compile("!sa a[m 33 40p-1>1]'0.5v4e0").events[1].pan;
+ const pan=compile("!sa a[m 33 40p-1>1]:0.5v4e0").events[1].pan;
  assert.equal(pan.start,-1);assert.equal(pan.end,1);assert.equal(pan.duration,.5);
 });
 
 test('< reverses a cell sweep and ^ makes it exponential',()=>{
- const reversed=compile("!sa a[m 33 40f1<9]'0.5v4e0").events[1].filter!;
+ const reversed=compile("!sa a[m 33 40f1<9]:0.5v4e0").events[1].filter!;
  assert.equal(reversed.start,9);assert.equal(reversed.end,1);
- const exponential=compile("!sa a[m 33 40v3^7]'0.5v4e0").events[1].volume;
+ const exponential=compile("!sa a[m 33 40v3^7]:0.5v4e0").events[1].volume;
  assert.equal(exponential.start,3);assert.equal(exponential.end,7);assert.equal(exponential.exponential,true);
  assert.ok(Math.abs(rampValueAt(exponential,.25)-3*(7/3)**.5)<1e-9,'half way is geometric, not arithmetic');
 });
@@ -70,7 +70,7 @@ test('sound-level sweeps keep their own duration when cells also carry effects',
 });
 
 test('per-cell sweeps stay deterministic and compile to the same data twice',()=>{
- const source="!sa a[m 33 40f9>1 45 40p-1<1]'0.3v4e0\na[m 33 40f9>1 45]v3e0";
+ const source="!sa a[m 33 40f9>1 45 40p-1<1]:0.3v4e0\na[m 33 40f9>1 45]v3e0";
  assert.deepEqual(compile(source,3181).diagnostics,[]);
  assert.deepEqual(eventData(compile(source,3181)),eventData(compile(source,3181)));
 });

@@ -2,4 +2,4 @@
 # Reads clean-breaks repository manifest (yaxu/clean-breaks) with layer polyphony.
 !b130
 s[yaxu/clean-breaks sport rill kool]'[5, 8]'0.4v5
-{s[bd, cp, (hh)4]'0.5v6}r2d0.18
+{s[bd, cp, (hh)4]:0.5v6}r2d0.18

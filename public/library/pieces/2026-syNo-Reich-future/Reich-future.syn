@@ -5,7 +5,7 @@
 # Mutations become audible at the next phrase boundary; source stays declarative.
 !b180 !sx
 uDOR o329.6275569
-reich=(t[n1 2 5 6 7 2 1 6 5 2 7 6]:s82.4i0.2v2e0092'n8p-0.6)
-reichp=(t[n6 1 2 5 6 7 2 1 6 5 2 7]:s82.4i0.2v2e0092'n8p0.6)
+reich=(t[n1 2 5 6 7 2 1 6 5 2 7 6]:s82.4i0.2v2e0092:n8p-0.6)
+reichp=(t[n6 1 2 5 6 7 2 1 6 5 2 7]:s82.4i0.2v2e0092:n8p0.6)
 !f6:48 reichp 1
 reich reichp

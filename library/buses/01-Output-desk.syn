@@ -2,8 +2,8 @@
 # () groups and finite repetitions; {} gathers audio; only explicit g enables feedback.
 # Processors read left-to-right. p and f ramps without a time span the whole bus.
 !b128
-roll=(n[1 1 1 1 1 1 1 1]v0.7e0012'n16f7)
-kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v3e0093'n16)
+roll=(n[1 1 1 1 1 1 1 1]v0.7e0012:n16f7)
+kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v3e0093:n16)
 
 # 01 One named expression, one shared pan sweep.
 {roll}p1>-1

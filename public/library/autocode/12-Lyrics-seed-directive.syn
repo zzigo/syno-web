@@ -3,4 +3,4 @@
 # then sends the instruction + seed words to the model to realize the full verse.
 !b104  !&dpsk
 l_[shine force life &[write a lyric about the sun with these three first seed-words]]:s[n4 c e g b]w5v0.8'4r3p0
-s[n c2 g2 e3]v0.25f3>6'4e0254'4p-0.4
+s[n c2 g2 e3]v0.25f3>6'4e0254:4p-0.4

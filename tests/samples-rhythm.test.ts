@@ -69,7 +69,7 @@ test('combines samples with Euclidean rhythm and layering', () => {
 });
 
 test('glissando and ramps inside sequences s[100 200<300]', () => {
-  const sa = compile("!sa\ns[100 200<300]'0.25v4");
+  const sa = compile("!sa\ns[100 200<300]:0.25v4");
   assert.deepEqual(sa.diagnostics, []);
   assert.equal(sa.events.length, 2);
   assert.equal(sa.events[0].freq.start, 100);
@@ -78,7 +78,7 @@ test('glissando and ramps inside sequences s[100 200<300]', () => {
   assert.equal(sa.events[1].freq.end, 200);
   assert.equal(sa.events[1].dur, 0.25);
 
-  const saUp = compile("!sa\ns[100 200>300]'0.25v4");
+  const saUp = compile("!sa\ns[100 200>300]:0.25v4");
   assert.deepEqual(saUp.diagnostics, []);
   assert.equal(saUp.events[1].freq.start, 200);
   assert.equal(saUp.events[1].freq.end, 300);
@@ -148,7 +148,7 @@ test('local cell modifiers, note glissandi and unbracketed chord articulations',
   assert.ok(lastChordEvents.every(e => e.delay && e.delay.start === 0.3));
 
   // Glissando between note letters
-  const gliss = compile("s[c>g]'0.5");
+  const gliss = compile("s[c>g]:0.5");
   assert.deepEqual(gliss.diagnostics, []);
   assert.ok(Math.abs(gliss.events[0].freq.start - 261.63) < 0.1);
   assert.ok(Math.abs(gliss.events[0].freq.end - 392.00) < 0.1);

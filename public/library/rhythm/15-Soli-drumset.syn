@@ -7,13 +7,13 @@
 !b124
 
 # 1. Bass drum (isolated transient with lowpass filter contour)
-{s[(bd ~ ~ ~ bd ~ bd ~)4]'8v8}f4
+{s[(bd ~ ~ ~ bd ~ bd ~)4]:8v8}f4
 
 # 2. Snare drum (crisp backbeat through studio reverb)
-{s[(~ ~ sd ~ ~ ~ sd ~)4]'8v6}r3
+{s[(~ ~ sd ~ ~ ~ sd ~)4]:8v6}r3
 
 # 3. Hi-hats & open hat (semi-quaver groove with spatial panning and subtle chopper)
-{s[(hh hh [hh hh] hh hh hh [hh hh] oh)4]'8v4}p0.35h2r1
+{s[(hh hh [hh hh] hh hh hh [hh hh] oh)4]:8v4}p0.35h2r1
 
 # 4. Bassline (warm sawtooth bass groove)
 a[
@@ -21,7 +21,7 @@ m 33 ~ 33 [40 33] ~ 33 [38 45] ~
 m 29 ~ 29 [36 29] ~ 29 [34 41] ~
 m 26 ~ 26 [33 26] ~ 26 [31 38] ~
 m 31 ~ 31 [38 30] ~ 31 31f9>1 ~
-]'0.25v5f3e0p-0.2
+]:0.25v5f3e0p-0.2
 
 # 5. Atmospheric chords / pads (lush sustained harmonic bed)
 {se1322[c am7 f7+ dm7 g7]v1.5'2}r6p0.1

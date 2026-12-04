@@ -5,8 +5,8 @@
 !vh
 !t[Two rooms of light]
 !b124
-kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094'n16)
-pad=(t[220 275 330 412.5]v1.2e3358'n2r5)
+kick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094:n16)
+pad=(t[220 275 330 412.5]v1.2e3358:n2r5)
 ;dark
 h[voronoi(6 .3 $kick.o*.8).thresh(.5).mult(osc(40 .1 $b)).out()]
 (kick

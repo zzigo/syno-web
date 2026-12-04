@@ -6,6 +6,6 @@
 # Maximum 12 sound expressions by default; change the limit in Agents.
 !b100
 G234& (
-s[165 220 247.5 330]v0.5e0254'n8p-0.4
+s[165 220 247.5 330]v0.5e0254:n8p-0.4
 0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4
 )

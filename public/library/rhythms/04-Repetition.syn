@@ -6,5 +6,5 @@
 # Engineering: (…)N repeats one execution; the parentheses are repetition, not
 # grouping. The same N applies to the internal clock of the loop.
 !b100
-(s[n1 3 5 8]'n4)3
+(s[n1 3 5 8]:n4)3
 (s[n1 3 5 8]'[x x .]'n4)2v1.2

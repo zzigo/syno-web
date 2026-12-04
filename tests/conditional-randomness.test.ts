@@ -5,8 +5,8 @@ import { probabilisticSilence } from '../src/core/silence';
 import { syntaxSpans } from '../src/editor/syntax';
 
 test('sometimes ?[...] (50%) and sometimesBy ?N[...] / ?0.25[...] apply per-step transformations deterministically', () => {
-  // s[(hh)8]'n8?[o-1] — Strudel s("hh*8").sometimes(x => x.speed(0.5))
-  const src = "s[(hh)8]'n8?[o-1]";
+  // s[(hh)8]:n8?[o-1] — Strudel s("hh*8").sometimes(x => x.speed(0.5))
+  const src = "s[(hh)8]:n8?[o-1]";
   const c0 = compile(src, 3181, 0);
   const c0Repeat = compile(src, 3181, 0);
   assert.deepEqual(c0.diagnostics, []);
@@ -34,10 +34,10 @@ test('sometimes ?[...] (50%) and sometimesBy ?N[...] / ?0.25[...] apply per-step
   let hits20 = 0;
   let hits80 = 0;
   for (let cyc = 0; cyc < 25; cyc++) {
-    for (const ev of compile("s[(hh)8]'n8?2[d0.25p-0.8]", 3181, cyc).events) {
+    for (const ev of compile("s[(hh)8]:n8?2[d0.25p-0.8]", 3181, cyc).events) {
       if (ev.delay?.start === 0.25 && ev.pan.start === -0.8) hits20++;
     }
-    for (const ev of compile("s[(hh)8]'n8?0.8[r6]", 3181, cyc).events) {
+    for (const ev of compile("s[(hh)8]:n8?0.8[r6]", 3181, cyc).events) {
       if (ev.reverb === 6) hits80++;
     }
   }
@@ -46,7 +46,7 @@ test('sometimes ?[...] (50%) and sometimesBy ?N[...] / ?0.25[...] apply per-step
 });
 
 test('discrete notes, chained ?N[...] blocks, staccato (.), silence (~), waveform swap, and active traces', () => {
-  const src = "s[n4 c d f g]'n8?1.0[o+1a f1600 .]";
+  const src = "s[n4 c d f g]:n8?1.0[o+1a f1600 .]";
   const res = compile(src, 3181, 0);
   assert.deepEqual(res.diagnostics, []);
   // Works even in default !sc without merging into 1 note when conditionals are attached!
@@ -60,11 +60,11 @@ test('discrete notes, chained ?N[...] blocks, staccato (.), silence (~), wavefor
   // Active trace includes the conditional block when triggered, and omits it when ?0[...] (0%) misses
   const condFrom = src.indexOf('?1.0[');
   assert.ok(res.events[0].traces.some(tr => tr.from === condFrom && tr.to === src.length));
-  const never = compile("s[n4 c d]'n8?0[o+1]", 3181, 0);
+  const never = compile("s[n4 c d]:n8?0[o+1]", 3181, 0);
   assert.ok(never.events.every(e => !e.traces.some(tr => src.slice(tr.from, tr.to).startsWith('?'))));
 
   // Conditional ~ mutes via restGates & zero volume while preserving score duration and bus safety
-  const mutedBus = compile("{s[bd sn]'n4?1.0[~]}r5", 3181, 0);
+  const mutedBus = compile("{s[bd sn]:n4?1.0[~]}r5", 3181, 0);
   assert.deepEqual(mutedBus.diagnostics, []);
   assert.equal(mutedBus.duration, 1);
   assert.ok(mutedBus.events.every(e => probabilisticSilence(e.restGates, 3181, 0) && e.volume.start === 0));
@@ -113,7 +113,7 @@ test('experimental electronics: conditional FM cross-mod, sample vocoding, and K
   assert.equal(fmRatio.events[0].delay?.start, 0.014);
 
   // Sample cross-vocoder injected conditionally (:a110w8)
-  const voc = compile("s[bd sn]'n8?1.0[:a110w8]", 3181, 0);
+  const voc = compile("s[bd sn]:n8?1.0[:a110w8]", 3181, 0);
   assert.deepEqual(voc.diagnostics, []);
   assert.equal(voc.events[0].modulatorWave, 'a');
   assert.equal(voc.events[0].modulation?.start, 110);
@@ -127,7 +127,7 @@ test('experimental electronics: conditional FM cross-mod, sample vocoding, and K
 });
 
 test('editor syntax highlighting distinguishes ?N[...] frame, modifiers, numbers, and staccato/silence', () => {
-  const src = "s[(hh)8]'n8?4[o-1d0.25~.]";
+  const src = "s[(hh)8]:n8?4[o-1d0.25~.]";
   const spans = syntaxSpans(src);
   assert.ok(spans.some(s => s.cls === 'syno-clef' && src.slice(s.from, s.to) === '?'));
   assert.ok(spans.some(s => s.cls === 'syno-number' && src.slice(s.from, s.to) === '4'));

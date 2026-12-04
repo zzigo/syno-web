@@ -93,13 +93,13 @@ test('biomorphic growth in chord fields compiles with G, A, H, S and snaps to ch
 });
 
 test('chords default to 60 BPM, explicit tempo and chord times override without changing old sequences',()=>{
- assert.equal(score('s[c c f]').duration,8);assert.equal(score("s[c c]'n1").duration,4);
- assert.equal(score('!b120 s[c c f]').duration,4);assert.equal(score("s[c c f]'1").duration,2);
- assert.equal(score("s[220 330]'n4").duration,1);
+ assert.equal(score('s[c c f]').duration,8);assert.equal(score("s[c c]:n1").duration,4);
+ assert.equal(score('!b120 s[c c f]').duration,4);assert.equal(score("s[c c f]:1").duration,2);
+ assert.equal(score("s[220 330]:n4").duration,1);
 });
 
 test('nested C is a chord, not a second mode selector; chord tempo does not leak',()=>{
- assert.equal(score("s[c [c f]]'2").events.length,16);
+ assert.equal(score("s[c [c f]]:2").events.length,16);
  const c=score("s[c c] t220'n4");assert.equal(c.events.find(e=>e.wave==='t')?.dur,.5);
  assert.equal(score("s220'n4 s[c c]").events.find(e=>e.wave==='s'&&e.freq.start===220)?.dur,.5);
 });

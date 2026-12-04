@@ -18,9 +18,9 @@
 uMIN oC3
 
 # Random scale degree lead in 10-second reverb space
-lead = ((t[n ?[1:12]]e0500'n4r1,10v3)4)
+lead = ((t[n ?[1:12]]e0500:n4r1,10v3)4)
 
 # Grounding sub-bass pulse
-bass = (s[n 1 ~ 1 5]e0254'n4v4r2)
+bass = (s[n 1 ~ 1 5]e0254:n4v4r2)
 
 lead bass

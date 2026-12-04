@@ -7,9 +7,9 @@ test('literal lyrics compile with a deterministic default gate and the normal ef
  assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,1);assert.equal(score.events[0].lyrics?.text,'this is a verse of my first song');assert.equal(score.events[0].lyrics?.vocoder,false);assert.equal(score.events[0].envelope,'off');assert.equal(score.events[0].reverb,4);
 });
 test('a whole verse crosses a continuous carrier melody, while articulated notes take consecutive audio slices',()=>{
- const score=compile("!b120 !sc l[the trees are singing]:s[n1 3 5 8]'n4r3");
+ const score=compile("!b120 !sc l[the trees are singing]:s[n1 3 5 8]:n4r3");
  assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,1);assert.equal(score.duration,2);assert.equal(score.events[0].lyrics?.vocoder,true);assert.equal(score.events[0].lyrics?.from,undefined);assert.equal(score.events[0].freq.points?.length,4);
- const articulated=compile("!b120 !sa l[the trees are singing]:a[n1 3 5 8]'n4");assert.deepEqual(articulated.diagnostics,[]);assert.equal(articulated.events.length,4);assert.deepEqual(articulated.events.map(e=>[e.lyrics?.from,e.lyrics?.to]),[[0,.25],[.25,.5],[.5,.75],[.75,1]]);
+ const articulated=compile("!b120 !sa l[the trees are singing]:a[n1 3 5 8]:n4");assert.deepEqual(articulated.diagnostics,[]);assert.equal(articulated.events.length,4);assert.deepEqual(articulated.events.map(e=>[e.lyrics?.from,e.lyrics?.to]),[[0,.25],[.25,.5],[.5,.75],[.75,1]]);
 });
 test('lyrics are literal: comments and digits do not become notation or PLAY values',()=>{
  const source="l[I sing #1, G234 and 440!]v2'3 # trailing comment";
@@ -29,12 +29,12 @@ test('prosody can be composed as sequential lyric events with musical figures an
 
 test('l_ adds synchronized captions without changing voice synthesis, effects or literal parsing',async()=>{
  const {lyricCaption,lyricRanges}=await import('../src/core/lyrics');
- const source="!sc\nl_[my #1 verse]:s[220 330]'1r3";const score=compile(source);
+ const source="!sc\nl_[my #1 verse]:s[220 330]:1r3";const score=compile(source);
  assert.deepEqual(score.diagnostics,[]);assert.equal(score.events[0].lyrics?.captions,true);assert.equal(score.events[0].lyrics?.text,'my #1 verse');assert.equal(score.events[0].dur,2);assert.deepEqual(numberRoles(source).map(r=>r.text),['220','330','1','3']);assert.equal(lyricRanges(source)[0].text,'my #1 verse');
  assert.equal(lyricCaption(score.events,-.01),'');assert.equal(lyricCaption(score.events,0),'my #1 verse');assert.equal(lyricCaption(score.events,1.99),'my #1 verse');assert.equal(lyricCaption(score.events,2),'');assert.equal(lyricCaption([],1),'');
  const sequence=compile("l_[first]'1 ; l_[second]'1");assert.deepEqual(sequence.diagnostics,[]);assert.equal(lyricCaption(sequence.events,.99),'first');assert.equal(lyricCaption(sequence.events,1),'second');
  assert.equal(lyricCaption(compile("l[hidden]'2").events,1),'');
- const articulated=compile("!sa l_[one verse]:a[220 330]'1");assert.deepEqual(articulated.diagnostics,[]);assert.equal(lyricCaption(articulated.events,1.2),'one verse');
+ const articulated=compile("!sa l_[one verse]:a[220 330]:1");assert.deepEqual(articulated.diagnostics,[]);assert.equal(lyricCaption(articulated.events,1.2),'one verse');
  assert.ok(compile('l_=[]').diagnostics.length,'underscored variable names retain their definition grammar');
 });
 

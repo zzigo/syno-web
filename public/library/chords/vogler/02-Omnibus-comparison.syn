@@ -6,15 +6,15 @@
 u12 o55
 ;ordinary
 # C7 -> Em/B -> C7/Bb -> A7 -> C#m/G# -> A7/G -> F#7
-s[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2
-t[n23 23 23 23 24 25 26]v0.4e1322p0.2r2'n2
-s[n26 27 28 29 29 29 29]v0.4e1322p-0.1r2'n2
-s[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2
+s[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2:n2
+t[n23 23 23 23 24 25 26]v0.4e1322p0.2r2:n2
+s[n26 27 28 29 29 29 29]v0.4e1322p-0.1r2:n2
+s[n32 32 32 32 32 32 32]v0.3e1322p0.3r2:n2
 ;vogler
 # Replace C7/Bb and A7/G with C#dim7/Bb and C#dim7/G.
-s[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2'n2
-t[n23 23 23 23 24 26 26]v0.4e1322p0.2r2'n2
-s[n26 27 29 29 29 29 29]v0.4e1322p-0.1r2'n2
-s[n32 32 32 32 32 32 32]v0.3e1322p0.3r2'n2
+s[n16 15 14 13 12 11 10]v0.75e1322p-0.3r2:n2
+t[n23 23 23 23 24 26 26]v0.4e1322p0.2r2:n2
+s[n26 27 29 29 29 29 29]v0.4e1322p-0.1r2:n2
+s[n32 32 32 32 32 32 32]v0.3e1322p0.3r2:n2
 # The soprano E4 stays; chromatic exchange passes through the inner voices.
 # Source comparison: Luke Dahn, Omnibus Explorations (after Telesco).

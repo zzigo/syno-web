@@ -7,19 +7,19 @@
 !b170
 
 # INSTRUMENT ROWS — start with kick alone, then add snare / hats / bass.
-kick=(s[55 ~ ~ ~ ~ ~ 55 ~ ~ ~ 48 ~ ~ ~ ~ ~]v3.8e0094'n16p0)
-snare=(n[~ ~ ~ ~ 1 ~ ~ ~ ~ ~ ~ ~ 1 ~ ~ ~]v1.4e0093'n16f7r1p0.1)
-hats=(n[1 ~ 1 ~ 1 1 1 ~ 1 ~ 1 ~ 1 1 1 ~]v0.35e0001'n16f9p-0.35r1)
-bass=(q[55 ~ 55 82.5 ~ 55 49 ~]v1.1e0252'n8f3>5p-0.1r1)
+kick=(s[55 ~ ~ ~ ~ ~ 55 ~ ~ ~ 48 ~ ~ ~ ~ ~]v3.8e0094:n16p0)
+snare=(n[~ ~ ~ ~ 1 ~ ~ ~ ~ ~ ~ ~ 1 ~ ~ ~]v1.4e0093:n16f7r1p0.1)
+hats=(n[1 ~ 1 ~ 1 1 1 ~ 1 ~ 1 ~ 1 1 1 ~]v0.35e0001:n16f9p-0.35r1)
+bass=(q[55 ~ 55 82.5 ~ 55 49 ~]v1.1e0252:n8f3>5p-0.1r1)
 
 # A variation: same bar length, different pitches / rhythm / filter opening.
-lowbass=(a[55 55 ~ 49 55 ~ 82.5 55]v1.2e0252'n8f3>6p0.1r1)
+lowbass=(a[55 55 ~ 49 55 ~ 82.5 55]v1.2e0252:n8f3>6p0.1r1)
 # Quiet burst: <= one bar, once at the start of each shared bar loop.
 spores=(G234@gop(?111v0.45>0.08i2e0254'0.11r2p-0.8>0.8))
 # Breakdown removes BOTH kick and bass; this atmospheric row still lasts one bar.
-air=(t[220 ~ 330 ~ 440 ~ 330 ~]v0.3e1354'n8r5p-0.6>0.6)
+air=(t[220 ~ 330 ~ 440 ~ 330 ~]v0.3e1354:n8r5p-0.6>0.6)
 # Build-up: one bar of rolls + a riser lasting sixteen beats / four bars.
-roll=(n[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]v0.45e0001'n16f6>8r2p0.2)
+roll=(n[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]v0.45e0001:n16f6>8r2p0.2)
 riser=(n1v0'b15>0.7'0>0'b1f2>8'b16e0p-0.5>0.5'b16)
 
 # FORM — instrument names stay on individual rows so you can see each layer.
