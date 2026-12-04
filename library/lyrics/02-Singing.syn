@@ -4,4 +4,4 @@
 # 'n4 is each melodic cell, so eight cells span four seconds at 120 BPM.
 # Effects follow the vocoder; parentheses still create shared effect buses.
 !b120  uDOR o110
-l[the trees are singing and the forest keeps on growing]:s[n1 3 5 8 7 5 3 1]v4'n4r4p-0.3>0.3
+l[the trees are singing and the forest keeps on growing]:s[n 1 3 5 8 7 5 3 1]v4'n4r4p-0.3>0.3

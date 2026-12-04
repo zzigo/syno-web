@@ -801,11 +801,14 @@ class Reader {
     closeChar=']',
     frequencyMode=false,
     inheritedClef?:'auto'|'chord'|'note'|'midi'|'degree',
-    inheritedNoteOctave=4
+    inheritedNoteOctave=4,
+    inheritedDegreeOctave=4
   ):Sequence{
     if(depth>16)this.error('Sequence nesting is limited to 16 levels.');this.p++;
     let clef:'auto'|'chord'|'note'|'midi'|'degree'=inheritedClef??(chordMode?'chord':pitchMode?'degree':'auto');
     let noteOctave=inheritedNoteOctave;
+    let degreeOctave=inheritedDegreeOctave;
+    const degreeShift=()=>degreeOctave-4;
     let octaveLocked=false;
     if(!inheritedClef){
       const chordMarker=this.text.slice(this.p).match(/^\s*c(?=[\s,\]])/);
@@ -826,7 +829,12 @@ class Reader {
           let nesting=1,end=this.p;for(;end<this.text.length;end++){if(this.text[end]==='[')nesting++;if(this.text[end]===']'&&!--nesting)break;}
           const body=this.text.slice(this.p,end),markers=body.match(/n(?=[\d-])/g)??[];
           legacy=!strictPitch&&(markers.length>1||/^\s*n0(?:\s|\]|$)/.test(body));pitchMode=!legacy;
-          if(pitchMode){this.p+=first[0].length;clef='degree';}
+          if(pitchMode){
+            const degreeClef=afterOpen.match(/^\s*n([1-9])(?!\d)/);
+            this.p+=degreeClef?degreeClef[0].length:first[0].length;
+            degreeOctave=degreeClef?Number(degreeClef[1]):4;
+            clef='degree';
+          }
         }
       }
     }
@@ -846,7 +854,7 @@ class Reader {
       let cell:Cell;
       const cellFrom=this.p;
       if(this.peek()==='['){
-        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,']',frequencyMode,clef,noteOctave);
+        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,']',frequencyMode,clef,noteOctave,degreeOctave);
         cell={children:subSeq.cells,...(subSeq.layers?.length&&subSeq.layers.length>1?{layers:subSeq.layers}:{})};
       }
       else if(this.peek()==='('){
@@ -856,12 +864,12 @@ class Reader {
         let subSeq:Sequence|undefined,count=1,legato=false;
         if(this.text[this.p+1]==='('){
           this.p++;
-          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
+          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave,degreeOctave);
           if(this.peek()===')'){this.p++;legato=true;count=this.number(false)??1;}
           else{this.p=openAt;subSeq=undefined;}
         }
         if(!subSeq){
-          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave);
+          subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave,degreeOctave);
           count=this.number(false)??1;
         }
         const repeated:Cell[]=[];
@@ -880,16 +888,16 @@ class Reader {
         const name=str.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
         cell={sample:{url:str,name}};
       }
-      else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:clef==='degree'};}
+      else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:clef==='degree',...(clef==='degree'?{octave:degreeShift()}:{})};}
       else if(this.peek()==='~'){this.p++;cell={rest:true};}
-      else if(clef!=='chord'&&this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:clef==='degree'};}else{this.p++;cell={random:true,degree:clef==='degree'};}}
+      else if(clef!=='chord'&&this.peek()==='?'){if(this.text[this.p+1]==='['){const spec=this.randomSpec([-20000,20000],[-20000,20000]);cell={random:true,...('choices'in spec?{randomChoices:spec.choices}:{randomBounds:spec.range,randomOpen:spec.open}),degree:clef==='degree',...(clef==='degree'?{octave:degreeShift()}:{})};}else{this.p++;cell={random:true,degree:clef==='degree',...(clef==='degree'?{octave:degreeShift()}:{})};}}
       else if(clef==='degree'){
         const m=this.text.slice(this.p).match(/^([+]+|[-]+)?(\d+)/);
         if(!m)this.error('Pitch positions are positive integers; prefix + / - for octave registers.');
         this.p+=m[0].length;const position=Number(m[2]);
         if(position<1)this.error('Pitch positions start at 1.');
         const signs=m[1]??'';
-        cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)};
+        cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)+degreeShift()};
       }
       else {
         const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^(?:(?!'arp)[^\s,\]\[()])+/i : /^(?:(?!'arp|\?\d*\[)[^\s,\]\[()]|\)\d+)+/i);
@@ -1131,7 +1139,8 @@ class Reader {
               };
               const p1=parseVal(sweepMatch[1]),p2=parseVal(sweepMatch[2]==='<'?sweepMatch[1]:sweepMatch[3]),pStart=sweepMatch[2]==='<'?parseVal(sweepMatch[3]):p1;
               this.p+=rawFullToken.length;
-              cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct,end:p2.val,endDegree:p2.deg,endOctave:p2.oct,...modifiers};
+              const shift=(isDegree:boolean)=>isDegree?degreeShift():0;
+              cell={value:pStart.val,degree:pStart.deg,octave:pStart.oct+shift(pStart.deg),end:p2.val,endDegree:p2.deg,endOctave:p2.oct+shift(p2.deg),...modifiers};
             } else {
               let isNum = false;
               let numVal: number | undefined;
@@ -1148,9 +1157,9 @@ class Reader {
               if (isNum && numVal !== undefined) {
                 this.p += rawFullToken.length;
                 if(!deg&&frequencyMode&&Number.isInteger(numVal)&&numVal>=1&&numVal<=12){
-                  cell={value:numVal-1,degree:true,...modifiers};
+                  cell={value:numVal-1,degree:true,octave:degreeShift(),...modifiers};
                 }else{
-                  cell={value:numVal,degree:deg,...modifiers};
+                  cell={value:numVal,degree:deg,...(deg?{octave:degreeShift()}:{}),...modifiers};
                 }
               } else {
                 let chordParsed:import('./chords').Chord|undefined;

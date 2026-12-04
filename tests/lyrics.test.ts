@@ -7,9 +7,9 @@ test('literal lyrics compile with a deterministic default gate and the normal ef
  assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,1);assert.equal(score.events[0].lyrics?.text,'this is a verse of my first song');assert.equal(score.events[0].lyrics?.vocoder,false);assert.equal(score.events[0].envelope,'off');assert.equal(score.events[0].reverb,4);
 });
 test('a whole verse crosses a continuous carrier melody, while articulated notes take consecutive audio slices',()=>{
- const score=compile("!b120 !sc l[the trees are singing]:s[n1 3 5 8]:n4r3");
+ const score=compile("!b120 !sc l[the trees are singing]:s[n 1 3 5 8]:n4r3");
  assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,1);assert.equal(score.duration,2);assert.equal(score.events[0].lyrics?.vocoder,true);assert.equal(score.events[0].lyrics?.from,undefined);assert.equal(score.events[0].freq.points?.length,4);
- const articulated=compile("!b120 !sa l[the trees are singing]:a[n1 3 5 8]:n4");assert.deepEqual(articulated.diagnostics,[]);assert.equal(articulated.events.length,4);assert.deepEqual(articulated.events.map(e=>[e.lyrics?.from,e.lyrics?.to]),[[0,.25],[.25,.5],[.5,.75],[.75,1]]);
+ const articulated=compile("!b120 !sa l[the trees are singing]:a[n 1 3 5 8]:n4");assert.deepEqual(articulated.diagnostics,[]);assert.equal(articulated.events.length,4);assert.deepEqual(articulated.events.map(e=>[e.lyrics?.from,e.lyrics?.to]),[[0,.25],[.25,.5],[.5,.75],[.75,1]]);
 });
 test('lyrics are literal: comments and digits do not become notation or PLAY values',()=>{
  const source="l[I sing #1, G234 and 440!]v2'3 # trailing comment";

@@ -6,4 +6,4 @@
 # Engineering: a list is a sequence of slots;  keeps them articulated
 # (today's spelling; the plan makes articulated the default and removes ).
 !b100
-s[n1 3 5 8]:n4
+s[n 1 3 5 8]:n4

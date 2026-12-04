@@ -3,27 +3,27 @@ import assert from 'node:assert/strict';
 import {compile} from '../src/core/parser';
 
 test('tuning root o accepts note names and explicit frequencies', () => {
-  const c3 = compile('uMIN oC3\ns[n1]');
+  const c3 = compile('uMIN oC3\ns[n 1]');
   assert.equal(c3.diagnostics.length, 0);
   assert.ok(Math.abs(c3.events[0].freq.start - 130.8128) < 0.01);
 
-  const c4 = compile('uMIN oC4\ns[n1]');
+  const c4 = compile('uMIN oC4\ns[n 1]');
   assert.equal(c4.diagnostics.length, 0);
   assert.ok(Math.abs(c4.events[0].freq.start - 261.6256) < 0.01);
 
-  const a220 = compile('uMIN oA220\ns[n1]');
+  const a220 = compile('uMIN oA220\ns[n 1]');
   assert.equal(a220.diagnostics.length, 0);
   assert.ok(Math.abs(a220.events[0].freq.start - 220) < 0.001);
 
-  const eb3 = compile('uMIN oEb3\ns[n1]');
+  const eb3 = compile('uMIN oEb3\ns[n 1]');
   assert.equal(eb3.diagnostics.length, 0);
   assert.ok(Math.abs(eb3.events[0].freq.start - 155.5635) < 0.01);
 
-  const fsharp2 = compile('uMIN oF#2\ns[n1]');
+  const fsharp2 = compile('uMIN oF#2\ns[n 1]');
   assert.equal(fsharp2.diagnostics.length, 0);
   assert.ok(Math.abs(fsharp2.events[0].freq.start - 92.4986) < 0.01);
 
-  const a4 = compile('uMIN oA4\ns[n1]');
+  const a4 = compile('uMIN oA4\ns[n 1]');
   assert.equal(a4.diagnostics.length, 0);
   assert.equal(a4.events[0].freq.start, 440);
 });

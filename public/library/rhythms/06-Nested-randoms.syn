@@ -7,5 +7,5 @@
 # how many slots exist — only what they are. New scribes start with a low
 # probability, as here: 3/10 on the talea, 2/10 on the second voice.
 !b100
-s[n1 3 5 8]'[x . x x]'n2?3[o+1v-1]
-s[n1 3 5 8]'[x x . x]'n2?2[o-1f6]p0.4
+s[n 1 3 5 8]'[x . x x]'n2?3[o+1v-1]
+s[n 1 3 5 8]'[x x . x]'n2?2[o-1f6]p0.4

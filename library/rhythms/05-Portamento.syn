@@ -8,5 +8,5 @@
 # group, e.g. (1 3 5 8)_, because the choice belongs to notation, not to a
 # global switch.
 !b100
-s[n1 3 5 8]:n4v2e0151
-s[n1 3 5 8]:n4v1.5e0253d0.1
+s[n 1 3 5 8]:n4v2e0151
+s[n 1 3 5 8]:n4v1.5e0253d0.1

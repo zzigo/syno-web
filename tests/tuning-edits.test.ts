@@ -6,7 +6,7 @@ import {compile} from '../src/core/parser';
 
 test('named tuning edits cycle in both directions at every token position, retaining the caret',()=>{
  for(const [index,alias] of tuningAliases.entries()){
-  const source=`left=(u${alias} o220 s[n1 3 5]'n8) left`;
+  const source=`left=(u${alias} o220 s[n 1 3 5]'n8) left`;
   for(let cursor=6;cursor<=10;cursor++)for(const direction of [-1,1]){
    const edit=cycleTuning(source,cursor,direction)!;
    assert.equal(edit.text,'u'+tuningAliases[(index+direction+tuningAliases.length)%tuningAliases.length]);
