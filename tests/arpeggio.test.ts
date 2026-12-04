@@ -25,7 +25,7 @@ test('arpeggio random forms keep the obbligato prefix', () => {
 test('arpeggio rejects malformed operators', () => {
   assert.throws(() => readArpeggio('arp16'), /0–15/);
   assert.throws(() => readArpeggio('arp5z'), /Arpeggio/);
-  assert.throws(() => readArpeggio('arp5l012'), /no written order/);
+  assert.throws(() => readArpeggio('arp5s99'), /0–5/);
 });
 
 test('a chord list arpeggiates sixteen attacks per 4/4 bar at 60 BPM', () => {

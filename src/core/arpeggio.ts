@@ -5,8 +5,10 @@
  * The number is the highest chord-tone index (0 = the lowest note of the
  * voicing, 1 the next one, …). The letter is the order: s straight up,
  * d straight down, l looped up–down. An optional digit string after the letter
- * is a written order; with a trailing ? it is instead the number of obbligato
- * attacks, and the remaining attacks take seeded random tones from the span.
+ * is a written order (with l it loops up and back down); with a trailing ? it
+ * is instead the number of obbligato attacks, and the remaining attacks take
+ * seeded random tones from the span. A written order without an explicit span
+ * takes its span from the order itself: 'arpl012345 = 0 1 2 3 4 5 4 3 2 1 0.
  *
  * The chord gate is divided into sixteenth-note attacks at the written tempo,
  * so `s[cm gm fm]'arp5s` at 60 BPM plays sixteen attacks per bar.
@@ -38,9 +40,9 @@ export function readArpeggio(text: string, at = 0): { spec: ArpeggioSpec; end: n
   let mode: 's' | 'd' | 'l' | undefined;
   if (i < text.length && (text[i] === 's' || text[i] === 'd' || text[i] === 'l')) mode = text[i++] as 's' | 'd' | 'l';
   const resolvedMode: 's' | 'd' | 'l' = mode ?? 's';
-  const span = spanText ? Number(spanText) : resolvedMode === 'd' ? ARPEGGIO_DEFAULT_DOWN : ARPEGGIO_DEFAULT_STRAIGHT;
-  if (!Number.isInteger(span) || span < 0 || span > ARPEGGIO_MAX_SPAN) throw new Error(`Arpeggio span is 0–${ARPEGGIO_MAX_SPAN}.`);
   const extra = digits();
+  const explicitSpan = spanText ? Number(spanText) : undefined;
+  if (explicitSpan !== undefined && (!Number.isInteger(explicitSpan) || explicitSpan < 0 || explicitSpan > ARPEGGIO_MAX_SPAN)) throw new Error(`Arpeggio span is 0–${ARPEGGIO_MAX_SPAN}.`);
   let order: number[] | undefined;
   let obbligato: number | undefined;
   let random = false;
@@ -51,16 +53,21 @@ export function readArpeggio(text: string, at = 0): { spec: ArpeggioSpec; end: n
     if (obbligato !== undefined && !(obbligato >= 1 && obbligato <= ARPEGGIO_MAX_ATTACKS)) throw new Error(`Arpeggio obbligato is 1–${ARPEGGIO_MAX_ATTACKS} attacks.`);
   } else if (extra) {
     order = [...extra].map(Number);
-    if (order.some(value => value > span)) throw new Error(`Arpeggio order uses indices 0–${span}.`);
   }
-  if (order && mode === 'l') throw new Error('A looped arpeggio takes no written order; write it with s or d.');
+  // A written order without its own span sizes the arpeggio: 'arpl012345 spans 0–5.
+  const span = explicitSpan ?? (order?.length ? Math.max(...order) : resolvedMode === 'd' ? ARPEGGIO_DEFAULT_DOWN : ARPEGGIO_DEFAULT_STRAIGHT);
+  if (order?.some(value => value > span)) throw new Error(`Arpeggio order uses indices 0–${span}.`);
   if (i < text.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arp5s014235, 'arp5s15?, 'arp5s?.");
   return { spec: { span, mode: resolvedMode, order, obbligato, random }, end: i };
 }
 
 /** One cycle of the order: up, down or looped up–down. */
 export function arpeggioBase(spec: ArpeggioSpec): number[] {
-  if (spec.order) return [...spec.order];
+  if (spec.order) {
+    const order = [...spec.order];
+    // Looped written order: up the order, then back down without repeating the ends.
+    return spec.mode === 'l' ? [...order, ...order.slice(1, -1).reverse()] : order;
+  }
   const up = Array.from({ length: spec.span + 1 }, (_, index) => index);
   if (spec.mode === 's') return up;
   if (spec.mode === 'd') return up.reverse();

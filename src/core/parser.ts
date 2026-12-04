@@ -2001,7 +2001,7 @@ class Reader {
                 let spec: ArpeggioSpec;
                 try {
                   const read = readArpeggio(arpBody.toLowerCase());
-                  if (read.end !== arpBody.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. '[arp5s]'.");
+                  if (read.end !== arpBody.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. '[arp5s]', '[arpl012345]'.");
                   spec = read.spec;
                 } catch (error) { this.error(error instanceof Error ? error.message : String(error)); }
                 transforms.push({ kind: 'chordArtic', chordArtic: { style: 'arp', arp: spec } });
@@ -2071,7 +2071,9 @@ class Reader {
           result.rhythmTransforms = [...(result.rhythmTransforms ?? []), ...transforms];
           continue;
         }
-        const wordMatch = this.text.slice(this.p).match(/^(arp[a-z0-9?]*|bass|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
+        // The arpeggio token ends where its own grammar ends; a suffix (v/p/f…) may follow it directly.
+        const arpMatch = this.text.slice(this.p).match(/^arp\d*(?:[sdl])?\d*\??/i);
+        const wordMatch = arpMatch ?? this.text.slice(this.p).match(/^(bass|pad|block|alberti|strum(?:\s*(?:\d+(?:\.\d*)?|\.\d+))?|up|down|rev(?:erse)?|pal(?:indrome)?)(?![a-zA-Z])/i);
         if (wordMatch) {
           const fullWord = wordMatch[0];
           this.p += fullWord.length;
@@ -2082,7 +2084,7 @@ class Reader {
             let spec: ArpeggioSpec;
             try {
               const read = readArpeggio(lower);
-              if (read.end !== lower.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arp5s014235, 'arp5s15?, 'arp5s?.");
+              if (read.end !== lower.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arpl012345, 'arp5s014235, 'arp5s15?, 'arp5s?.");
               spec = read.spec;
             } catch (error) { this.error(error instanceof Error ? error.message : String(error)); }
             result.rhythmTransforms = [...(result.rhythmTransforms ?? []), { kind: 'chordArtic', chordArtic: { style: 'arp', arp: spec } }];

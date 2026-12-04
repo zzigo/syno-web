@@ -34,6 +34,10 @@ s[cm gm fm]'arp5s014235
 # the first 15 attacks fixed, the rest seeded random
 s[cm gm fm]'arp5s15?
 
+;<looped written order>
+# 0 1 2 3 4 5, then back down: the order itself sizes the span
+s[cm gm fm]'arpl012345
+
 ;random
 # all random, same seed every play
 s[cm gm fm]'arp5s?
