@@ -81,3 +81,16 @@ test('the clef is not counted as a cell when the list starts with a rest', () =>
   assert.equal(s.events.length, 2);
   assert.deepEqual(s.events.map((e) => e.t), [1, 2]);
 });
+
+test('the note clef octave is scientific: n4 a is A4 = 440 Hz', () => {
+  const a4 = compile('s[n4 a]:1');
+  assert.deepEqual(a4.diagnostics, []);
+  assert.equal(a4.events.length, 1);
+  assert.equal(a4.events[0].freq.start, 440);
+  const bare = compile('s[n a]:1');
+  assert.equal(bare.events[0].freq.start, 440, 'a bare n means n4');
+  const c4 = compile('s[n4 c]:1');
+  assert.ok(Math.abs(c4.events[0].freq.start - 261.6255653) < 1e-6);
+  assert.equal(compile('s[n3 a]:1').events[0].freq.start, 220);
+  assert.equal(compile('s[n5 a]:1').events[0].freq.start, 880);
+});
