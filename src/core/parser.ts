@@ -486,18 +486,25 @@ class Reader {
       } else chance = 0.5;
       if (this.peek() !== '[') this.error("A per-cell arp conditional is written ?1['arp5'].");
       this.p++;
-      while (this.peek() && /[\s,]/.test(this.peek())) this.p++;
-      if (this.peek() !== "'") this.error("A per-cell conditional currently takes 'arp… only, e.g. 4?1['arp5'].");
+      let close = this.p;
+      let depth = 1;
+      for (; close < this.text.length && depth > 0; close++) {
+        if (this.text[close] === '[') depth++;
+        else if (this.text[close] === ']') depth--;
+      }
+      if (depth !== 0) this.error('Close the per-cell arp conditional with ].');
+      let body = this.text.slice(this.p, close - 1).trim();
+      if (body.startsWith("'")) body = body.slice(1);
+      if (body.endsWith("'")) body = body.slice(0, -1);
+      if (!body.trim()) this.error("A per-cell conditional takes one 'arp…, e.g. 4?1['arp5'].");
       try {
-        const read = parseArpNote(this.text.slice(this.p + 1).toLowerCase());
-        this.p += 1 + read.end;
+        const read = parseArpNote(body.trim().toLowerCase());
+        if (read.end !== body.trim().length) this.error("A per-cell conditional currently takes 'arp… only, e.g. 4?1['arp5'].");
         arp = read.spec;
       } catch (error) {
         this.error(error instanceof Error ? error.message : String(error));
       }
-      while (this.peek() && /[\s,]/.test(this.peek())) this.p++;
-      if (this.peek() !== ']') this.error('Close the per-cell arp conditional with ].');
-      this.p++;
+      this.p = close;
     }
     if (!arp) return;
     if (cell.arp) this.error('One arp per cell.');
