@@ -25,13 +25,14 @@ export class ThreeWorldRenderer {
  private motions:{mixer:THREE.AnimationMixer;actions:Map<number,THREE.AnimationAction>;motion:ResolvedMotion}[]=[];
  private walkers:{prop:Prop;root:THREE.Group}[]=[];
  private creatures:{model:ReturnType<typeof simsModel>;meshes:THREE.Mesh[];prop:Prop;root:THREE.Group}[]=[];
- private faces:{prop:Prop;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
+ private faces:{prop:Prop;index:number;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
  private light=new EnvLightPass();private halos:THREE.Sprite[]=[];private haloMap?:THREE.Texture;
+ private speakers:{index:number;head?:THREE.Object3D;rest?:THREE.Quaternion;animated:boolean;halo?:THREE.Sprite}[]=[];private nod=new THREE.Quaternion();private axis=new THREE.Vector3(1,0,0);
  constructor(canvas:HTMLCanvasElement,private message:(text:string)=>void){
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
   const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
@@ -53,7 +54,8 @@ export class ThreeWorldRenderer {
    if(this.disposed||revision!==this.revision)return;
    const object=clone(gltf.scene),bounds=record.metadata.bounds,dimensions=bounds.max.map((v,i)=>v-bounds.min[i]),extent=Math.max(...dimensions),scale=prop.size/extent;
    object.traverse(o=>{const mesh=o as THREE.Mesh;if(!mesh.geometry)return;mesh.frustumCulled=false;if((o as THREE.Points).isPoints)mesh.material=new THREE.PointsMaterial({color:'#9edbd8',size:.02,depthTest:false,toneMapped:false});else if((o as THREE.Line).isLine)mesh.material=new THREE.LineBasicMaterial({color:'#9edbd8',depthTest:false,toneMapped:false});else mesh.material=this.material(prop.sound?'#e9c784':'#9edbd8');});
-   const root=new THREE.Group();root.position.set(...position);root.scale.setScalar(scale);const centre=new THREE.Group();centre.position.set(...bounds.min.map((v,i)=>-(v+bounds.max[i])/2) as [number,number,number]);centre.add(object);root.add(centre);this.content.add(root);this.halo(root,prop.size/scale);if(prop.path)this.walkers.push({prop,root});this.content.remove(placeholder);disposeObject(placeholder);
+   const root=new THREE.Group();root.position.set(...position);root.scale.setScalar(scale);const centre=new THREE.Group();centre.position.set(...bounds.min.map((v,i)=>-(v+bounds.max[i])/2) as [number,number,number]);centre.add(object);root.add(centre);this.content.add(root);const halo=this.halo(root,prop.size/scale);
+   if(prop.sound){const head=object.getObjectByName('head');this.speakers.push({index:world.props.indexOf(prop),head,rest:head?.quaternion.clone(),animated:!!prop.motion,halo});}if(prop.path)this.walkers.push({prop,root});this.content.remove(placeholder);disposeObject(placeholder);
    if(prop.motion){
     const motion=resolveMotion(prop.motion,gltf.animations.map((clip,i)=>({name:clip.name||'clip'+i,duration:clip.duration})));
     if(typeof motion==='string')this.message('GLB '+prop.asset+': '+motion+'.');
@@ -65,7 +67,7 @@ export class ThreeWorldRenderer {
  private halo(root:THREE.Group,size:number){
   this.haloMap??=haloTexture(this.renderer.domElement.ownerDocument);
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.haloMap,transparent:true,depthTest:false,depthWrite:false,opacity:0}));
-  sprite.scale.setScalar(size*1.7);sprite.position.y=size*.1;sprite.visible=false;root.add(sprite);this.halos.push(sprite);
+  sprite.scale.setScalar(size*1.7);sprite.position.y=size*.1;sprite.visible=false;root.add(sprite);this.halos.push(sprite);return sprite;
  }
  private chimera(world:World,prop:Prop){
   const root=new THREE.Group();
@@ -78,13 +80,13 @@ export class ThreeWorldRenderer {
   const lips=add(new THREE.Mesh(new THREE.TorusGeometry(.11,.025,8,16),this.material('#8fe3e0')));lips.position.set(0,.44,.42);lips.rotation.x=Math.PI/2;root.add(lips);
   const tongue=add(new THREE.Mesh(new THREE.BoxGeometry(.16,.04,.2),this.material('#e8a0b4')));tongue.position.set(0,.32,.22);root.add(tongue);
   const brow=add(new THREE.Mesh(new THREE.BoxGeometry(.42,.03,.03),this.material('#b6f29a')));brow.position.set(0,.86,.36);root.add(brow);
-  this.content.add(root);this.faces.push({prop,parts:{jawPivot,lips,tongue,brow}});
+  this.content.add(root);this.faces.push({prop,index:world.props.indexOf(prop),parts:{jawPivot,lips,tongue,brow}});
  }
  private sims(world:World,prop:Prop,seed:number){
   const model=simsModel(prop.sims??{generations:4,population:8},seed),root=new THREE.Group();root.position.set(...worldPoint(world,prop.room,prop.position));root.scale.setScalar(prop.size/(2*model.radius));
   const meshes=model.genome.segments.map((s,index)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(...s.size),this.material(prop.sound||prop.parts?.some(part=>part.index===index)?'#e9c784':'#9edbd8'));mesh.userData.ownedGeometry=true;root.add(mesh);return mesh;});this.content.add(root);this.creatures.push({model,meshes,prop,root});
  }
- draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight){
+ draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0){
   if(this.disposed||!width||!height)return;
   const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
   if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);}}
@@ -95,7 +97,9 @@ export class ThreeWorldRenderer {
   for(const walker of this.walkers){const pose=pathPose(world,walker.prop,time);walker.root.position.set(...pose.position);walker.root.rotation.y=pose.heading;}
   for(const creature of this.creatures){const frame=simsFrame(world,creature.prop,simsTime,seed);creature.root.position.set(...worldPoint(world,creature.prop.room,frame.root));frame.poses.forEach((pose,i)=>{creature.meshes[i].position.set(...pose.position);creature.meshes[i].quaternion.set(...pose.rotation);});}
   for(const face of this.faces){
-   const state=faceState(face.prop.face,time);
+   const face0=faceState(face.prop.face,time),voice=speech(face.index);
+   // A speaking chimera opens its jaw and lips with its own voice, over its face[] timeline.
+   const state=voice>.01?{...face0,jaw:Math.max(face0.jaw,voice*.8),lips:Math.max(face0.lips,voice*.45)}:face0;
    face.parts.jawPivot.rotation.x=-state.jaw*.7;
    face.parts.lips.scale.set(1+state.spread*.6-state.lips*.25,1+state.lips*.2,1-state.lips*.4);
    face.parts.lips.position.y=.44-state.jaw*.06;
@@ -103,6 +107,12 @@ export class ThreeWorldRenderer {
    face.parts.brow.position.y=.86+state.brow*.08;
   }
   for(const sprite of this.halos){const glow=env?.glow??0;sprite.visible=glow>.01;sprite.material.opacity=glow;}
+  // The voice moves the body: the head nods with the phrase's envelope, the halo breathes with it.
+  for(const speaker of this.speakers){
+   const level=speech(speaker.index);
+   if(speaker.head){if(!speaker.animated&&speaker.rest)speaker.head.quaternion.copy(speaker.rest);if(level>.01)speaker.head.quaternion.multiply(this.nod.setFromAxisAngle(this.axis,-.22*level));}
+   if(speaker.halo&&level>.01){speaker.halo.visible=true;speaker.halo.material.opacity=Math.min(1,(env?.glow??0)+.35*level);}
+  }
   this.light.prepare(this.scene,env);
   this.renderer.render(this.scene,this.camera);
   this.light.render(this.renderer,this.scene,this.camera,env,this.halos);

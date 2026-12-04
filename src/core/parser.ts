@@ -196,9 +196,9 @@ export const STANDARD_DRUMS = new Set([
   'bd','sd','sn','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
 ]);
 class Reader {
-  p = 0; parameter = 0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}={};
+  p = 0; parameter = 0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
   /** Voice and language of one phrase; omitted for the default English voice. */
-  lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{})};}
+  lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
   aliases = new Map<string, string>();
   scalars = new Map<string,ScalarDef>();
   paramDefaults:(number|undefined)[]=[];
@@ -1243,6 +1243,12 @@ class Reader {
         else if(command==='t'||command==='title'){if(depth)this.error('Piece titles belong at score level.');if(this.peek()!=='[')this.error('Use !t[Piece title].');this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the piece title with ].');const text=this.text.slice(this.p,end).trim();if(!text||text.length>200)this.error('A piece title needs 1–200 characters.');this.p=end+1;nodes.push({kind:'title',text,from,to:this.p});}
         else if(['sc','sa','sx'].includes(command!))nodes.push({kind:'config',mode:command==='sc'?'continuous':command==='sa'?'articulated':'spatial',from,to:this.p});
         else if(command==='i'){if(depth)this.error('Input gain declarations belong at score level.');const channel=this.number(false)??1;if(!Number.isInteger(channel)||channel<1||channel>8)this.error('Input channels are 1–8.');if(this.peek()!=='=')this.error('Use !i1=(0.9) for input trim.');this.p++;const paren=this.peek()==='(';if(paren)this.p++;const gain=this.number()!;if(paren){if(this.peek()!==')')this.error('Close input trim with ).');this.p++;}if(gain<0||gain>1)this.error('Input trim is 0–1.');nodes.push({kind:'config',input:{channel,gain},from,to:this.p});}
+        else if(command==='tts'){
+          // !tts say: the macOS system voice through the dev server (fast); !tts kokoro: the browser model.
+          while(this.peek()===' '||this.peek()==='=')this.p++;
+          const engine=this.text.slice(this.p).match(/^[a-z]+/i)?.[0]?.toLowerCase();if(engine!=='say'&&engine!=='kokoro')this.error('Use !tts say (macOS system voice, dev server) or !tts kokoro.');
+          this.p+=engine!.length;if(engine==='say')this.voiceDefaults={...this.voiceDefaults,tts:'say'};else{const rest={...this.voiceDefaults};delete rest.tts;this.voiceDefaults=rest;}
+        }
         else if(command==='mood'){
           while(this.peek()===' '||this.peek()==='=')this.p++;
           const names=this.text.slice(this.p).match(/^[a-z]+(?:\/[a-z]+)?/i)?.[0];
@@ -1359,6 +1365,11 @@ class Reader {
         else nodes.push({kind:'bus',nodes:hasReturn?[circuit]:children,effects,duration:!hasReturn?circuit.duration:undefined,from,to:this.p});
       } else if(ch==='L'){
         nodes.push(this.lsystem());
+      } else if(ch==='x'&&this.text[this.p+1]==='&'&&this.text[this.p+2]==='+'&&this.text[this.p+3]==='['){
+        // x&+[text]: a performer's intervention for the x& director; read by the director, silent here.
+        if(depth)this.error('x&+[] belongs at score level.');
+        let level=0,end=this.p+3;for(;end<this.text.length;end++){if(this.text[end]==='[')level++;else if(this.text[end]===']'&&--level===0)break;}
+        if(end>=this.text.length)this.error('Close the intervention with ].');this.p=end+1;
       } else if(ch==='x'&&this.text[this.p+1]==='&'&&this.text[this.p+2]==='['){
         // x&[prompt]: the recursive WORLD director (src/agents/director). The prompt is literal text.
         if(depth)this.error('x&[] directs the whole scene: write it at score level.');
@@ -3551,7 +3562,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
     if(directors.length){
       if(!result.events.length)result.duration=Math.max(result.duration,8);
-      const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:source.includes('#&{ x& director')?Math.max(8,result.duration*.6):2});
+      const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:2});
     }
     // credits[] run after the film: after the music and the camera, plus their pause; the score lasts through them.
     if(result.world?.credits){const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,credits=result.world.credits;credits.start=Math.max(result.duration,camEnd)+credits.pause;result.duration=credits.start+credits.duration;}

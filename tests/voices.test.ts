@@ -54,3 +54,18 @@ test('prosody shapes combine and a changed speed renders a new phrase',()=>{
   assert.notEqual(lyricKey({text:'a',prosody:['sad']}),'a');
   assert.equal(lyricKey({text:'a',prosody:['cold']}),'a');
 });
+test('!tts say marks later lyrics for the system voice and keys them apart',()=>{
+  const [a,b,c]=lyrics("l[one.]'1 !tts say\nl[@:es dos.]'1 !tts kokoro\nl[three.]'1");
+  assert.deepEqual(a,{text:'one.',vocoder:false});
+  assert.equal(b.tts,'say');assert.equal(lyricKey(b),'say|ef_dora|es|dos.');
+  assert.equal(c.tts,undefined);
+  assert.match(compile('!tts espeak\nl[a]').diagnostics[0].message,/!tts say/);
+});
+test('the system voice WAV (32-bit float) parses to samples',async()=>{
+  const {parseFloatWav}=await import('../src/audio/lyric-speech');
+  const samples=new Float32Array([0,.5,-.5,.25]),buffer=new ArrayBuffer(44+samples.byteLength),view=new DataView(buffer);
+  const put=(at:number,text:string)=>[...text].forEach((c,i)=>view.setUint8(at+i,c.charCodeAt(0)));
+  put(0,'RIFF');view.setUint32(4,36+samples.byteLength,true);put(8,'WAVE');put(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,3,true);view.setUint16(22,1,true);view.setUint32(24,24000,true);view.setUint32(28,96000,true);view.setUint16(32,4,true);view.setUint16(34,32,true);
+  put(36,'data');view.setUint32(40,samples.byteLength,true);new Float32Array(buffer,44).set(samples);
+  const pcm=parseFloatWav(buffer);assert.equal(pcm.sampleRate,24000);assert.deepEqual([...pcm.samples],[0,.5,-.5,.25]);
+});

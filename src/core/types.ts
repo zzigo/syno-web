@@ -27,7 +27,7 @@ export interface NoteEvent extends Range {
   chord?:import('./chords').Chord;
   restGates?:{key:number;chance:number}[];
   spatial?:import('./spatial').SpatialPan;
-  lyrics?:{text:string;vocoder:boolean;captions?:boolean;from?:number;to?:number;voice?:string;lang?:import('./voices').VoiceLang;prosody?:import('./voices').Prosody[]};
+  lyrics?:{text:string;vocoder:boolean;captions?:boolean;from?:number;to?:number;voice?:string;lang?:import('./voices').VoiceLang;prosody?:import('./voices').Prosody[];tts?:import('./voices').VoiceEngine};
   inputChannel?:number;sequence?:{mode:'continuous'|'articulated'|'spatial';step:number;length:number;slot?:number;name?:string};gateLevel?:number;panRandom?:PanRandom;soundRange?:Range;exprRange?:Range;
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
   axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;

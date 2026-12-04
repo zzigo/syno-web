@@ -9,14 +9,14 @@
   import { BYOA_MODELS, isByoaModel, loadByoaKey, saveByoaKey, resolveByoaKey, streamByoaChat, type ByoaChunk } from '../integrations/byoa';
   import AgentScore from './AgentScore.svelte';
   import {Copy,Check,Play,Square,OctagonX,Pause,Undo2,RefreshCw,Info,ChevronDown,ChevronUp,Send} from '@lucide/svelte';
-  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel } from '../state.svelte';
+  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel,addEditorFile } from '../state.svelte';
   import {mutationRange} from '../editor/mutation-range';
   import { compile, sha256 } from '../core/parser';
   import {parseDaughter,daughterCode,apomicticMessages} from '../core/apomictic-agent';
   import {parseAddition,additionProtocolError,validateAccretion,accretionCapacity,accretionMessages} from '../core/accretion';
   import {assembleDevelopmentMessages,parseDevelopmentProposal,developmentProtocolError,applyAndEvaluateDevelopment} from '../agents/composition/development-protocol';
   import {directedOptions,decisionIndex,type MutationRegion} from '../core/mutation';
-  import {directorMessages,parseProposal,directStep,readState,directorDenylist} from '../agents/director/director';
+  import {directorMessages,parseProposal,directStep,readState,directorDenylist,initialState,promptLang,interlude,readAsides,readTakes,loadCast,saveCast,saveTake,loadTakes,freezeScore,type Proposal} from '../agents/director/director';
   import type { TelemetryMetrics } from '@orf/core';
   let choosing=$state(false);let models=$derived(session.aiModels),model=$derived(session.aiSelectedModel);let instruction=$state('Make the growth more sparse and the notes shorter.');
   let byoaKey=$state(loadByoaKey());
@@ -92,29 +92,68 @@
     return retry.message+(retry.seconds?` · retry in ${retry.seconds}s · current music retained`:'');
   }
   function mutationSucceeded(){retryAt=0;retryFailures=0;}
-  /** x&[prompt]: one scene per step; code validates the operations and writes the syNo. */
+  /** x&[prompt]: one scene per step; code validates the operations and writes the syNo.
+      One scene stays buffered: no request while an adopted scene waits for the loop. A late,
+      failed or rejected answer becomes a code-written interlude, so the fiction never stops. */
   async function directRegion(region:MutationRegion){
-    const prompt=region.directive??'',beforeSource=session.source,state=readState(beforeSource);
+    if(session.pendingHotEdit)return;
+    const prompt=region.directive??'',beforeSource=session.source,state=readState(beforeSource)??initialState(promptLang(prompt));
+    const adopt=async(proposal:Proposal,label:string)=>{
+      const result=await directStep(beforeSource,prompt,proposal,{denylist:directorDenylist(),library:loadCast()});
+      if('error' in result)return result.error;
+      const adopted=await commitMutation(result.source,`AI x& · scene ${result.state.scene} · ${label}${result.summary.slice(0,90)}`);
+      if(adopted===false)return 'the written scene did not compile';
+      saveCast(result.state.sheets);saveTake(prompt,result.state.scene,result.proposal);return undefined;
+    };
+    const fallback=async(reason:string)=>{
+      session.mutationLastRejection=reason;const error=await adopt(interlude(state),'interlude · ');
+      session.mutationStatus=error?`x& stalled · ${reason} · ${error}`:`x& interlude · ${reason}`;
+    };
+    // A frozen performance replays its takes without a model.
+    const takes=readTakes(beforeSource);
+    if(takes.size){
+      const take=takes.get(state.scene+1);
+      if(!take){session.mutationStatus=`x& replay finished · ${takes.size} scenes`;return;}
+      const error=await adopt(take,'replay · ');session.mutationStatus=error?`x& replay · scene ${state.scene+1} · ${error}`:`x& replay · scene ${state.scene+1}/${takes.size}`;return;
+    }
     busy=true;choosing=true;output='';edited=undefined;reasoning='';telemetry=undefined;controller=new AbortController();startedAt=performance.now();elapsed=0;receivedChunks=0;
     activityTimer=setInterval(()=>{elapsed=(performance.now()-startedAt)/1000;publishActivity();},200);
-    session.mutationStatus=`x& · directing scene ${(state?.scene??0)+1}`;status=session.mutationStatus;
-    const messages=directorMessages(prompt,state??{v:1,scene:0,clock:0,env:'sunshine',music:'silence',lang:'en',narrator:'af_heart',tension:2,cast:[],recent:[]},session.mutationLastRejection);
+    session.mutationStatus=`x& · directing scene ${state.scene+1}`;status=session.mutationStatus;
+    const asides=readAsides(beforeSource).filter(a=>!(state.asides??[]).includes(a.hash)).map(a=>a.text);
+    const messages=directorMessages(prompt,state,session.mutationLastRejection,loadCast(),asides);
     const request={...proposalRequest(model,'',`Direct scene`,controller.signal),messages,maxTokens:-1,format:'json' as const,temperature:.7,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
+    // The answer must arrive while the current scene still plays.
+    const limit=Math.min(45,Math.max(12,session.score.duration*.8));let late=false;
+    const timer=setTimeout(()=>{late=true;controller?.abort();},limit*1000);
     beginActivity('x&',request.messages);
     try{
-      telemetry=await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.telemetry)telemetry=chunk.telemetry;if(chunk.delta){output+=chunk.delta;receivedChunks++;}if(chunk.reasoningDelta)reasoning+=chunk.reasoningDelta;activityPhase='streaming';publishActivity();});
+      try{telemetry=await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.telemetry)telemetry=chunk.telemetry;if(chunk.delta){output+=chunk.delta;receivedChunks++;}if(chunk.reasoningDelta)reasoning+=chunk.reasoningDelta;activityPhase='streaming';publishActivity();});}
+      catch(error){if(!late)throw error;}
+      clearTimeout(timer);
       if(session.source!==beforeSource){session.mutationStatus='x& discarded · source edited during generation';}
-      else if(!session.mutationPaused&&session.playing){
+      else if(!session.playing||session.mutationPaused){session.mutationStatus='x& stopped · scene not applied';}
+      else if(late){await fallback(`no answer within ${Math.round(limit)} s`);activityPhase='error';}
+      else{
         const proposal=parseProposal(output);
-        const result=typeof proposal==='string'?{error:proposal}:await directStep(beforeSource,prompt,proposal,directorDenylist());
-        if('error' in result){session.mutationLastRejection=result.error;session.mutationStatus=`x& rejected · ${result.error}`;activityPhase='error';}
-        else{mutationSucceeded();session.mutationLastRejection='';activityPhase='writing';publishActivity();edited=result.source;
-          const adopted=await commitMutation(result.source,`AI x& · scene ${result.state.scene} · ${result.summary.slice(0,90)}`);
-          if(adopted===false){session.mutationLastRejection='the written scene did not compile';session.mutationStatus='x& rejected · the written scene did not compile';}}
-      }else session.mutationStatus='x& stopped · scene not applied';
+        const error=typeof proposal==='string'?proposal:await adopt(proposal,'');
+        if(error){await fallback(`rejected: ${error}`);activityPhase='error';}
+        else{mutationSucceeded();session.mutationLastRejection='';activityPhase='writing';}
+      }
       if(activityPhase!=='error')activityPhase='done';status=session.mutationStatus;
-    }catch(error){activityPhase=controller?.signal.aborted?'stopped':'error';session.mutationStatus=controller?.signal.aborted?'x& stopped':mutationFailure(error);status=session.mutationStatus;}
+    }catch(error){
+      clearTimeout(timer);activityPhase=controller?.signal.aborted&&!late?'stopped':'error';
+      if(controller?.signal.aborted&&!late)session.mutationStatus='x& stopped';
+      else{const reason=mutationFailure(error);if(session.playing&&session.source===beforeSource)await fallback(reason);else session.mutationStatus=reason;}
+      status=session.mutationStatus;
+    }
     finally{archiveResponse();if(activityTimer)clearInterval(activityTimer);elapsed=(performance.now()-startedAt)/1000;busy=false;publishActivity();}
+  }
+  /** Freeze the director's performance into a new score that replays without a model. */
+  function freezeDirector(){
+    const region=session.score.mutations?.find(m=>m.target==='world');if(!region?.directive){status='No x&[] director in this score.';return;}
+    const takes=loadTakes(region.directive);if(!Object.keys(takes).length){status='No scenes to freeze yet.';return;}
+    addEditorFile(freezeScore(session.source,region.directive,takes),'x& frozen performance','x-frozen.syn');
+    status=`Frozen · ${Object.keys(takes).length} scenes in a new tab; it replays without a model.`;
   }
   async function evolveRegion(region:MutationRegion){
     if(busy||!model)return;if(region.target==='world'){if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await directRegion(region);return;}if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;if(session.mutationMode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(session.mutationMode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
@@ -214,6 +253,7 @@
     <button class="icon-button" onclick={()=>{session.mutationPaused=!session.mutationPaused;if(session.mutationPaused){session.mutationVisual=undefined;controller?.abort();}}} aria-label={session.mutationPaused?'Resume mutation':'Pause mutation'} title={session.mutationPaused?'Resume mutation':'Pause mutation'}>{#if session.mutationPaused}<Play size={14}/>{:else}<Pause size={14}/>{/if}</button>
     <button class="icon-button" onclick={undoMutation} disabled={!session.mutationHistory.length} aria-label="Undo mutation" title="Undo latest mutation and pause"><Undo2 size={14}/></button>
     <button class="icon-button" onclick={()=>controller?.abort()} disabled={!busy} aria-label="Stop generation" title="Stop generation; keep all received text"><OctagonX size={14}/></button>
+    {#if session.score.mutations?.some(m=>m.target==='world')}<button class="icon-button freeze" onclick={freezeDirector} aria-label="Freeze x& performance" title="Freeze the x& performance into a new score that replays without a model">❄</button>{/if}
     <button class="icon-button info-help" aria-label="About agent growth" title="& starts agents on Play. Earlier music stays in Accumulate. Closing this pod only hides it. Generated scores are compiled before adoption; Stop cancels audio and generation."><Info size={12}/></button>
   </header>
   <section class="agent-settings" aria-label="Agent parameters">

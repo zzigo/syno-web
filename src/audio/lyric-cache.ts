@@ -24,7 +24,7 @@ const done=(tx:IDBTransaction)=>new Promise<void>((resolve,reject)=>{tx.oncomple
     default English voice keeps the keys it had before voices could change. */
 export async function voiceKey(text:string,spec:VoiceSpec=DEFAULT_SPEC){
  const speed=spec.speed??VOICE_SPEED;
- const fields=spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang&&speed===VOICE_SPEED?[VOICE_MODEL,VOICE,VOICE_SPEED,text]:[VOICE_MODEL,spec.voice,speed,text,spec.lang];
+ const fields=spec.engine?['say',spec.voice,speed,text,spec.lang]:spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang&&speed===VOICE_SPEED?[VOICE_MODEL,VOICE,VOICE_SPEED,text]:[VOICE_MODEL,spec.voice,speed,text,spec.lang];
  const bytes=new TextEncoder().encode(JSON.stringify(fields));
  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 }

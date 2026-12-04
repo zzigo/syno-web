@@ -1,4 +1,5 @@
 import {lyricKey,lyricSpec,prosodyShape} from '../core/voices';
+import {speechEnvelope} from './speech-envelope';
 import {pitchedBuffer,prosodyChain} from './lyric-prosody';
 import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer} from './sample-loader';
 import {probabilisticSilence} from '../core/silence';
@@ -116,6 +117,19 @@ async function ensureTwitterWorklet(context: BaseAudioContext): Promise<boolean>
 export class AudioEngine {
   private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();private stretchedLyricCache=new Map<string,AudioBuffer>();
   onVoiceStatus?:(message:string)=>void;
+  private lyricEnvelopes=new Map<string,Float32Array>();private speakingCache=new WeakMap<CompiledScore,Map<number,{t:number;dur:number;from:number;to:number;key:string}[]>>();
+  /** 0–1: how loud a WORLD entity's own speech is at this cycle time (from the rendered phrase's
+      envelope), so bodies and faces move with the voice they actually have. */
+  speechLevel(prop:number,time:number){
+    const score=this.score;if(!score||!this.running)return 0;
+    let byProp=this.speakingCache.get(score);
+    if(!byProp){byProp=new Map();const owner=(id:number|undefined)=>{let guard=16;while(id!==undefined&&guard--){const bus=score.outputBuses[id];if(!bus)return undefined;if(bus.worldProp!==undefined)return bus.worldProp;id=bus.parent;}return undefined;};
+      for(const e of score.events){if(!e.lyrics)continue;const p=owner(e.outputBus);if(p===undefined)continue;const list=byProp.get(p)??[];list.push({t:e.t,dur:e.dur,from:e.lyrics.from??0,to:e.lyrics.to??1,key:lyricKey(e.lyrics)});byProp.set(p,list);}
+      this.speakingCache.set(score,byProp);}
+    let level=0;for(const e of byProp.get(prop)??[]){if(time<e.t||time>=e.t+e.dur)continue;const env=this.lyricEnvelopes.get(e.key);if(!env)continue;
+      const u=e.from+(e.to-e.from)*((time-e.t)/e.dur);level=Math.max(level,env[Math.min(env.length-1,Math.max(0,Math.floor(u*env.length)))]);}
+    return level;
+  }
   private lyricsReady(score:CompiledScore){return score.events.every(e=>!e.lyrics||this.lyricBuffers.has(lyricKey(e.lyrics)));}
   private async prepareLyrics(score:CompiledScore){
     const phrases=[...new Map(score.events.flatMap(e=>e.lyrics?[[lyricKey(e.lyrics),e.lyrics] as const]:[])).entries()];
@@ -125,6 +139,7 @@ export class AudioEngine {
       const audio=await this.speech.synthesize(lyrics.text,message=>this.onVoiceStatus?.(`Voice ${index+1}/${phrases.length} · ${message.replace(/^Voice · /,'')}`),lyricSpec(lyrics));
       const buffer=this.context!.createBuffer(1,audio.samples.length,audio.sampleRate);buffer.getChannelData(0).set(audio.samples);
       if(this.lyricBuffers.size>=64)this.lyricBuffers.delete(this.lyricBuffers.keys().next().value!);this.lyricBuffers.set(key,buffer);
+      this.lyricEnvelopes.set(key,speechEnvelope(audio.samples,audio.sampleRate));if(this.lyricEnvelopes.size>128)this.lyricEnvelopes.delete(this.lyricEnvelopes.keys().next().value!);
     }
   }
 

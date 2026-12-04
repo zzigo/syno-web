@@ -96,7 +96,17 @@ x&[a comedy of three bodies that slowly become a tragedy; tension rises, a night
 
 Hecho ✓ (fase 4, 2026-12-03): `x&[prompt]` con `lang xx` y `arc 1>3>8>2'240` opcionales. Código: `src/agents/director/director.ts` (manifiesto, mensajes, validación, puesta en escena, escritura del bloque, log), `OrfPod.svelte` (`directRegion`), parser (`x&[]`, escenario vacío inicial, región `target:'world'`). Operaciones: enter, exit, say (figura o narrator, con prosodia), move, approach, withdraw, gesture, env, music (silence, drone, pulse, chorale, tension), shot; sin shots, la cámara sigue el diálogo según la tensión. El bloque `#&{ x& director … #&} x& director` guarda `#& state` y `#& log` (SHA-256 encadenado sobre las operaciones). Las frases nuevas se renderizan mientras suena la escena actual (`engine.hotUpdate` ya no exige Play) y la escena entra en el próximo loop. Filtro: limpieza de texto + lista local `syno.director.denylist`; la instrucción de sistema pide contenido apto para público general. Estudio: Library → World 21.
 
-Pendiente: que `arc[]` module también `env[]`, música y prosodia sin pasar por el modelo; personajes con su propio `&` (la pregunta especulativa §8.3); moderación más fuerte que una lista local.
+Segunda vuelta ✓ (2026-12-03, propuestas 1–8):
+1. Sin silencio muerto: una escena siempre preparada (no se pide otra mientras la adoptada espera el loop); respuesta tardía (80 % de la escena), fallida o rechazada → interludio escrito por código.
+2. Memoria larga: sinopsis cada 5 escenas; fichas por personaje (deseo, miedo, rasgo, relaciones, motivo, figura, voz) en `#& state` y en una biblioteca local de elenco (`localStorage syno.cast.v1`): los personajes vuelven entre scores. Paso siguiente: base compartida.
+3. Cuerpo y cara por la voz: envolvente real de cada frase (`speech-envelope.ts`, `engine.speechLevel`) → cabeza y halo de las figuras, mandíbula y labios de chimera. Paso siguiente: visemas desde los fonemas de espeak.
+4. Forma por código: `arc` elige música, colorea líneas sin prosodia, fija el ritmo de cortes; `day N` mueve la luz.
+5. Proxemia: distancia al oyente más cercano → reverb y volumen; personaje conocido fuera de escena habla desde la puerta.
+6. Motivo de cuatro notas por personaje (del nombre y la figura) al entrar y salir; pasos sonoros al caminar. Pendiente: subagente compositor sobre la capa musical.
+7. `x&+[texto]`: intervención del performer, usada una vez.
+8. ❄ congelar: tomas `#& take` → score que se repite sin modelo, mismos hashes.
+
+Pendiente: personajes con su propio `&` (§8.3); moderación más fuerte que una lista local; base compartida de elenco.
 
 Ciclo por sección (o cada N segundos):
 

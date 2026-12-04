@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import {sayVoice} from './scripts/say-voice.mjs';
 const anonymous=process.env.SYNO_IDENTIFIED!=='1';
 const clientPath=fileURLToPath(new URL('./vendor/orf-client/index.ts',import.meta.url));
 export default defineConfig({
@@ -44,6 +45,7 @@ export default defineConfig({
       name:'hydra-without-eval',enforce:'pre',
       resolveId(source,importer){if(importer&&/hydra-synth[\\/]src[\\/]lib[\\/]/.test(importer)&&source==='./sandbox.js'||importer&&/hydra-synth[\\/]src[\\/]/.test(importer)&&source==='./lib/sandbox.js')return fileURLToPath(new URL('./src/vendor/hydra-sandbox.js',import.meta.url));}
     },
+    sayVoice(),
     svelte()
   ],
   resolve:{alias:{

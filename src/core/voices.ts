@@ -5,7 +5,9 @@
 // German has no Kokoro voice: espeak gives German phonemes, read by a foreign voice (accented).
 
 export type VoiceLang='en'|'gb'|'es'|'fr'|'it'|'pt'|'hi'|'ja'|'zh'|'de';
-export interface VoiceSpec {voice:string;lang:VoiceLang;speed?:number}
+/** engine 'say': the macOS system voice through the dev server (fast); default: Kokoro in the browser. */
+export type VoiceEngine='say';
+export interface VoiceSpec {voice:string;lang:VoiceLang;speed?:number;engine?:VoiceEngine}
 
 /** Kokoro voice-id prefix → its native language. */
 const PREFIX_LANG:Record<string,VoiceLang>={a:'en',b:'gb',e:'es',f:'fr',i:'it',p:'pt',h:'hi',j:'ja',z:'zh'};
@@ -49,8 +51,8 @@ export function nativeEnglish(spec:VoiceSpec){return (spec.lang==='en'||spec.lan
     renders (memory and IndexedDB) stay valid. */
 export function phraseKey(text:string,spec?:VoiceSpec){
  const speed=spec?.speed??1;
- if(!spec||spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang&&speed===1)return text;
- return `${spec.voice}|${spec.lang}|${speed===1?'':speed+'|'}${text}`;
+ if(!spec||spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang&&speed===1&&!spec.engine)return text;
+ return `${spec.engine?spec.engine+'|':''}${spec.voice}|${spec.lang}|${speed===1?'':speed+'|'}${text}`;
 }
 
 /** Leading voice tag inside a lyric: '@alex', '@heart:es', '@:de'. Returns the rest of the text. */
@@ -76,11 +78,11 @@ export function resolveVoice(defaults:{voice?:string;lang?:VoiceLang},tag?:{voic
 }
 
 /** Voice spec carried by a lyric event (absent = default English voice). */
-type LyricVoice={voice?:string;lang?:VoiceLang;prosody?:Prosody[]};
+type LyricVoice={voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:VoiceEngine};
 export function lyricSpec(lyrics:LyricVoice):VoiceSpec{
  const base=lyrics.voice?{voice:lyrics.voice,lang:lyrics.lang??voiceLang(lyrics.voice)}:DEFAULT_SPEC;
  const speed=prosodyShape(lyrics.prosody).speed;
- return speed===1?base:{...base,speed};
+ return {...base,...(speed===1?{}:{speed}),...(lyrics.tts?{engine:lyrics.tts}:{})};
 }
 export function lyricKey(lyrics:{text:string}&LyricVoice){return phraseKey(lyrics.text,lyricSpec(lyrics));}
 

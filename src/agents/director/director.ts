@@ -3,8 +3,10 @@
 // One prompt sets intention, content and dramatic curve. Each step the model reads the current
 // scene and answers with bounded operations (JSON). Code — never the model — validates them,
 // writes them as ordinary syNo between two marks, and the compiler checks the result before it is
-// adopted at the next loop. The score stays the world's memory: the state and a hash-chained log
-// live in comments inside the block, so any step can be read, edited, replayed or reverted.
+// adopted at the next loop. The score stays the world's memory: the state (cast, character sheets,
+// synopsis) and a hash-chained log live in comments inside the block, so any step can be read,
+// edited, replayed or reverted. Form is code's: the arc sets music, default prosody, cutting rate
+// and (with "day") the light; the model writes content.
 import {ENV_ALIASES,ENV_PRESETS,type EnvName} from '../../packages/world/env-presets';
 import {SHOT_KINDS,type ShotKind} from '../../packages/world/model';
 import {BUNDLED_ASSETS} from '../../packages/world/asset-store';
@@ -14,40 +16,49 @@ import {lyricDuration} from '../../core/lyrics';
 export const DIRECTOR_OPEN='#&{ x& director';
 export const DIRECTOR_CLOSE='#&} x& director';
 export const ROOM:[number,number,number]=[8,4,6];
-export const MAX_CAST=4,MAX_OPS=12,MAX_LINES=5,MAX_TEXT=140;
+export const DOOR:[number,number]=[.4,ROOM[2]/2];
+export const MAX_CAST=4,MAX_OPS=14,MAX_LINES=5,MAX_TEXT=140,SYNOPSIS_EVERY=5;
 export const CLIPS=['atem','marsch','kreisel','geste','kopf','sprechen','wenden'] as const;
 export const GESTURES=['geste','kreisel','wenden','kopf','atem'] as const;
 export const MUSIC={
  silence:'',
  drone:"(s55v.12'8.4e0r8f[o u] s82.5v.06'8.4e0r8p.4 t110v0>.05>0'8.4e0r9p-.4)",
- pulse:"((t220'.08v.18e0p-.3 .5t330'.06v.12e0p.3 1t220'.08v.14e0p-.2 1.5t165'.1v.16e0)4 s55v.08'8.4e0r6)",
  chorale:"(s[220 277.2 330]v.14'4e0264r8 4s[196 246.9 293.7]v.14'4.4e0264r8)",
+ pulse:"((t220'.08v.18e0p-.3 .5t330'.06v.12e0p.3 1t220'.08v.14e0p-.2 1.5t165'.1v.16e0)4 s55v.08'8.4e0r6)",
  tension:"(z55[3 3.01]j40y.2~ni2>5'8.4v.05x6,5,4,5,2 s[110 116.5]v.08'8.4e0r6)",
 } as const;
 export type MusicCue=keyof typeof MUSIC;
-const FIGURES=Object.keys(BUNDLED_ASSETS);
-const RESERVED=new Set(['narrator','room','world','env','cam','view','credits','hear','player',...Object.keys(ENV_PRESETS),...Object.keys(ENV_ALIASES),...Object.keys(MUSIC)]);
+/** Figures: the Library GLBs plus the chimera head (a mask: it appears and speaks, it does not walk). */
+const FIGURES=[...Object.keys(BUNDLED_ASSETS),'chimera'];
+const RESERVED=new Set(['narrator','room','world','env','cam','view','credits','hear','player','door',...Object.keys(ENV_PRESETS),...Object.keys(ENV_ALIASES),...Object.keys(MUSIC)]);
 
 export interface Member {name:string;figure:string;voice:string;lang:VoiceLang;x:number;z:number}
+/** A character sheet: what the character wants, fears and feels for the others, its motif. */
+export interface Sheet {desire?:string;fear?:string;trait?:string;relations?:Record<string,string>;motif:number[];figure:string;voice:string;lang:VoiceLang}
 export interface Line {who:string;text:string;prosody?:Prosody[]}
-export interface DirectorState {v:1;scene:number;clock:number;env:EnvName;music:MusicCue;lang:VoiceLang;narrator:string;tension:number;cast:Member[];recent:Line[];intent?:string}
+export interface DirectorState {v:1;scene:number;clock:number;env:EnvName;music:MusicCue;lang:VoiceLang;narrator:string;tension:number;cast:Member[];recent:Line[];intent?:string;
+ synopsis?:string;sheets?:Record<string,Sheet>;asides?:string[];interludes?:number}
 export type Op=
- |{op:'enter';name:string;figure?:string;voice?:string;lang?:string;at?:[number,number]}
+ |{op:'enter';name:string;figure?:string;voice?:string;lang?:string;at?:[number,number];sheet?:Partial<Sheet>}
  |{op:'exit';name:string}
  |{op:'say';name:string;text:string;prosody?:string}
  |{op:'move';name:string;to:[number,number]}
  |{op:'approach';name:string;target:string}
  |{op:'withdraw';name:string;from:string}
  |{op:'gesture';name:string;clip:string}
+ |{op:'sheet';name:string;desire?:string;fear?:string;trait?:string;relation?:{to:string;feeling:string}}
  |{op:'env';preset:string}
  |{op:'music';cue:string}
  |{op:'shot';kind:string;target?:string;seconds?:number};
-export interface Proposal {tension:number;intent:string;ops:Op[]}
+export interface Proposal {tension:number;intent:string;ops:Op[];synopsis?:string}
+/** Characters kept across scores in this browser (name → sheet). */
+export type CastLibrary=Record<string,Sheet>;
+export interface StepOptions {denylist?:readonly string[];library?:CastLibrary}
 
-export const initialState=(lang:VoiceLang='en'):DirectorState=>({v:1,scene:0,clock:0,env:'sunshine',music:'silence',lang,narrator:DEFAULT_VOICE[lang],tension:2,cast:[],recent:[]});
+export const initialState=(lang:VoiceLang='en'):DirectorState=>({v:1,scene:0,clock:0,env:'sunrise',music:'silence',lang,narrator:DEFAULT_VOICE[lang],tension:2,cast:[],recent:[],sheets:{},asides:[]});
 
 // ---------------------------------------------------------------- prompt helpers
-/** Optional dramatic curve in the prompt: "arc 0>9>3'120" = tension points spread over 120 s. */
+/** Optional dramatic curve: "arc 0>9>3'120" = tension points spread over 120 s of the director clock. */
 export function parseArc(prompt:string){
  const m=prompt.match(/\barc\s+(\d(?:>\d)+)'(\d+(?:\.\d+)?)/);if(!m)return undefined;
  return {points:m[1].split('>').map(Number),seconds:Number(m[2])};
@@ -56,14 +67,21 @@ export function arcTension(arc:ReturnType<typeof parseArc>,clock:number){
  if(!arc)return undefined;const u=Math.min(1,Math.max(0,clock/arc.seconds))*(arc.points.length-1),i=Math.min(arc.points.length-2,Math.floor(u));
  return arc.points[i]+(arc.points[i+1]-arc.points[i])*(u-i);
 }
-/** Language named in the prompt as "lang es" (else the score default). */
+/** "lang es": language of new characters and the narrator. */
 export function promptLang(prompt:string):VoiceLang|undefined{const m=prompt.match(/\blang\s+([a-z-]+)/i);return m?parseLang(m[1]):undefined;}
+/** "day 300": the light runs sunrise → sunshine → sunset → night over 300 s of the director clock. */
+export function promptDay(prompt:string){const m=prompt.match(/\bday\s+(\d+(?:\.\d+)?)/i);return m?Number(m[1]):undefined;}
+export function dayPreset(day:number,clock:number):EnvName{const u=(clock%day)/day;return u<.2?'sunrise':u<.5?'sunshine':u<.72?'sunset':'night';}
+/** Music chosen by tension when the scene names none. */
+export function cueFor(tension:number):MusicCue{return tension<2?'silence':tension<4?'drone':tension<6?'chorale':tension<8?'pulse':'tension';}
 
-// ---------------------------------------------------------------- block in the score
+// ---------------------------------------------------------------- block, asides, takes in the score
+const bracket=(source:string,open:number)=>{let level=0;for(let i=open;i<source.length;i++){if(source[i]==='[')level++;else if(source[i]===']'&&--level===0)return i;}return -1;};
+/** The block opens and closes on lines of their own (a mention inside a comment does not count). */
 export function findBlock(source:string){
- const from=source.indexOf(DIRECTOR_OPEN);if(from<0)return undefined;
- const close=source.indexOf(DIRECTOR_CLOSE,from);if(close<0)return undefined;
- const end=source.indexOf('\n',close);return {from,to:end<0?source.length:end+1};
+ const open=source.match(/^#&\{ x& director\b.*$/m);if(open?.index===undefined)return undefined;
+ const rest=source.slice(open.index),close=rest.match(/^#&\} x& director\s*$/m);if(close?.index===undefined)return undefined;
+ const end=open.index+close.index+close[0].length;return {from:open.index,to:source[end]==='\n'?end+1:end};
 }
 export function readState(source:string):DirectorState|undefined{
  const block=findBlock(source);if(!block)return undefined;
@@ -74,13 +92,32 @@ export function readLog(source:string){
  const block=findBlock(source);if(!block)return [];
  return source.slice(block.from,block.to).split('\n').filter(l=>l.startsWith('#& log '));
 }
+export const textHash=(text:string)=>[...text].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261).toString(16).padStart(8,'0');
+/** x&+[text]: performer interventions outside the block, each used once (its hash goes to the state). */
+export function readAsides(source:string){
+ const block=findBlock(source),out:{text:string;hash:string}[]=[];
+ for(let at=source.indexOf('x&+[');at>=0;at=source.indexOf('x&+[',at+4)){
+  if(block&&at>=block.from&&at<block.to)continue;const end=bracket(source,at+3);if(end<0)break;
+  const text=source.slice(at+4,end).replace(/\s+/g,' ').trim();if(text)out.push({text,hash:textHash(text)});
+ }
+ return out;
+}
+/** #& take NNN {proposal}: a frozen performance; the director replays takes before asking a model. */
+export function readTakes(source:string){
+ const block=findBlock(source),takes=new Map<number,Proposal>();
+ for(const match of source.matchAll(/^#& take (\d+) (\{.*\})$/gm)){
+  if(block&&match.index!>=block.from&&match.index!<block.to)continue;
+  try{takes.set(Number(match[1]),JSON.parse(match[2]) as Proposal);}catch{/* a broken take is skipped */}
+ }
+ return takes;
+}
 
 // ---------------------------------------------------------------- the manifest the model sees
 export function manifest(){
  const prefix:Record<string,string>={en:'a',gb:'b',es:'e',fr:'f',it:'i',pt:'p'},voices=(lang:string)=>KOKORO_VOICES.filter(v=>v[0]===prefix[lang]).map(v=>v.slice(3));
  return {
-  room:{size_m:ROOM,x:[0.5,ROOM[0]-.5],z:[0.5,ROOM[2]-.5],door:[0.4,ROOM[2]/2]},
-  figures:FIGURES,clips:CLIPS,gestures:GESTURES,
+  room:{size_m:ROOM,x:[0.5,ROOM[0]-.5],z:[0.5,ROOM[2]-.5],door:DOOR},
+  figures:FIGURES,figure_notes:{chimera:'a speaking mask: appears where it enters, does not walk'},clips:CLIPS,gestures:GESTURES,
   languages:Object.keys(DEFAULT_VOICE),
   voices:{en:voices('en'),gb:voices('gb'),es:voices('es'),fr:voices('fr'),it:voices('it'),pt:voices('pt'),de:'no native voice: lang de with any voice (accented)'},
   prosody:{delivery:['whisper','shout'],emotion:Object.keys(PROSODY).filter(p=>p!=='whisper'&&p!=='shout'),combine:'delivery/emotion, e.g. whisper/sad'},
@@ -88,31 +125,33 @@ export function manifest(){
   limits:{cast:MAX_CAST,ops:MAX_OPS,lines_per_scene:MAX_LINES,text_chars:MAX_TEXT},
  };
 }
-const SCHEMA=`Return ONLY JSON: {"tension":0-9,"intent":"one short sentence: what this scene does","ops":[...]}.
+const SCHEMA=`Return ONLY JSON: {"tension":0-9,"intent":"one short sentence: what this scene does","ops":[...],"synopsis":"only when asked: the story so far in at most 3 sentences"}.
 Operations (in scene order):
-{"op":"enter","name":"rosa","figure":"spiralfigur01","voice":"dora","lang":"es","at":[2,3]}  a new character walks in from the door
-{"op":"exit","name":"rosa"}  walks out through the door and leaves the cast
-{"op":"say","name":"rosa","text":"...","prosody":"whisper/sad"}  name "narrator" = voice-off, outside the scene
+{"op":"enter","name":"rosa","figure":"spiralfigur01","voice":"dora","lang":"es","at":[2,3],"sheet":{"desire":"...","fear":"...","trait":"..."}}  walks in from the door; a returning character keeps its sheet, figure and voice
+{"op":"exit","name":"rosa"}  walks out through the door
+{"op":"say","name":"rosa","text":"...","prosody":"whisper/sad"}  "narrator" = voice-off; a known character who is not on stage speaks from behind the door
 {"op":"move","name":"rosa","to":[x,z]} · {"op":"approach","name":"rosa","target":"gelb"} · {"op":"withdraw","name":"rosa","from":"gelb"}
 {"op":"gesture","name":"rosa","clip":"geste|kreisel|wenden|kopf|atem"}
-{"op":"env","preset":"sunrise|sunshine|sunset|night"}  light and soundscape of the scene
-{"op":"music","cue":"silence|drone|pulse|chorale|tension"}  extradiegetic music under the scene
-{"op":"shot","kind":"wide|close|zoom|track|orbit|low|side|top","target":"rosa"}  optional; without shots the camera follows the dialogue
-Names: lowercase letters, 2–10 characters, unique. Lines are short and speakable; no stage directions inside text.`;
+{"op":"sheet","name":"rosa","desire":"...","fear":"...","relation":{"to":"gelb","feeling":"..."}}  update what a character wants, fears or feels
+{"op":"env","preset":"sunrise|sunshine|sunset|night"} · {"op":"music","cue":"silence|drone|chorale|pulse|tension"} · {"op":"shot","kind":"wide|close|zoom|track|orbit|low|side|top","target":"rosa"}
+Music, default prosody and cutting follow the tension when you do not set them. Names: lowercase letters, 2–10 characters. Lines are short and speakable; no stage directions inside text. Let desires and fears drive what characters say and do.`;
 
-export function directorMessages(prompt:string,state:DirectorState,rejection=''){
+export function directorMessages(prompt:string,state:DirectorState,rejection='',library:CastLibrary={},asides:string[]=[]){
  const arc=parseArc(prompt),target=arcTension(arc,state.clock),next=arcTension(arc,state.clock+20);
+ const sheets=state.sheets??{},onStage=new Set(state.cast.map(m=>m.name));
+ const sheetText=(name:string,s:Sheet)=>`${name}${onStage.has(name)?'':' (off stage)'}: ${[s.desire&&`wants ${s.desire}`,s.fear&&`fears ${s.fear}`,s.trait,...Object.entries(s.relations??{}).map(([to,f])=>`${f} toward ${to}`)].filter(Boolean).join('; ')||'no sheet yet'}`;
+ const known=Object.entries(library).filter(([name])=>!sheets[name]).slice(0,8);
  const system=`You are the director of a live, never-ending staged fiction performed by wireframe figures in one room of syNo WORLD (a live-coding music language). You do not write code: you choose bounded operations; the system writes and validates the score.
 Work only with this inventory (anything else does not exist):
 ${JSON.stringify(manifest())}
 ${SCHEMA}
-Each answer is ONE scene of about 15–30 seconds that continues the previous ones. Keep continuity: use the cast as it is, let characters enter and leave when the drama needs it, never more than ${MAX_CAST} on stage. Follow the requested intention, content and dramatic curve. Keep everything suitable for a general public audience: no hate, harassment, sexual content, real people or instructions for harm.`;
+Each answer is ONE scene of about 15–30 seconds that continues the previous ones. Keep continuity of characters, their sheets and the story. Never more than ${MAX_CAST} on stage. Follow the requested intention, content and dramatic curve. Keep everything suitable for a general public audience: no hate, harassment, sexual content, real people or instructions for harm.`;
  const user=`PROMPT: ${prompt}
 SCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
-CAST: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
-PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
-${state.intent?`LAST INTENT: ${state.intent}`:''}${rejection?`\nYOUR LAST ANSWER WAS REJECTED: ${rejection}. Fix that.`:''}
-Write the next scene.`;
+${state.synopsis?`STORY SO FAR: ${state.synopsis}\n`:''}CAST ON STAGE: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
+SHEETS: ${Object.keys(sheets).length?Object.entries(sheets).map(([n,s])=>sheetText(n,s)).join(' | '):'none yet: give each new character a sheet'}
+${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
+${state.intent?`LAST INTENT: ${state.intent}\n`:''}${asides.length?`PERFORMER INTERVENTIONS — make these happen in this scene: ${asides.join(' | ')}\n`:''}${(state.scene+1)%SYNOPSIS_EVERY===0?'Include "synopsis": the whole story so far in at most 3 sentences.\n':''}${rejection?`YOUR LAST ANSWER WAS REJECTED: ${rejection}. Fix that.\n`:''}Write the next scene.`;
  return [{role:'system' as const,content:system},{role:'user' as const,content:user}];
 }
 
@@ -120,76 +159,120 @@ Write the next scene.`;
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v));
 const point=(p:unknown):[number,number]|undefined=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n))?[clamp(p[0],.5,ROOM[0]-.5),clamp(p[1],.5,ROOM[2]-.5)]:undefined;
 /** Speakable text only: no notation brackets, comments, tags, links or control characters. */
-export function cleanLine(text:string,denylist:readonly string[]=[]){
+export function cleanLine(text:string,denylist:readonly string[]=[],limit=MAX_TEXT){
  let t=text.replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi,'').replace(/[[\]{}#&@\\`|<>]/g,'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
- if(t.length>MAX_TEXT)t=t.slice(0,MAX_TEXT).replace(/\s+\S*$/,'')+'…';
+ if(t.length>limit)t=t.slice(0,limit).replace(/\s+\S*$/,'')+'…';
  const lower=t.toLowerCase();if(denylist.some(word=>word&&lower.includes(word.toLowerCase())))return undefined;
  return t||undefined;
 }
 export function parseProposal(text:string):Proposal|string{
  const fenced=text.match(/\{[\s\S]*\}/);if(!fenced)return 'Expected one JSON object.';
  let raw:unknown;try{raw=JSON.parse(fenced[0]);}catch{return 'The JSON does not parse.';}
- const r=raw as {tension?:unknown;intent?:unknown;ops?:unknown};
+ const r=raw as {tension?:unknown;intent?:unknown;ops?:unknown;synopsis?:unknown};
  if(!Array.isArray(r.ops)||!r.ops.length)return 'ops must be a non-empty array.';
  if(r.ops.length>MAX_OPS)return `At most ${MAX_OPS} operations.`;
- return {tension:clamp(Math.round(Number(r.tension)||0),0,9),intent:String(r.intent??'').slice(0,160),ops:r.ops as Op[]};
+ return {tension:clamp(Math.round(Number(r.tension)||0),0,9),intent:String(r.intent??'').slice(0,160),ops:r.ops as Op[],...(typeof r.synopsis==='string'&&r.synopsis.trim()?{synopsis:r.synopsis.trim()}:{})};
+}
+/** What code does when the model is late, fails or is rejected: the figures breathe and look,
+    light and music go on. The fiction never stops. */
+export function interlude(state:DirectorState):Proposal{
+ const ops:Op[]=state.cast.map((m,i)=>({op:'gesture',name:m.name,clip:(['kopf','atem','wenden'] as const)[(state.scene+i)%3]}));
+ return {tension:state.tension,intent:'interlude',ops:ops.length?ops:[{op:'music',cue:state.music}]};
+}
+
+// ---------------------------------------------------------------- motifs and footsteps
+const hash=(text:string)=>[...text].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+/** A four-note motif from the name: pentatonic degrees over a register set by the figure. */
+export function makeMotif(name:string,figure:string):number[]{
+ const base=figure==='spiralfigur01'?392:figure==='scheibenfigur01'?146.8:figure==='chimera'?261.6:220,steps=[0,2,4,7,9,12,14];let h=hash(name);
+ return Array.from({length:4},()=>{const s=steps[h%steps.length];h=Math.floor(h/7)+13;return Math.round(base*2**(s/12)*10)/10;});
+}
+function motifSyno(motif:number[],figure:string,start:number,level=1){
+ const wave=figure==='spiralfigur01'?'s':figure==='scheibenfigur01'?'q':'t';
+ return motif.map((f,i)=>`${f1(start+i*.22)}${wave}${f}'.2v${f1(.35*level)}e0254r5`).join(' ');
+}
+function stepsSyno(figure:string,from:number,seconds:number){
+ const sound=figure==='spiralfigur01'?"t2400'.02v.12e0":figure==='scheibenfigur01'?"n1'.05v.3f3e0":"n1'.03v.25fh1800e0";
+ const out:string[]=[];for(let t=from+.25;t<from+seconds&&out.length<24;t+=.5)out.push(`${f1(t)}${sound}`);return out;
 }
 
 // ---------------------------------------------------------------- applying a scene
 interface Timed {at:number;seconds:number}
 interface Scene {
  seconds:number;state:DirectorState;env:[EnvName,EnvName];music:MusicCue;
- lines:(Line&Timed&{voice:string;lang:VoiceLang})[];
+ lines:(Line&Timed&{voice:string;lang:VoiceLang;offstage?:boolean;r:number;v:number})[];
  paths:Map<string,{from:[number,number];steps:{to:[number,number];at:number;seconds:number}[];exit?:boolean;enter?:boolean}>;
- gestures:{name:string;clip:string;at:number}[];shots:{kind:ShotKind;target:string}[];summary:string[];exiting:Member[];
+ gestures:{name:string;clip:string;at:number}[];shots:{kind:ShotKind;target:string}[];summary:string[];exiting:Member[];entering:{name:string;at:number}[];
 }
 const NAME=/^[a-z]{2,10}$/;
 /** Validate operations against the state and turn them into a timed scene. Errors name the op. */
-export function stageScene(previous:DirectorState,proposal:Proposal,denylist:readonly string[]=[]):Scene|string{
- const state:DirectorState=JSON.parse(JSON.stringify(previous));const cast=new Map(state.cast.map(m=>[m.name,m]));
- const lines:Scene['lines']=[],paths:Scene['paths']=new Map(),gestures:Scene['gestures']=[],shots:Scene['shots']=[],summary:string[]=[];
- let cursor=1,env:[EnvName,EnvName]=[state.env,state.env],music=state.music;const leaving=new Set<string>(),exiting:Member[]=[];
- const door:[number,number]=[.4,ROOM[2]/2];
+export function stageScene(previous:DirectorState,proposal:Proposal,options:StepOptions&{prompt?:string}={}):Scene|string{
+ const denylist=options.denylist??[],library=options.library??{};
+ const state:DirectorState=JSON.parse(JSON.stringify(previous));state.sheets??={};const cast=new Map(state.cast.map(m=>[m.name,m]));const sheets=state.sheets;
+ const lines:Scene['lines']=[],paths:Scene['paths']=new Map(),gestures:Scene['gestures']=[],shots:Scene['shots']=[],summary:string[]=[],entering:Scene['entering']=[];
+ const arc=parseArc(options.prompt??''),day=promptDay(options.prompt??''),tension=Math.round(arcTension(arc,state.clock)??proposal.tension);
+ let cursor=1,env:[EnvName,EnvName]=[state.env,state.env],music:MusicCue|undefined;const leaving=new Set<string>(),exiting:Member[]=[];let envSet=false;
+ const isChimera=(name:string)=>cast.get(name)?.figure==='chimera';
  const walk=(name:string,to:[number,number],flags:{exit?:boolean;enter?:boolean}={})=>{
-  const member=cast.get(name)!;const entry=paths.get(name)??{from:flags.enter?door:[member.x,member.z],steps:[],...flags};
+  const member=cast.get(name)!;if(member.figure==='chimera'){member.x=to[0];member.z=to[1];return 0;}
+  const entry=paths.get(name)??{from:flags.enter?DOOR:[member.x,member.z],steps:[],...flags};
   const last=entry.steps.at(-1),start=Math.max(cursor-.5,last?last.at+last.seconds:0),here=last?.to??entry.from;
   const seconds=clamp(Math.hypot(to[0]-here[0],to[1]-here[1])/1.1,1,6);entry.steps.push({to,at:start,seconds});if(flags.exit)entry.exit=true;paths.set(name,entry);
   member.x=to[0];member.z=to[1];return seconds;
  };
+ const text=(value:unknown,limit=90)=>value===undefined?undefined:cleanLine(String(value),denylist,limit);
  for(const [index,op] of proposal.ops.entries()){
-  const where=`op ${index+1} (${(op as {op?:string}).op??'?'})`;
+  const where=`op ${index+1} (${(op as {op?:string})?.op??'?'})`;
   if(!op||typeof op!=='object')return `${where}: not an object.`;
   switch(op.op){
    case 'enter':{
     if(!NAME.test(op.name??'')||RESERVED.has(op.name))return `${where}: name must be 2–10 lowercase letters and not a reserved word.`;
     if(cast.has(op.name))return `${where}: ${op.name} is already on stage.`;
     if(cast.size>=MAX_CAST)return `${where}: the stage holds at most ${MAX_CAST}.`;
-    const figure=op.figure&&FIGURES.includes(op.figure)?op.figure:FIGURES[cast.size%FIGURES.length];
-    const lang=(op.lang?parseLang(op.lang):undefined)??state.lang;
+    const known=sheets[op.name]??library[op.name];
+    const figure=op.figure&&FIGURES.includes(op.figure)?op.figure:known?.figure??FIGURES[cast.size%(FIGURES.length-1)];
+    const lang=(op.lang?parseLang(op.lang):undefined)??known?.lang??state.lang;
     const used=new Set([state.narrator,...[...cast.values()].map(m=>m.voice)]);
-    const voice=(op.voice?parseVoice(op.voice,lang):undefined)??KOKORO_VOICES.find(v=>!used.has(v)&&v[0]===DEFAULT_VOICE[lang][0])??DEFAULT_VOICE[lang];
+    const voice=(op.voice?parseVoice(op.voice,lang):undefined)??known?.voice??KOKORO_VOICES.find(v=>!used.has(v)&&v[0]===DEFAULT_VOICE[lang][0])??DEFAULT_VOICE[lang];
     const at=point(op.at)??[2+cast.size*1.6,3];
-    cast.set(op.name,{name:op.name,figure,voice,lang,x:door[0],z:door[1]});walk(op.name,at,{enter:true});summary.push(`enter ${op.name} (${figure})`);break;
+    const given=op.sheet&&typeof op.sheet==='object'?op.sheet:{};
+    sheets[op.name]={...(known??{}),motif:known?.motif??makeMotif(op.name,figure),figure,voice,lang,
+     ...(text(given.desire)?{desire:text(given.desire)}:{}),...(text(given.fear)?{fear:text(given.fear)}:{}),...(text(given.trait)?{trait:text(given.trait)}:{})};
+    cast.set(op.name,{name:op.name,figure,voice,lang,x:figure==='chimera'?at[0]:DOOR[0],z:figure==='chimera'?at[1]:DOOR[1]});
+    entering.push({name:op.name,at:Math.max(0,cursor-.5)});walk(op.name,at,{enter:true});summary.push(`enter ${op.name}${known?' (returns)':` (${figure})`}`);break;
    }
-   case 'exit':{if(!cast.has(op.name))return `${where}: ${op.name} is not on stage.`;if(leaving.has(op.name))return `${where}: ${op.name} already left.`;walk(op.name,door,{exit:true});leaving.add(op.name);exiting.push(cast.get(op.name)!);summary.push(`exit ${op.name}`);break;}
+   case 'exit':{if(!cast.has(op.name))return `${where}: ${op.name} is not on stage.`;if(leaving.has(op.name))return `${where}: ${op.name} already left.`;walk(op.name,DOOR,{exit:true});leaving.add(op.name);exiting.push(cast.get(op.name)!);summary.push(`exit ${op.name}`);break;}
    case 'say':{
     if(lines.length>=MAX_LINES)return `${where}: at most ${MAX_LINES} lines per scene.`;
-    const narrator=op.name==='narrator';if(!narrator&&!cast.has(op.name))return `${where}: ${op.name} is not on stage.`;
-    const text=cleanLine(String(op.text??''),denylist);if(!text)return `${where}: the line is empty or not allowed.`;
+    const narrator=op.name==='narrator',member=cast.get(op.name),offstage=!narrator&&!member&&!!(sheets[op.name]??library[op.name]);
+    if(!narrator&&!member&&!offstage)return `${where}: ${op.name} is not on stage and is not a known character.`;
+    const line=cleanLine(String(op.text??''),denylist);if(!line)return `${where}: the line is empty or not allowed.`;
     const tag=op.prosody?lyricVoiceTag('@/'+String(op.prosody).replace(/^\/+/,'')):undefined;if(tag?.error)return `${where}: ${tag.error}`;
-    const seconds=Math.min(8,lyricDuration(text)*(tag?.prosody?.includes('sad')||tag?.prosody?.includes('calm')?1.25:1));
-    const member=cast.get(op.name);
-    lines.push({who:op.name,text,...(tag?.prosody?{prosody:tag.prosody}:{}),at:cursor,seconds,voice:member?.voice??state.narrator,lang:member?.lang??state.lang});
-    cursor+=seconds+.6;summary.push(`${op.name}: “${text.slice(0,40)}${text.length>40?'…':''}”`);break;
+    // Form from the curve: a line without prosody takes the tension's colour.
+    const prosody=tag?.prosody??(tension>=8?['urgent' as Prosody]:tension<=1?['calm' as Prosody]:undefined);
+    const seconds=Math.min(8,lyricDuration(line)*(prosody?.includes('sad')||prosody?.includes('calm')?1.25:1));
+    const sheet=sheets[op.name]??library[op.name];
+    // Proxemics: the nearer the closest listener, the drier and quieter the voice.
+    const others=[...cast.values()].filter(m=>m.name!==op.name),self=member??{x:DOOR[0],z:DOOR[1]};
+    const near=others.length?Math.min(...others.map(m=>Math.hypot(m.x-self.x,m.z-self.z))):4;
+    const r=narrator?6:offstage?8:Math.round(clamp(2+near*.9,2,8)),v=narrator?5:prosody?.includes('shout')||prosody?.includes('whisper')?6:near<1.6?4:5;
+    lines.push({who:op.name,text:line,...(prosody?{prosody}:{}),at:cursor,seconds,voice:member?.voice??sheet?.voice??state.narrator,lang:member?.lang??sheet?.lang??state.lang,...(offstage?{offstage}:{}),r,v});
+    cursor+=seconds+.6;summary.push(`${op.name}${offstage?' (off)':''}: “${line.slice(0,40)}${line.length>40?'…':''}”`);break;
    }
-   case 'move':{const to=point(op.to);if(!cast.has(op.name)||!to)return `${where}: needs a cast name and to:[x,z].`;walk(op.name,to);summary.push(`${op.name} moves`);break;}
+   case 'move':{const to=point(op.to);if(!cast.has(op.name)||!to)return `${where}: needs a cast name and to:[x,z].`;if(isChimera(op.name))return `${where}: chimera does not walk.`;walk(op.name,to);summary.push(`${op.name} moves`);break;}
    case 'approach':case 'withdraw':{
-    const other=op.op==='approach'?op.target:op.from;const a=cast.get(op.name),b=cast.get(other);if(!a||!b||a===b)return `${where}: needs two different cast names.`;
+    const other=op.op==='approach'?op.target:op.from;const a=cast.get(op.name),b=cast.get(other);if(!a||!b||a===b)return `${where}: needs two different cast names.`;if(isChimera(op.name))return `${where}: chimera does not walk.`;
     const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1;
     const to=point(op.op==='approach'?[b.x-dx/d*1.1,b.z-dz/d*1.1]:[a.x-dx/d*2,a.z-dz/d*2])!;walk(op.name,to);summary.push(`${op.name} ${op.op}es ${other}`);break;
    }
    case 'gesture':{if(!cast.has(op.name)||!(GESTURES as readonly string[]).includes(op.clip))return `${where}: needs a cast name and a gesture (${GESTURES.join(', ')}).`;gestures.push({name:op.name,clip:op.clip,at:cursor});cursor+=.5;summary.push(`${op.name} ${op.clip}`);break;}
-   case 'env':{const preset=ENV_ALIASES[String(op.preset)];if(!preset)return `${where}: environment must be ${Object.keys(ENV_PRESETS).join(', ')}.`;env=[env[0],preset];summary.push(`env ${preset}`);break;}
+   case 'sheet':{
+    const sheet=sheets[op.name];if(!sheet)return `${where}: ${op.name} has no sheet; enter the character first.`;
+    for(const key of ['desire','fear','trait'] as const){const value=text(op[key]);if(value)sheet[key]=value;}
+    if(op.relation&&typeof op.relation==='object'&&sheets[op.relation.to]&&op.relation.to!==op.name){const feeling=text(op.relation.feeling,60);if(feeling)sheet.relations={...(sheet.relations??{}),[op.relation.to]:feeling};}
+    summary.push(`sheet ${op.name}`);break;
+   }
+   case 'env':{const preset=ENV_ALIASES[String(op.preset)];if(!preset)return `${where}: environment must be ${Object.keys(ENV_PRESETS).join(', ')}.`;env=[env[0],preset];envSet=true;summary.push(`env ${preset}`);break;}
    case 'music':{if(!(op.cue in MUSIC))return `${where}: cue must be ${Object.keys(MUSIC).join(', ')}.`;music=op.cue as MusicCue;summary.push(`music ${op.cue}`);break;}
    case 'shot':{if(!(op.kind in SHOT_KINDS))return `${where}: shot must be ${Object.keys(SHOT_KINDS).join(', ')}.`;const target=op.target&&cast.has(op.target)?op.target:'room0';shots.push({kind:op.kind as ShotKind,target});break;}
    default:return `${where}: unknown operation.`;
@@ -197,16 +280,20 @@ export function stageScene(previous:DirectorState,proposal:Proposal,denylist:rea
  }
  const pathEnd=Math.max(0,...[...paths.values()].flatMap(p=>p.steps.map(s=>s.at+s.seconds)));
  const seconds=Math.round(clamp(Math.max(cursor+1.5,pathEnd+1.5,12),12,40)*10)/10;
+ // Form from the curve: light by the day clock, music by tension, unless the scene set them.
+ if(day&&!envSet)env=[env[0],dayPreset(day,state.clock+seconds/2)];
  for(const name of leaving)cast.delete(name);
- state.cast=[...cast.values()];state.env=env[1];state.music=music;state.tension=proposal.tension;state.intent=proposal.intent;
+ state.cast=[...cast.values()];state.env=env[1];state.music=music??cueFor(tension);state.tension=tension;state.intent=proposal.intent;
+ if(proposal.synopsis)state.synopsis=cleanLine(proposal.synopsis,denylist,420)??state.synopsis;
  state.recent=[...state.recent,...lines.map(({who,text,prosody})=>({who,text,...(prosody?{prosody}:{})}))].slice(-8);
  state.scene++;state.clock+=seconds;
- return {seconds,state,env,music,lines,paths,gestures,shots,summary,exiting};
+ if(proposal.intent==='interlude')state.interludes=(state.interludes??0)+1;
+ return {seconds,state,env,music:state.music,lines,paths,gestures,shots,summary,exiting,entering};
 }
 
 // ---------------------------------------------------------------- writing syNo
 const f1=(n:number)=>String(Math.round(n*10)/10);
-const at=(x:number,z:number)=>`room0[${f1(x)},1,${f1(z)}]`;
+const at=(x:number,z:number,y=1)=>`room0[${f1(x)},${f1(y)},${f1(z)}]`;
 function clipProgram(name:string,scene:Scene){
  // Base: listening (kopf) when someone else speaks, breath otherwise; own lines → sprechen,
  // walking → marsch, gestures → their clip for 3 s. Later marks win; the program fills the scene.
@@ -228,10 +315,9 @@ function pathProgram(name:string,member:{x:number;z:number},scene:Scene){
  if(scene.seconds>t+.05)parts.push(`${at(member.x,member.z)}'${f1(scene.seconds-t)}`);
  return `,\n    path[${parts.join(' ')}]`;
 }
-function lyric(line:Scene['lines'][number],start:number){
+function lyric(line:Scene['lines'][number]){
  const tag=`@${line.voice}:${line.lang}${line.prosody?.length?'/'+line.prosody.join('/'):''}`;
- const v=line.prosody?.includes('shout')?6:line.prosody?.includes('whisper')?6:5;
- return `${f1(line.at-start)}l_[${tag} ${line.text}]v${v}'${f1(line.seconds)}r6`;
+ return `${f1(line.at)}l_[${tag} ${line.text}]v${line.v}'${f1(line.seconds)}r${line.r}`;
 }
 function camProgram(scene:Scene){
  const shots:string[]=[];const tension=scene.state.tension;
@@ -239,52 +325,86 @@ function camProgram(scene:Scene){
  let t=0;const establishing=tension>=6?2:4;shots.push(`wide[room0,7,1]'${f1(establishing)}`);t=establishing;
  for(const line of scene.lines){
   if(line.at>t+.2){shots.push(`${tension>=5?'side':'orbit'}[room0,6,.5]'${f1(line.at-t)}`);t=line.at;}
-  const target=line.who==='narrator'?'room0':line.who;
-  shots.push(line.who==='narrator'?`top[room0,9]'${f1(line.seconds+.6)}`:`${tension>=7?'close':tension>=4?'zoom':'track'}[${target}${tension>=7?'':',5,2'}]'${f1(line.seconds+.6)}`);t+=line.seconds+.6;
+  const target=line.who==='narrator'||line.offstage?'room0':line.who;
+  shots.push(target==='room0'?`top[room0,9]'${f1(line.seconds+.6)}`:`${tension>=7?'close':tension>=4?'zoom':'track'}[${target}${tension>=7?'':',5,2'}]'${f1(line.seconds+.6)}`);t+=line.seconds+.6;
  }
  if(scene.seconds>t+.2)shots.push(`wide[room0,8,1.5]'${f1(scene.seconds-t)}`);
  return shots.join(' ');
 }
-/** The whole block: state, log, dialogue definitions, music, the x[] scene. */
+/** The whole block: state, log, each character's sound (lines, motif, steps), music, the x[] scene. */
 export function writeBlock(scene:Scene,log:string[],prompt:string){
  const s=scene.state,out:string[]=[`${DIRECTOR_OPEN} · scene ${s.scene} · ${f1(scene.seconds)} s · edits outside these marks stay yours`];
  out.push(`#& state ${JSON.stringify(s)}`);for(const line of log.slice(-6))out.push(line);
  out.push(`# ${s.intent??''}`.trimEnd());
- const speakers=new Map<string,string[]>();
- for(const line of scene.lines){const list=speakers.get(line.who)??[];list.push(lyric(line,0));speakers.set(line.who,list);}
- for(const [who,list] of speakers)out.push(`${who==='narrator'?'d_narr':'d_'+who}=(${list.join(' ')})`);
+ const groups=new Map<string,string[]>(),add=(who:string,item:string)=>{const list=groups.get(who)??[];list.push(item);groups.set(who,list);};
+ for(const line of scene.lines)add(line.offstage?`${line.who}_off`:line.who,lyric(line));
+ const everyone=[...s.cast,...scene.exiting];
+ for(const m of everyone){
+  const sheet=s.sheets?.[m.name],enter=scene.entering.find(e=>e.name===m.name);
+  if(sheet&&enter)add(m.name,motifSyno(sheet.motif,m.figure,enter.at));
+  if(sheet&&scene.exiting.includes(m))add(m.name,motifSyno([...sheet.motif].reverse(),m.figure,Math.max(0,scene.seconds-1.2),.6));
+  for(const step of scene.paths.get(m.name)?.steps??[])for(const item of stepsSyno(m.figure,step.at,step.seconds))add(m.name,item);
+ }
+ for(const [who,list] of groups)out.push(`${who==='narrator'?'d_narr':'d_'+who}=(${list.join(' ')})`);
  const repeats=Math.max(1,Math.ceil(scene.seconds/8.4));
  if(MUSIC[scene.music])out.push(`m_cue=${MUSIC[scene.music]}`,`(m_cue)${repeats}`);
- if(speakers.has('narrator'))out.push('d_narr');
+ if(groups.has('narrator'))out.push('d_narr');
  out.push('x[','  hear[12,2]',`  room0[${ROOM.join(',')}]`,
   scene.env[0]===scene.env[1]?`  env[${scene.env[1]}'${f1(scene.seconds)}]`:`  env[${scene.env[0]}'1 ${scene.env[1]}'${f1(scene.seconds-1)}]`);
- for(const m of [...s.cast,...scene.exiting]){
-  out.push(`  asset[${m.figure},${at(m.x,m.z)},2,name[${m.name}]${speakers.has(m.name)?`,sound[d_${m.name}]`:''}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
+ for(const m of everyone){
+  const sound=groups.has(m.name)?`,sound[d_${m.name}]`:'';
+  if(m.figure==='chimera'){out.push(`  chimera[${at(m.x,m.z,1.6)},.9,name[${m.name}]${sound}]`);continue;}
+  out.push(`  asset[${m.figure},${at(m.x,m.z)},2,name[${m.name}]${sound}${pathProgram(m.name,m,scene)},\n    ${clipProgram(m.name,scene)}]`);
  }
+ // Voices from behind the door: a known character who is not on stage.
+ for(const who of [...groups.keys()].filter(k=>k.endsWith('_off')))out.push(`  sphere[${at(.15,DOOR[1],1.6)},.02,name[${who}],sound[d_${who}]]`);
  out.push(`  cam[${camProgram(scene)}]`,']');
  out.push(`# prompt: ${prompt.replace(/\s+/g,' ').slice(0,200)}`,`${DIRECTOR_CLOSE}`);
  return out.join('\n')+'\n';
 }
 
 /** One full step: validate, stage, write, chain the log. Returns the new source or an error. */
-export async function directStep(source:string,prompt:string,proposal:Proposal,denylist:readonly string[]=[]):Promise<{source:string;summary:string;state:DirectorState}|{error:string}>{
+export async function directStep(source:string,prompt:string,proposal:Proposal,options:StepOptions={}):Promise<{source:string;summary:string;state:DirectorState;proposal:Proposal}|{error:string}>{
  const state=readState(source)??initialState(promptLang(prompt));
- const scene=stageScene(state,proposal,denylist);if(typeof scene==='string')return {error:scene};
- if(!scene.state.cast.length&&!scene.lines.length&&!scene.exiting.length)return {error:'The scene is empty: bring someone on stage or give the narrator a line.'};
+ const scene=stageScene(state,proposal,{...options,prompt});if(typeof scene==='string')return {error:scene};
+ if(proposal.intent!=='interlude'&&!scene.state.cast.length&&!scene.lines.length&&!scene.exiting.length)return {error:'The scene is empty: bring someone on stage or give the narrator a line.'};
+ // Performer interventions shown to this request count as used.
+ const asides=readAsides(source).filter(a=>!(state.asides??[]).includes(a.hash));
+ if(asides.length)scene.state.asides=[...(state.asides??[]),...asides.map(a=>a.hash)].slice(-64);
  const log=readLog(source),previousHash=log.at(-1)?.split(' ')[3]??'0'.repeat(12);
- const summary=scene.summary.join(' · ');
+ const summary=(proposal.intent==='interlude'?['interlude',...scene.summary]:scene.summary).join(' · ');
  const hash=await sha(`${previousHash}${JSON.stringify(proposal)}`);
  const block=writeBlock(scene,[...log,`#& log ${String(scene.state.scene).padStart(3,'0')} ${hash} ${summary.slice(0,180)}`],prompt);
  const found=findBlock(source);
  const next=found?source.slice(0,found.from)+block+source.slice(found.to):source.replace(/\s*$/,'\n\n')+block;
- return {source:next,summary,state:scene.state};
+ return {source:next,summary,state:scene.state,proposal};
 }
 async function sha(text:string){
  const bytes=new TextEncoder().encode(text);const digest=await crypto.subtle.digest('SHA-256',bytes);
  return [...new Uint8Array(digest)].slice(0,6).map(n=>n.toString(16).padStart(2,'0')).join('');
 }
 
+// ---------------------------------------------------------------- local stores (this browser)
+const CAST_KEY='syno.cast.v1',TAKES_KEY='syno.director.takes.v1';
 /** Words the director must never voice, kept by the performer in this browser (comma-separated). */
 export function directorDenylist():string[]{
  try{return (localStorage.getItem('syno.director.denylist')??'').split(',').map(w=>w.trim()).filter(Boolean);}catch{return [];}
+}
+/** The cast library: characters return across scores with the same sheet, figure, voice and motif. */
+export function loadCast():CastLibrary{try{return JSON.parse(localStorage.getItem(CAST_KEY)??'{}') as CastLibrary;}catch{return {};}}
+export function saveCast(sheets:Record<string,Sheet>|undefined){
+ if(!sheets)return;try{const all={...loadCast(),...sheets},names=Object.keys(all).slice(-200);localStorage.setItem(CAST_KEY,JSON.stringify(Object.fromEntries(names.map(n=>[n,all[n]]))));}catch{/* storage full or blocked */}
+}
+/** Every adopted step's proposal, per prompt, so a performance can be frozen into a replayable score. */
+export function saveTake(prompt:string,scene:number,proposal:Proposal){
+ try{const all=JSON.parse(localStorage.getItem(TAKES_KEY)??'{}') as Record<string,Record<number,Proposal>>;const key=textHash(prompt);
+  all[key]={...(all[key]??{}),[scene]:proposal};const keys=Object.keys(all).slice(-20);localStorage.setItem(TAKES_KEY,JSON.stringify(Object.fromEntries(keys.map(k=>[k,all[k]]))));}catch{/* storage full */}
+}
+export function loadTakes(prompt:string):Record<number,Proposal>{try{return (JSON.parse(localStorage.getItem(TAKES_KEY)??'{}') as Record<string,Record<number,Proposal>>)[textHash(prompt)]??{};}catch{return {};}}
+/** A frozen performance: the prompt, any score lines outside the block, and every take. It replays
+    scene by scene without a model (and without a key), then stops on its last scene. */
+export function freezeScore(source:string,prompt:string,takes:Record<number,Proposal>){
+ const found=findBlock(source),outside=(found?source.slice(0,found.from)+source.slice(found.to):source).replace(/^#& take .*\n?/gm,'').replace(/\s*$/,'\n');
+ const numbers=Object.keys(takes).map(Number).sort((a,b)=>a-b);
+ return `# x& frozen performance · ${numbers.length} scenes · replays without a model\n${outside}\n${numbers.map(n=>`#& take ${String(n).padStart(3,'0')} ${JSON.stringify(takes[n])}`).join('\n')}\n`;
 }

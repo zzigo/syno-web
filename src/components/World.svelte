@@ -136,7 +136,7 @@
         if(three){three.dispose();three=undefined;}
         if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
         ctx.setTransform(ratio,0,0,ratio,0,0);drawWorld(ctx,w,h,world,room,camera,speakers,time,seed,simsTime);
-      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime,env);
+      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime,env,playing?(prop:number)=>engine.speechLevel(prop,time):undefined);
       else if(!loading){loading=true;void import('../packages/world/three-renderer').then(module=>{if(mounted&&!canvasMode)three=new module.ThreeWorldRenderer(webglCanvas,text=>session.message=text);}).catch(error=>{if(mounted){fallback=true;session.message='WORLD WebGL unavailable · Canvas fallback · '+String(error);}}).finally(()=>loading=false);}
       rememberWorldView(documentId,{room:roomId,position:camera.position,yaw:camera.yaw});
       if(engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===session.activeDocumentId)engine.setWorldListener({room:roomId,position:camera.position,yaw:camera.yaw});
