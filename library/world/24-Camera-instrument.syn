@@ -1,0 +1,51 @@
+# WORLD 24 — the camera as instrument / Loop ON / 60 s
+#
+# In WORLD the camera is the ear (proximity, DBAP). Here it also plays: how it
+# moves and what it looks at become control signals for the sound. Press
+# Play, open WORLD and perform: WASD move, Q E up and down, Shift faster,
+# arrows or drag to look. There is no cam[] here, so the camera is yours.
+#
+# MAPPING · after any parameter: v f p (level, lowpass, pan) on a sound, or
+# right after its frequency for pitch in cents; g d f v on a feedback circuit:
+#   f@cam.speed[2>8]     the lowpass follows the camera speed, 0 → 2, fast → 8
+#   s110@cam.y[-1200>1200]  the pitch follows the camera height, ±1 octave
+# Signals, all 0…1: speed (walking ≈ .3, Shift ≈ 1) · turn (turning speed) · yaw (0 facing
+# into the room, 1 facing back) · pitch (down … up) · x y z (place in the
+# room) · near (to this entity, or the nearest one) · facing (how squarely you
+# look at it) · cut (a shot change, decaying; directed cameras only).
+#
+# @cam.… is the camera on screen: the director's shot, or yours once you take
+# it (C on the shot label). Performed, live, like a microphone.
+# @shot.… is the camera cam[] writes, even while you fly: composed, the same
+# at every playback. With no cam[], both are your camera.
+#
+# ENTITIES · listen[…] declares how an entity answers being looked at; near
+# and facing are measured to that entity:
+#   listen[g@cam.facing[.75>1.08], f@cam.near[3>8]]
+#   — the circuit feeds back harder the more squarely you face it, and opens
+#   as you come close. The score keeps its ordinary state (proximity, DBAP)
+#   and the camera bends it.
+#
+# The WORLD pod must be open: the camera only exists while it is drawn.
+
+# score level, no entity: air and a line that follow the camera itself
+air=n1'60v@cam.speed[0>3]fb900,3@cam.speed[2>8]e1193
+line=s110@cam.y[-1200>1200]v1.5@cam.turn[.4>3]'60e1193r2
+
+# the entities: a feedback bloom, a bell that turns with you, a klee whose line breathes with your speed
+hum=({z55[2 2.03]j40y~800~mi3'60v.35}d.03g.9f5x.4v3'60)
+bell=(s330:s82.5i4v3'60e1193)
+bands=({n1v.012'60e0 n2v.008'60e0}b180>640>180,900>300>900q.1,.15k3g.8,.74d.012,.03x.3v2.5'60)
+
+air line
+x[
+  hear[14,2]
+  room0[10,5,10]
+  sphere[room0[5,1.5,3],.6,name[bloom],sound[hum],listen[g@cam.facing[.75>1.08], f@cam.near[3>8]]]
+  cube[room0[2,1.2,7],.4,name[glocke],sound[bell],listen[pitch@cam.yaw[-1200>1200], v@cam.near[.5>5]]]
+  klee[room0[7.5,0,7],1.3,name[kreis],planes[6],speed[.5],draw[1],sound[bands],listen[g@cam.speed[.7>1.05], d@cam.turn[.012>.4]]]
+  player[room0[5,1.6,9.4]]
+]
+# To compose the same experience instead of performing it, add a camera and
+# read it with @shot.… (or leave @cam.… and the shot drives it until you take it):
+#   cam[orbit[bloom,3,.5]'20 follow[kreis,1.4,.4]'20 wide[room0,7,1]'20]

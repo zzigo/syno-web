@@ -191,7 +191,7 @@ ${JSON.stringify(manifest())}
 ${SCHEMA}
 Each answer is ONE scene of about 15–30 seconds that continues the previous ones. Keep continuity of characters, their sheets and the story. Never more than ${MAX_CAST} on stage. Follow the requested intention, content and dramatic curve. Keep everything suitable for a general public audience: no hate, harassment, sexual content, real people or instructions for harm.`;
  const user=`PROMPT: ${prompt}
-${langs.length?`LANGUAGES: ${langs.map((l,i)=>i===0?`${l} (narrator and default)`:l).join(', ')}. Give each character its language with enter "lang"; a character keeps it.\n`:''}DOORS: the stage is growing by an L-system; the code walks a character through each newly opened door (it may change room between scenes). Narrate the discovery, never teleport.\nSCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
+${promptStyle(prompt)?`CAMERA: the camera is directed in the manner of ${promptStyle(prompt)}; you need not write shots.\n`:''}${langs.length?`LANGUAGES: ${langs.map((l,i)=>i===0?`${l} (narrator and default)`:l).join(', ')}. Give each character its language with enter "lang"; a character keeps it.\n`:''}DOORS: the stage is growing by an L-system; the code walks a character through each newly opened door (it may change room between scenes). Narrate the discovery, never teleport.\nSCENE ${state.scene+1} · clock ${state.clock.toFixed(0)} s · environment ${state.env} · music ${state.music} · tension now ${state.tension}${target!==undefined?` · the curve asks for ${target.toFixed(1)} now, ${next!.toFixed(1)} next (${next!>target?'rising':next!<target?'falling':'steady'})`:''}
 ${state.synopsis?`STORY SO FAR: ${state.synopsis}\n`:''}CAST ON STAGE: ${state.cast.length?state.cast.map(m=>`${m.name} (${m.figure}, voice ${m.voice}:${m.lang}, at ${m.x.toFixed(1)},${m.z.toFixed(1)})`).join('; '):'empty stage'}
 SHEETS: ${Object.keys(sheets).length?Object.entries(sheets).map(([n,s])=>sheetText(n,s)).join(' | '):'none yet: give each new character a sheet'}
 ${(state.objects??[]).length?`OBJECTS IN THE ROOM: ${state.objects!.map(o=>`${o.name} (${o.kind}, ${o.sound}, at ${o.x.toFixed(1)},${o.z.toFixed(1)}: ${o.meaning}${o.found?`; found by ${o.found}`:'; not yet found'})`).join(' | ')}\n`:''}${known.length?`RECURRING CHARACTERS from earlier performances (may return with enter): ${known.map(([n,s])=>sheetText(n,s)).join(' | ')}\n`:''}PREVIOUSLY: ${state.recent.length?state.recent.map(l=>`${l.who}${l.prosody?.length?` [${l.prosody.join('/')}]`:''}: ${l.text}`).join(' | '):'nothing yet'}
@@ -454,7 +454,31 @@ function lyric(line:Scene['lines'][number],sung=false){
 /** Shots cut on the lines and never stand still: each beat gets a shot of a different kind from the
     one before, moving shots (track, orbit) alternate with framed ones (close, side, low, zoom), a
     line longer than 3.5 s is cut in two, whispers are close-ups, gaps take wide, top or orbit. */
-function camProgram(scene:Scene,seed:string){
+/** Directing styles named in the prompt (@godard, @varda, @tarkovsky): how the camera cuts. */
+export type CamStyle='godard'|'varda'|'tarkovsky';
+export function promptStyle(prompt:string):CamStyle|undefined{const m=prompt.match(/@?\b(godard|vardas?|tarkovsk[iy])\b/i);return m?(m[1].toLowerCase().startsWith("tarkovsk")?"tarkovsky":m[1].toLowerCase().startsWith("varda")?"varda":m[1].toLowerCase() as CamStyle):undefined;}
+function styledCam(scene:Scene,seed:string,style:CamStyle){
+ const r=rng(seed+':'+style),S=scene.seconds,cast=scene.state.cast.map(m=>m.name),who=(i:number)=>scene.lines.find(l=>l.at<=i&&i<l.at+l.seconds+.35)?.who,shots:string[]=[];
+ const speaker=(t:number)=>{const w=who(t);return w&&w!=='narrator'&&cast.includes(w)?w:cast[Math.floor(r()*Math.max(1,cast.length))]??'room0';};
+ if(style==='tarkovsky'){
+  // Long takes: one or two shots, slow movement, the scene left to unfold inside the frame.
+  const a=speaker(0),half=S>18;
+  shots.push(`${pickOf(r,[`orbit[${a},${f1(3+r()*2)},.12]`,`track[${a},${f1(2.5+r())},${f1(3+r()*2)}]`,`wide[room0,${f1(7+r()*2)},1.2]`])}'${f1(half?S/2:S)}`);
+  if(half)shots.push(`${pickOf(r,[`zoom[${speaker(S/2)},6,2.5]`,`follow[${speaker(S/2)},2.4,1]`,`orbit[room0,7,.1]`])}'${f1(S-S/2)}`);
+  return shots.join(' ');
+ }
+ if(style==='godard'){
+  // Jump cuts: short static framings, the same kind recut with a shift, direct close-ups.
+  let t=0;while(t<S-.05){const d=Math.min(S-t,.7+r()*.9),a=speaker(t+d/2);shots.push(`${pickOf(r,[`close[${a}]`,`side[${a},${f1(1.4+r())}]`,`low[${a},${f1(1.2+r())}]`,`close[${a}]`,'top[room0,9]'])}'${f1(d)}`);t+=d;}
+  return shots.join(' ');
+ }
+ // varda: curious travellings between faces and things, a wide breath now and then.
+ let t=0;while(t<S-.05){const d=Math.min(S-t,2.8+r()*2.2),a=speaker(t+d/2);shots.push(`${pickOf(r,[`track[${a},2.2,${f1(1.5+r())}]`,`follow[${a},1.8,.6]`,`orbit[${a},${f1(2.4+r())},${f1(.3+r()*.4)}]`,'wide[room0,7,1]'])}'${f1(d)}`);t+=d;}
+ return shots.join(' ');
+}
+const pickOf=<T,>(r:()=>number,xs:readonly T[])=>xs[Math.floor(r()*xs.length)];
+function camProgram(scene:Scene,seed:string,style?:CamStyle){
+ if(style&&!scene.shots.length)return styledCam(scene,seed,style);
  const tension=scene.state.tension,shots:string[]=[],r=rng(seed+':cam');let t=0,last='';
  const push=(shot:string,until:number)=>{until=Math.min(scene.seconds,until);if(until-t<.05)return;shots.push(`${shot}'${f1(until-t)}`);t=until;last=shot.slice(0,shot.indexOf('['));};
  const pick=(options:string[])=>{const fresh=options.filter(o=>o.slice(0,o.indexOf('['))!==last);const pool=fresh.length?fresh:options;return pool[Math.floor(r()*pool.length)];};
@@ -521,7 +545,7 @@ export function writeBlock(scene:Scene,log:string[],prompt:string){
  if(s.scene>=6)out.push(`  credits[scroll'1,1.4\n    ${creditsBlock(s,prompt).join('\n\n    ')}\n  ]`);
  // Voices from behind the door: a known character who is not on stage.
  for(const who of [...groups.keys()].filter(k=>k.endsWith('_off')))out.push(`  sphere[${at(.15,DOOR[1],1.6)},.02,name[${who}],sound[d_${who}]]`);
- out.push(`  cam[${camProgram(scene,`${prompt}:${s.scene}`)}]`,']');
+ out.push(`  cam[${camProgram(scene,`${prompt}:${s.scene}`,promptStyle(prompt))}]`,']');
  out.push(`# prompt: ${prompt.replace(/\s+/g,' ').slice(0,200)}`,`${DIRECTOR_CLOSE}`);
  return out.join('\n')+'\n';
 }

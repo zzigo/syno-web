@@ -26,6 +26,9 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 21 · x& director | `x&[prompt]`: one scene per loop from bounded operations (enter, exit, say, move, gesture, env, music, shot) validated by code; state and SHA-256 log in the score |
 | 22 · Klee, circulating through six planes | `klee[]`: planes on a ring, one continuous square-spiral line, `twist` `tilt` `grow` (non-Euclidean ring), `thick` tubes, a travelling pen that carries the sound, `cam[follow[…]]` |
 | 23 · vom Kreislauf zum Knäul | `klee[]` from the 1931 circuit to the 1932 loose coil and back each loop: `gap`, `coil`, `noise`, `smooth` as ramps travelling in space and time; dividual module, individual line |
+| 24 · the camera as instrument | WASD performance: `@cam.speed`, `turn`, `yaw`, `y`, `near`, `facing` drive pitch, filter, level and feedback; `listen[…]` on entities; `@cam` (on screen, performed) against `@shot` (written in `cam[]`, composed) |
+| 25 · bodies in flight | `move[v[…],g[],bounce[],drag[],friction[],float[]]` throws spheres and cubes into the room (falling, floating, rising); `foley[wood|metal|glass|rubber|stone|expr]` voices each impact and roll; `@name.y`, `@name.hit` drive sound, deterministic live and offline |
+| 26 · kick | bodies collide with each other, with spheres/cubes and with figures (a walking GLB kicks); `kick[cam]` lets the performer's camera push them, live foley; T writes the take as `push[t[vx,vy,vz] …]` |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 

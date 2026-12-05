@@ -1,6 +1,6 @@
 <script lang="ts">
   import {onMount,untrack} from 'svelte';
-  import {session,replaceSource,engine} from '../state.svelte';
+  import {session,replaceSource,updateSource,engine} from '../state.svelte';
   import {WORLD_EXAMPLE,type World} from '../packages/world/model';
   import type {Speaker} from '../core/spatial';
   import {rememberWorldView} from '../packages/world/placement';
@@ -10,10 +10,14 @@
   import {lyricCaption} from '../core/lyrics';
   import {viewState,viewFilter,creditsAt,disruptionSeed} from '../packages/world/view-fx';
   import {envLight,withEnv,skyColour} from '../packages/world/env-presets';
+  import {CamTracker,camSignalValues,shotPose} from '../packages/world/camera-signals';
+  import {performedWorld,cameraKick,impactsBetween,clearLivePushes,livePushes} from '../packages/world/motion';
+  import {foleyImpact,FOLEY_MATERIALS} from '../packages/world/foley';
+  import {writeTake} from '../packages/world/take';
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
-  let world=$state<World|undefined>();
+  let world=$state.raw<World|undefined>();
   let roomId=$state('');
   let speakers=$state<Speaker[]|undefined>();
   let camera:Camera|undefined;
@@ -46,7 +50,7 @@
       const next=score.world;
       const keepCamera=next&&world&&camera&&activeDocument===documentId&&
         JSON.stringify(next.player)===JSON.stringify(world.player)&&next.rooms.some(r=>r.id===roomId);
-      world=next;speakers=score.speakers;documentId=activeDocument;seed=score.seed;rendererMode=score.worldRenderer??'three';fallback=false;
+      world=next?$state.snapshot(next) as World:undefined;speakers=score.speakers;documentId=activeDocument;seed=score.seed;rendererMode=score.worldRenderer??'three';fallback=false;
       if(!keepCamera){
         directed=true;
         if(world)enter(world.player.room,true);
@@ -61,7 +65,7 @@
   function toggleDirection(){directed=!directed;}
   onMount(()=>{
     const ctx=canvas.getContext('2d');if(!ctx)return;
-    let mounted=true,loading=false,previewTime=0,lastFilter='',lastSky='';
+    let mounted=true,loading=false,previewTime=0,lastFilter='',lastSky='';const camTrack=new CamTracker(),shotTrack=new CamTracker();let lastBodyTime=0,lastCam:{p:[number,number,number];t:number}|undefined;const playedImpacts=new Set<string>();
     let three:import('../packages/world/three-renderer').ThreeWorldRenderer|undefined;
     const activeCanvas=()=>canvasMode?canvas:webglCanvas;
     let frame=0,last=0;
@@ -75,6 +79,7 @@
       else if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k))keys.add(k);
       else if(k==='r'){if(!event.repeat)reset();}
       else if(k==='c'){if(!event.repeat&&world?.camera)toggleDirection();}
+      else if(k==='t'){if(!event.repeat)keepTake();}
       else if(k==='pageup'||k==='['){if(!event.repeat)nextRoom(-1);}
       else if(k==='pagedown'||k===']'){if(!event.repeat)nextRoom(1);}
       else return;
@@ -124,6 +129,30 @@
       const filter=credit?'brightness(0)':state?viewFilter(state,disruptId):'none';
       if(filter!==lastFilter){lastFilter=filter;for(const target of [canvas,webglCanvas])target.style.filter=filter==='none'?'':filter;}
       if(shot){camera.position=[...shot.camera.position];camera.yaw=shot.camera.yaw;camera.pitch=shot.camera.pitch;}
+      // Bodies: the loop starts the flight again; kick[cam] lets this camera push them; a performed world plays its foley live.
+      if(playing){
+        if(time<lastBodyTime-.5){clearLivePushes();playedImpacts.clear();lastBodyTime=0;}
+        if(performedWorld(world)){
+          const now=performance.now()/1000,here=[...camera.position] as [number,number,number];
+          const vel=lastCam&&now>lastCam.t?here.map((v,i)=>(v-lastCam!.p[i])/Math.max(1/240,now-lastCam!.t)) as [number,number,number]:[0,0,0] as [number,number,number];lastCam={p:here,t:now};
+          cameraKick(world,time,here,vel);
+          for(const {index,impact} of impactsBetween(world,lastBodyTime,time)){
+            const key=index+':'+impact.t.toFixed(3);if(playedImpacts.has(key))continue;playedImpacts.add(key);
+            const prop=world.props[index],own=prop.foley&&!FOLEY_MATERIALS.includes(prop.foley.material)?prop.foley.material:undefined;
+            const text=foleyImpact(prop,impact,own);if(!text)continue;
+            const definition=own?session.source.match(new RegExp('^'+own+'\\s*=.*$','m'))?.[0]:undefined;
+            engine.liveFoley(index,own?(definition?definition+'\n'+own:''):text);
+          }
+          if(playedImpacts.size>4000)playedImpacts.clear();
+        }
+        lastBodyTime=time;
+      }
+      // Camera → sound: the camera on screen (cam) and the written one (shot) feed @cam.… / @shot.… mappings.
+      if(playing){const keys=engine.camKeysNeeded();if(keys.length){
+        const now=performance.now()/1000,written=shotPose(world,time,seed),pose={position:[...camera.position] as [number,number,number],yaw:camera.yaw,pitch:camera.pitch};
+        camTrack.update(pose,now,shot?.shot);const shotView=written?.pose??pose;shotTrack.update(shotView,now,written?.shot);
+        const values=camSignalValues(world,keys,{cam:{pose,tracker:camTrack},shot:{pose:shotView,tracker:shotTrack}},time,seed,roomId);engine.setCamSignals(values);
+        if((import.meta as {env?:{DEV?:boolean}}).env?.DEV)(globalThis as {__synoCam?:Record<string,number>}).__synoCam=values;}}
       shotLabel=world.camera?shot?shot.label:'free · C':'';
       const detected=roomAt(world,camera.position,roomId);if(detected!==roomId)roomId=detected;
       const room=world.rooms.find(r=>r.id===roomId);if(!room)return;
@@ -147,6 +176,12 @@
     frame=frameWindow.requestAnimationFrame(draw);
     return()=>{mounted=false;showCaptions(false);three?.dispose();frameWindow.cancelAnimationFrame(frame);viewport.removeEventListener('keydown',keydown);viewport.removeEventListener('keyup',keyup);viewport.removeEventListener('blur',blur,true);viewport.removeEventListener('pointerdown',down);viewport.removeEventListener('pointermove',pointer);viewport.removeEventListener('pointerup',up);viewport.removeEventListener('pointercancel',up);viewport.removeEventListener('lostpointercapture',up);viewport.removeEventListener('wheel',wheel);};
   });
+  /** T: the camera's kicks of this loop become push[…] in the score — the performance, written. */
+  function keepTake(){
+    if(!world)return;const written=writeTake(session.source,world,livePushes());
+    if(written===undefined){session.message='No kicks to keep yet · kick[cam] bodies with the camera first.';return;}
+    clearLivePushes();updateSource(written.source);session.message=`Take kept · ${written.count} push${written.count===1?'':'es'} written into move[]`;
+  }
   function insertExample(){replaceSource(session.source.trim()?session.source+'\n'+WORLD_EXAMPLE:WORLD_EXAMPLE,session.title);}
 </script>
 <div class="world" bind:this={viewport} data-renderer={canvasMode?'canvas':'three'}>

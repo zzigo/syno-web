@@ -147,3 +147,12 @@ test('every scene carries a drawn texture that fits it and compiles',async()=>{
   for(let i=0;i<8;i++){const {source:next}=await ok(source,i?interlude(readState(source)!):first);source=next;
     const score=compile(source);assert.deepEqual(score.diagnostics.map(d=>d.message),[]);assert.ok(score.duration<=readState(source)!.clock+.6+(score.world?.credits?60:0),'credits may extend the tail');}
 });
+test('director styles: tarkovsky holds long takes, godard jump-cuts, varda travels',async()=>{
+  const ops=[{op:'enter',name:'aa'},{op:'enter',name:'bb'},...[1,2,3,4,5].map(i=>({op:'say',name:i%2?'aa':'bb',text:'one two three four five six seven eight nine ten '+i}))];
+  const shotsFor=async(style:string)=>{const p=`two figures; @${style}`;const r=await directStep(`x&[${p}]\n`,p,{tension:3,intent:'',ops} as Proposal);assert.ok('source' in r);
+    assert.deepEqual(compile(r.source).diagnostics.map(d=>d.message),[]);return compile(r.source).world!.camera!.shots;};
+  const t=await shotsFor('tarkovski'),g=await shotsFor('godard'),v=await shotsFor('vardas');
+  assert.ok(t.length<=2,`long takes: ${t.length}`);assert.ok(g.length>t.length*4,`jump cuts: ${g.length}`);
+  assert.ok(g.every(s=>['close','side','low','top'].includes(s.kind)),'godard frames, it does not travel');
+  assert.ok(v.some(s=>s.kind==='track'||s.kind==='follow'),'varda travels');
+});

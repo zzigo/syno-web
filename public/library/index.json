@@ -1672,5 +1672,29 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "24 · the camera as instrument",
+    "detail": "WASD performance: @cam.speed, turn, yaw, y, near, facing map onto pitch, filter, level and feedback; listen[] on entities",
+    "file": "world/24-Camera-instrument.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "25 · bodies in flight",
+    "detail": "move[] gravity, bounce, drag and rolling; foley[] materials on every impact; @name.y, @name.hit as written control signals",
+    "file": "world/25-Bodies-in-flight.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "26 · kick",
+    "detail": "bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]",
+    "file": "world/26-Kick.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

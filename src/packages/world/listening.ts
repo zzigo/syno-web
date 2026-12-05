@@ -9,7 +9,7 @@ export interface WorldListener {room:string;position:Vec3;yaw:number}
 export function spawnListener(world:World):WorldListener{return {...world.player,position:worldPoint(world,world.player.room,world.player.position),yaw:0};}
 export function emitterPosition(world:World,propIndex:number,time=0,seed=3181,part?:number):Vec3|undefined{
  const prop=world.props[propIndex];if(!prop)return;
- if(prop.path)return pathPose(world,prop,time).position;
+ if(prop.path||prop.move)return pathPose(world,prop,time).position;
  if(prop.kind==='klee')return prop.klee&&prop.klee.speed>0?kleePen(world,prop,time).point:worldPoint(world,prop.room,prop.position);
  if(prop.kind!=='sims')return worldPoint(world,prop.room,prop.position);
  const frame=simsFrame(world,prop,time,seed),pose=part===undefined?undefined:frame.poses[part];

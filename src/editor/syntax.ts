@@ -183,7 +183,7 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
     let hasRepo = false;
     let clef: 'auto' | 'chord' | 'note' | 'midi' | 'degree' = 'auto';
     let tokenIdx = 0;
-    for (const m of body.matchAll(/(?:[^\s,\[\]()]|\)\d+)+/g)) {
+    for (const m of body.matchAll(/(?:[^\s,\[\]()|]|\)\d+)+/g)) {
       const raw = m[0];
       const tokenAt = bStart + 1 + m.index!;
       const afterBody = body.slice(m.index! + raw.length);
@@ -394,6 +394,17 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
           }
           if (arpSplit > 0) spans.push(...cellArpSpans(tokenAt + arpSplit, raw.slice(arpSplit)));
     }
+    // Alternation bars and the repeat count after [ … ]N.
+    for (const m of body.matchAll(/\|/g)) {
+      const at = bStart + 1 + m.index!;
+      if (!spans.some((span) => span.from <= at && span.to > at)) spans.push({ from: at, to: at + 1, cls: 'syno-alternation' });
+    }
+    for (const m of body.matchAll(/\](\d+)/g)) {
+      const at = bStart + 1 + m.index! + 1;
+      const to = at + m[1].length;
+      for (let i = spans.length - 1; i >= 0; i--) if (spans[i].from >= at && spans[i].to <= to) spans.splice(i, 1);
+      spans.push({ from: at, to, cls: 'syno-number' });
+    }
     // Interval lists after a cell arp keep the amber values instead of the
     // generic atom colour the nested bracket would otherwise receive.
     for (const m of body.matchAll(/'arp\s*(\[[^\]]*\])/gi)) {
@@ -536,7 +547,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if(to>fromOffset&&from<toOffset)spatialSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:text[0]==='#'?'syno-comment':text==='x'?'syno-message':/^[A-Za-z_]/.test(text)?'syno-name':/^[-+\d.]/.test(text)?'syno-size':'syno-punctuation'});
     }
   }
-  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans];
+  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
@@ -634,6 +645,24 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   return arpeggioSpans(source, splitByAxis(spans.sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
+}
+
+/** Camera → sound: @cam.speed[2>8] / @shot.near:3[0>1] / @pelota.hit[2>8]. The source glows
+ *  (cam: performed, live; shot: written; an entity: its own flight), the signal and its range follow. */
+function camSpans(source: string): { from: number; to: number; cls: string }[] {
+  const out: { from: number; to: number; cls: string }[] = [];
+  const re = /@(cam|shot|[A-Za-z_][A-Za-z0-9_]*)(\.)(speed|turn|yaw|pitch|near|facing|cut|hit|[xyz])(?![A-Za-z])(?::(\d+))?(?:(\[)(-?[\d.]+)(>)(-?[\d.]+)(\]))?/g;
+  for (const m of source.matchAll(re)) {
+    const at = m.index!, lineStart = source.lastIndexOf('\n', at) + 1;
+    if (source.slice(lineStart, at).includes('#')) continue; // a comment shows it plainly
+    let x = at;
+    const push = (text: string | undefined, cls: string) => { if (text === undefined) return; out.push({ from: x, to: x + text.length, cls }); x += text.length; };
+    push('@' + m[1], m[1] === 'cam' ? 'syno-cam-source' : m[1] === 'shot' ? 'syno-shot-source' : 'syno-entity-source');
+    push(m[2], 'syno-cam-dot'); push(m[3], 'syno-cam-signal');
+    if (m[4] !== undefined) push(':' + m[4], 'syno-cam-signal');
+    push(m[5], 'syno-cam-bracket'); push(m[6], 'syno-cam-range'); push(m[7], 'syno-cam-bracket'); push(m[8], 'syno-cam-range'); push(m[9], 'syno-cam-bracket');
+  }
+  return out;
 }
 
 /** Subtle X/Y/Z colouring: the usual red/green/blue axis association.

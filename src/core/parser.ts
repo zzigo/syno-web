@@ -1,3 +1,6 @@
+import {readCamMod,isEntitySource,type CamMod,type CamTarget} from './cam-signals';
+import {foleyScore,FOLEY_MATERIALS} from '../packages/world/foley';
+import {performedWorld} from '../packages/world/motion';
 import {parseControl,controlValue,controlRamp,controlRate,type ControlExpr,type ControlContext,type ControlLibrary} from './control-functions';
 import {ENV_PRESETS,type EnvName} from '../packages/world/env-presets';
 import {DEFAULT_SPEC,DEFAULT_VOICE,PROSODY,lyricVoiceTag,parseLang,parseVoice,resolveVoice,type Prosody,type VoiceLang} from './voices';
@@ -158,7 +161,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
@@ -168,7 +171,7 @@ type Ast = Range & { soli?: boolean } & (
   | { kind: 'director'; prompt: string }
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[];volume?:Setting;duration?:number}
-  | {kind:'feedback';nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
+  | {kind:'feedback';camMods?:CamMod[];nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
   | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; control?:ControlExpr; points?:{t:number;v:number}[]; scalar?:ScalarDef }
   | { kind: 'call'; name: string; args: (number|undefined)[];offset?:number; suffix?:CallSuffix; scoreMark?:boolean }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
@@ -199,7 +202,7 @@ export const STANDARD_DRUMS = new Set([
   'bd','sd','sn','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
 ]);
 class Reader {
-  p = 0; parameter = 0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
+  p = 0; parameter = 0;cycle=0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
   /** Voice and language of one phrase; omitted for the default English voice. */
   lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
   controlNames=new Set<string>();genNames=new Set<string>();
@@ -853,9 +856,22 @@ class Reader {
       if(this.peek()===closeChar)break;
       let cell:Cell;
       const cellFrom=this.p;
-      if(this.peek()==='['){
+      if(this.peek()==='|'){
+        // |a b c|: one alternative per transport cycle, deterministic by cycle.
+        const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,'|',frequencyMode,clef,noteOctave,degreeOctave);
+        if(subSeq.layers?.length&&subSeq.layers.length>1)this.error('Alternation |…| takes space-separated alternatives, not comma layers.');
+        if(!subSeq.cells.length)this.error('An alternation |…| needs at least one cell.');
+        const chosen=subSeq.cells[((this.cycle%subSeq.cells.length)+subSeq.cells.length)%subSeq.cells.length];
+        cell={children:[chosen]};
+      }
+      else if(this.peek()==='['){
         const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,']',frequencyMode,clef,noteOctave,degreeOctave);
-        cell={children:subSeq.cells,...(subSeq.layers?.length&&subSeq.layers.length>1?{layers:subSeq.layers}:{})};
+        // [a b]N repeats the subdivided cell N times inside its own slot.
+        const count=this.number(false)??1;
+        if(count>1&&subSeq.layers?.length&&subSeq.layers.length>1)this.error('A repeated [ … ]N keeps one layer.');
+        const repeated:Cell[]=[];
+        for(let r=0;r<count;r++)repeated.push(...subSeq.cells);
+        cell={children:repeated,...(count===1&&subSeq.layers?.length&&subSeq.layers.length>1?{layers:subSeq.layers}:{})};
       }
       else if(this.peek()==='('){
         // (( … )) is legato: one attack, the cells connected. If the second
@@ -904,7 +920,7 @@ class Reader {
         cell={value:position-1,degree:true,octave:signs.length*(signs[0]==='-'?-1:1)+degreeShift()};
       }
       else {
-        const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^(?:(?!'arp)[^\s,\]\[()])+/i : /^(?:(?!'arp|\?\d*\[)[^\s,\]\[()]|\)\d+)+/i);
+        const tokenMatch=this.text.slice(this.p).match(closeChar === ')' ? /^(?:(?!'arp)[^\s,\]\[()|])+/i : /^(?:(?!'arp|\?\d*\[)[^\s,\]\[()|]|\)\d+)+/i);
         if(!tokenMatch)this.error('Expected a note, chord, sample or rest.');
         const rawFullToken=tokenMatch[0];
         let token = rawFullToken;
@@ -1504,10 +1520,18 @@ class Reader {
       } else if(ch==='{'){
         this.p++;const children=this.nodes('}',depth+1);if(this.peek()!=='}')this.error('Missing closing feedback brace.');this.p++;
         const effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[]=[];let hasReturn=false,requiresReturn=false;
+        let camLast='';
         const circuit:Ast&{kind:'feedback'}={kind:'feedback',nodes:children,delay:{value:.012},gain:{value:.85},filter:{value:6.6},volume:{value:2},cross:.35,from,to:this.p};
         const add=(kind:BusEffect['kind'],setting:Setting,roomSize?:number)=>{if(setting.sequence)this.error('Bus processors take scalar values or ramps.');effects.push({kind,value:typeof setting.value==='number'?setting.value:NaN,setting,roomSize});};
         while(this.p<this.text.length&&!/\s|#|[)}]/.test(this.peek())){
           const op=this.peek();this.p++;
+          // g d f v, with or without their own value, then @cam.… / @shot.…: the circuit follows the camera.
+          if(op==='@'||('gdfv'.includes(op)&&this.peek()==='@')){
+            const target=(op==='@'?camLast:op) as CamTarget,at=op==='@'?this.p-1:this.p;
+            if(op==='@'&&!'gdfv'.includes(camLast))this.error('Write g, d, f or v before @cam on a circuit, e.g. g.9@cam.facing[.7>1.1].');
+            const read=readCamMod(this.text,at,target);if(read){if('error' in read)this.error(read.error);(circuit.camMods??=[]).push(read.mod);this.p=at+read.length;if(target==='g')hasReturn=true;continue;}
+          }
+          camLast=op;
           if(op==='r'){
             let setting:Setting;let roomSize:number|undefined;
             if(this.controlSettingAhead()){setting=this.value(1);}
@@ -1547,6 +1571,7 @@ class Reader {
           else if(op==='x'){requiresReturn=true;circuit.crossSetting=this.value(.35,undefined,[0,1]);}else if(op==="'")circuit.duration=this.time();else this.error(`Unknown bus/circuit control '${op}'. Use v/p/f/h/d/r; g explicitly enables feedback.`);
         }
         circuit.to=this.p;
+        if(circuit.camMods&&!hasReturn)this.error('Camera mappings on {…} need a feedback return g for now; on a plain sound write v@cam.…, f@cam.… or p@cam.….');
         if(requiresReturn&&!hasReturn)this.error('Feedback controls b/q/k/x and paired delays require an explicit return g.');
         if(hasReturn&&effects.some(e=>e.kind==='filter'&&(e.vowels||e.setting?.sequence||e.filterType)))this.error('A feedback filter takes a scalar 0–9; sequence, Hz and vowel filters apply to plain {…} buses.');
         if(hasReturn)for(let i=effects.length-1;i>=0;i--)if(['delay','filter','volume'].includes(effects[i].kind))effects.splice(i,1);
@@ -2047,9 +2072,18 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
     let explicitDuration=false;
     const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
       index: { value: 1 }, volume: { value: wave==='i'?9:3 }, ...(wave==='y'?{vowels:vocalVowels??['a']}:{}), pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
-    let fmDepth=0;
+    let fmDepth=0,camLast='pitch';
     while (this.p < this.text.length && !(pmSpec?/\s|#|[)}_]/:/\s|#|~|[)}_]/).test(this.peek())) {
       const op = this.peek(); this.p++;
+      // @cam.… / @shot.… follows the parameter just written: v, f, p (with or without their own value),
+      // or the frequency itself (pitch in cents) when it comes first.
+      if(op==='@'||('vfp'.includes(op)&&this.peek()==='@')){
+        const target=(op==='@'?('vfp'.includes(camLast)?camLast:'pitch'):op) as CamTarget,at=op==='@'?this.p-1:this.p;
+        const read=/^@[A-Za-z_][A-Za-z0-9_]*\.[a-z]+\[/.test(this.text.slice(at))?readCamMod(this.text,at,target):undefined;
+        if(read){if('error' in read)this.error(read.error);(result.camMods??=[]).push(read.mod);this.p=at+read.length;camLast=target;continue;}
+        if(op!=='@'){/* plain v/f/p handled below */}
+      }
+      if(op!=='@')camLast=op;
       if(op==='&'){this.p--;captureParamAgent('free',undefined,'&');continue;}
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
@@ -2909,8 +2943,13 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           if(prop.parts?.length){const count=simsModel(prop.sims!,result.seed).genome.segments.length;for(const part of prop.parts)if(part.index>=count)fail(part.sound,'This Sims seed has '+count+' parts (0–'+(count-1)+').');}
           const bindings=[...(prop.sound?[{sound:prop.sound,index:undefined}]:[]),...(prop.parts??[])];
           for(const binding of bindings){
-            const sound=binding.sound,range={from:sound.from,to:sound.to},firstBus=result.outputBuses.length,firstVoice=result.events.length;
+            const sound=binding.sound,range={from:sound.from,to:sound.to},firstBus=result.outputBuses.length,firstVoice=result.events.length,firstCircuit=result.feedback.length;
             const stop=emit([{kind:'bus',nodes:[{kind:'call',name:sound.name,args:[],...range}],effects:[],...range}],base,args,undefined,depth+1,isSoli);
+            // listen[]: the entity's own camera mappings reach every voice and circuit it sounds, unless they map that parameter themselves.
+            if(prop.listen)for(const mod of prop.listen){
+              if(['v','f','p','pitch'].includes(mod.target))for(const e of result.events.slice(firstVoice))if(!e.camMods?.some(m=>m.target===mod.target))e.camMods=[...(e.camMods??[]),mod];
+              if(['g','d','f','v'].includes(mod.target))for(const c of result.feedback.slice(firstCircuit))if(!c.camMods?.some(m=>m.target===mod.target))c.camMods=[...(c.camMods??[]),mod];
+            }
             if(result.events.slice(firstVoice).some(e=>e.spatial))fail(sound,'WORLD owns object placement; remove spatial p from the attached sound.');
             result.outputBuses[firstBus].worldProp=worldProp;if(binding.index!==undefined)result.outputBuses[firstBus].worldPart=binding.index;finish=Math.max(finish,stop);
           }
@@ -2997,7 +3036,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='feedback'){
         if(result.feedback.length>=16)fail(n,'At most 16 feedback circuits.');
         const id=result.feedback.length,first=result.events.length,firstOutput=result.outputBuses.length,circuitControl=activeControl;
-        const circuit:FeedbackCircuit={id,t:base,dur:n.duration??8,from:n.from,to:n.to,delay:resolve(n.delay,args,n),gain:resolve(n.gain,args,n),filter:resolve(n.filter,args,n),volume:resolve(n.volume,args,n),cross:n.cross,...(n.crossSetting?{crossRamp:resolve(n.crossSetting,args,n)}:{})};if(circuit.crossRamp)circuit.cross=circuit.crossRamp.start;
+        const circuit:FeedbackCircuit={...(n.camMods?{camMods:n.camMods}:{}),id,t:base,dur:n.duration??8,from:n.from,to:n.to,delay:resolve(n.delay,args,n),gain:resolve(n.gain,args,n),filter:resolve(n.filter,args,n),volume:resolve(n.volume,args,n),cross:n.cross,...(n.crossSetting?{crossRamp:resolve(n.crossSetting,args,n)}:{})};if(circuit.crossRamp)circuit.cross=circuit.crossRamp.start;
         if(n.delayRight)circuit.delayRight=resolve(n.delayRight,args,n);
         if(n.gainRight)circuit.gainRight=resolve(n.gainRight,args,n);
         if(n.band&&n.filterExplicit)fail(n,'Select b for the two-band topology or f for the lowpass topology; do not combine them on the same circuit.');
@@ -3781,7 +3820,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const skewValue=n.skew?resolve(n.skew,args,n):undefined;
         if(skewValue&&[skewValue.start,skewValue.end,...(skewValue.points?.map(point=>point.value)??[])].some(v=>v< -1||v>1))fail(n,'Frequency skew S is a multiplier around 0: keep values between -1 and 1.');
         if(skewValue&&(n.wave==='n'||n.wave==='i'||n.wave==='k'))fail(n,'Frequency skew applies to tonal oscillator graphs.');
-        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, ...(n.scoreMark?{scoreMark:true}:{}), t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.modal?(()=>{const count=n.modal!.modes===undefined?naturalModeCount(n.modal!.material):Math.round(settingValue(n.modal!.modes,args));const strike=n.modal!.strike===undefined?DEFAULT_STRIKE:settingValue(n.modal!.strike,args);if(!(count>=1&&count<=16))fail(n,'A struck body keeps 1–16 modes.');if(!(strike>=0&&strike<=1))fail(n,'A struck body strike position is 0–1.');return {modal:modalSpec(n.modal!.material,count,strike)};})():{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
+        const e: NoteEvent = { ...range, id: result.events.length, soli: isSoli, ...(n.camMods?{camMods:n.camMods}:{}), ...(n.scoreMark?{scoreMark:true}:{}), t: time, dur: duration,...(n.sample?{sample:n.sample}:{}),...(n.chord?{chord:n.chord}:{}),...(n.modal?(()=>{const count=n.modal!.modes===undefined?naturalModeCount(n.modal!.material):Math.round(settingValue(n.modal!.modes,args));const strike=n.modal!.strike===undefined?DEFAULT_STRIKE:settingValue(n.modal!.strike,args);if(!(count>=1&&count<=16))fail(n,'A struck body keeps 1–16 modes.');if(!(strike>=0&&strike<=1))fail(n,'A struck body strike position is 0–1.');return {modal:modalSpec(n.modal!.material,count,strike)};})():{}),...(n.lyrics?{lyrics:n.lyrics}:{}),...(n.durationRange?{durationRange:n.durationRange}:{}),...(n.durationChoices?{durationChoices:n.durationChoices}:{}), ...(n.wave==='i'?{inputChannel:freq.start}:{}),wave:n.waveOptions?timbreForCycle(n.waveOptions,result.seed,result.events.length,0):n.wave,...(n.waveOptions?{waveOptions:n.waveOptions}:{}),
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
@@ -3913,7 +3952,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     return finish;
   };
   try {
-    const reader = new Reader(normalizeScoreSeparators(source), trace); const ast = reader.nodes();
+    const reader = new Reader(normalizeScoreSeparators(source), trace); reader.cycle=cycle; const ast = reader.nodes();
     const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
     const directors=ast.filter((n):n is Ast&{kind:'director'}=>n.kind==='director');if(directors.length>1)fail(directors[1],'Write one x&[] director per score.');
     // Before the director's first scene: an empty room at dawn. Its soundscape makes the score
@@ -3930,6 +3969,24 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (reader.p < source.length) throw new SyntaxIssue(reader.p, reader.p + 1, 'Unexpected closing parenthesis.');
     for(const n of ast)if(n.kind==='config'&&n.future){if(!ast.some(a=>a.kind==='definition'&&a.name===n.future!.name))fail(n,'Future target must be a named expression.');futures.push(n.future);}
     const scoreEnd=emit(ast, 0);
+    // @name.signal: the entity must exist in x[].
+    {const names=new Set((result.world?.props??[]).map(p=>p.name).filter(Boolean));
+     for(const m of [...result.events.flatMap(e=>e.camMods??[]),...result.feedback.flatMap(c=>c.camMods??[])])
+      if(isEntitySource(m.source)&&!names.has(m.source))fail({from:m.from??0,to:m.to??1},`@${m.source}.${m.signal}: no entity named ${m.source} in x[] (add name[${m.source}]).`);}
+    // foley[]: the impacts and rolls of move[] bodies, written in syNo and placed on the body (DBAP follows it).
+    if(result.world)for(const [index,prop] of result.world.props.entries()){
+      if(!prop.foley||!prop.move)continue;
+      if(!FOLEY_MATERIALS.includes(prop.foley.material)&&!defs.has(prop.foley.material))fail(prop.foley,`foley[${prop.foley.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
+      if(performedWorld(result.world))continue; // performed (kick[cam]): WORLD plays the foley live
+      const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,horizon=Math.max(scoreEnd>.5?scoreEnd:60,camEnd);
+      const text=foleyScore(prop,result.world,horizon,defs.has(prop.foley.material)?prop.foley.material:undefined);
+      if(text===undefined)fail(prop.foley,`foley[${prop.foley.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
+      if(!text)continue;
+      let nodes:Ast[];try{nodes=new Reader(text).nodes();}catch(error){fail(prop.foley,'foley[]: '+(error instanceof Error?error.message:String(error)));}
+      const range={from:prop.foley.from,to:prop.foley.to},firstBus=result.outputBuses.length;
+      emit([{kind:'bus',nodes:nodes!,effects:[],...range}],0,[],undefined,1,false);
+      result.outputBuses[firstBus].worldProp=index;
+    }
     for(const cue of result.hydra??[]){
       const visit=(value:unknown):void=>{if(!value||typeof value!=='object')return;if(Array.isArray(value)){value.forEach(visit);return;}const node=value as {k?:string;name?:string;from?:number;to?:number};
         if(node.k==='sig'&&node.name!.length>1&&!/^f[0-7]$/.test(node.name!)){const name=node.name!.replace(/\.[oa]$/,'');if(!defs.has(name))fail({from:node.from!,to:node.to!},`$${name} needs a named expression ${name}=(...) in the score.`);}

@@ -1,0 +1,45 @@
+# WORLD 25 — bodies in flight / Loop ON / 60 s
+#
+# move[…] throws a sphere or a cube into its room: gravity, air drag,
+# bounces on the six walls, rolling on the floor. The flight is integrated
+# from 0 s at a fixed step, so it is the same at every playback, live or
+# rendered: physical modelling written in the score.
+#
+#   move[v[x,y,z], g[9.8], bounce[.85], drag[0], friction[.3], float[amp,Hz]]
+#   v        the throw, m/s (x right, y up, z towards the front)
+#   g        gravity m/s²: 9.8 falls, 0 floats, negative rises to the ceiling
+#   bounce   what a wall gives back, 0–1 (1 never tires)
+#   drag     the air, per second · friction  rolling on the floor
+#   float    a bob drawn on top of the flight (amp m, Hz)
+#
+# foley[material] voices it: each impact a contact noise and a modal ring
+# (louder with the speed, lower for a larger body), rolling a stick-slip
+# friction texture — after library/simulation/01. Materials: rubber, wood,
+# metal, glass, stone; or the name of your own expression, played at each
+# impact: foley[tok]. foley[wood,.5] sets the level.
+#
+# Every named entity is also a source, like the camera: @name.speed,
+# @name.x, @name.y, @name.z, @name.hit (an impact, decaying over .25 s).
+# Bodies bounce off each other and off what stands in the room (World 26).
+# These are written, not performed: the engine computes them itself, so they
+# sound the same with WORLD closed and in an offline render.
+
+tok=(s1760'.04v.5e0152r2 s2640'.03v.3e0152r2)
+
+# the height of the ball is the pitch of the drone; each impact opens it
+drone=s110@pelota.y[-1200>1200]v1.2f2@pelota.hit[2>8]'60e1193r2
+# the floating glass sets a slow feedback: its place across the room is the gain
+air=({n1v.01'60e0}b300>900>300q.1k2g.8@glas.x[.7>1.02]d.02x.3v2'60)
+
+drone air
+x[
+  hear[16,2]
+  room0[8,4,8]
+  sphere[room0[1.5,3.4,5],.36,name[pelota],foley[wood],move[v[2.4,0,-1.6],bounce[.78],drag[.02],friction[.25]]]
+  sphere[room0[4,2,4],.5,name[glas],foley[glass,.7],move[v[.6,.25,-.4],g[0],bounce[1],float[.05,.3]]]
+  cube[room0[5.5,1,2.5],.3,name[dado],foley[metal,.6],move[v[-.8,1.5,.3],g[-1.2],bounce[.9]]]
+  sphere[room0[2,1,6],.2,name[tic],foley[tok],move[v[3,2,-2.5],g[0],bounce[1]]]
+  player[room0[4,1.6,7.6]]
+]
+# Try: give the ball bounce[1] and drag[0], and it never comes down.
+# Or follow it: cam[follow[pelota,1.5,.6]'60], and listen with @cam.near too.

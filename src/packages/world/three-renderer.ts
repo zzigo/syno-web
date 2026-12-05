@@ -25,6 +25,7 @@ export class ThreeWorldRenderer {
  private templates=new Map<string,Promise<{gltf:GLTF;record:LocalAsset}>>();
  private motions:{mixer:THREE.AnimationMixer;actions:Map<number,THREE.AnimationAction>;motion:ResolvedMotion}[]=[];
  private walkers:{prop:Prop;root:THREE.Group}[]=[];
+ private bodies:{prop:Prop;root:THREE.Group;spin:THREE.Group;last:number}[]=[];
  private creatures:{model:ReturnType<typeof simsModel>;meshes:THREE.Mesh[];prop:Prop;root:THREE.Group}[]=[];
  private faces:{prop:Prop;index:number;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
  private kleeStrokes:{prop:Prop;frames:THREE.LineSegments;stroke:THREE.Mesh|THREE.Line;pen:THREE.Mesh;tube:boolean;count:number;builtAt:number;moving:boolean}[]=[];
@@ -34,7 +35,7 @@ export class ThreeWorldRenderer {
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.bodies=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
   const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
@@ -73,6 +74,16 @@ export class ThreeWorldRenderer {
  }
  /** klee[] live: frames, the line (or with thick[m] a wireframe tube) and the pen; drawn up to the
      pen with draw[1]; rebuilt as gap, coil, noise or smooth move (tubes at most ~16 times a second). */
+ /** A body in move[]: a wire sphere (three great circles) or cube that flies, bounces and rolls. */
+ private body(world:World,prop:Prop){
+  const r=prop.size/2,points:number[]=[];
+  if(prop.kind==='cube'){const edges=new THREE.EdgesGeometry(new THREE.BoxGeometry(prop.size,prop.size,prop.size));points.push(...edges.attributes.position.array);edges.dispose();}
+  else for(let c=0;c<3;c++)for(let i=0;i<32;i++)for(const k of [i,i+1]){const a=k/32*Math.PI*2,u=Math.cos(a)*r,v=Math.sin(a)*r;points.push(...(c===0?[u,v,0]:c===1?[u,0,v]:[0,u,v]));}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:prop.sound||prop.foley?'#e9c784':prop.kind==='cube'?'#b6f29a':'#9edbd8',depthTest:false,toneMapped:false}));lines.userData.ownedGeometry=true;
+  const root=new THREE.Group(),spin=new THREE.Group();spin.add(lines);root.add(spin);root.position.set(...pathPose(world,prop,0).position);this.content.add(root);this.halo(root,prop.size);
+  this.bodies.push({prop,root,spin,last:0});
+ }
  private klee(world:World,prop:Prop){
   const spec=prop.klee!,color=prop.sound?'#e9c784':'#e8e2cf';
   const frames=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#678c7d',transparent:true,depthTest:false,toneMapped:false}));
@@ -113,12 +124,15 @@ export class ThreeWorldRenderer {
  draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0){
   if(this.disposed||!width||!height)return;
   const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
-  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);}}
+  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);else if(prop.move)this.body(world,prop);}}
   const ratio=Math.min(2,this.renderer.domElement.ownerDocument.defaultView?.devicePixelRatio??1);this.renderer.setPixelRatio(ratio);if(this.renderer.domElement.width!==Math.round(width*ratio)||this.renderer.domElement.height!==Math.round(height*ratio))this.renderer.setSize(width,height,false);
   const focal=Math.min(width,height)*.8;this.camera.fov=2*Math.atan(height/(2*focal))*180/Math.PI;this.camera.aspect=width/height;this.camera.near=.03;this.camera.far=4e9;this.camera.updateProjectionMatrix();this.camera.position.set(...camera.position);this.camera.rotation.set(camera.pitch,-camera.yaw,0,'YXZ');
   // Clip programs read the same score/preview time as the rest of WORLD: deterministic, scrubbable, no wall clock.
   for(const {mixer,actions,motion} of this.motions){for(const action of actions.values())action.setEffectiveWeight(0);for(const sample of motionSamples(motion,time)){const action=actions.get(sample.index)!;action.time=sample.time;action.setEffectiveWeight(sample.weight);}mixer.update(0);}
   for(const walker of this.walkers){const pose=pathPose(world,walker.prop,time);walker.root.position.set(...pose.position);walker.root.rotation.y=pose.heading;}
+  // Bodies roll as they travel: turn about the axis across their motion by distance / radius.
+  for(const body of this.bodies){const now=pathPose(world,body.prop,time),before=pathPose(world,body.prop,body.last),d=now.position.map((v,i)=>v-before.position[i]);body.root.position.set(...now.position);
+   const h=Math.hypot(d[0],d[2]);if(h>1e-5&&Math.abs(time-body.last)<.5)body.spin.rotateOnWorldAxis(new THREE.Vector3(d[2]/h,0,-d[0]/h),h/(body.prop.size/2));body.last=time;}
   for(const creature of this.creatures){const frame=simsFrame(world,creature.prop,simsTime,seed);creature.root.position.set(...worldPoint(world,creature.prop.room,frame.root));frame.poses.forEach((pose,i)=>{creature.meshes[i].position.set(...pose.position);creature.meshes[i].quaternion.set(...pose.rotation);});}
   for(const face of this.faces){
    const face0=faceState(face.prop.face,time),voice=speech(face.index);

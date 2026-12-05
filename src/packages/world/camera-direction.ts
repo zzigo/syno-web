@@ -18,7 +18,7 @@ export function lookAt(from:Vec3,to:Vec3):{yaw:number;pitch:number}{
 export function shotTarget(world:World,target:string,time=0,seed=3181):{centre:Vec3;size:number;heading:number}|undefined{
  const index=world.props.findIndex(prop=>prop.name===target);
  if(index>=0&&world.props[index].kind==='klee'){const prop=world.props[index],c=worldPoint(world,prop.room,prop.position),h=prop.klee?.height||prop.size;return {centre:[c[0],c[1]+h*.5,c[2]],size:prop.size*1.2,heading:0};}
- if(index>=0){const prop=world.props[index],centre=emitterPosition(world,index,time,seed);return centre&&{centre,size:prop.size,heading:prop.path?pathPose(world,prop,time).heading:0};}
+ if(index>=0){const prop=world.props[index],centre=emitterPosition(world,index,time,seed);return centre&&{centre,size:prop.size,heading:prop.path||prop.move?pathPose(world,prop,time).heading:0};}
  const room=world.rooms.find(r=>r.id===target);if(!room)return;
  return {centre:worldPoint(world,room.id,room.size.map(v=>v/2) as Vec3),size:Math.min(...room.size)/2,heading:0};
 }
@@ -51,7 +51,7 @@ export function followCamera(world:World,shot:Shot,time:number):DirectedCamera|u
   const pen=kleePen(world,prop,time),speed=prop.klee?.speed||.5,back=kleeAt(pen.geometry,pen.distance-behind),ahead=kleeAt(pen.geometry,pen.distance+Math.max(1.2,speed*2.5));
   const position:Vec3=[back.point[0],back.point[1]+height,back.point[2]];return {position,...lookAt(position,ahead.point)};
  }
- if(prop.path){const now=pathPose(world,prop,time),before=pathPose(world,prop,Math.max(0,time-1.2));const position:Vec3=[before.position[0],before.position[1]+height+prop.size*.6,before.position[2]];return {position,...lookAt(position,[now.position[0],now.position[1]+prop.size*.4,now.position[2]])};}
+ if(prop.path||prop.move){const now=pathPose(world,prop,time),before=pathPose(world,prop,Math.max(0,time-1.2));const position:Vec3=[before.position[0],before.position[1]+height+prop.size*.6,before.position[2]];return {position,...lookAt(position,[now.position[0],now.position[1]+prop.size*.4,now.position[2]])};}
  const centre=worldPoint(world,prop.room,prop.position),angle=time*.25,d=prop.size*2+behind;
  const position:Vec3=[centre[0]+d*Math.sin(angle),centre[1]+height+prop.size*.5,centre[2]+d*Math.cos(angle)];return {position,...lookAt(position,centre)};
 }

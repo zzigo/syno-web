@@ -69,7 +69,7 @@ export function collectWorldLines(world:World,room:Room,speakers?:Speaker[],time
     for(const [i,j] of [[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]])line([points[i],points[j]],'#7eaaa0');
   }
   for(const prop of world.props){
-    if(!visible.has(prop.room))continue;const p=prop.path?pathPose(world,prop,time).position:worldPoint(world,prop.room,prop.position),r=prop.size/2;
+    if(!visible.has(prop.room))continue;const p=prop.path||prop.move?pathPose(world,prop,time).position:worldPoint(world,prop.room,prop.position),r=prop.size/2;
     if(prop.kind==='asset'){
       if(proxies){box(p.map(v=>v-r) as Vec3,p.map(v=>v+r) as Vec3).forEach(s=>line(s,'#769b9e'));labels.push({position:p,text:prop.name??prop.asset??'asset',color:'#9edbd8'});}continue;
     }
@@ -88,6 +88,7 @@ export function collectWorldLines(world:World,room:Room,speakers?:Speaker[],time
         if(prop.name)labels.push({position:worldPoint(world,prop.room,prop.position),text:prop.name,color:'#9edbd8'});}
       continue;
     }
+    if(prop.move&&!proxies)continue; // Three draws moving bodies itself
     const segments=prop.kind==='cube'?box(p.map(x=>x-r) as Vec3,p.map(x=>x+r) as Vec3):sphere(p,r);
     segments.forEach(s=>line(s,prop.sound?'#e9c784':prop.kind==='cube'?'#b6f29a':'#9edbd8'));
   }

@@ -12,7 +12,9 @@ export function createFeedbackCircuit(ctx:BaseAudioContext,circuit:FeedbackCircu
  automate(output.gain,circuit.volume,at,.16/9);merger.connect(output).connect(gate).connect(destination);
  const curve=new Float32Array(2049);for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(i/(curve.length-1)*2-1);
  const hot:((next:FeedbackCircuit,now:number,age:number)=>void)[]=[];
- const finish=()=>{let disposed=false;return {input,end,update(next:FeedbackCircuit,now:number){if(!!next.band!==!!circuit.band)return false;const age=Math.max(0,now-at);updateAutomation(output.gain,next.volume,now,age,.16/9);for(const apply of hot)apply(next,now,age);return true;},dispose(){if(disposed)return;disposed=true;for(const node of nodes)node.disconnect();}};};
+ // Parameters the camera can reach (cam-signals.ts): return gains, delay times, filter detune, output level.
+ const params={gain:[] as AudioParam[],delay:[] as AudioParam[],filter:[] as AudioParam[],volume:output.gain};
+ const finish=()=>{let disposed=false;return {input,end,update(next:FeedbackCircuit,now:number){if(!!next.band!==!!circuit.band)return false;const age=Math.max(0,now-at);updateAutomation(output.gain,next.volume,now,age,.16/9);for(const apply of hot)apply(next,now,age);return true;},params,adopt(...extra:AudioNode[]){nodes.push(...extra);},dispose(){if(disposed)return;disposed=true;for(const node of nodes)node.disconnect();}};};
  if(circuit.band){
   // Two-band topology: sum -> drive -> tanh -> BPF -> return gains -> cross matrix -> delays -> sum.
   const delays=[ctx.createDelay(MAX_DELAY_SECONDS*1.013+.01),ctx.createDelay(MAX_DELAY_SECONDS*1.013+.01)];nodes.push(...delays);
@@ -29,6 +31,7 @@ export function createFeedbackCircuit(ctx:BaseAudioContext,circuit:FeedbackCircu
    same.gain.value=1;automate(cross.gain,circuit.crossRamp??{start:circuit.cross,end:circuit.cross,duration:0},at);
    feedback.connect(same).connect(delays[channel]);feedback.connect(cross).connect(delays[1-channel]);
    automate(delays[channel].delayTime,channel===1?circuit.delayRight??circuit.delay:circuit.delay,at);delays[channel].connect(sums[channel]);
+   params.gain.push(feedback.gain);params.delay.push(delays[channel].delayTime);params.filter.push(band.detune);
    hot.push((next,now,age)=>{
     updateAutomation(drive.gain,next.band!.drive,now,age,1/8);updateAutomation(band.frequency,next.band!.frequency[channel],now,age);automateMapped(band.Q,next.band!.rqRamps?.[channel]??{start:next.band!.rq[channel],end:next.band!.rq[channel],duration:0},v=>1/v,now,age);
     updateAutomation(feedback.gain,channel===1?next.gainRight??next.gain:next.gain,now,age);feedback.gain.setValueAtTime(0,end);
@@ -46,6 +49,7 @@ export function createFeedbackCircuit(ctx:BaseAudioContext,circuit:FeedbackCircu
   filter.type='lowpass';filter.Q.value=.707;
   automate(filter.frequency,{start:filterHz(circuit.filter.start,ctx.sampleRate),end:filterHz(circuit.filter.end,ctx.sampleRate),duration:circuit.filter.duration,exponential:true},at);
   shape.curve=curve;shape.oversample='2x';shape.connect(merger,0,channel);
+  params.gain.push(feedback.gain);params.delay.push(delay.delayTime);params.filter.push(filter.detune);
   automate(feedback.gain,channel===1?circuit.gainRight??circuit.gain:circuit.gain,at);feedback.gain.setValueAtTime(0,end);
   shape.connect(feedback);automateMapped(same.gain,circuit.crossRamp??{start:circuit.cross,end:circuit.cross,duration:0},v=>1-v,at);automate(cross.gain,circuit.crossRamp??{start:circuit.cross,end:circuit.cross,duration:0},at);
   feedback.connect(same).connect(sums[channel]);feedback.connect(cross).connect(sums[1-channel]);

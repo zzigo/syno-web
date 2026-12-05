@@ -1,0 +1,35 @@
+# WORLD 26 — kick / Loop ON / 40 s
+#
+# Bodies meet: they bounce off each other (elastic spheres, heavier when
+# larger), off what stands in the room, and a walking figure kicks them.
+# All of that is written: the same at every playback.
+#
+# kick[cam] hands them to you. Press Play, open WORLD, take the camera and
+# walk into a ball (WASD, Shift to run): your camera is a body (.35 m wide,
+# 1.6 m down to the feet) and
+# pushes it with its own speed. Kicked bodies are performed: their flight,
+# their foley and their @name signals are live (WORLD must be open).
+#   kick[cam,2]   a harder foot
+#
+# T keeps the take: your kicks of this loop are written into each body's
+# move[] as push[seconds[vx,vy,vz] …]. kick[cam] stays, so the next loop
+# overdubs. Delete kick[cam] and the flight is composed again: foley is
+# written at compile time and renders offline.
+
+# each ball has a voice that rises with its speed; a hit on the red one opens the air
+alto=s392@uno.speed[0>700]v.6@uno.speed[0>2.5]'40e1193r2
+tenor=s261.6@dos.speed[0>700]v.6@dos.speed[0>2.5]'40e1193r2
+air=n1'40v.25fb700,4@tres.hit[3>8]e1193r2
+
+alto tenor air
+x[
+  hear[16,2]
+  room0[9,4,9]
+  asset[kunstfigur01,room0[1,1,6],2,name[gelb],clip[marsch],path[room0[1,1,6]'6 room0[8,1,3]'6 room0[8,1,6]'4 room0[1,1,3]'6]]
+  sphere[room0[4,.2,4],.4,name[uno],foley[rubber],move[kick[cam]]]
+  sphere[room0[5,.15,5],.3,name[dos],foley[wood],move[kick[cam]]]
+  sphere[room0[3,.25,5.5],.5,name[tres],foley[rubber,.8],move[bounce[.9],kick[cam,1.5]]]
+  sphere[room0[6,2.5,3],.25,name[cuatro],foley[glass,.6],move[v[-1,0,1.2],g[0],bounce[1],kick[cam]]]
+  cube[room0[4.5,.4,2],.8]
+  player[room0[4.5,1.4,8.4]]
+]

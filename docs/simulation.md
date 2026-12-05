@@ -38,3 +38,20 @@ custom study tells us whether the gesture is worth that operator first.
 This is foley, not rigid-body contact: no collision detection, no grip force
 feedback, no friction coefficient. The physical bodies of WORLD (`sims`) still
 own gravity/contacts; this model only voices the touch, slide and grip.
+
+## In WORLD: foley[] on move[] bodies
+
+The same model now voices bodies in flight (`src/packages/world/foley.ts`): a sphere or cube with
+`move[…]` (gravity, bounce, drag, rolling friction; `src/packages/world/motion.ts`) and
+`foley[wood|metal|glass|rubber|stone]` gets, at each wall impact, the grasp gesture (contact noise
+plus modal ring, louder and brighter with the impact speed, lower for a larger body) and, while it
+rolls on the floor, the friction texture (band-passed noise gated by the chopper, rate following the
+speed). `foley[name]` plays an expression of the score at each impact instead. The flight is
+integrated at a fixed step, so the foley is written into the score at compile time: identical live
+and offline. Library → World 25.
+
+Bodies also meet: they bounce off each other (elastic spheres, masses by volume), off standing
+spheres, cubes and figures, and a walking GLB figure kicks them (all written, deterministic). With
+`kick[cam]` the performer's camera (a .35 m capsule, eye to feet) pushes them: the world becomes
+performed, WORLD plays the foley of each impact live through the body's DBAP emitter, and **T** in
+WORLD writes the loop's kicks back as `push[t[vx,vy,vz] …]`. Library → World 26.

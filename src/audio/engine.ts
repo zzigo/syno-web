@@ -1,3 +1,8 @@
+import {camKey,isEntitySource,type CamMod} from '../core/cam-signals';
+import {entitySignalAt} from '../packages/world/camera-signals';
+import {performedWorld} from '../packages/world/motion';
+/** Cents per unit of the 0–9 lowpass scale (40 Hz … 18 kHz, logarithmic). */
+const CENTS_PER_F=1200*Math.log2(18000/40)/9;
 import {lyricKey,lyricSpec,prosodyShape} from '../core/voices';
 import {speechEnvelope} from './speech-envelope';
 import {pitchedBuffer,prosodyChain} from './lyric-prosody';
@@ -22,7 +27,7 @@ import {createFeedbackCircuit} from './feedback';
 import {filterHz,filterFreq,VOWEL_FORMANTS,chopPeriod,chopCurve,echoTail,reverbSeconds,reverbMix} from './effects';
 import {stretchAudioSlice} from './time-stretch';
 import { rng } from '../vendor/fold-generators.js';
-import type { CompiledScore, FmOperator, NoteEvent, OutputBus, Ramp } from '../core/types';
+import type { CompiledScore, FeedbackCircuit, FmOperator, NoteEvent, OutputBus, Ramp } from '../core/types';
 import {pulsePmFromTweet} from '../core/pulse-pm';
 
 
@@ -117,6 +122,57 @@ async function ensureTwitterWorklet(context: BaseAudioContext): Promise<boolean>
 export class AudioEngine {
   private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();private stretchedLyricCache=new Map<string,AudioBuffer>();
   onVoiceStatus?:(message:string)=>void;
+  // ---------------------------------------------------------------- camera signals (cam-signals.ts)
+  private camNodes=new Map<string,ConstantSourceNode>();private camValues=new Map<string,number>();
+  /** Live values 0…1 from WORLD, once per frame; smoothed into shared control sources. */
+  setCamSignals(values:Record<string,number>){
+    for(const [key,value] of Object.entries(values)){this.camValues.set(key,value);const node=this.camNodes.get(key);if(node&&this.context)node.offset.setTargetAtTime(value,this.context.currentTime,.03);}
+  }
+  /** A struck body in a performed world (kick[cam]): its foley, written in syNo for this impact, on the body. */
+  liveFoley(prop:number,text:string){
+    const score=this.score,world=score?.world,ctx=this.context;if(!this.running||!score||!world||!ctx||!text)return;
+    let piece:CompiledScore;try{piece=compile(text,score.seed);}catch{return;}if(piece.diagnostics.length||!piece.events.length)return;
+    if(this.voices.size>=200)return;
+    const at=ctx.currentTime+.01,end=at+Math.max(...piece.events.map(e=>e.t+e.dur))+2.5,destination=this.graph??this.master;if(!destination)return;
+    const emitter=createWorldEmitter(ctx,world,prop,this.worldListener??spawnListener(world),destination,score.speakers,{seed:score.seed,time:this.time});this.worldEmitters.add(emitter);
+    for(const e of piece.events)this.schedule({...e,id:9e6+this.liveFoleyId++},at+e.t,emitter.input);
+    setTimeout(()=>{emitter.dispose();this.worldEmitters.delete(emitter);},(end-ctx.currentTime)*1000);
+  }
+  private liveFoleyId=0;
+  /** Keys the playing score reads, so WORLD computes only those. */
+  camKeysNeeded(){
+    const score=this.score;if(!score)return [] as string[];const keys=new Set<string>(),performed=!!score.world&&performedWorld(score.world),live=(m:CamMod)=>performed||!isEntitySource(m.source);
+    for(const e of score.events)for(const m of e.camMods??[])if(live(m))keys.add(camKey(m,this.worldPropOfBus(e.outputBus)));
+    for(const c of score.feedback)for(const m of c.camMods??[])if(live(m))keys.add(camKey(m,this.worldPropOfBus(c.outputBus)));
+    return [...keys];
+  }
+  private worldPropOfBus(id:number|undefined){const score=this.score;let guard=16;while(score&&id!==undefined&&guard--){const bus=score.outputBuses[id];if(!bus)return undefined;if(bus.worldProp!==undefined)return bus.worldProp;id=bus.parent;}return undefined;}
+  private camSource(ctx:BaseAudioContext,key:string):AudioNode{
+    if(ctx!==this.context){const c=ctx.createConstantSource();c.offset.value=this.camValues.get(key)??0;c.start();return c;} // offline: the value at render time
+    let node=this.camNodes.get(key);if(!node){node=ctx.createConstantSource();node.offset.value=this.camValues.get(key)??0;node.start();this.camNodes.set(key,node);}
+    return node;
+  }
+  /** param += offset + signal·scale, for one voice or circuit (nodes are disposed with it). */
+  private camDrive(ctx:BaseAudioContext,mod:CamMod,prop:number|undefined,param:AudioParam,scale:number,offset:number,at:number,end:number,nodes:AudioNode[],scoreT=0){
+    const g=ctx.createGain();g.gain.value=scale;nodes.push(g);
+    if(isEntitySource(mod.source)&&!(this.score?.world&&performedWorld(this.score.world))){
+      // @name.signal is written in the score (move[], path[]): computed here, the same live and offline.
+      const world=this.score?.world,dur=Math.max(.02,end-at),count=Math.max(2,Math.min(16000,Math.ceil(dur*60))),curve=new Float32Array(count);
+      if(world)for(let i=0;i<count;i++)curve[i]=entitySignalAt(world,mod.source,mod.signal,scoreT+dur*i/(count-1),this.score?.seed);
+      const c=ctx.createConstantSource();c.offset.value=curve[0];c.offset.setValueCurveAtTime(curve,Math.max(at,ctx.currentTime),dur);c.connect(g).connect(param);c.start(at);c.stop(end+.05);nodes.push(c);
+    }else this.camSource(ctx,camKey(mod,prop)).connect(g).connect(param);
+    if(offset){const c=ctx.createConstantSource();c.offset.value=offset;c.connect(param);c.start(at);c.stop(end+.05);nodes.push(c);}
+  }
+  private circuitCam(ctx:BaseAudioContext,circuit:FeedbackCircuit,instance:ReturnType<typeof createFeedbackCircuit>,at:number){
+    if(!circuit.camMods?.length)return;const end=at+circuit.dur,prop=this.worldPropOfBus(circuit.outputBus),extra:AudioNode[]=[];
+    for(const mod of circuit.camMods){
+      if(mod.target==='g')for(const p of instance.params.gain)this.camDrive(ctx,mod,prop,p,mod.hi-mod.lo,mod.lo-circuit.gain.start,at,end,extra,circuit.t);
+      if(mod.target==='d')for(const p of instance.params.delay)this.camDrive(ctx,mod,prop,p,mod.hi-mod.lo,mod.lo-circuit.delay.start,at,end,extra,circuit.t);
+      if(mod.target==='f')for(const p of instance.params.filter)this.camDrive(ctx,mod,prop,p,(mod.hi-mod.lo)*CENTS_PER_F,(mod.lo-(circuit.band?6.6:circuit.filter.start))*CENTS_PER_F,at,end,extra,circuit.t);
+      if(mod.target==='v')this.camDrive(ctx,mod,prop,instance.params.volume,(mod.hi-mod.lo)*.16/9,(mod.lo-circuit.volume.start)*.16/9,at,end,extra,circuit.t);
+    }
+    instance.adopt(...extra);
+  }
   private lyricEnvelopes=new Map<string,Float32Array>();private speakingCache=new WeakMap<CompiledScore,Map<number,{t:number;dur:number;from:number;to:number;key:string}[]>>();
   /** 0–1: how loud a WORLD entity's own speech is at this cycle time (from the rendered phrase's
       envelope), so bodies and faces move with the voice they actually have. */
@@ -425,7 +481,7 @@ export class AudioEngine {
       for(const task of renderer.tasks){
         const output=(id:number|undefined):AudioNode=>id===undefined?renderer.graph!:renderer.outputInstances.get(`0:${id}`)!.input;
         if('bus' in task)renderer.outputInstances.set(`0:${task.bus.id}`,renderer.createBus(task.bus,task.t,output(task.bus.parent)));
-        else if('circuit' in task){let dest=output(task.circuit.outputBus);if(score.speakers&&!renderer.worldBus(task.circuit.outputBus)){const p=createSpatialPanner(context,score.speakers,renderer.inputPlacement(task.circuit.outputBus),{start:0,end:0,duration:0},task.t,task.circuit.dur,1,score.room);p.output.connect(dest);renderer.spatialNodes.push(...p.nodes);dest=p.input;}renderer.circuitInstances.set(`0:${task.circuit.id}`,createFeedbackCircuit(context,task.circuit,task.t,dest));}
+        else if('circuit' in task){let dest=output(task.circuit.outputBus);if(score.speakers&&!renderer.worldBus(task.circuit.outputBus)){const p=createSpatialPanner(context,score.speakers,renderer.inputPlacement(task.circuit.outputBus),{start:0,end:0,duration:0},task.t,task.circuit.dur,1,score.room);p.output.connect(dest);renderer.spatialNodes.push(...p.nodes);dest=p.input;}{const instance=createFeedbackCircuit(context,task.circuit,task.t,dest);renderer.circuitCam(context,task.circuit,instance,task.t);renderer.circuitInstances.set(`0:${task.circuit.id}`,instance);}}
         else renderer.schedule(task.event,task.t,task.event.feedbackBus===undefined?output(task.event.outputBus):renderer.circuitInstances.get(`0:${task.event.feedbackBus}`)!.input);
       }
       onProgress?.('Rendering audio…');const buffer=await context.startRendering();return {buffer,duration,tailSeconds:tail+busTail+.05};
@@ -577,7 +633,7 @@ if(this.randomSource&&!this.queuedScore){
         this.outputInstances.set(`${this.cycle}:${task.bus.id}`,bus);this.finishAt=Math.max(this.finishAt,bus.end);
       }else if('circuit' in task){
         const destination=output(task.circuit.outputBus);if(!destination)continue;
-        let circuitDestination=destination;if(this.score.speakers&&!this.worldBus(task.circuit.outputBus)){const p=createSpatialPanner(this.context,this.score.speakers,this.inputPlacement(task.circuit.outputBus),{start:0,end:0,duration:0},at,task.circuit.dur,1,this.score.room);p.output.connect(destination);this.spatialNodes.push(...p.nodes);circuitDestination=p.input;}this.circuitInstances.set(`${this.cycle}:${task.circuit.id}`,createFeedbackCircuit(this.context,task.circuit,at,circuitDestination));this.finishAt=Math.max(this.finishAt,at+task.circuit.dur);
+        let circuitDestination=destination;if(this.score.speakers&&!this.worldBus(task.circuit.outputBus)){const p=createSpatialPanner(this.context,this.score.speakers,this.inputPlacement(task.circuit.outputBus),{start:0,end:0,duration:0},at,task.circuit.dur,1,this.score.room);p.output.connect(destination);this.spatialNodes.push(...p.nodes);circuitDestination=p.input;}{const instance=createFeedbackCircuit(this.context,task.circuit,at,circuitDestination);this.circuitCam(this.context,task.circuit,instance,at);this.circuitInstances.set(`${this.cycle}:${task.circuit.id}`,instance);}this.finishAt=Math.max(this.finishAt,at+task.circuit.dur);
       }else this.schedule(task.event,at,task.event.feedbackBus===undefined?output(task.event.outputBus):this.circuitInstances.get(`${this.cycle}:${task.event.feedbackBus}`)?.input,lateness>.08?lateness:0);
     }
   }
@@ -903,6 +959,9 @@ if(this.randomSource&&!this.queuedScore){
     }
     sourceOut.connect(gain);
     gain.connect(volume);let tail: AudioNode=volume;
+    const camProp=event.camMods?.length?this.worldPropOfBus(event.outputBus):undefined,camMod=(t:string)=>event.camMods?.find(m=>m.target===t);
+    {const m=camMod('v');if(m){const written=Math.max(.01,event.volume.start),cg=ctx.createGain();cg.gain.value=m.lo/written;this.camDrive(ctx,m,camProp,cg.gain,(m.hi-m.lo)/written,0,at,end,nodes,event.t);tail.connect(cg);tail=cg;nodes.push(cg);}}
+    let voiceFilter:BiquadFilterNode|undefined;
     if(event.vowels?.length) {
       // Vowel/formant filter: three parallel bandpasses stepping through the vowels across the gate.
       const steps=event.vowels,stepDur=event.dur/steps.length,sum=ctx.createGain();
@@ -914,9 +973,12 @@ if(this.randomSource&&!this.queuedScore){
       const filter=ctx.createBiquadFilter();filter.type=event.filterType??'lowpass';filter.Q.value=event.filterType==='bandpass'?(event.filterQ??2):.707;
       const map=(v:number)=>filterFreq(v,ctx.sampleRate);
       if(event.filter.points)automateMapped(filter.frequency,event.filter,map,at);else automate(filter.frequency,{start:map(event.filter.start),end:map(event.filter.end),duration:event.filter.duration,exponential:true},at);
-      tail.connect(filter);tail=filter;nodes.push(filter);
+      tail.connect(filter);tail=filter;nodes.push(filter);voiceFilter=filter;
       updates.push((next,now,age)=>automateMapped(filter.frequency,next.filter!,map,now,age));
     }
+    {const m=camMod('f');if(m&&!event.vowels?.length){
+      if(!voiceFilter){voiceFilter=ctx.createBiquadFilter();voiceFilter.type='lowpass';voiceFilter.Q.value=.707;voiceFilter.frequency.value=filterFreq(9,ctx.sampleRate);tail.connect(voiceFilter);tail=voiceFilter;nodes.push(voiceFilter);}
+      this.camDrive(ctx,m,camProp,voiceFilter.detune,(m.hi-m.lo)*CENTS_PER_F,(m.lo-(event.filter?.start??9))*CENTS_PER_F,at,end,nodes,event.t);}}
     if(event.chop!==undefined){
       const chopper=ctx.createGain(),gate=ctx.createBufferSource();
       const period=chopPeriod(event.chop),curve=chopCurve(),buffer=ctx.createBuffer(1,curve.length,ctx.sampleRate);
@@ -930,6 +992,8 @@ if(this.randomSource&&!this.queuedScore){
     }
     if(event.delay){const echo=createEcho(ctx,event.delay,at);tail.connect(echo.input);tail=echo.output;nodes.push(...echo.nodes);updates.push((next,now,age)=>echo.update(next.delay!,now,age));}
     tail.connect(pan);if(!spatial)this.ramp(pan.pan,event.pan,at,1);
+    {const m=camMod('p');if(m&&!spatial)this.camDrive(ctx,m,camProp,pan.pan,m.hi-m.lo,m.lo-event.pan.start,at,end,nodes,event.t);}
+    {const m=camMod('pitch'),detune=(source as unknown as {detune?:AudioParam}).detune;if(m&&detune instanceof AudioParam)this.camDrive(ctx,m,camProp,detune,m.hi-m.lo,m.lo,at,end,nodes,event.t);}
     const mix=reverbMix(event.reverb),dry=ctx.createGain();if(event.reverbRamp)automateMapped(dry.gain,event.reverbRamp,v=>reverbMix(v).dry,at);else dry.gain.value=mix.dry;pan.connect(dry).connect(voiceDestination);nodes.push(dry);
     if(event.reverb&&!event.reverbRamp){const wet=ctx.createGain();wet.gain.value=mix.wet;pan.connect(wet).connect(this.reverbSend(event.reverb,event.roomSize,voiceDestination,end+(event.roomSize??reverbSeconds(event.reverb))));nodes.push(wet);}
     else if(event.reverb) {

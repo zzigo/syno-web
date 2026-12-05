@@ -147,6 +147,13 @@
 
 .embed-code{position:absolute;z-index:4;top:18px;left:20px;right:20px;max-height:calc(100% - 90px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;margin:0;color:#d0e3c6;font:clamp(10px,1.6vw,15px)/1.65 var(--mono);text-shadow:0 1px 5px #000}.embed-transport{position:absolute;z-index:5;bottom:12px;left:16px;display:flex;align-items:center;gap:9px;color:#9fb39e;font:9px var(--mono)}.embed-transport .icon-button{background:#101a13d9;color:#c8e8ba;border-radius:0}.embed-transport span{max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.syno-cam-source{color:#7fe8ff;font-weight:600;text-shadow:0 0 7px #7fe8ff88;animation:syno-cam-live 2.4s ease-in-out infinite}
+.syno-entity-source{color:#c6f59a;font-weight:600;text-shadow:0 0 5px #c6f59a55}
+.syno-shot-source{color:#ffcf7a;font-weight:600;text-shadow:0 0 5px #ffcf7a55}
+.syno-cam-dot{color:#7fe8ff88}.syno-cam-signal{color:#b6f3ff;font-style:italic}
+.syno-cam-bracket{color:#7fe8ff66}.syno-cam-range{color:#e6fbff;border-bottom:1px dotted #7fe8ff66}
+@keyframes syno-cam-live{50%{text-shadow:0 0 11px #7fe8ffcc}}
+@media (prefers-reduced-motion:reduce){.syno-cam-source{animation:none}}
 .syno-hydra{color:#c3b4f0}.syno-hydra-signal{color:#ffd28a;text-shadow:0 0 6px #ffd28a55}
 .growth-pod iframe.hydra-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;border:0;background:transparent;color-scheme:normal}
 .growth-pod[data-hydra="on"]>canvas.fold-canvas{opacity:0}
@@ -207,6 +214,7 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .syno-arp-random{color:#ffe7ad}
 .syno-arp-unit{color:#e7b26b}
 .syno-arp-count{color:#c99b63}
+.syno-alternation{color:#8fd6ff}
 
 /* Zen states: hide dock groups, or float one full frame (and optionally the code over it). */
 .zen-none{display:none!important}

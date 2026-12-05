@@ -2,12 +2,14 @@
 // Locomotion along written waypoints on the score clock. Pure: same score, same time, same place.
 import type {World,Prop,Vec3} from './model';
 import {worldPoint} from './geometry';
+import {movePose} from './motion';
 export interface PathPose {position:Vec3;heading:number}
 const TURN=.35;
 const ease=(u:number)=>{const v=Math.max(0,Math.min(1,u));return v*v*(3-2*v);};
 const wrapAngle=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Heading h faces (sin h, 0, cos h): 0 is the glTF front +Z. Walking is linear; turns ease over ≤0.35 s at each waypoint. */
 export function pathPose(world:World,prop:Prop,time:number):PathPose{
+ if(prop.move){const m=movePose(world,prop,time),h=Math.hypot(m.velocity[0],m.velocity[2]);return {position:m.position,heading:h>.05?Math.atan2(m.velocity[0],m.velocity[2]):0};}
  const path=prop.path;if(!path?.length)return {position:worldPoint(world,prop.room,prop.position),heading:0};
  const points=path.map(point=>worldPoint(world,point.room,point.position)),n=points.length;
  if(n===1)return {position:points[0],heading:0};

@@ -2,6 +2,7 @@
 // Spatial score data, independent of rendering and audio.
 import {ENV_ALIASES,dayPresetAt} from './env-presets';
 import {KLEE_DEFAULTS,KLEE_RAMPS} from './klee';
+import {readCamMod} from '../../core/cam-signals';
 const KLEE_LIMITS={planes:[1,24],turns:[1,6],twist:[-180,180],tilt:[-60,60],grow:[-.9,4],stretch:[-.9,4],gap:[0,20],coil:[0,1],noise:[0,5],smooth:[0,1],height:[0,100],thick:[0,2],speed:[0,50],draw:[0,1]} as const;
 import {generateRooms} from './procedural';
 export type Vec3 = [number, number, number];
@@ -52,10 +53,11 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   const total=pages.reduce((sum,page)=>sum+page.length,0);
   return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
 }
-export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
+export interface Prop { move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
 import {CREDITS_ENABLED} from '../../core/build-flags';
+import {MOVE_DEFAULTS,MOVE_LIMITS} from './motion';
 
 export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
@@ -165,7 +167,7 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
     const kind=id as Prop['kind'];let size=kind==='asset'||kind==='sims'?1:kind==='chimera'?.9:kind==='klee'?1.5:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
     const sims:SimsConfig|undefined=kind==='sims'?{generations:4,population:8}:undefined;
     const klee:import('./klee').KleeSpec|undefined=kind==='klee'?{...KLEE_DEFAULTS}:undefined;
-    let face:import('./face').FaceTimeline|undefined;
+    let move:import('./motion').MoveSpec|undefined,foley:Prop['foley'];let face:import('./face').FaceTimeline|undefined;let listen:import('../../core/cam-signals').CamMod[]|undefined;
     if(source[p]===','){
       p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{})});expect(']');continue;}}
       const options=new Set<string>();
@@ -173,6 +175,17 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
         const optionFrom=p,option=name();if(option!=='part'&&options.has(option))fail('Duplicate entity component: '+option);options.add(option);expect('[');
         if(option==='part'&&sims){const index=number(0,7);if(!Number.isInteger(index))fail('part[] needs an integer segment index, starting at 0.');if(parts.some(part=>part.index===index))fail('Duplicate Sims part index: '+index);expect(',');expect('sound');expect('[');const soundName=name();expect(']');expect(']');parts.push({index,sound:{name:soundName,from:optionFrom,to:p}});}
         else if(option==='sound'){const soundName=name();expect(']');sound={name:soundName,from:optionFrom,to:p};}
+        // listen[v@cam.speed[.5>6], f@cam.near[2>8], g@cam.facing[.6>1.08], pitch@cam.yaw[-700>700]]:
+        // how this entity's sound answers the camera. near and facing are measured to this entity.
+        else if(option==='listen'){
+          listen=[];skip();
+          while(source[p]!==']'){
+            if(p>=source.length)fail('Close listen[] with ].');
+            const target=source.slice(p).match(/^(pitch|[vfpgd])(?=@)/)?.[0];if(!target)fail('listen[] takes v@cam.…, f@…, p@…, g@…, d@… or pitch@cam.… mappings.');p+=target!.length;
+            const read=readCamMod(source,p,target as import('../../core/cam-signals').CamTarget);if(!read||'error' in read)fail(read&&'error' in read?read.error:'Write e.g. f@cam.near[2>8].');
+            listen.push((read as {mod:import('../../core/cam-signals').CamMod}).mod);p+=(read as {length:number}).length;skip();if(source[p]===','){p++;skip();}
+          }
+          p++;if(!listen.length)fail('listen[] needs at least one mapping.');}
         else if(option==='name'){entityName=name();expect(']');}
         else if(option==='face'&&kind==='chimera'){
           const start=p;let depth=1;while(p<source.length){if(source[p]==='[')depth++;else if(source[p]===']'&&--depth===0)break;p++;}
@@ -180,6 +193,22 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
           const body=source.slice(start,p);p++;
           try{face=parseFace(body,fail);}catch(error){if(error instanceof WorldError)throw error;fail(error instanceof Error?error.message:String(error));}
         }
+        // move[v[1,.4,-.7],g[9.8],bounce[.85],drag[0],friction[.3],float[.04,.5]]: a body in flight (motion.ts)
+        else if(option==='move'&&(kind==='sphere'||kind==='cube')){
+          move={...MOVE_DEFAULTS,v:[0,0,0],from:optionFrom};skip();const seen=new Set<string>();
+          while(source[p]!==']'){
+            if(p>=source.length)fail('Close move[] with ].');const key=name();if(seen.has(key))fail('Duplicate move component: '+key);seen.add(key);expect('[');
+            if(key==='v'){move.v=[number(...MOVE_LIMITS.v),(expect(','),number(...MOVE_LIMITS.v)),(expect(','),number(...MOVE_LIMITS.v))];}
+            else if(key==='float'){const amp=number(...MOVE_LIMITS.float);expect(',');move.float=[amp,number(0,20)];}
+            else if(key==='kick'){const who=name();if(who!=='cam')fail('kick[cam] lets the camera push the body (figures always do).');let strength=1;skip();if(source[p]===','){p++;strength=number(...MOVE_LIMITS.kick);}move.kick=strength;}
+            else if(key==='push'){move.push=[];skip();while(source[p]!==']'){if(p>=source.length)fail('Close push[] with ].');const t=number(0,86400);expect('[');const v:Vec3=[number(...MOVE_LIMITS.v),(expect(','),number(...MOVE_LIMITS.v)),(expect(','),number(...MOVE_LIMITS.v))];expect(']');move.push.push({t,v});skip();if(move.push.length>512)fail('push[] holds at most 512 pushes.');}}
+            else if(key==='g'||key==='bounce'||key==='drag'||key==='friction'){const [lo,hi]=MOVE_LIMITS[key];move[key]=number(lo,hi);}
+            else fail('move[] takes v[x,y,z], g[], bounce[], drag[], friction[], float[amp,Hz], kick[cam], push[t[x,y,z] …].');
+            expect(']');skip();if(source[p]===','){p++;skip();}
+          }
+          p++;move.to=p;}
+        // foley[wood] · foley[metal,1.5] · foley[knock] (a named expression played at each impact)
+        else if(option==='foley'&&(kind==='sphere'||kind==='cube')){const material=name();let level=1;skip();if(source[p]===','){p++;level=number(0,9);}expect(']');foley={material,level,from:optionFrom,to:p};}
         else if(option==='path'&&asset){
           path=[];skip();
           while(source[p]!==']'){if(p>=source.length)fail('Close path[] with ].');if(path.length>=MAX_PATH_POINTS)fail('path[] accepts at most '+MAX_PATH_POINTS+' waypoints.');const point=location();let seconds=2;if(source[p]==="'"){p++;seconds=number(.01,1e6);}path.push({...point,seconds});skip();}
@@ -212,7 +241,8 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
         skip();if(source[p]===','){p++;skip();if(source[p]===']')fail('Write an entity component after the comma.');}else break;
       }
     }
-    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
+    if(foley&&!move)fail('foley[] sounds the impacts of move[…]: give the body a move[].');
+    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{}),...(listen?{listen}:{}),...(move?{move}:{}),...(foley?{foley}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
   }
   if(!rooms.size)room('room0');
   for(const shot of shotTargets)if(!rooms.has(shot.target)&&!props.some(prop=>prop.name===shot.target))throw new WorldError(shot.from,shot.to,'Shot target '+shot.target+' is neither a room nor an entity name[].');
