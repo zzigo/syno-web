@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://7160f7bb.notation-review-27.pages.dev",
+  "deploymentUrl": "https://b21680d6.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -21,9 +21,9 @@
     "verified": {
       "url": "https://syno.zztt.org",
       "index": 200,
-      "matchingBundle": "/assets/main-Ci94IDPM.js",
+      "matchingBundle": "/assets/main-6q6ZG2vn.js",
       "controlStudies": 8,
-      "libraryEntries": 251,
+      "libraryEntries": 253,
       "spaFallback": true,
       "pathCsp": true,
       "modelsApi": 200
@@ -33,15 +33,15 @@
     "sourceDirty": true
   },
   "deployedAt": "2026-12-04",
-  "deployedCommit": "4421dc6",
+  "deployedCommit": "e0c0751",
   "sourceDirty": true,
-  "release": "Alternation |a b|, [ ]N subdivision repeat, and current WORLD camera/motion work",
+  "release": "Quoted legato and per-note portamento, bracket roles, and terrain/voxel WORLD studies",
   "verified": {
     "url": "https://notation-review-27.pages.dev",
     "index": 200,
-    "matchingBundle": "/assets/main-BAMTOpUK.js",
+    "matchingBundle": "/assets/main-jdFsBEXB.js",
     "controlStudies": 8,
-    "libraryEntries": 251,
+    "libraryEntries": 253,
     "spaFallback": true,
     "pathCsp": true,
     "modelsApi": 200
