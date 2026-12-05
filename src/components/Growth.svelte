@@ -63,9 +63,9 @@
       const events=playing&&score.period?visualEvents:score.events;
       if(cachedEvents!==events||cachedMode!==mode){cachedEvents=events;cachedMode=mode;points=layoutEvents(events,mode);lookup=new Map(points.map(p=>[p.id,p]));}
       const roomMode=mode==='spatial'||mode==='cube'&&!!(score.room||score.speakers);
-      const scale=camera.zoom*Math.min(width*(background&&!session.infoHidden ? (roomMode&&width<700?.30:.18) : .35),height*(branches ? .43 : session.infoHidden ? .4 : flower ? .34 : .29));
-      const {x:baseX,y:cy}=foldCentre(width,height,background,session.infoHidden,camera.panX,camera.panY);
-      const cx=baseX-(roomMode&&background&&!session.infoHidden&&width<700?width*.1:0);
+      const full=session.infoHidden||session.zenPhase===2;const scale=camera.zoom*Math.min(width*(background&&!full ? (roomMode&&width<700?.30:.18) : .35),height*(branches ? .43 : session.infoHidden ? .4 : flower ? .34 : .29));
+      const {x:baseX,y:cy}=foldCentre(width,height,background,full,camera.panX,camera.panY);
+      const cx=baseX-(roomMode&&background&&!full&&width<700?width*.1:0);
       drawFoldGlow(ctx,cx,cy,Math.min(width,height)*.85,width,height);
       const aspect=mode==='parameters'?[1,1,1]:spatialAspect(score);
       const project=(x:number,y:number,z:number)=>{

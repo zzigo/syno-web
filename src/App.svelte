@@ -11,7 +11,7 @@
   import AudioMixer from './components/AudioMixer.svelte';
   import EnvelopeMini from './components/EnvelopeMini.svelte';
   import AudioRender from './components/AudioRender.svelte';
-  import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';
+  import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';import WorldStage from './components/World.svelte';
   import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleMixer,toggleLoop,navigateSection,toggleFollowTime,toggleNavigator,chooseVisualization } from './state.svelte';
   import { emptyEditorShortcut } from './core/editor-files';
   import { mixerShortcut } from './core/mixer';
@@ -230,7 +230,7 @@
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
-  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0)requestAnimationFrame(focusEditor);else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
+  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden])')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
   function toggleInfo(){setZen(((session.zenPhase??0)+1)%5);}
   async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{session.message='Fullscreen is unavailable in this browser window.';}}
   function save(){download(session.fileName,session.source,'text/plain');session.message='Score downloaded';}
@@ -329,8 +329,9 @@
   function seedChange(){session.seed=Math.max(0,Math.min(4294967295,Math.round(session.seed||0)));updateSource(session.source);}
 </script>
 <svelte:window onkeydown={keydown}/>
-<div class="app-shell" class:embed-mode={embed.enabled} class:visuals-only={session.infoHidden}>
-  {#if session.zenPhase}<button type="button" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase+1}/5 · Esc</button>{/if}
+<div class="app-shell" class:embed-mode={embed.enabled} class:visuals-only={session.infoHidden} data-zen={session.zenPhase||undefined}>
+  {#if session.zenPhase===2||session.zenPhase===4}<button type="button" class="zen-update" class:pending={session.pendingHotEdit} onclick={cycleUpdateMode} aria-label={`Update mode: ${session.updateMode}`} title={UPDATE_INFO[session.updateMode].title}>U{UPDATE_INFO[session.updateMode].mark.toLowerCase()}</button>{/if}
+  {#if session.zenPhase}<button type="button" class="zen-exit" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase+1}/5 · Esc</button>{/if}
   <header class="masthead">
     <div class="brand" title="synthetic Notation"><span class="brand-mark">sy<span>N</span>o</span></div>
     <EnvelopeMini/>
@@ -359,7 +360,7 @@
       </div>
       <div class="ribbon-bottom"><button class="ribbon-button" onclick={()=>workspace?.focus()} title="Focus editor (Cmd+Shift+F)" aria-label="Focus editor"><Focus size={19}/></button><button class="ribbon-button" onclick={togglePalette} title="Commands (Cmd+P)" aria-label="Commands"><Command size={18}/></button><button class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,'help')} ondragend={endPodDrag} onclick={()=>togglePod('help')} title="Language & shortcuts · drag to dock" aria-label="Language and shortcuts"><CircleHelp size={19}/></button></div>
     </nav>
-    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/><Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
+    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase===3||session.zenPhase===4}<div class="zen-world"><WorldStage/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
       {#if session.infoHidden}<button type="button" class="scene-orbit-zone interactive" use:orbitDrag tabindex="0" aria-label="Orbit the biological growth view" title="Drag to orbit · pinch to zoom · Shift+drag to pan"></button>{/if}
       {#if embed.enabled&&embedReady}
         {#if embed.code}<pre class="embed-code" aria-label="Embedded score code">{session.source}</pre>{/if}

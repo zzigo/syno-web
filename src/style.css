@@ -218,7 +218,19 @@ html[data-hydra] .editor-pod{background:#0b101126}
 
 /* Zen states: hide dock groups, or float one full frame (and optionally the code over it). */
 .zen-none{display:none!important}
-.zen-full{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;z-index:40!important}
-.zen-code{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;z-index:41!important;background:transparent!important}
+.zen-full{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;z-index:40!important}
+.zen-code{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;z-index:41!important;background:transparent!important}
+/* Zen 3–5: no chrome. Header, pod ribbon, library and footer go; the stage takes the screen. */
+.app-shell[data-zen]{grid-template-rows:minmax(0,1fr)}
+.app-shell[data-zen] .masthead,.app-shell[data-zen] .ribbon,.app-shell[data-zen] .statusbar,.app-shell[data-zen] .library-flyout,.app-shell[data-zen] .scene-caption{display:none!important}
+.app-shell[data-zen] .studio{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.app-shell[data-zen] .stage{grid-column:1/-1!important;grid-row:1/-1!important}
+.zen-code .dv-tabs-and-actions-container,.zen-code .editor-foot{display:none!important}
+.zen-code .cm-content{text-shadow:0 0 3px #000,0 0 8px #000c}
+.zen-world{position:fixed;inset:0;z-index:0;background:#000}
+.zen-world>*{position:absolute;inset:0}
+.zen-update{position:fixed;left:10px;bottom:8px;z-index:50;background:none;border:0;color:#9edbd8;opacity:.5;font:600 13px var(--mono);cursor:pointer;padding:2px 4px}
+.zen-update:hover{opacity:.9}
+.zen-exit{opacity:.25}.zen-exit:hover{opacity:.9}.zen-update.pending{color:#f3b37a}
 .zen-code .cm-editor,.zen-code .cm-gutters,.zen-code .cm-scroller,.zen-code .cm-content,.zen-code .dv-content-container,.zen-code .dv-groupview{background:transparent!important}
 .zen-code .cm-content{padding-top:22px}

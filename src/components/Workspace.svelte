@@ -58,26 +58,22 @@
   let zenBusy=false;
   let zenGroups:HTMLElement[]=[];
   const zenForget=()=>{for(const element of zenGroups)element.classList.remove('zen-none','zen-full','zen-code');zenGroups=[];};
-  /** Zen states: 1 normal · 2 fold, no code · 3 code over the fold · 4 world, no code · 5 code over the world. */
+  /** Zen states: 1 normal · 2 FOLD alone · 3 code over the FOLD · 4 WORLD alone · 5 code over the WORLD.
+   *  The app chrome hides (App's data-zen); WORLD draws in its own full-screen stage (App), so it does not
+   *  matter where its pod is docked; the editor group is lifted over everything, transparent. */
   export function zen(phase:number){
     if(!api)return;
     session.zenPhase=phase;
     zenForget();api.exitMaximizedGroup();session.focusMode=false;
     if(phase===0){session.infoHidden=false;return;}
     zenBusy=true;
-    const groupOf=(panelId:string|undefined)=>{const panel=panelId?api!.getPanel(panelId):undefined;return panel?.group.element;};
-    const editorGroup=()=>session.editorFiles.map(file=>groupOf(file.id)??groupOf('editor')).find(Boolean);
     const groups=()=>[...new Set(api!.panels.map(panel=>panel.group.element))];
-    const hideAll=()=>{for(const element of groups()){element.classList.add('zen-none');zenGroups.push(element);}};
-    if(phase===1){hideAll();session.infoHidden=true;zenBusy=false;return;}
-    if(phase===2){const editor=editorGroup();hideAll();if(editor){editor.classList.remove('zen-none');editor.classList.add('zen-code');zenGroups.push(editor);}session.infoHidden=false;zenBusy=false;return;}
-    ensurePod('world');
-    const world=groupOf(api.getPanel('world')?.id);
-    if(phase===3){hideAll();if(world){world.classList.remove('zen-none');world.classList.add('zen-full');zenGroups.push(world);}session.infoHidden=false;zenBusy=false;return;}
-    const editor=editorGroup();hideAll();
-    if(world){world.classList.remove('zen-none');world.classList.add('zen-full');zenGroups.push(world);}
-    if(editor){editor.classList.remove('zen-none');editor.classList.add('zen-code');zenGroups.push(editor);}
-    session.infoHidden=false;zenBusy=false;
+    for(const element of groups()){element.classList.add('zen-none');zenGroups.push(element);}
+    if(phase===2||phase===4){
+      const panel=api.getPanel(session.activeDocumentId)??session.editorFiles.map(file=>api!.getPanel(file.id)).find(Boolean)??api.getPanel('editor');
+      if(panel){panel.api.setActive();const editor=panel.group.element;editor.classList.remove('zen-none');editor.classList.add('zen-code');zenGroups.push(editor);}
+    }
+    session.infoHidden=phase===1;zenBusy=false;
   }
   const ensurePod=(id:PodId)=>{if(!api!.getPanel(id))open(id);};
   $effect(()=>{for(const file of session.editorFiles)api?.getPanel(file.id)?.api.setTitle(file.name);});
