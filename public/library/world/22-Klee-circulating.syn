@@ -1,0 +1,57 @@
+# WORLD 22 — Klee, a theme circulating through six planes / Loop ON / 48 s
+#
+# After Paul Klee, Thema als Kreislauf durch 6 Ebenen (1931): upright planes on
+# a ring, one continuous line passing through all of them. A conjectural study,
+# not a reconstruction.
+#
+# klee[roomN[x,y,z],radius, …] · contiguous planes hinged on vertical edges
+#   The module of each plane is the drawing's: nine straight segments, no
+#   diagonals, every gap equal (¼ of the plane with turns[1]):
+#   (1,1) → (0,1) → (0,¼) → (¾,¼) → (¾,¾) → (¼,¾) → (¼,0) → (−¼,0) → (−¼,1)
+#   the ninth rises on the hinge, where the next plane begins at its (1,1)
+#   and the line turns about the vertical.
+#   planes[6]    how many planes (1–24): 360°/n at each hinge, so six close a
+#                hexagon at 60°; two make an L at 90°; one is a single module
+#                — a path, for instance for a camera to follow
+#   turns[1]     inner squares per plane (1 = the drawing; more go inward)
+#   twist[8]     degrees added at each hinge: the ring no longer closes
+#   tilt[5]      each plane leans 5° more than the one before
+#   gap[0>.6]    the link between planes grows: squares stay squares (the
+#                dividual), the planes part and the ring opens into a spiral
+#   grow[0>.3]   the whole square grows, plane by plane (an augmentation)
+#   stretch[x]   pulls the square into a rectangle (a deformation)
+#                — a space that is not Euclidean: the line goes on as if the
+#                ring closed, the pen jumps back to begin again
+#   coil, noise, smooth: the line itself — see World 23 (vom Kreislauf zum Knäul)
+#   height[m]    plane height (default: from the ring)
+#   thick[0]     line thickness in metres (default 0, a line); above 0 the line
+#                becomes a wireframe tube (Three renderer; Canvas keeps a line)
+#   speed[.6]    the pen travels the line at 0.6 m/s on the score clock;
+#                the entity's sound[] travels with it (DBAP follows the pen)
+#   draw[1]      the line is drawn as the pen moves, lap after lap
+#
+# cam[follow[name,behind,height]] · the camera rides the line itself, a little
+#   behind the pen and above it, looking ahead: the drawing as a journey.
+#   follow also trails a walking figure (path[]) or circles any other entity.
+
+# The pen's sound is sonic, not pitch-class: a feedback circuit seeded by slow
+# pulse modulation, its delay stretching from 20 ms to 0.6 s and folding back;
+# under it two resonant bands breathing in quiet noise, and a pulse train with
+# wide jumps that the pen carries round the planes.
+pen=(
+  {z41[3 3.02]j60>-40y~800~mi3>9'48v.35}d.02>.6>.05'48g1.04f6>3>7'48x.4v3'48
+  {n1v.015'48e0 n2v.01'48e0}b150>620>200,900>300>700q.12,.2k3.5g.78,.72d.012,.031x.3v2.5'48
+  z[11 17.3]j-900>400y.06~ni12>3'48v.12
+)
+x[
+  hear[10,2]
+  room0[10,5,10]
+  # the drawing: six planes, one inner square, a closed circuit
+  klee[room0[5,0,5],2.2,name[kreis],planes[6],speed[.6],draw[1],sound[pen]]
+  # the smallest case: two planes, an L
+  klee[room0[1.6,0,8.4],1,name[winkel],planes[2]]
+  # the bent ring: it no longer meets itself
+  klee[room0[8.3,0,1.8],1.2,name[falte],planes[6],twist[8],tilt[5],gap[0>.6],speed[.4],draw[1]]
+  player[room0[5,1.6,9.6]]
+  cam[wide[kreis,7,2]'8 follow[kreis,1.2,.4]'16 wide[winkel,3,1]'4 orbit[falte,3.5,.5]'8 follow[kreis,2.4,1]'12]
+]

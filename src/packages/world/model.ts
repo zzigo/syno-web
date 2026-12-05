@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: 0BSD
 // Spatial score data, independent of rendering and audio.
 import {ENV_ALIASES,dayPresetAt} from './env-presets';
+import {KLEE_DEFAULTS,KLEE_RAMPS} from './klee';
+const KLEE_LIMITS={planes:[1,24],turns:[1,6],twist:[-180,180],tilt:[-60,60],grow:[-.9,4],stretch:[-.9,4],gap:[0,20],coil:[0,1],noise:[0,5],smooth:[0,1],height:[0,100],thick:[0,2],speed:[0,50],draw:[0,1]} as const;
 import {generateRooms} from './procedural';
 export type Vec3 = [number, number, number];
 export interface Room { id: string; size: Vec3; origin?:Vec3 }
@@ -11,7 +13,7 @@ export interface ClipStep {clip:string|number;seconds?:number;rate?:number}
 /** clip[a'4 b*2'8 c*0'3,rate,fade]: steps loop on the score clock; *n scales one step (0 holds its first pose), rate all steps; fade crossfades steps (s). */
 export interface ClipMotion {steps:ClipStep[];rate:number;fade:number}
 export const MAX_CLIP_STEPS=32;
-export const SHOT_KINDS={wide:2,close:1,zoom:2,track:2,orbit:2,low:1,side:1,top:1} as const;
+export const SHOT_KINDS={wide:2,close:1,zoom:2,track:2,orbit:2,low:1,side:1,top:1,follow:2} as const;
 export type ShotKind=keyof typeof SHOT_KINDS;
 /** One camera shot: kind[target,args…]'seconds. Target = entity name[] or room id. */
 export interface Shot {kind:ShotKind;target:string;args:number[];seconds:number}
@@ -50,7 +52,7 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   const total=pages.reduce((sum,page)=>sum+page.length,0);
   return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
 }
-export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
+export interface Prop { kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
 import {CREDITS_ENABLED} from '../../core/build-flags';
@@ -153,18 +155,19 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
     if(/^room[0-9]+$/.test(id)){
       const r=room(id);if(declared.has(id))fail('Duplicate room declaration: '+id);declared.add(id);skip();if(source[p]==='[')r.size=triple(.1,MAX_WORLD_METRES);continue;
     }
-    if(!['cube','sphere','player','asset','sims','chimera'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims, chimera or player.');
+    if(!['cube','sphere','player','asset','sims','chimera','klee'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims, chimera, klee or player.');
     expect('[');let asset:string|undefined;
     if(id==='asset'){asset=name();expect(',');}
     const loc=location();skip();
     if(id==='player'){if(player)fail('Declare one player per world.');player=loc;expect(']');continue;}
     if(props.length>=256)fail('World exceeds 256 props.');
     const parts:NonNullable<Prop['parts']>=[];
-    const kind=id as Prop['kind'];let size=kind==='asset'||kind==='sims'?1:kind==='chimera'?.9:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
+    const kind=id as Prop['kind'];let size=kind==='asset'||kind==='sims'?1:kind==='chimera'?.9:kind==='klee'?1.5:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
     const sims:SimsConfig|undefined=kind==='sims'?{generations:4,population:8}:undefined;
+    const klee:import('./klee').KleeSpec|undefined=kind==='klee'?{...KLEE_DEFAULTS}:undefined;
     let face:import('./face').FaceTimeline|undefined;
     if(source[p]===','){
-      p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{})});expect(']');continue;}}
+      p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{})});expect(']');continue;}}
       const options=new Set<string>();
       while(source[p]!==']'){
         const optionFrom=p,option=name();if(option!=='part'&&options.has(option))fail('Duplicate entity component: '+option);options.add(option);expect('[');
@@ -193,13 +196,23 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
           if(!steps.length)fail('clip[] needs a clip name or index.');
           let rate=1,fade=0;if(source[p]===','){p++;rate=number(.01,64);skip();if(source[p]===','){p++;fade=number(0,60);}}
           motion={steps,rate,fade};if(steps.length===1&&typeof steps[0].clip==='number'&&steps[0].seconds===undefined&&steps[0].rate===undefined&&rate===1)clip=steps[0].clip;expect(']');}
+        // klee[roomN[x,y,z],radius,planes[6],turns[1],gap[a>b'T],grow,stretch,twist,tilt,coil,noise,smooth,height[m],thick[m],speed[m/s],draw[1]]
+        else if(klee&&option in KLEE_LIMITS){
+          const [min,max]=KLEE_LIMITS[option as keyof typeof KLEE_LIMITS],value=number(min,max);
+          if(option==='draw')klee.draw=value>0;
+          else if((KLEE_RAMPS as readonly string[]).includes(option)){
+            // a · a>b (across the planes) · a>b'seconds (travelling round the circuit on the score clock)
+            let ramp:import('./klee').KleeValue=value;skip();if(source[p]==='>'){p++;const to=number(min,max);ramp={from:value,to};skip();if(source[p]==="'"){p++;ramp.seconds=number(.1,1e6);}}
+            (klee as unknown as Record<string,unknown>)[option]=ramp;
+          }else (klee as unknown as Record<string,number>)[option]=option==='planes'||option==='turns'?Math.round(value):value;
+          expect(']');}
         else if(option==='seed'&&sims){sims.seed=number(0,4294967295);if(!Number.isInteger(sims.seed))fail('seed[] takes an integer.');expect(']');}
         else if(option==='evolve'&&sims){sims.generations=number(0,12);expect(',');sims.population=number(2,16);if(!Number.isInteger(sims.generations)||!Number.isInteger(sims.population))fail('evolve[generations,population] takes integers.');expect(']');}
         else fail('Unknown component '+option+' for '+kind+'.');
         skip();if(source[p]===','){p++;skip();if(source[p]===']')fail('Write an entity component after the comma.');}else break;
       }
     }
-    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
+    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
   }
   if(!rooms.size)room('room0');
   for(const shot of shotTargets)if(!rooms.has(shot.target)&&!props.some(prop=>prop.name===shot.target))throw new WorldError(shot.from,shot.to,'Shot target '+shot.target+' is neither a room nor an entity name[].');

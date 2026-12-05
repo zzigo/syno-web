@@ -6,6 +6,7 @@ import {rotateVector} from './sims';
 import {simsFrame} from './sims-motion';
 import {connectedRooms,worldPoint} from './geometry';
 import {pathPose} from './path-motion';
+import {kleePen,kleeDrawn} from './klee';
 export interface Camera {position:Vec3;yaw:number;pitch:number}
 export type Segment=[Vec3,Vec3];
 const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
@@ -75,6 +76,16 @@ export function collectWorldLines(world:World,room:Room,speakers?:Speaker[],time
     if(prop.kind==='sims'){
       if(proxies){const frame=simsFrame(world,prop,simsTime,seed),scale=frame.scale,root=worldPoint(world,prop.room,frame.root);
         for(const [index,pose] of frame.poses.entries()){const segments=box(pose.size.map(v=>-v/2) as Vec3,pose.size.map(v=>v/2) as Vec3);for(const segment of segments)line(segment.map(v=>{const rotated=rotateVector(v,pose.rotation);return root.map((n,i)=>n+(rotated[i]+pose.position[i])*scale) as Vec3;}) as Segment,prop.parts?.some(part=>part.index===index)||prop.sound?'#e9c784':'#9edbd8');}}
+      continue;
+    }
+    if(prop.kind==='klee'){
+      // Canvas draws everything; Three draws the klee itself, live (frames, line or tube, pen).
+      if(proxies){const pen=kleePen(world,prop,time),geometry=pen.geometry;
+        if(geometry.frameAlpha>.05)for(const frame of geometry.frames)for(let i=1;i<frame.length;i++)line([frame[i-1],frame[i]],'#678c7d');
+        const drawn=prop.klee?.draw?kleeDrawn(geometry,pen.lap):geometry.stroke;
+        for(let i=1;i<drawn.length;i++)line([drawn[i-1],drawn[i]],prop.sound?'#e9c784':'#e8e2cf');
+        const q=pen.point,k=.04;box([q[0]-k,q[1]-k,q[2]-k],[q[0]+k,q[1]+k,q[2]+k]).forEach(s=>line(s,'#f3b37a'));
+        if(prop.name)labels.push({position:worldPoint(world,prop.room,prop.position),text:prop.name,color:'#9edbd8'});}
       continue;
     }
     const segments=prop.kind==='cube'?box(p.map(x=>x-r) as Vec3,p.map(x=>x+r) as Vec3):sphere(p,r);

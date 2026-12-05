@@ -30,6 +30,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['world/20-Chimera-face.syn','20 · Chimera, a face timeline','procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock'],
   ['world/21-Singing-chimera.syn','21 · Singing chimera','y[hello world] text to vowels / painted articulators / face timeline on the phrase'],
   ['world/21-Director.syn','21 · x& director','One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score'],
+  ['world/22-Klee-circulating.syn','22 · Klee, circulating through six planes','klee[] planes on a ring, one continuous square-spiral line, twist/tilt/grow, tubes, a travelling pen with its sound, cam follow[]'],
+  ['world/23-Kreislauf-Knaeul.syn','23 · vom Kreislauf zum Knäul','klee[] from the 1931 circuit to the 1932 loose coil and back: gap, coil, noise, smooth as ramps travelling in space and time'],
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
   ['rhythm/14-Strudel-layers.syn','14 · Strudel layers','Remote GitHub strudel.json repository samples / parallel polyphonic layer comma'],

@@ -15,6 +15,7 @@ import {simsFrame} from './sims-motion';
 import {resolveMotion,motionSamples,type ResolvedMotion} from './clip-motion';
 import {pathPose} from './path-motion';
 import {faceState} from './face';
+import {kleeOf,kleePen,isMoving} from './klee';
 import {EnvLightPass,haloTexture} from './env-light-pass';
 import type {EnvLight} from './env-presets';
 export class ThreeWorldRenderer {
@@ -26,13 +27,14 @@ export class ThreeWorldRenderer {
  private walkers:{prop:Prop;root:THREE.Group}[]=[];
  private creatures:{model:ReturnType<typeof simsModel>;meshes:THREE.Mesh[];prop:Prop;root:THREE.Group}[]=[];
  private faces:{prop:Prop;index:number;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
+ private kleeStrokes:{prop:Prop;frames:THREE.LineSegments;stroke:THREE.Mesh|THREE.Line;pen:THREE.Mesh;tube:boolean;count:number;builtAt:number;moving:boolean}[]=[];
  private light=new EnvLightPass();private halos:THREE.Sprite[]=[];private haloMap?:THREE.Texture;
  private speakers:{index:number;head?:THREE.Object3D;rest?:THREE.Quaternion;animated:boolean;halo?:THREE.Sprite}[]=[];private nod=new THREE.Quaternion();private axis=new THREE.Vector3(1,0,0);
  constructor(canvas:HTMLCanvasElement,private message:(text:string)=>void){
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
   const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
@@ -69,6 +71,28 @@ export class ThreeWorldRenderer {
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.haloMap,transparent:true,depthTest:false,depthWrite:false,opacity:0}));
   sprite.scale.setScalar(size*1.7);sprite.position.y=size*.1;sprite.visible=false;root.add(sprite);this.halos.push(sprite);return sprite;
  }
+ /** klee[] live: frames, the line (or with thick[m] a wireframe tube) and the pen; drawn up to the
+     pen with draw[1]; rebuilt as gap, coil, noise or smooth move (tubes at most ~16 times a second). */
+ private klee(world:World,prop:Prop){
+  const spec=prop.klee!,color=prop.sound?'#e9c784':'#e8e2cf';
+  const frames=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#678c7d',transparent:true,depthTest:false,toneMapped:false}));
+  frames.userData.ownedGeometry=true;frames.frustumCulled=false;this.content.add(frames);
+  const stroke=spec.thick>0?new THREE.Mesh(new THREE.BufferGeometry(),this.material(color)):new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color,depthTest:false,toneMapped:false}));
+  stroke.userData.ownedGeometry=true;stroke.frustumCulled=false;this.content.add(stroke);
+  const pen=new THREE.Mesh(new THREE.SphereGeometry(Math.max(.025,spec.thick*1.3),8,5),this.material('#f3b37a'));pen.userData.ownedGeometry=true;this.content.add(pen);
+  const entry={prop,frames,stroke,pen,tube:spec.thick>0,count:0,builtAt:-Infinity,moving:isMoving(spec)};this.kleeStrokes.push(entry);this.kleeBuild(entry,world,0);
+ }
+ private kleeBuild(k:ThreeWorldRenderer['kleeStrokes'][number],world:World,time:number){
+  const shape=kleeOf(world,k.prop,time),points=shape.stroke.map(p=>new THREE.Vector3(...p));
+  const pairs=shape.frames.flatMap(f=>f.slice(1).flatMap((q,i)=>[...f[i],...q]));
+  k.frames.geometry.dispose();const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(pairs,3));k.frames.geometry=fg;
+  (k.frames.material as THREE.LineBasicMaterial).opacity=shape.frameAlpha;k.frames.visible=shape.frameAlpha>.02;
+  k.stroke.geometry.dispose();
+  if(k.tube){const path=new THREE.CurvePath<THREE.Vector3>();for(let i=1;i<points.length;i++)if(points[i].distanceToSquared(points[i-1])>1e-12)path.add(new THREE.LineCurve3(points[i-1],points[i]));
+   const geometry=new THREE.TubeGeometry(path,Math.min(4000,Math.max(64,points.length*(points.length>400?1:8))),k.prop.klee!.thick,6,shape.closed);k.stroke.geometry=geometry;k.count=geometry.index!.count;}
+  else{k.stroke.geometry=new THREE.BufferGeometry().setFromPoints(points);k.count=points.length;}
+  k.builtAt=time;
+ }
  private chimera(world:World,prop:Prop){
   const root=new THREE.Group();
   root.position.set(...worldPoint(world,prop.room,prop.position));root.scale.setScalar(prop.size);
@@ -89,7 +113,7 @@ export class ThreeWorldRenderer {
  draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0){
   if(this.disposed||!width||!height)return;
   const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
-  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);}}
+  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);}}
   const ratio=Math.min(2,this.renderer.domElement.ownerDocument.defaultView?.devicePixelRatio??1);this.renderer.setPixelRatio(ratio);if(this.renderer.domElement.width!==Math.round(width*ratio)||this.renderer.domElement.height!==Math.round(height*ratio))this.renderer.setSize(width,height,false);
   const focal=Math.min(width,height)*.8;this.camera.fov=2*Math.atan(height/(2*focal))*180/Math.PI;this.camera.aspect=width/height;this.camera.near=.03;this.camera.far=4e9;this.camera.updateProjectionMatrix();this.camera.position.set(...camera.position);this.camera.rotation.set(camera.pitch,-camera.yaw,0,'YXZ');
   // Clip programs read the same score/preview time as the rest of WORLD: deterministic, scrubbable, no wall clock.
@@ -105,6 +129,12 @@ export class ThreeWorldRenderer {
    face.parts.lips.position.y=.44-state.jaw*.06;
    face.parts.tongue.position.set((state.tonguey-.5)*.22,.32+state.tongue*.06,.2);
    face.parts.brow.position.y=.86+state.brow*.08;
+  }
+  for(const k of this.kleeStrokes){
+   if(k.moving&&(!k.tube||Math.abs(time-k.builtAt)>.06))this.kleeBuild(k,world,time);
+   const pen=kleePen(world,k.prop,time);k.pen.position.set(...pen.point);
+   if(k.prop.klee?.draw){const fraction=pen.geometry.length?pen.lap/pen.geometry.length:1;
+    k.stroke.geometry.setDrawRange(0,k.tube?Math.floor(fraction*k.count/6)*6:Math.min(k.count,pen.index+2));}
   }
   for(const sprite of this.halos){const glow=env?.glow??0;sprite.visible=glow>.01;sprite.material.opacity=glow;}
   // The voice moves the body: the head nods with the phrase's envelope, the halo breathes with it.

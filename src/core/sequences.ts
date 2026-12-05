@@ -16,22 +16,6 @@ export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.
 export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;portamentoAmount?:number;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[];/** A legato/portamento phrase: leaves of one group share this tag. */connect?:{id:number;kind:'portamento'|'legato';end:number;amount?:number}}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
  const leaves:SeqLeaf[]=[];let serial=0;let connectSerial=0;
- /** Push the children of a marked group as sibling cells: each one keeps the
-  * outer step, so :n1 gives every note n1 and the group lasts their sum. */
- const walkConnected=(cells:Cell[],at:number,unit:number,layerIdx:number,kind:'portamento'|'legato'):number=>{
-  let time=at;
-  for(const cell of cells){
-   if(!cell.children||!cell.children.length){
-    leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
-    time+=unit;
-    continue;
-   }
-   if(cell.portamento||cell.legato){time+=walkConnected(cell.children,time,unit,layerIdx,kind);continue;}
-   walkLayer(cell.children,time,unit,true,layerIdx);
-   time+=unit;
-  }
-  return time-at;
- };
  const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
   const list=cells.flatMap(cell=>[...(spatial?Array.from({length:cell.gap??0},()=>({rest:true} as Cell)):[]),cell]);
   if(!list.length)throw Error('A sequence cannot be empty.');
@@ -45,11 +29,12 @@ export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift
     const unit=nested?(hasWeights?(w/totalWeight)*span:(span/list.length)):(hasWeights?(w/totalWeight)*layerSpan:step);
     const connected=!!(cell.portamento||cell.legato);
     if(connected&&cell.children?.length){
-      const id=connectSerial++,kind=cell.portamento?'portamento' as const:'legato' as const,before=leaves.length,amount=kind==='portamento'?(cell.portamentoAmount??1):undefined;
-      const groupSpan=walkConnected(cell.children,time,unit,layerIdx,kind);
-      const end=time+groupSpan;
+      // The marked group still occupies ONE slot: its cells divide that slot,
+      // then the emitter merges them into one event (sweep or legato path).
+      const id=connectSerial++,kind=cell.portamento?'portamento' as const:'legato' as const,before=leaves.length,end=time+unit,amount=kind==='portamento'?(cell.portamentoAmount??1):undefined;
+      walkLayer(cell.children,time,unit,true,layerIdx);
       for(let i=before;i<leaves.length;i++)leaves[i].connect={id,kind,end,...(amount!==undefined?{amount}:{})};
-      time+=groupSpan;
+      time+=unit;
       continue;
     }
     if(cell.layers?.length&&cell.layers.length>1){

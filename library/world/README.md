@@ -24,6 +24,8 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 18 · Three figures speak | `kunstfigur01`, `spiralfigur01`, `scheibenfigur01`; voices and languages `l[@dora:es …]`, `l[@:de …]`, `l[@:fr …]`; `sprechen` while speaking, `kopf` while listening |
 | 19 · A day | `env[sunrise'12 sunshine'18 sunset'14 night'16]`: sky, fog, sun or moon with god rays and halo, figure halos at night, light and soundscape per environment; prosody `l[@/whisper …]`, `@/shout`, `@/sad`, `@/joy` |
 | 21 · x& director | `x&[prompt]`: one scene per loop from bounded operations (enter, exit, say, move, gesture, env, music, shot) validated by code; state and SHA-256 log in the score |
+| 22 · Klee, circulating through six planes | `klee[]`: planes on a ring, one continuous square-spiral line, `twist` `tilt` `grow` (non-Euclidean ring), `thick` tubes, a travelling pen that carries the sound, `cam[follow[…]]` |
+| 23 · vom Kreislauf zum Knäul | `klee[]` from the 1931 circuit to the 1932 loose coil and back each loop: `gap`, `coil`, `noise`, `smooth` as ramps travelling in space and time; dividual module, individual line |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 

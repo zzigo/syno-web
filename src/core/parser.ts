@@ -409,8 +409,8 @@ class Reader {
         this.error('Portamento and legato connect written pitches; chords and samples keep their own attacks.');
       if (cell.arp)
         this.error('A per-cell arp inside a portamento or legato group is not supported; mark the group or the cell, not both.');
+      if (cell.layers) this.error('A connected group cannot have parallel comma layers.');
       if (cell.children) this.validateConnectedGroup(cell.children);
-      if (cell.layers) for (const layer of cell.layers) this.validateConnectedGroup(layer);
     }
   }
   /** Any parameter list defines a sequence clock on this sound. */
@@ -3572,7 +3572,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const notes=[...group.events].sort((a,b)=>a.t-b.t||a.id-b.id);
           if(!notes.length)continue;
           const head=notes[0],last=notes.at(-1)!;
-          const span=Math.max(.001,last.t+last.dur-head.t);
+          const span=Math.max(.001,group.end-head.t);
           const final=(event:NoteEvent)=>event.freq.end!==undefined?event.freq.end:event.freq.start;
           if(group.kind==='portamento'){
             const amount=Math.max(0,Math.min(1,group.amount??1));

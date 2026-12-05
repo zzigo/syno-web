@@ -15,7 +15,7 @@ graded `_1`…`_9` (`_9` or bare `_` = the whole group span; `_1` = one ninth).
 - `n<octave>` at the start of a list is the degree clef and does not sound;
   bare `n` keeps the default register, and 1–12 are degrees without any clef.
 - A per-cell `'arp` and its conditional `?N['arp5']` expand only that cell.
-- `!sa` remains a deprecated no-op; `!sc` remains a legacy alias. The Library
+- `!sa` remains a deprecated no-op; `!sc` remains available as the continuous option (not the default). The Library
   and tests were migrated from `'` to `:` (502 files, zero event differences)
   and from `[n1 …]` to `[n 1 …]` so their sound is unchanged.
 

@@ -1656,5 +1656,21 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "22 · Klee, circulating through six planes",
+    "detail": "klee[] planes on a ring, one continuous square-spiral line, twist/tilt/grow, tubes, a travelling pen with its sound, cam follow[]",
+    "file": "world/22-Klee-circulating.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "23 · vom Kreislauf zum Knäul",
+    "detail": "klee[] from the 1931 circuit to the 1932 loose coil and back: gap, coil, noise, smooth as ramps travelling in space and time",
+    "file": "world/23-Kreislauf-Knaeul.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

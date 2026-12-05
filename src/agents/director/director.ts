@@ -20,46 +20,27 @@ export const DOOR:[number,number]=[.4,ROOM[2]/2];
 export const MAX_CAST=4,MAX_OPS=14,MAX_LINES=5,MAX_TEXT=140,SYNOPSIS_EVERY=5;
 export const CLIPS=['atem','marsch','kreisel','geste','kopf','sprechen','wenden'] as const;
 export const GESTURES=['geste','kreisel','wenden','kopf','atem'] as const;
-/** Extradiegetic music, written per scene for its exact length S from a seed: twelve-tone rows
-    spread over timbres and octaves, polytonal chords, irregular (non-isochronous) durations.
-    No sustained beds: everything articulates and leaves space. */
-const IRREGULAR=[.13,.21,.34,.17,.47,.29,.71,.23,.59,1.1] as const,TIMBRES=['s','t','q','a'] as const;
-function row(r:()=>number){const xs=[0,1,2,3,4,5,6,7,8,9,10,11];for(let i=11;i>0;i--){const j=Math.floor(r()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]];}return xs;}
-const hz=(base:number,semis:number)=>Math.round(base*2**(semis/12)*10)/10;
-function rowMelody(r:()=>number,S:number,base:number,density:number,level:number){
- const tones=row(r),out:string[]=[];let t=r()*.4,i=0;
- while(t<S-.2&&out.length<120){
-  const d=IRREGULAR[Math.floor(r()*IRREGULAR.length)]/density,oct=[-12,0,0,12,24][Math.floor(r()*5)],w=TIMBRES[i%4];
-  if(r()>.18)out.push(`${f1(t)}${w}${hz(base,tones[i%12]+oct)}'${f1(Math.max(.06,Math.min(d*.9,S-t)))}v${f1(level*(.7+.6*r()))}e0254r3p${f1(r()*2-1)}`);
-  t+=d;i++;
- }
- return out;
-}
-function polychords(r:()=>number,S:number,base:number,level:number){
- const out:string[]=[];let t=0;
- while(t<S-.5&&out.length<90){
-  const d=Math.min(S-t,1.3+r()*1.8),k=Math.floor(r()*12),other=k+[6,1,11,5][Math.floor(r()*4)];
-  const a=[0,4,7].map(x=>hz(base,k+x)),b=[0,3,7].map(x=>hz(base*2,other+x)),wa=TIMBRES[Math.floor(r()*4)],wb=TIMBRES[Math.floor(r()*4)];
-  for(const f of a)out.push(`${f1(t)}${wa}${f}'${f1(d*.85)}v${f1(level)}e2254r3p${f1(r()-.5)}`);
-  for(const f of b)out.push(`${f1(t+.05)}${wb}${f}'${f1(d*.7)}v${f1(level*.8)}e2254r3p${f1(r()-.5)}`);
-  t+=d+[0,.17,.29,.47][Math.floor(r()*4)];
- }
- return out;
-}
+/** Extradiegetic music, written per scene for its exact length S from a seed: sonic and timbral
+    rather than pitch-class — feedback circuits seeded by pulse modulation, transitional delays that
+    stretch and fold over the scene, two-band resonances, extreme pulse trains. Polytonality survives
+    as two resonant bands tuned a tritone or a semitone apart. */
+const pickFrom=<T,>(r:()=>number,xs:readonly T[])=>xs[Math.floor(r()*xs.length)];
+const n1=(r:()=>number,a:number,b:number)=>Math.round((a+(b-a)*r())*100)/100;
 export const MUSIC={
  silence:(_S:number,_seed:string)=>'',
- drone:(S:number,seed:string)=>{const r=rng(seed+':row'),base=hz(110,Math.floor(r()*12));return `(${rowMelody(r,S,base,.8,.22).join(' ')})`;},
- chorale:(S:number,seed:string)=>{const r=rng(seed+':poly'),base=hz(130.8,Math.floor(r()*12));return `(${polychords(r,S,base,.14).join(' ')})`;},
- pulse:(S:number,seed:string)=>{const r=rng(seed+':pulse'),base=hz(220,Math.floor(r()*12)),tones=row(r),cell=[0,1,2,3].map(()=>IRREGULAR[Math.floor(r()*5)]),out:string[]=[];let t=0,i=0;
-  while(t<S-.1&&out.length<120){out.push(`${f1(t)}${TIMBRES[(i>>1)%4]}${hz(base,tones[i%12]+(i%3?0:12))}'${f1(Math.min(.09,S-t))}v${f1(.28+.12*(i%2))}e0151p${f1((i%5)/2-1)}`);t+=cell[i%4];i++;}
-  return `(${out.join(' ')})`;},
- tension:(S:number,seed:string)=>{const r=rng(seed+':tension'),base=hz(146.8,Math.floor(r()*12));return `(${[...rowMelody(r,S,base,2.2,.24),...polychords(r,S,base/2,.12)].join(' ')})`;},
- // Opera shapes: the form of a scene, not a mood.
- aria:(S:number,seed:string)=>{const r=rng(seed+':aria'),base=hz(220,Math.floor(r()*12));return `(${rowMelody(r,S,base,1.1,.26).join(' ')})`;},
- litania:(S:number,seed:string)=>{const r=rng(seed+':litania'),base=hz(164.8,Math.floor(r()*12)),tones=[0,3,5,7,10,7,5,3],out:string[]=[];let t=0;while(t<S-.1&&out.length<140){out.push(`${f1(t)}t${hz(base,tones[out.length%8])}'${f1(Math.min(.55,S-t))}v.2e0253r3`);t+=.6;}return `(${out.join(' ')})`;},
- tutti:(S:number,seed:string)=>{const r=rng(seed+':tutti'),base=hz(130.8,Math.floor(r()*12));return `(${[...rowMelody(r,S,base,1.4,.26),...polychords(r,S,base/2,.16)].join(' ')})`;},
- finale:(S:number,seed:string)=>{const r=rng(seed+':finale'),base=hz(110,Math.floor(r()*12));const chord=(t:number)=>`${f1(t)}a${hz(base,[0,3,7,12,15,19].map(x=>x+Math.floor(r()*3))[0])}'${f1(Math.min(2.2,S-t))}v.24r4`;const out:string[]=[];let t=0;while(t<S-.1&&out.length<40){out.push(chord(t));t+=2.2;}return `(${out.join(' ')})`;},
- coda:(S:number,seed:string)=>{const r=rng(seed+':coda'),base=hz(164.8,Math.floor(r()*12));return `(${rowMelody(r,S,base,2.6,.14).join(' ')})`;},
+ // feedback bloom: a slow pulse-modulated seed in a circuit whose delay opens and folds back
+ drone:(S:number,seed:string)=>{const r=rng(seed+':bloom'),c=Math.round(n1(r,36,70));
+  return `({z${c}[${n1(r,1.5,4)} ${n1(r,1.5,4)}]j${Math.round(n1(r,20,90))}y~${Math.round(n1(r,300,1200))}~mi${n1(r,2,7)}'${f1(S)}v.35}d${n1(r,.01,.05)}>${n1(r,.3,.9)}>${n1(r,.02,.08)}'${f1(S)}g${n1(r,.95,1.05)}f${n1(r,4,6)}>${n1(r,2,4)}'${f1(S)}x.4v3'${f1(S)})`;},
+ // polytonal resonances: two band circuits, the second key a tritone or a semitone from the first
+ chorale:(S:number,seed:string)=>{const r=rng(seed+':bands'),base=n1(r,90,180),k=pickFrom(r,[6,1,11]);
+  const band=(f0:number,third:number,level:number)=>`{n1v.012'${f1(S)}e0 n2v.008'${f1(S)}e0}b${Math.round(f0)}>${Math.round(f0*2**(7/12))},${Math.round(f0*2**(third/12)*2)}>${Math.round(f0*2**(third/12))}q.08,.1k${n1(r,2,4)}g.8,.76d.012,.029x.3v${level}'${f1(S)}`;
+  return `(${band(base,4,2.4)} ${band(base*2**(k/12),3,2)})`;},
+ // irregular pulse: two impulse trains at a non-integer ratio, memory and jump, through a short echo
+ pulse:(S:number,seed:string)=>{const r=rng(seed+':pulse'),a=n1(r,3,9),c=Math.round(n1(r,55,220));
+  return `({z${c}[${a} ${Math.round(a*1.618*100)/100}]j${Math.round(n1(r,-200,300))}>${Math.round(n1(r,-300,600))}y${n1(r,.05,.6)}~mi${n1(r,1,6)}'${f1(S)}v.4}d${n1(r,.05,.2)}>${n1(r,.2,.5)}'${f1(S)}r2v4)`;},
+ // tension: extreme pulse modulation into a circuit that grows toward saturation
+ tension:(S:number,seed:string)=>{const r=rng(seed+':tension'),c=Math.round(n1(r,40,120));
+  return `(z${c}[${Math.round(n1(r,60,180))} ${Math.round(n1(r,90,260))}]j${Math.round(n1(r,-3000,-800))}>${Math.round(n1(r,800,3000))}y${n1(r,.01,.05)}~mi${n1(r,12,20)}>${n1(r,2,6)}'${f1(S)}v.08 {z${c*2}[${n1(r,5,13)}]j${Math.round(n1(r,100,400))}y.2~ni${n1(r,4,9)}'${f1(S)}v.25}d.013>.21'${f1(S)}g1.08f5>7'${f1(S)}x.5v2.5'${f1(S)})`;},
 } as const;
 export type MusicCue=keyof typeof MUSIC;
 /** Object voices: what an object sounds like when it is found (and, quietly, while it waits). */
@@ -267,19 +248,18 @@ function rng(seed:string){let h=Number.parseInt(textHash(seed),16)||1;return ()=
     by tension: drawn sine clouds, L-system cells, FM clusters, pulse fields, filtered breath. Pitches,
     pans and silences are drawn again every loop (s?[a:b], p?, ~?N); lengths fit the scene. */
 export function texture(seed:string,tension:number,S:number):string[]{
- const r=rng(seed),pick=<T>(xs:readonly T[])=>xs[Math.floor(r()*xs.length)],between=(a:number,b:number)=>Math.round((a+(b-a)*r())*10)/10;
- const kinds=tension<3?['cloud','lsys']:tension<6?['lsys','fm','cloud']:['fm','pulse','lsys'];
- const kind=pick(kinds),lo=Math.round(between(110,440)),hi=Math.round(lo*between(2,4)),v=f1(.06+tension*.012),out:string[]=[];
- if(kind==='cloud'){const d=between(.18,.45),n=Math.min(128,Math.max(1,Math.floor(S*.9/d)));out.push(`(s?[${lo}:${hi}]v${v}e0254'${d}r2p?~?${pick([3,4,5,6])})${n}`);}
- if(kind==='fm'){const d=between(.3,.7),n=Math.min(128,Math.max(1,Math.floor(S*.9/d))),i=pick([2,3,4,6,8]);out.push(`(s?[${lo}:${hi}]:s?[${Math.round(lo/2)}:${Math.round(hi/2)}]i${i}v${v}e0254'${d}r2p?~?${pick([3,4,5])})${n}`);}
- if(kind==='breath'){const d=between(.6,1.4),n=Math.min(128,Math.max(1,Math.floor(S*.9/d)));out.push(`(n1'${d}v${v}e9399fb${Math.round(lo*3)},${pick([3,4,6])}r2p?~?${pick([2,3,4])})${n}`);}
- if(kind==='pulse'){out.push(`z${lo}[${pick([2,3,4])} ${pick([3.01,4.02,5.03])}]j${pick([20,40,60])}y.2~mi2>5'${f1(S)}v${f1(.04+tension*.006)}`);}
- if(kind==='lsys'){
-  const a=between(.12,.3),b=between(.2,.45);let g=1;const len=(n:number)=>{let x=1,y=1;for(let i=0;i<n;i++)[x,y]=[x+y,x];return x;};
-  while(g<8&&len(g+1)*(a+b)/2<S*.85)g++;
-  out.push(`t_a=t?[${lo}:${hi}]v${v}e0254'${a}r2p?`,`t_b=s?[${Math.round(hi/2)}:${hi*2}]v${v}e0254'${b}r2p?~?3`,`L${g} A>AB B>A @A=t_a @B=t_b`);
- }
- return out;
+ const r=rng(seed),pick=<T,>(xs:readonly T[])=>xs[Math.floor(r()*xs.length)],between=(a:number,b:number)=>Math.round((a+(b-a)*r())*100)/100,T=f1(S);
+ const kinds=tension<3?['bands','grains','bloom']:tension<6?['grains','pulse','bloom','bands']:['pulse','bloom','grains'];
+ const kind=pick(kinds),level=f1(1.6+tension*.2);
+ // a feedback circuit seeded by a pulse-modulated sound; its delay stretches and folds over the scene
+ if(kind==='bloom')return [`{z${Math.round(between(40,160))}[${between(1,6)}]j${Math.round(between(-80,120))}y~${Math.round(between(200,1200))}~mi${between(1,8)}'${T}v.3}d${between(.01,.08)}>${between(.2,.8)}>${between(.01,.1)}'${T}g${between(.9,1.04)}f${between(3,7)}x.4v${level}'${T}`];
+ // two resonant bands drifting through quiet noise
+ if(kind==='bands'){const a=Math.round(between(120,600)),b=Math.round(between(600,2400));return [`{n1v.012'${T}e0 n2v.008'${T}e0}b${a}>${Math.round(a*between(.5,2))},${b}>${Math.round(b*between(.5,1.5))}q${between(.06,.2)},${between(.06,.2)}k${between(1.5,4.5)}g.78,.72d${between(.008,.03)},${between(.015,.045)}x.3v${level}'${T}`];}
+ // extreme pulse modulation: dense trains, wide jumps, noise phase
+ if(kind==='pulse')return [`z${Math.round(between(30,200))}[${Math.round(between(20,160))} ${Math.round(between(20,160))}]j${Math.round(between(-1500,-200))}>${Math.round(between(200,1800))}y${between(.02,.3)}~ni${between(6,16)}>${between(1,4)}'${T}v${f1(.05+tension*.01)}`];
+ // FM grains through a delay bus whose time opens over the scene: transitional echoes
+ const d=between(.05,.12),n=Math.min(128,Math.max(1,Math.floor(S*.95/d))),lo=Math.round(between(200,700));
+ return [`{(s?[${lo}:${lo*3}]:s?[${Math.round(lo/4)}:${lo}]i${pick([4,8,12])}v.2e0151'${d}~?${pick([3,4,5])})${n}}d${between(.04,.12)}>${between(.3,.8)}'${T}r2v4`];
 }
 
 // ---------------------------------------------------------------- applying a scene

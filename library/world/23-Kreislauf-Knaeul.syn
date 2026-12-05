@@ -1,0 +1,48 @@
+# WORLD 23 — vom Kreislauf zum Knäul / Loop ON / 80 s
+#
+# From Klee's Thema als Kreislauf durch 6 Ebenen (1931) to his Loser Knäul
+# (Loose Coil, 1932), and back, once per loop. A conjectural study.
+#
+# DIVIDUAL AND INDIVIDUAL · in his Bauhaus teaching Klee set the dividual —
+# units that repeat and can be divided without loss (a grid, a metre, a
+# module) — against the individual — the organic, which cannot be divided
+# without being destroyed. In klee[] the dividual is the module (the same
+# square, the same nine straight segments in every plane); the individual is
+# the line that walks between modules and can become a coil.
+#
+# Bending the dividual
+#   gap[a>b]      the link grows (the hinge moves out): squares stay squares,
+#                 the planes part, the ring opens into a spiral
+#   grow[a>b]     the whole square grows: an augmentation of the theme
+#   stretch[x]    the square is pulled into a rectangle: a deformation of the
+#                 theme, kept apart on purpose
+# Bending the individual
+#   coil[0>1]     the line leaves the planes and winds into a loose coil
+#                 (the planes fade as it does)
+#   noise[a]      a slow drift along the line: the hand's tremor, the ? of syNo
+#   smooth[0>1]   a smoother pulls each point toward its neighbours: the
+#                 right angles round off
+#
+# SPACE AND TIME · every one of them takes a ramp a>b. Without 'seconds it
+#   grows across the planes (along the line for coil, noise, smooth); with
+#   'seconds the same ramp travels round the circuit on the score clock:
+#   value at place x and time t = a … b … a over x + t/seconds. Here one cycle
+#   is the whole loop: at 0 s the drawing, at 40 s the coil, at 80 s the
+#   drawing again — and at any moment some part of the line is further on its
+#   way than another.
+
+# The pen's sound follows the cycle: at the Kreislauf a short, bright circuit;
+# toward the Knäul (40 s) the delay opens to almost a second, the filter opens,
+# the pulse jumps widen and the noise phase thickens; then it all folds back.
+pen=(
+  {z55[2 2.03]j40>220y~900~mi2>12'40v.35 40z55[2 2.03]j220>40y~900~mi12>2'40v.35}d.015>.9>.015'80g1.03f4>8>4'80x.45v3'80
+  {n1v.012'80e0 n2v.008'80e0}b180>900>180,1200>260>1200q.1,.15k3g.8,.74d.011,.033x.35v2.3'80
+  z[7 11.3]j-200>-2400y.08~ni2>14'40v.1 40z[7 11.3]j-2400>-200y.08~ni14>2'40v.1
+)
+x[
+  hear[12,2]
+  room0[12,6,12]
+  klee[room0[6,0,6],2.4,name[knaeul],planes[6],gap[0>.5'80],coil[0>1'80],noise[0>.12'80],smooth[0>1'80],thick[.02],speed[.7],sound[pen]]
+  player[room0[6,1.6,11.5]]
+  cam[wide[knaeul,8,2]'12 follow[knaeul,1.4,.4]'20 orbit[knaeul,6,.4]'16 follow[knaeul,2.4,1]'16 top[knaeul,9]'16]
+]
