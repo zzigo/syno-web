@@ -1696,5 +1696,21 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "27 · terrain",
+    "detail": "the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope",
+    "file": "world/27-Terrain.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "28 · voxel",
+    "detail": "a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies",
+    "file": "world/28-Voxel.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

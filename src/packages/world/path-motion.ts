@@ -3,6 +3,7 @@
 import type {World,Prop,Vec3} from './model';
 import {worldPoint} from './geometry';
 import {movePose} from './motion';
+import {groundAt} from './terrain';
 export interface PathPose {position:Vec3;heading:number}
 const TURN=.35;
 const ease=(u:number)=>{const v=Math.max(0,Math.min(1,u));return v*v*(3-2*v);};
@@ -21,5 +22,7 @@ export function pathPose(world:World,prop:Prop,time:number):PathPose{
  const position=[0,1,2].map(i=>a[i]+(b[i]-a[i])*u) as Vec3;
  const turn=Math.min(TURN,path[k].seconds/2),previous=headings[(k-1+n)%n],first=t<period&&k===0;
  const heading=first||tau>=turn?headings[k]:previous+wrapAngle(headings[k]-previous)*ease(tau/turn);
+ // On a terrain[] the figure walks on the ground (it may still be written higher: then it flies).
+ if(prop.kind==='asset'&&world.props.some(q=>q.kind==='terrain'&&q.room===prop.room)){const g=groundAt(world,prop.room,position[0],position[2],time).height+prop.size/2;if(position[1]<g)position[1]=g;}
  return {position,heading:wrapAngle(heading)};
 }

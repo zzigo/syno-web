@@ -4032,7 +4032,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(prop.terrain){const t=prop.terrain;t.layers=terrainLayers(phrase(t.expression,t,'terrain['+t.expression+']'),result.seed);if(!t.layers.length)fail(t,`terrain[${t.expression}]: its phrase has no s, t, a, q or n voices to read as relief.`);}
         if(prop.voxel){const v=prop.voxel,room=result.world.rooms.find(r=>r.id===prop.room)!;
           if(v.seq)v.seq.cells=seqCells(phrase(v.seq.name,v,'voxel seq['+v.seq.name+']'),v,v.seq.per,gridDims(v,room.size)[2]);
-          if(v.terrain){const events=phrase(v.terrain.name,v,'voxel terrain['+v.terrain.name+']');v.terrain.spec={expression:v.terrain.name,base:0,island:0,material:v.material,layers:terrainLayers(events,result.seed),from:v.from,to:v.to};}}
+          if(v.terrain){const events=phrase(v.terrain.name,v,'voxel terrain['+v.terrain.name+']');v.terrain.spec={expression:v.terrain.name,base:0,height:1,island:0,material:v.material,layers:terrainLayers(events,result.seed),from:v.from,to:v.to};}}
       }
     }
     // scan[]: a plane sweeps each voxel grid and plays the cells it crosses, on the grid (DBAP).

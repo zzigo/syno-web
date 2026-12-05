@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js';
-import type {World,Room,Prop} from './model';
+import type {World,Room,Prop,Vec3} from './model';
 import type {Speaker} from '../../core/spatial';
 import type {Camera} from './renderer';
 import {collectWorldLines} from './renderer';
@@ -14,6 +14,8 @@ import {simsModel} from './sims';
 import {simsFrame} from './sims-motion';
 import {resolveMotion,motionSamples,type ResolvedMotion} from './clip-motion';
 import {pathPose} from './path-motion';
+import {terrainSegments,voxelSegments,scanSegments,TERRAIN_COLOUR} from './ground-lines';
+import {terrainAnimated} from './terrain';
 import {faceState} from './face';
 import {kleeOf,kleePen,isMoving} from './klee';
 import {EnvLightPass,haloTexture} from './env-light-pass';
@@ -25,6 +27,7 @@ export class ThreeWorldRenderer {
  private templates=new Map<string,Promise<{gltf:GLTF;record:LocalAsset}>>();
  private motions:{mixer:THREE.AnimationMixer;actions:Map<number,THREE.AnimationAction>;motion:ResolvedMotion}[]=[];
  private walkers:{prop:Prop;root:THREE.Group}[]=[];
+ private grounds:{prop:Prop;lines:THREE.LineSegments;scan?:THREE.LineSegments;key:string}[]=[];
  private bodies:{prop:Prop;root:THREE.Group;spin:THREE.Group;last:number}[]=[];
  private creatures:{model:ReturnType<typeof simsModel>;meshes:THREE.Mesh[];prop:Prop;root:THREE.Group}[]=[];
  private faces:{prop:Prop;index:number;parts:{jawPivot:THREE.Group;lips:THREE.Mesh;tongue:THREE.Mesh;brow:THREE.Mesh}}[]=[];
@@ -35,7 +38,7 @@ export class ThreeWorldRenderer {
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.bodies=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.bodies=[];this.grounds=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
   const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
@@ -74,6 +77,20 @@ export class ThreeWorldRenderer {
  }
  /** klee[] live: frames, the line (or with thick[m] a wireframe tube) and the pen; drawn up to the
      pen with draw[1]; rebuilt as gap, coil, noise or smooth move (tubes at most ~16 times a second). */
+ /** terrain[] and voxel[]: wire geometry rebuilt when the land changes (ramps) or life advances. */
+ private ground(prop:Prop){
+  const material=new THREE.LineBasicMaterial({vertexColors:true,depthTest:true,toneMapped:false,transparent:true,opacity:.85}),lines=new THREE.LineSegments(new THREE.BufferGeometry(),material);lines.userData.ownedGeometry=true;this.content.add(lines);
+  let scan:THREE.LineSegments|undefined;if(prop.voxel?.scan){scan=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:'#f3b37a',depthTest:false,toneMapped:false}));scan.userData.ownedGeometry=true;this.content.add(scan);}
+  this.grounds.push({prop,lines,scan,key:''});
+ }
+ private groundUpdate(world:World,entry:{prop:Prop;lines:THREE.LineSegments;scan?:THREE.LineSegments;key:string},time:number,seed:number){
+  const {prop}=entry,key=prop.terrain?(terrainAnimated(prop.terrain)?String(Math.round(time*20)):'still'):prop.voxel?.life?String(Math.floor(time/prop.voxel.life.period)):'still';
+  if(key!==entry.key){entry.key=key;const positions:number[]=[],colors:number[]=[];
+   const add=(segment:Vec3[],colour:string)=>{const c=new THREE.Color(colour);for(const point of segment){positions.push(...point);colors.push(c.r,c.g,c.b);}};
+   if(prop.terrain)for(const s of terrainSegments(world,prop,time,64))add(s,TERRAIN_COLOUR);else for(const v of voxelSegments(world,prop,time,seed))add(v.segment,v.colour);
+   entry.lines.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));entry.lines.geometry=g;}
+  if(entry.scan){const points=scanSegments(world,prop,time).flat();entry.scan.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points.flat(),3));entry.scan.geometry=g;}
+ }
  /** A body in move[]: a wire sphere (three great circles) or cube that flies, bounces and rolls. */
  private body(world:World,prop:Prop){
   const r=prop.size/2,points:number[]=[];
@@ -124,12 +141,13 @@ export class ThreeWorldRenderer {
  draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0){
   if(this.disposed||!width||!height)return;
   const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
-  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);else if(prop.move)this.body(world,prop);}}
+  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);else if(prop.move)this.body(world,prop);else if(prop.kind==='terrain'||prop.kind==='voxel')this.ground(prop);}}
   const ratio=Math.min(2,this.renderer.domElement.ownerDocument.defaultView?.devicePixelRatio??1);this.renderer.setPixelRatio(ratio);if(this.renderer.domElement.width!==Math.round(width*ratio)||this.renderer.domElement.height!==Math.round(height*ratio))this.renderer.setSize(width,height,false);
   const focal=Math.min(width,height)*.8;this.camera.fov=2*Math.atan(height/(2*focal))*180/Math.PI;this.camera.aspect=width/height;this.camera.near=.03;this.camera.far=4e9;this.camera.updateProjectionMatrix();this.camera.position.set(...camera.position);this.camera.rotation.set(camera.pitch,-camera.yaw,0,'YXZ');
   // Clip programs read the same score/preview time as the rest of WORLD: deterministic, scrubbable, no wall clock.
   for(const {mixer,actions,motion} of this.motions){for(const action of actions.values())action.setEffectiveWeight(0);for(const sample of motionSamples(motion,time)){const action=actions.get(sample.index)!;action.time=sample.time;action.setEffectiveWeight(sample.weight);}mixer.update(0);}
   for(const walker of this.walkers){const pose=pathPose(world,walker.prop,time);walker.root.position.set(...pose.position);walker.root.rotation.y=pose.heading;}
+  for(const entry of this.grounds)this.groundUpdate(world,entry,time,seed);
   // Bodies roll as they travel: turn about the axis across their motion by distance / radius.
   for(const body of this.bodies){const now=pathPose(world,body.prop,time),before=pathPose(world,body.prop,body.last),d=now.position.map((v,i)=>v-before.position[i]);body.root.position.set(...now.position);
    const h=Math.hypot(d[0],d[2]);if(h>1e-5&&Math.abs(time-body.last)<.5)body.spin.rotateOnWorldAxis(new THREE.Vector3(d[2]/h,0,-d[0]/h),h/(body.prop.size/2));body.last=time;}

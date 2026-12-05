@@ -14,6 +14,9 @@
   import {performedWorld,cameraKick,impactsBetween,clearLivePushes,livePushes} from '../packages/world/motion';
   import {foleyImpact,FOLEY_MATERIALS} from '../packages/world/foley';
   import {writeTake} from '../packages/world/take';
+  import {groundAt} from '../packages/world/terrain';
+  import {voxelAtPoint,voxelNote} from '../packages/world/voxel';
+  const hasGround=(w:World)=>w.props.some(p=>p.kind==='terrain'||p.kind==='voxel');
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
@@ -65,7 +68,7 @@
   function toggleDirection(){directed=!directed;}
   onMount(()=>{
     const ctx=canvas.getContext('2d');if(!ctx)return;
-    let mounted=true,loading=false,previewTime=0,lastFilter='',lastSky='';const camTrack=new CamTracker(),shotTrack=new CamTracker();let lastBodyTime=0,lastCam:{p:[number,number,number];t:number}|undefined;const playedImpacts=new Set<string>();
+    let mounted=true,loading=false,previewTime=0,lastFilter='',lastSky='';const camTrack=new CamTracker(),shotTrack=new CamTracker();let lastStep='',lastBodyTime=0,lastCam:{p:[number,number,number];t:number}|undefined;const playedImpacts=new Set<string>();
     let three:import('../packages/world/three-renderer').ThreeWorldRenderer|undefined;
     const activeCanvas=()=>canvasMode?canvas:webglCanvas;
     let frame=0,last=0;
@@ -160,6 +163,18 @@
       const side=Number(keys.has('d'))-Number(keys.has('a')),vertical=Number(keys.has('e'))-Number(keys.has('q'));
       const speed=keys.has('shift')?10:1;
       if(forward||side||vertical)step(forward*dt*speed,side*dt*speed,vertical*dt*speed);
+      // On a terrain[] or voxel[] the camera stays above the ground, and its feet play the cells they step on.
+      if(hasGround(world)){
+        const g=groundAt(world,roomId,camera.position[0],camera.position[2],time).height;if(camera.position[1]<g+.25)camera.position[1]=g+.25;
+        let inside=voxelAtPoint(world,camera.position,time,seed);for(let guard=0;inside&&guard<64;guard++){camera.position[1]=inside.top+.25;inside=voxelAtPoint(world,camera.position,time,seed);}
+        if(playing){const feet:[number,number,number]=[camera.position[0],camera.position[1]-1.65,camera.position[2]],cell=voxelAtPoint(world,feet,time,seed);
+          let key='',note='',owner=-1;
+          if(cell){key=cell.index+':'+cell.cell.join(',');note=voxelNote(cell.material,cell.pitch,.7);owner=cell.index;}
+          else{const under=groundAt(world,roomId,feet[0],feet[2],time);const t=under.prop?.terrain;
+            if(t?.crush&&feet[1]-under.height<.4){const c=t.crush[0],level=Math.round((under.height-(world.rooms.find(r=>r.id===roomId)?.origin?.[1]??0))/t.crush[1]),pent=[0,2,4,7,9];
+              key='t:'+Math.floor(feet[0]/c)+','+Math.floor(feet[2]/c);note=voxelNote(t.material,110*Math.pow(2,Math.floor(level/5)+pent[((level%5)+5)%5]/12),.6);owner=world.props.indexOf(under.prop!);}}
+          if(key&&key!==lastStep&&owner>=0)engine.liveFoley(owner,note);lastStep=key;}
+      }
       turn((Number(keys.has('arrowright'))-Number(keys.has('arrowleft')))*dt*1.8);
       if(canvasMode){
         if(three){three.dispose();three=undefined;}

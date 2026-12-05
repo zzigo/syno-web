@@ -20,6 +20,9 @@ export const CAM_SIGNALS={
  near:'nearness: for a sound on an entity, to that entity; elsewhere, to the nearest sounding entity (1 at it, 0 at the hearing range)',
  facing:'how squarely the camera looks at the entity (or the nearest one): 0 away … 1 dead on',
  cut:'a shot change: jumps to 1 and decays over 0.4 s (directed cameras)',
+ ground:'height of the ground (terrain[], voxel[] cells) under the camera, 0…1 of the room',
+ slope:'steepness of the ground under the camera: flat 0 … 45° and steeper 1',
+ above:'the camera above the ground: 0 on it … 1 at 10 m and higher',
 } as const;
 /** @name.signal: any named entity is a source too. Its flight is written (move[], path[]), so these
  *  are deterministic: computed by the engine itself, live and offline, WORLD open or not. */

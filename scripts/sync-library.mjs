@@ -35,6 +35,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['world/24-Camera-instrument.syn','24 · the camera as instrument','WASD performance: @cam.speed, turn, yaw, y, near, facing map onto pitch, filter, level and feedback; listen[] on entities'],
   ['world/25-Bodies-in-flight.syn','25 · bodies in flight','move[] gravity, bounce, drag and rolling; foley[] materials on every impact; @name.y, @name.hit as written control signals'],
   ['world/26-Kick.syn','26 · kick','bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]'],
+  ['world/27-Terrain.syn','27 · terrain','the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope'],
+  ['world/28-Voxel.syn','28 · voxel','a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies'],
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
   ['rhythm/14-Strudel-layers.syn','14 · Strudel layers','Remote GitHub strudel.json repository samples / parallel polyphonic layer comma'],

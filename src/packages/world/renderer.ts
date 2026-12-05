@@ -6,6 +6,7 @@ import {rotateVector} from './sims';
 import {simsFrame} from './sims-motion';
 import {connectedRooms,worldPoint} from './geometry';
 import {pathPose} from './path-motion';
+import {terrainSegments,voxelSegments,scanSegments,TERRAIN_COLOUR} from './ground-lines';
 import {kleePen,kleeDrawn} from './klee';
 export interface Camera {position:Vec3;yaw:number;pitch:number}
 export type Segment=[Vec3,Vec3];
@@ -86,6 +87,12 @@ export function collectWorldLines(world:World,room:Room,speakers?:Speaker[],time
         for(let i=1;i<drawn.length;i++)line([drawn[i-1],drawn[i]],prop.sound?'#e9c784':'#e8e2cf');
         const q=pen.point,k=.04;box([q[0]-k,q[1]-k,q[2]-k],[q[0]+k,q[1]+k,q[2]+k]).forEach(s=>line(s,'#f3b37a'));
         if(prop.name)labels.push({position:worldPoint(world,prop.room,prop.position),text:prop.name,color:'#9edbd8'});}
+      continue;
+    }
+    if(prop.kind==='terrain'||prop.kind==='voxel'){
+      // Canvas draws them coarser; Three draws them itself (live: animated land, life, the scan plane).
+      if(proxies){if(prop.kind==='terrain')terrainSegments(world,prop,time,24).forEach(s=>line(s as Segment,TERRAIN_COLOUR));
+        else{voxelSegments(world,prop,time,seed,3000).forEach(v=>line(v.segment as Segment,v.colour));scanSegments(world,prop,time).forEach(s=>line(s as Segment,'#f3b37a'));}}
       continue;
     }
     if(prop.move&&!proxies)continue; // Three draws moving bodies itself

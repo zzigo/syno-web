@@ -7,6 +7,8 @@ import {emitterPosition} from './listening';
 import {directedFrame} from './camera-direction';
 import {roomAt,worldPoint} from './geometry';
 import {hitAt} from './motion';
+import {groundAt} from './terrain';
+import {voxelAtPoint} from './voxel';
 export interface CamPose {position:Vec3;yaw:number;pitch:number}
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
 /** Speed, turning and cuts need memory: one tracker per source, smoothed. */
@@ -48,6 +50,9 @@ export function camSignalValues(world:World,keys:readonly string[],sources:{cam:
     else{const all=sounding.map(({i})=>relation(pose,i));value=all.length?(signal==='near'?Math.max(...all.map(r=>r.near)):all.reduce((best,r)=>r.near>best.near?r:best,all[0]).facing):0;}
     break;}
    case 'cut':value=tracker.cut(time);break;
+   case 'ground':case 'slope':case 'above':{const id=roomAt(world,pose.position,room),r=world.rooms.find(q=>q.id===id)??world.rooms[0],g=groundAt(world,r.id,pose.position[0],pose.position[2],time),cell=voxelAtPoint(world,[pose.position[0],pose.position[1]-.3,pose.position[2]],time,seed);
+    const height=Math.max(g.height,cell?.top??-Infinity),floor=r.origin?.[1]??0;
+    value=signal==='ground'?clamp((height-floor)/r.size[1]):signal==='slope'?clamp(g.slope):clamp((pose.position[1]-height)/10);break;}
   }
   out[key]=value;
  }

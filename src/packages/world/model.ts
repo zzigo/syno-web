@@ -53,11 +53,13 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   const total=pages.reduce((sum,page)=>sum+page.length,0);
   return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
 }
-export interface Prop { move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
+export interface Prop { terrain?: import('./terrain').TerrainSpec; voxel?: import('./voxel').VoxelSpec; move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'|'terrain'|'voxel'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
 import {CREDITS_ENABLED} from '../../core/build-flags';
 import {MOVE_DEFAULTS,MOVE_LIMITS} from './motion';
+import {TERRAIN_MATERIALS} from './terrain';
+import {VOXEL_MATERIALS} from './voxel';
 
 export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
@@ -84,6 +86,54 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   const triple=(min:number,max:number):Vec3=>{expect('[');const x=number(min,max);expect(',');const y=number(min,max);expect(',');const z=number(min,max);expect(']');return [x,y,z];};
   const room=(id:string)=>{if(!/^room[0-9]+$/.test(id))fail('Expected room followed by digits, e.g. room0.');if(!rooms.has(id)){if(rooms.size>=32)fail('World exceeds 32 rooms.');rooms.set(id,{id,size:[...ROOM_SIZE]});}return rooms.get(id)!;};
   const location=():Player=>{const id=name();room(id);skip();return {room:id,position:source[p]==='['?triple(-MAX_WORLD_METRES,MAX_WORLD_METRES):defaultPosition(id)};};
+  // terrain[room0,cerros,base[2],crush[1,.5],island[.6],material[stone],name[n]]
+  // voxel[room0,.5,seq[phrase,.25],terrain[cerros],L[…],life[B5-7/S5-8,.3'2],box[…],material[wood],scale[0 2 4 7 9],root[110],scan[x'8],name[n]]
+  const groundEntity=(kind:'terrain'|'voxel'):Prop=>{
+    const from=p;expect('[');const roomId=name();const r=room(roomId);skip();
+    const centre=():Vec3=>[r.size[0]/2,0,r.size[2]/2];
+    let entityName:string|undefined,sound:SoundBinding|undefined;
+    const seen=new Set<string>(),once=(k:string)=>{if(seen.has(k))fail('Duplicate '+kind+' component: '+k);seen.add(k);};
+    const bracket=()=>{expect('[');const start=p;let depth=1;while(p<source.length&&depth){if(source[p]==='[')depth++;else if(source[p]===']')depth--;if(depth)p++;}if(depth)fail('Close the bracket with ].');const body=source.slice(start,p);p++;return body;};
+    const scale=(text:string)=>{const v=text.trim().split(/[\s,]+/).map(Number);if(!v.length||v.some(x=>!Number.isFinite(x)||x<0||x>=12))fail('scale[] takes semitones 0–11, e.g. scale[0 2 4 7 9].');return v;};
+    if(kind==='terrain'){
+      expect(',');const expression=name();const spec:import('./terrain').TerrainSpec={expression,base:0,height:1,island:0,material:'stone',layers:[],from,to:from};
+      skip();while(source[p]===','){p++;const optionFrom=p,option=name();once(option);
+        if(option==='base'){expect('[');spec.base=number(-1e6,1e6);expect(']');}
+        else if(option==='height'){expect('[');spec.height=number(0,1e4);expect(']');}
+        else if(option==='crush'){expect('[');const c=number(.05,1e6);let st=c;skip();if(source[p]===','){p++;st=number(.01,1e6);}expect(']');spec.crush=[c,st];}
+        else if(option==='island'){expect('[');spec.island=number(0,1);expect(']');}
+        else if(option==='material'){expect('[');spec.material=name();expect(']');if(!TERRAIN_MATERIALS.includes(spec.material))fail('material[] takes '+TERRAIN_MATERIALS.join(', ')+'.');}
+        else if(option==='name'){expect('[');entityName=name();expect(']');}
+        else if(option==='sound'){expect('[');const n=name();expect(']');sound={name:n,from:optionFrom,to:p};}
+        else fail('terrain[] takes base[], height[], crush[cell,step], island[], material[], name[], sound[].');skip();}
+      expect(']');spec.to=p;
+      return {kind,room:roomId,position:centre(),size:Math.max(r.size[0],r.size[2]),terrain:spec,...(entityName?{name:entityName}:{}),...(sound?{sound}:{})};
+    }
+    expect(',');const cell=number(.05,1e6);
+    const spec:import('./voxel').VoxelSpec={cell,material:'stone',scale:[0,1,2,3,4,5,6,7,8,9,10,11],root:110,boxes:[],from,to:from};
+    skip();while(source[p]===','){p++;const optionFrom=p,option=option_name();once(option);
+      if(option==='seq'){expect('[');const n=name();let per=.25;skip();if(source[p]===','){p++;per=number(.01,60);}expect(']');spec.seq={name:n,per,cells:[]};}
+      else if(option==='terrain'){expect('[');spec.terrain={name:name()};expect(']');}
+      else if(option==='L'){const body=bracket(),m=body.match(/^\s*(\d+)\s*:\s*([^\s/]+)\s*\/\s*(-?[\d.]+)\s*(.*)$/s);if(!m)fail('L[] takes iterations:axiom/angle rules, e.g. L[4:F/25 F>F[+F][-F][&F]].');
+        const rules:Record<string,string>={};for(const rule of m![4].trim().split(/\s+/).filter(Boolean)){const [a,b]=rule.split('>');if(!a||a.length!==1||b===undefined)fail('Write rules as F>F[+F]F.');rules[a]=b;}
+        const iterations=Number(m![1]);if(iterations>8)fail('L[] in voxel[] takes at most 8 iterations.');spec.lsystem={iterations,axiom:m![2],angle:Number(m![3]),rules};}
+      else if(option==='life'){const body=bracket(),m=body.match(/^\s*B([\d,-]*)\/S([\d,-]*)\s*(?:,\s*([\d.]+))?\s*(?:'\s*([\d.]+))?\s*$/);if(!m)fail("life[] takes a rule, a fill and a period, e.g. life[B5-7/S5-8,.3'2].");
+        const counts=(text:string)=>{const set=new Set<number>();for(const part of text.split(',').filter(Boolean)){const [a,b]=part.split('-').map(Number);for(let k=a;k<=(b??a);k++)if(k>=0&&k<=26)set.add(k);}return set;};
+        spec.life={born:counts(m![1]),survive:counts(m![2]),fill:m![3]?Math.min(1,Number(m![3])):0,period:m![4]?Math.max(.05,Number(m![4])):1};}
+      else if(option==='box'){once('box'+spec.boxes.length);expect('[');const v=[number(0,4096)];for(let k=0;k<5;k++){expect(',');v.push(number(0,4096));}expect(']');spec.boxes.push(v as [number,number,number,number,number,number]);seen.delete('box');}
+      else if(option==='material'){expect('[');spec.material=name();expect(']');if(!VOXEL_MATERIALS.includes(spec.material as never))fail('material[] takes '+VOXEL_MATERIALS.join(', ')+'.');}
+      else if(option==='scale'){spec.scale=scale(bracket());}
+      else if(option==='root'){expect('[');spec.root=number(8,8000);expect(']');}
+      else if(option==='scan'){expect('[');const axis=name();if(!['x','y','z'].includes(axis))fail('scan[] takes an axis x, y or z and seconds, e.g. scan[x\'8].');expect("'");const seconds=number(.1,3600);expect(']');spec.scan={axis:'xyz'.indexOf(axis) as 0|1|2,seconds};}
+      else if(option==='name'){expect('[');entityName=name();expect(']');}
+      else if(option==='sound'){expect('[');const n=name();expect(']');sound={name:n,from:optionFrom,to:p};}
+      else fail('voxel[] takes seq[], terrain[], L[], life[], box[], material[], scale[], root[], scan[], name[], sound[].');skip();}
+    expect(']');spec.to=p;
+    if(!spec.seq&&!spec.terrain&&!spec.lsystem&&!spec.life&&!spec.boxes.length)fail('voxel[] needs a source: seq[], terrain[], L[], life[] or box[].');
+    if(spec.life&&!spec.life.fill&&!spec.seq&&!spec.terrain&&!spec.lsystem&&!spec.boxes.length)fail('life[] needs a fill (life[B5-7/S5-8,.3\'2]) or another source to grow from.');
+    return {kind,room:roomId,position:[r.size[0]/2,r.size[1]/2,r.size[2]/2],size:Math.max(...r.size),voxel:spec,...(entityName?{name:entityName}:{}),...(sound?{sound}:{})};
+  };
+  const option_name=()=>{skip();const v=source.slice(p).match(/^(?:L|[a-z]+)/)?.[0];if(!v)return fail('Expected a voxel component.');p+=v.length;return v;};
   expect('x[');
   while(true){
     skip();if(source[p]===']'){p++;break;}if(p>=source.length)fail('Close x[] world with ].');
@@ -157,7 +207,11 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
     if(/^room[0-9]+$/.test(id)){
       const r=room(id);if(declared.has(id))fail('Duplicate room declaration: '+id);declared.add(id);skip();if(source[p]==='[')r.size=triple(.1,MAX_WORLD_METRES);continue;
     }
-    if(!['cube','sphere','player','asset','sims','chimera','klee'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims, chimera, klee or player.');
+    if(id==='terrain'||id==='voxel'){
+      if(props.length>=256)fail('World exceeds 256 props.');
+      const ground=groundEntity(id);props.push(ground);continue;
+    }
+    if(!['cube','sphere','player','asset','sims','chimera','klee'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims, chimera, klee, terrain, voxel or player.');
     expect('[');let asset:string|undefined;
     if(id==='asset'){asset=name();expect(',');}
     const loc=location();skip();

@@ -651,7 +651,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
  *  (cam: performed, live; shot: written; an entity: its own flight), the signal and its range follow. */
 function camSpans(source: string): { from: number; to: number; cls: string }[] {
   const out: { from: number; to: number; cls: string }[] = [];
-  const re = /@(cam|shot|[A-Za-z_][A-Za-z0-9_]*)(\.)(speed|turn|yaw|pitch|near|facing|cut|hit|[xyz])(?![A-Za-z])(?::(\d+))?(?:(\[)(-?[\d.]+)(>)(-?[\d.]+)(\]))?/g;
+  const re = /@(cam|shot|[A-Za-z_][A-Za-z0-9_]*)(\.)(speed|turn|yaw|pitch|near|facing|cut|hit|ground|slope|above|[xyz])(?![A-Za-z])(?::(\d+))?(?:(\[)(-?[\d.]+)(>)(-?[\d.]+)(\]))?/g;
   for (const m of source.matchAll(re)) {
     const at = m.index!, lineStart = source.lastIndexOf('\n', at) + 1;
     if (source.slice(lineStart, at).includes('#')) continue; // a comment shows it plainly

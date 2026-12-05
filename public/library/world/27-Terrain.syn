@@ -1,0 +1,41 @@
+# WORLD 27 — terrain / Loop ON / 60 s
+#
+# terrain[room,phrase] is the ground as a sound read in space. The phrase is
+# an ordinary syNo expression; inside terrain[] its units turn:
+#   1 Hz = 1 cycle per kilometre   (20 Hz → 50 m hills, 110 → 9 m, 880 → 1 m)
+#   v    = metres of height         (times height[k])
+#   p    = the direction of the ridges (0 along x, ±1 along z)
+#   an onset (0.5s…) shifts the waves along it, seconds as metres
+# and synthesis becomes relief:
+#   s t a q        sine, triangle, saw, square: hills, peaks, cliffs, mesas
+#   n1 n2 n3       white, pink, brown noise: rough to smooth fractal ground;
+#                  f sets its scale (f0 50 m … f2 25 m … f5 3 m features)
+#   s30:s110i4     FM is domain warping: the folded ground of real land
+#   x3             waveshaping: plateaus and terraces
+#   s30>60'40      a ramp: the land changes on the score clock
+# terrain[] options: base[m] lifts the ground, height[k] scales it, island[0–1]
+# lowers the edges, crush[cell,step] quantises it into columns (World 28),
+# material[stone|wood|metal|glass|rubber|earth], name[], sound[].
+#
+# Everything stands on it: move[] bodies roll down the slopes, figures walk on
+# it, the camera stays above it. Two new camera signals read it:
+#   @cam.ground  the height of the ground under you · @cam.slope  its steepness
+#   @cam.above   how high you fly over it
+# The same phrase can be played: it is a sound and a land at once.
+
+cerros=(s24v4p.15 s70v1.6p-.55:s20i3 s190v.5p.8x2 n2v.6f1)
+# hear the land: the same phrase, two octaves up an audible register
+eco=(s96'60v.4e1193 s280'60v.2e1193r2)
+# walking: the ground under you is the pitch, the slope opens the filter
+paso=t110@cam.ground[-1200>1200]v1.2f3@cam.slope[2>8]'60e1193r2
+
+eco paso
+x[
+  hear[30,3]
+  room0[80,24,80]
+  terrain[room0,cerros,base[5],island[.55],name[cerros]]
+  asset[kunstfigur01,room0[20,1,20],2,name[gelb],clip[marsch],path[room0[20,1,20]'12 room0[60,1,24]'12 room0[54,1,60]'12 room0[22,1,52]'12]]
+  sphere[room0[40,20,40],.6,name[piedra],foley[stone],move[v[3,0,-2],bounce[.5],friction[.08]]]
+  sphere[room0[30,20,55],.4,name[guijarro],foley[wood,.7],move[v[-2,1,1],bounce[.6]]]
+  player[room0[40,9,74]]
+]

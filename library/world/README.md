@@ -29,6 +29,8 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 24 · the camera as instrument | WASD performance: `@cam.speed`, `turn`, `yaw`, `y`, `near`, `facing` drive pitch, filter, level and feedback; `listen[…]` on entities; `@cam` (on screen, performed) against `@shot` (written in `cam[]`, composed) |
 | 25 · bodies in flight | `move[v[…],g[],bounce[],drag[],friction[],float[]]` throws spheres and cubes into the room (falling, floating, rising); `foley[wood|metal|glass|rubber|stone|expr]` voices each impact and roll; `@name.y`, `@name.hit` drive sound, deterministic live and offline |
 | 26 · kick | bodies collide with each other, with spheres/cubes and with figures (a walking GLB kicks); `kick[cam]` lets the performer's camera push them, live foley; T writes the take as `push[t[vx,vy,vz] …]` |
+| 27 · terrain | `terrain[room,phrase]`: a syNo phrase read as relief (1 Hz = 1 cycle/km, v metres, p ridge direction; s t a q waves, n1–3 fractal noise, FM = domain warping, x = terraces, ramps = a changing land); bodies roll, figures walk on it; `@cam.ground`, `@cam.slope`, `@cam.above` |
+| 28 · voxel | `voxel[room,cell,…]`: seq[] (a phrase becomes a sculpture), terrain[], L[] (3D turtle), life[] (3D automaton), box[]; scale[] root[] material[]; `scan[x'8]` plays the grid; note blocks under the feet and under bouncing bodies; `crush[]` bitcrushes a terrain |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 
