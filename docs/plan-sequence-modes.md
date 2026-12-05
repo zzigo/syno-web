@@ -7,7 +7,8 @@ The articulated default, the group marks and the duration split are live:
 - `( … )_` collapses a group into one frequency sweep; `(( … ))` connects the
   cells with one attack and stepped pitch. Both keep every cell's written
   duration, so the connected group lasts the sum of its cells (`:n1` gives each
-  cell n1); a single `( … )` stays a nested group that subdivides one slot.
+  cell n1); a single `( … )` stays a nested group that subdivides one slot. The sweep is
+graded `_1`…`_9` (`_9` or bare `_` = the whole group span; `_1` = one ninth).
 - `'` gives the whole phrase one duration and divides it between the cells;
   `:` gives every cell its own duration (`:n4`, `:[n4 n8 n8 n4 n4]`), and writing
   both is a precise error. Chord lists keep their per-chord rule.

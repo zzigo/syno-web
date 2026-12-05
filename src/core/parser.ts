@@ -879,6 +879,10 @@ class Reader {
           this.p++;
           if(legato)this.error('A legato group ((…)) connects its notes; it does not also take the portamento mark _.');
           cell.portamento=true;
+          if(this.peek()==='0')this.error('Portamento amount is _1…_9, or a bare _ for the whole group span.');
+          const grade=this.text[this.p];
+          if(grade>='1'&&grade<='9'){this.p++;cell.portamentoAmount=Number(grade)/9;}
+          else cell.portamentoAmount=1;
         }
         if(cell.portamento||cell.legato)this.validateConnectedGroup(cell.children??[]);
       }
@@ -3556,12 +3560,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           lastSlotEvents = noteLeaf?.staccato ? [] : slotSlice;
         }
-        const connectedGroups=new Map<number,{kind:'portamento'|'legato';end:number;events:NoteEvent[]}>();
+        const connectedGroups=new Map<number,{kind:'portamento'|'legato';end:number;amount?:number;events:NoteEvent[]}>();
         for(const event of result.events.slice(first)){
-          const tag=(event as unknown as {connect?:{id:number;kind:'portamento'|'legato';end:number}}).connect;
+          const tag=(event as unknown as {connect?:{id:number;kind:'portamento'|'legato';end:number;amount?:number}}).connect;
           if(!tag)continue;
           delete (event as unknown as {connect?:unknown}).connect;
-          const group=connectedGroups.get(tag.id)??{kind:tag.kind,end:tag.end,events:[]};
+          const group=connectedGroups.get(tag.id)??{kind:tag.kind,end:tag.end,...(tag.amount!==undefined?{amount:tag.amount}:{}),events:[]};
           group.events.push(event);connectedGroups.set(tag.id,group);
         }
         for(const group of connectedGroups.values()){
@@ -3571,7 +3575,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const span=Math.max(.001,last.t+last.dur-head.t);
           const final=(event:NoteEvent)=>event.freq.end!==undefined?event.freq.end:event.freq.start;
           if(group.kind==='portamento'){
-            head.dur=span;head.freq={start:head.freq.start,end:final(last),duration:span};
+            const amount=Math.max(0,Math.min(1,group.amount??1));
+            head.dur=span;head.freq={start:head.freq.start,end:final(last),duration:Math.max(.001,span*amount)};
           }else{
             const points:{time:number;value:number}[]=[];
             const push=(time:number,value:number)=>{const previous=points.at(-1);if(previous&&Math.abs(previous.time-time)<1e-9)previous.value=value;else points.push({time,value});};

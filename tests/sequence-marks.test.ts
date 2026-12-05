@@ -150,3 +150,22 @@ test("a chord list keeps ' per chord", () => {
   assert.deepEqual(s.diagnostics, []);
   assert.equal(s.duration, 4);
 });
+
+test('the portamento amount grades the sweep from _1 to _9', () => {
+  const group = (suffix: string) => compile(`s[220 (330 440 660)${suffix} 880]:1`).events[1];
+  const bare = group('_');
+  const nine = group('_9');
+  const five = group('_5');
+  const one = group('_1');
+  assert.equal(bare.freq.duration, 3, 'a bare _ sweeps the whole group');
+  assert.equal(nine.freq.duration, 3);
+  assert.ok(Math.abs(five.freq.duration - 5 / 3) < 1e-9);
+  assert.ok(Math.abs(one.freq.duration - 1 / 3) < 1e-9);
+  for (const sweep of [bare, nine, five, one]) {
+    assert.equal(sweep.dur, 3, 'the gesture still lasts the three cells');
+    assert.equal(sweep.freq.start, 330);
+    assert.equal(sweep.freq.end, 660);
+  }
+  assert.equal(compile('s[220 (330 440 660)_0 880]:1').diagnostics.length, 1);
+  assert.equal(compile('s[220 ((330 440 660))_5 880]:1').diagnostics.length, 1);
+});
