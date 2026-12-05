@@ -187,16 +187,34 @@ export class AudioEngine {
     return level;
   }
   private lyricsReady(score:CompiledScore){return score.events.every(e=>!e.lyrics||this.lyricBuffers.has(lyricKey(e.lyrics)));}
-  private async prepareLyrics(score:CompiledScore){
-    const phrases=[...new Map(score.events.flatMap(e=>e.lyrics?[[lyricKey(e.lyrics),e.lyrics] as const]:[])).entries()];
-    for(const [index,[key,lyrics]] of phrases.entries()){
-      if(this.lyricBuffers.has(key))continue;
-      this.onVoiceStatus?.(`Voice ${index+1}/${phrases.length} · preparing`);
-      const audio=await this.speech.synthesize(lyrics.text,message=>this.onVoiceStatus?.(`Voice ${index+1}/${phrases.length} · ${message.replace(/^Voice · /,'')}`),lyricSpec(lyrics));
-      const buffer=this.context!.createBuffer(1,audio.samples.length,audio.sampleRate);buffer.getChannelData(0).set(audio.samples);
-      if(this.lyricBuffers.size>=64)this.lyricBuffers.delete(this.lyricBuffers.keys().next().value!);this.lyricBuffers.set(key,buffer);
-      this.lyricEnvelopes.set(key,speechEnvelope(audio.samples,audio.sampleRate));if(this.lyricEnvelopes.size>128)this.lyricEnvelopes.delete(this.lyricEnvelopes.keys().next().value!);
+  private lyricJobs=new Map<string,Promise<void>>();
+  /** Render the score's phrases, earliest first; with until, only those that begin before it. */
+  private async prepareLyrics(score:CompiledScore,until=Infinity){
+    const first=new Map<string,{lyrics:NonNullable<NoteEvent['lyrics']>;t:number}>();
+    for(const e of score.events)if(e.lyrics){const key=lyricKey(e.lyrics),seen=first.get(key);if(!seen||e.t<seen.t)first.set(key,{lyrics:e.lyrics,t:e.t});}
+    const phrases=[...first.entries()].sort((a,b)=>a[1].t-b[1].t),total=phrases.length;
+    for(const [index,[key,{lyrics,t}]] of phrases.entries()){
+      if(t>=until)break;if(this.lyricBuffers.has(key))continue;
+      let job=this.lyricJobs.get(key);
+      if(!job){
+        this.onVoiceStatus?.(`Voice ${index+1}/${total} · preparing`);
+        job=(async()=>{
+          const audio=await this.speech.synthesize(lyrics.text,message=>this.onVoiceStatus?.(`Voice ${index+1}/${total} · ${message.replace(/^Voice · /,'')}`),lyricSpec(lyrics));
+          const buffer=this.context!.createBuffer(1,audio.samples.length,audio.sampleRate);buffer.getChannelData(0).set(audio.samples);
+          if(this.lyricBuffers.size>=64)this.lyricBuffers.delete(this.lyricBuffers.keys().next().value!);this.lyricBuffers.set(key,buffer);
+          this.lyricEnvelopes.set(key,speechEnvelope(audio.samples,audio.sampleRate));if(this.lyricEnvelopes.size>128)this.lyricEnvelopes.delete(this.lyricEnvelopes.keys().next().value!);
+        })().finally(()=>this.lyricJobs.delete(key));
+        this.lyricJobs.set(key,job);
+      }
+      await job;
     }
+  }
+  /** Live start: the phrases of the first seconds first, the rest while the score already plays
+   *  (a phrase that is not ready when its turn comes is skipped this time round). */
+  private prepareLyricsLive(score:CompiledScore){
+    if(!score.events.some(e=>e.lyrics))return Promise.resolve();
+    const background=()=>void this.prepareLyrics(score).then(()=>{if(this.running)this.onVoiceStatus?.('Voices ready');}).catch(error=>{this.lastError=error instanceof Error?error.message:'Voice preparation failed.';});
+    return this.prepareLyrics(score,3).then(background);
   }
 
   context?: AudioContext;private inputStream?:MediaStream;private inputNodes:AudioNode[]=[];private inputChannels:GainNode[]=[];
@@ -496,7 +514,7 @@ export class AudioEngine {
     await this.context.resume();
     if(requestVersion!==this.startVersion)return false;
     try{
-      await this.prepareLyrics(score);
+      await this.prepareLyricsLive(score);
       const samples=score.events.flatMap(e=>[...(e.sample?[e.sample]:[]),...(e.conv?[e.conv]:[])]);
       if(samples.length)await preloadScoreSamples(this.context,samples);
     }catch(error){if(requestVersion!==this.startVersion)return false;throw error;}

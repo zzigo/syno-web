@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compile} from '../src/core/parser';
-import {groundAt,terrainHeight} from '../src/packages/world/terrain';
+import {groundAt,terrainHeightExact as terrainHeight} from '../src/packages/world/terrain';
 import {voxelsAt,voxelAtPoint,cellPitch,seqCells} from '../src/packages/world/voxel';
 import {movePose,moveEvents} from '../src/packages/world/motion';
 const world=(defs:string,body:string)=>{const r=compile(`${defs}\nx[room0[100,30,100] ${body}]`);assert.deepEqual(r.diagnostics.map(d=>d.message),[]);return r;};

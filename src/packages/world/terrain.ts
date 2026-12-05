@@ -35,8 +35,23 @@ function noise2(x:number,z:number,s:number){const xi=Math.floor(x),zi=Math.floor
  const a=hash(xi,zi,s),b=hash(xi+1,zi,s),c=hash(xi,zi+1,s),d=hash(xi+1,zi+1,s);return (a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1;}
 const shape=(wave:TerrainLayer['wave'],phase:number)=>{const u=phase-Math.floor(phase);
  return wave==='s'?Math.sin(2*Math.PI*u):wave==='t'?1-4*Math.abs(u-.5):wave==='a'?2*u-1:u<.5?1:-1;};
-/** Height above the room floor at local (x,z), time t: base + Σ layers, island-masked, crushed. */
+// A still land (no ramps) is sampled once on a lazily filled lattice (≈ 25 cm) and read bilinearly;
+// a crushed one is exact per cell. Physics, figures and the camera read it many times a second.
+const RES=400;
+const latticeByContent=new Map<string,{key:string;n:number;dx:number;dz:number;data:Float32Array;cells?:Map<number,number>}>();
+const lattices=new WeakMap<TerrainSpec,{key:string;n:number;dx:number;dz:number;data:Float32Array;cells?:Map<number,number>}>();
 export function terrainHeight(spec:TerrainSpec,size:Vec3,x:number,z:number,t=0){
+ if(terrainAnimated(spec))return terrainHeightExact(spec,size,x,z,t);
+ const key=size.join(',');let L=lattices.get(spec);
+ if(!L||L.key!==key){const content=key+JSON.stringify([spec.layers,spec.base,spec.height,spec.island,spec.crush]);L=latticeByContent.get(content);if(!L){L={key,n:RES,dx:size[0]/RES,dz:size[2]/RES,data:new Float32Array((RES+1)*(RES+1)).fill(NaN)};latticeByContent.set(content,L);if(latticeByContent.size>6)latticeByContent.delete(latticeByContent.keys().next().value!);}lattices.set(spec,L);}
+ if(spec.crush){const c=spec.crush[0],i=Math.floor(x/c),k=Math.floor(z/c),id=(i+65536)*131072+(k+65536);L.cells??=new Map();let h=L.cells.get(id);if(h===undefined){h=terrainHeightExact(spec,size,x,z,0);L.cells.set(id,h);}return h;}
+ const fx=Math.min(RES,Math.max(0,x/L.dx)),fz=Math.min(RES,Math.max(0,z/L.dz)),i=Math.min(RES-1,Math.floor(fx)),k=Math.min(RES-1,Math.floor(fz)),u=fx-i,v=fz-k;
+ const at=(a:number,b:number)=>{const j=a+(RES+1)*b;let h=L!.data[j];if(Number.isNaN(h)){h=terrainHeightExact(spec,size,a*L!.dx,b*L!.dz,0);L!.data[j]=h;}return h;};
+ const h00=at(i,k),h10=at(i+1,k),h01=at(i,k+1),h11=at(i+1,k+1);
+ return h00*(1-u)*(1-v)+h10*u*(1-v)+h01*(1-u)*v+h11*u*v;
+}
+/** Height above the room floor at local (x,z), time t: base + Σ layers, island-masked, crushed. */
+export function terrainHeightExact(spec:TerrainSpec,size:Vec3,x:number,z:number,t=0){
  if(spec.crush){const c=spec.crush[0];x=(Math.floor(x/c)+.5)*c;z=(Math.floor(z/c)+.5)*c;}
  let h=0;
  for(const L of spec.layers){
@@ -52,6 +67,12 @@ export function terrainHeight(spec:TerrainSpec,size:Vec3,x:number,z:number,t=0){
  h+=spec.base;
  if(spec.crush){const s=spec.crush[1];h=Math.round(h/s)*s;}
  return Math.max(0,Math.min(size[1]-.05,h));
+}
+/** Only the height of the ground under a world point (no slope): for figures and quick tests. */
+export function groundHeight(world:World,roomId:string,x:number,z:number,t=0){
+ const room=world.rooms.find(r=>r.id===roomId);if(!room)return 0;const o=room.origin??[0,0,0];let h=o[1];
+ for(const prop of world.props)if(prop.kind==='terrain'&&prop.room===roomId&&prop.terrain)h=Math.max(h,terrainHeight(prop.terrain,room.size,x-o[0],z-o[2],t)+o[1]);
+ return h;
 }
 /** Ground under a world point: the highest terrain of its room (0 = the floor), the slope there. */
 export function groundAt(world:World,roomId:string,x:number,z:number,t=0):{height:number;slope:number;normal:Vec3;prop?:Prop}{

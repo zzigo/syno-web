@@ -17,7 +17,7 @@
 import type {World,Prop,Vec3} from './model';
 import {worldPoint} from './geometry';
 import {pathPose} from './path-motion';
-import {groundAt} from './terrain';
+import {groundAt,groundHeight} from './terrain';
 import {voxelsAt,cellAt,cellPitch,MATERIAL_OF} from './voxel';
 export interface Push {t:number;v:Vec3}
 export interface MoveSpec {v:Vec3;g:number;bounce:number;drag:number;friction:number;float?:[number,number];kick?:number;push?:Push[];from?:number;to?:number}
@@ -35,7 +35,7 @@ interface Sim {
  bodies:Body[];obstacles:Obstacle[];byIndex:Map<number,number>;
  pos:Float32Array;vel:Float32Array;rest:Uint8Array;n:number;
  impacts:Impact[][];contacts:Contact[][];
- p:Vec3[];v:Vec3[];resting:boolean[];grounded:boolean[];t:number;hasGround:boolean;
+ p:Vec3[];v:Vec3[];resting:boolean[];grounded:boolean[];t:number;hasGround:boolean;hasTerrain:boolean;hasVoxel:boolean;obstacleCache:Map<number,{c:Vec3;moving:boolean;o:Obstacle}>;
  pushes:Live[];liveRev:number;liveApplied:Live[];
 }
 // Live pushes (kick[cam]) are shared by every compiled copy of the world (the engine's and WORLD's),
@@ -55,8 +55,8 @@ function build(world:World):Sim{
   else if(prop.kind==='asset'||prop.kind==='chimera')obstacles.push({index,prop,r:prop.size*.18,capsule:prop.kind==='asset'?prop.size/2-prop.size*.18:0,moving:!!prop.path});
  });
  const sim:Sim={bodies,obstacles,byIndex,pos:new Float32Array(0),vel:new Float32Array(0),rest:new Uint8Array(0),n:0,impacts:bodies.map(()=>[]),contacts:bodies.map(()=>[]),p:[],v:[],resting:[],t:0,
-  grounded:[],hasGround:false,pushes:bodies.flatMap(b=>(b.spec.push??[]).map(p=>({index:b.index,t:p.t,v:p.v}))).sort((a,b)=>a.t-b.t),liveRev:-1,liveApplied:[]};
- sim.hasGround=world.props.some(p=>p.kind==='terrain'||p.kind==='voxel');reset(sim);return sim;
+  grounded:[],hasGround:false,hasTerrain:false,hasVoxel:false,obstacleCache:new Map(),pushes:bodies.flatMap(b=>(b.spec.push??[]).map(p=>({index:b.index,t:p.t,v:p.v}))).sort((a,b)=>a.t-b.t),liveRev:-1,liveApplied:[]};
+ sim.hasGround=world.props.some(p=>p.kind==='terrain'||p.kind==='voxel');sim.hasTerrain=world.props.some(p=>p.kind==='terrain');sim.hasVoxel=world.props.some(p=>p.kind==='voxel');reset(sim);return sim;
 }
 function reset(sim:Sim){
  sim.p=sim.bodies.map(b=>[...b.prop.position] as Vec3);sim.v=sim.bodies.map(b=>[...b.spec.v] as Vec3);sim.resting=sim.bodies.map(()=>false);sim.grounded=sim.bodies.map(()=>false);sim.t=0;sim.n=0;
@@ -82,13 +82,13 @@ function syncLive(sim:Sim){
  if(first<Infinity&&first<sim.t+1e-9)rewind(sim,Math.max(0,Math.floor(first*SAMPLE_RATE)-1));
 }
 const dot=(a:Vec3,b:Vec3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-function obstacleAt(world:World,o:Obstacle,t:number,origin:Vec3):{c:Vec3;vel:Vec3}{
+function obstacleAt(world:World,o:Obstacle,t:number,origin:Vec3,withVelocity=true):{c:Vec3;vel:Vec3}{
  const at=(s:number)=>{const w=o.prop.path?pathPose(world,o.prop,s).position:worldPoint(world,o.prop.room,o.prop.position);return [w[0]-origin[0],w[1]-origin[1],w[2]-origin[2]] as Vec3;};
- const c=at(t);if(!o.moving)return {c,vel:[0,0,0]};const a=at(Math.max(0,t-.05)),b=at(t+.05);return {c,vel:[(b[0]-a[0])/.1,(b[1]-a[1])/.1,(b[2]-a[2])/.1]};
+ const c=at(t);if(!o.moving||!withVelocity)return {c,vel:[0,0,0]};const a=at(Math.max(0,t-.05)),b=at(t+.05);return {c,vel:[(b[0]-a[0])/.1,(b[1]-a[1])/.1,(b[2]-a[2])/.1]};
 }
 function step(world:World,sim:Sim,dt:number){
- const {bodies}=sim,t=sim.t;
- for(const p of [...sim.pushes,...LIVE.pushes])if(p.t>t&&p.t<=t+dt){const b=sim.byIndex.get(p.index);if(b===undefined)continue;const v=sim.v[b];v[0]+=p.v[0];v[1]+=p.v[1];v[2]+=p.v[2];if(p.v[1]!==0||Math.hypot(p.v[0],p.v[2])>0)sim.resting[b]=false;if(LIVE.pushes.includes(p))sim.liveApplied.push(p);}
+ const {bodies}=sim,t=sim.t;sim.obstacleCache.clear();
+ if(sim.pushes.length||LIVE.pushes.length)for(const p of [...sim.pushes,...LIVE.pushes])if(p.t>t&&p.t<=t+dt){const b=sim.byIndex.get(p.index);if(b===undefined)continue;const v=sim.v[b];v[0]+=p.v[0];v[1]+=p.v[1];v[2]+=p.v[2];if(p.v[1]!==0||Math.hypot(p.v[0],p.v[2])>0)sim.resting[b]=false;if(LIVE.pushes.includes(p))sim.liveApplied.push(p);}
  bodies.forEach((body,b)=>{
   const {spec,r,room}=body,p=sim.p[b],v=sim.v[b],surface=spec.g>=0?1:-1;
   if(!sim.resting[b])v[1]-=spec.g*dt;
@@ -112,10 +112,10 @@ function step(world:World,sim:Sim,dt:number){
     if(-vn>.35){for(let k=0;k<3;k++)v[k]-=(1+spec.bounce)*vn*n[k];sim.impacts[b].push({t,speed:-vn,axis:4,side:-1,position:[...p] as Vec3,...impact});}
     else for(let k=0;k<3;k++)v[k]-=vn*n[k];
    };
-   const ground=groundAt(world,body.prop.room,p[0]+o[0],p[2]+o[2],t);
-   if(ground.prop){const floor=ground.height-o[1];if(p[1]-r<floor){p[1]=floor+r;contact(ground.normal,{with:world.props.indexOf(ground.prop)});}}
+   if(sim.hasTerrain&&p[1]-r<groundHeight(world,body.prop.room,p[0]+o[0],p[2]+o[2],t)-o[1]){
+    const ground=groundAt(world,body.prop.room,p[0]+o[0],p[2]+o[2],t);if(ground.prop){p[1]=ground.height-o[1]+r;contact(ground.normal,{with:world.props.indexOf(ground.prop)});}}
    for(const [vi,vp] of world.props.entries()){
-    if(vp.kind!=='voxel'||!vp.voxel||vp.room!==body.prop.room)continue;const c=vp.voxel.cell,g=voxelsAt(world,vp,t);
+    if(!sim.hasVoxel)break;if(vp.kind!=='voxel'||!vp.voxel||vp.room!==body.prop.room)continue;const c=vp.voxel.cell,g=voxelsAt(world,vp,t);
     for(let x=Math.floor((p[0]-r)/c);x<=Math.floor((p[0]+r)/c);x++)for(let y=Math.floor((p[1]-r)/c);y<=Math.floor((p[1]+r)/c);y++)for(let z=Math.floor((p[2]-r)/c);z<=Math.floor((p[2]+r)/c);z++){
      const m=cellAt(g,x,y,z);if(!m)continue;
      const q:Vec3=[Math.max(x*c,Math.min((x+1)*c,p[0])),Math.max(y*c,Math.min((y+1)*c,p[1])),Math.max(z*c,Math.min((z+1)*c,p[2]))],d:Vec3=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],dist=Math.hypot(...d);
@@ -128,7 +128,11 @@ function step(world:World,sim:Sim,dt:number){
   }
   // What stands in the room: spheres and cubes (immovable), figures (a walking one kicks).
   for(const o of sim.obstacles){
-   if(o.prop.room!==body.prop.room)continue;const {c,vel}=obstacleAt(world,o,t,body.origin);
+   if(o.prop.room!==body.prop.room)continue;
+   let seen=sim.obstacleCache.get(o.index);if(!seen){seen={c:obstacleAt(world,o,t,[0,0,0],false).c,moving:o.moving,o};sim.obstacleCache.set(o.index,seen);}
+   const c:Vec3=[seen.c[0]-body.origin[0],seen.c[1]-body.origin[1],seen.c[2]-body.origin[2]];
+   if(Math.abs(p[0]-c[0])>r+o.r+.05||Math.abs(p[2]-c[2])>r+o.r+.05)continue;
+   const vel=o.moving?obstacleAt(world,o,t,body.origin,true).vel:[0,0,0] as Vec3;
    const q:Vec3=o.capsule?[c[0],Math.min(c[1]+o.capsule,Math.max(c[1]-o.capsule,p[1])),c[2]]:c,d:Vec3=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],dist=Math.hypot(...d),reach=r+o.r;
    if(dist>=reach||dist<1e-9)continue;const n=d.map(x=>x/dist) as Vec3,rel:Vec3=[v[0]-vel[0],v[1]-vel[1],v[2]-vel[2]],vn=dot(rel,n);
    for(let k=0;k<3;k++)p[k]=q[k]+n[k]*reach;
@@ -159,7 +163,17 @@ function advance(world:World,sim:Sim,t:number){
   if(sim.n%12===0)sim.bodies.forEach((_,b)=>{if(!sim.resting[b]&&!sim.grounded[b])return;const h=Math.hypot(sim.v[b][0],sim.v[b][2]);if(h>.03)sim.contacts[b].push({t:sim.t,speed:h});});
  }
 }
-function simOf(world:World){let sim=cache.get(world);if(!sim){sim=build(world);cache.set(world,sim);}return sim;}
+// A recompile that leaves the world as it was (a music edit) keeps its flight: simulations are also
+// kept by content, so live coding does not pay for the physics again.
+const byContent=new Map<string,Sim>();
+function simOf(world:World){
+ let sim=cache.get(world);if(sim)return sim;
+ const key=JSON.stringify([world.rooms,world.props.map(({sound:_s,listen:_l,parts:_p,...rest})=>rest)]);
+ sim=byContent.get(key);
+ if(!sim){sim=build(world);byContent.set(key,sim);if(byContent.size>6)byContent.delete(byContent.keys().next().value!);}
+ else{byContent.delete(key);byContent.set(key,sim);}
+ cache.set(world,sim);return sim;
+}
 export interface MovePose {position:Vec3;velocity:Vec3}
 /** Where a body is at score time t (world coordinates), and how fast it moves. */
 export function movePose(world:World,prop:Prop,time:number):MovePose{

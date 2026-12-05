@@ -206,6 +206,7 @@
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
     {name:'Cycle zen states 1–5 · normal / fold / fold+code / world / world+code',key:'Ctrl ⇧ Z',run:toggleInfo},
+    ...['normal editor','FOLD full screen','FOLD + code','WORLD full screen','WORLD + code'].map((name,i)=>({name:`View ${i+1} · ${name}`,key:`Ctrl ⇧ ${i+1}`,run:()=>setZen(i)})),
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -271,6 +272,8 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
       const emptyMode=emptyEditorShortcut(e);
       if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
+      // Ctrl+Shift+1…5: the five view states directly (1 normal · 2 FOLD · 3 FOLD+code · 4 WORLD · 5 WORLD+code).
+      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&e.shiftKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setZen(Number(e.code.slice(5))-1);return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.shiftKey&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;toggleInfo();}return;}
       const mixAction=mixerShortcut(e);
       if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
