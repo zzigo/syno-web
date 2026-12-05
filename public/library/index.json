@@ -1712,5 +1712,13 @@
     "category": "World",
     "loop": true,
     "seed": 3181
+  },
+  {
+    "name": "29 · LATENSAL, a film",
+    "detail": "two minutes: English and Norwegian, terrain outside and a hall inside, @varda @godard @tarkovsky cameras, diegetic and extra-diegetic music, blackouts, one second of silence, title plate and credits",
+    "file": "world/29-Latensal.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
   }
 ]

@@ -120,14 +120,14 @@
       const playing=engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
       // Film time follows the score cycle (cam, clips, paths, view, credits restart with each loop); Sims stay continuous.
       const cycle=session.score.diagnostics.length?0:session.score.duration;
-      const time=playing?engine.audibleCycleTime:(world.camera||world.credits||world.env)&&cycle>0?previewTime%cycle:previewTime,simsTime=playing?engine.audibleTime:0;
+      const time=playing?engine.audibleCycleTime:(world.camera||world.credits||world.opening||world.env)&&cycle>0?previewTime%cycle:previewTime,simsTime=playing?engine.audibleTime:0;
       const shot=directed?directedFrame(world,time,seed):undefined;
       // view[]: whole-frame image processes on the same clock (light, blur, contrast, colour, invert, strobe).
       // env[]: sky behind the frame, light offset stacked on view[].
       const env=world.env?envLight(world,time):undefined;
       const state=world.view||env?withEnv(viewState(world,time),env):undefined;
       if(state&&state.d>0&&turbulence&&displacement){turbulence.setAttribute('seed',String(disruptionSeed(time)));displacement.setAttribute('scale',(state.d*60).toFixed(1));}
-      const credit=world.credits?creditsAt(world,time):undefined;if(credit||creditFrame)creditFrame=credit;
+      const credit=world.credits||world.opening?creditsAt(world,time):undefined;if(credit||creditFrame)creditFrame=credit;
       const sky=env?(credit?'#000':skyColour(env)):'';if(sky!==lastSky){lastSky=sky;viewport.style.background=sky;}
       const filter=credit?'brightness(0)':state?viewFilter(state,disruptId):'none';
       if(filter!==lastFilter){lastFilter=filter;for(const target of [canvas,webglCanvas])target.style.filter=filter==='none'?'':filter;}

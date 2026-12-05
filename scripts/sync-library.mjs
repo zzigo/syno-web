@@ -37,6 +37,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['world/26-Kick.syn','26 · kick','bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]'],
   ['world/27-Terrain.syn','27 · terrain','the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope'],
   ['world/28-Voxel.syn','28 · voxel','a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies'],
+  ['world/29-Latensal.syn','29 · LATENSAL, a film','two minutes: English and Norwegian, terrain outside and a hall inside, @varda @godard @tarkovsky cameras, diegetic and extra-diegetic music, blackouts, one second of silence, title plate and credits'],
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
   ['rhythm/14-Strudel-layers.syn','14 · Strudel layers','Remote GitHub strudel.json repository samples / parallel polyphonic layer comma'],

@@ -23,6 +23,8 @@ export function viewState(world:World,time:number):ViewState{
 }
 /** Credits run after the film: base end (score or cam) + pause; the frame goes black under them. */
 export function creditsAt(world:World,time:number){
+ // A title plate at the opening, over black, on the score clock.
+ const opening=world.opening;if(opening&&time>=opening.start!&&time<opening.start!+opening.duration){const local=time-opening.start!,page=Math.min(opening.pages.length-1,Math.floor(local/opening.rate));return {credits:opening,progress:local/opening.duration,page,pageTime:local-page*opening.rate};}
  const credits=world.credits;if(!credits||credits.start===undefined)return undefined;
  const period=credits.start+credits.duration,t=((Math.max(0,time)%period)+period)%period;
  if(t<credits.start)return undefined;const local=t-credits.start;

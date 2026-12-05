@@ -42,3 +42,14 @@ test('errors name the missing phrase and the missing source',()=>{
   assert.match(compile('x[room0[9,9,9] voxel[room0,.5,material[wood]]]').diagnostics[0].message,/needs a source/);
   assert.match(compile("x[room0[9,9,9] voxel[room0,.5,life[B5/S5'2]]]").diagnostics[0].message,/fill/);
 });
+import {creditsAt} from '../src/packages/world/view-fx';
+test('credits[title…] is a title plate at the opening; the film integrates it all',()=>{
+  const r=compile(readFileSync('library/world/29-Latensal.syn','utf8'));assert.deepEqual(r.diagnostics,[]);const w=r.world!;
+  assert.equal(w.opening?.start,.5);assert.equal(creditsAt(w,1)?.credits,w.opening);assert.equal(creditsAt(w,3.2)?.page,1);assert.equal(creditsAt(w,10),undefined);
+  assert.ok(w.credits!.start!>=120&&creditsAt(w,w.credits!.start!+2)?.credits===w.credits);
+  // one second of silence: nothing sounds in the land between 78 and 79 but the voice over
+  const owner=(id:number|undefined)=>{let g=16;while(id!==undefined&&g--){const b=r.outputBuses[id];if(b?.worldProp!==undefined)return w.props[b.worldProp];id=b?.parent;}return undefined;};
+  const audible=r.events.filter(e=>e.t<79&&e.t+e.dur>78&&e.volume.start>0&&!e.lyrics&&owner(e.outputBus)?.room!=='room1');
+  assert.deepEqual(audible.map(e=>e.t),[]);
+  assert.ok(!r.feedback.some(c=>c.t<79&&c.t+c.dur>78));
+});

@@ -27,13 +27,14 @@ export const VIEW_CONTROLS={v:[0,4,1],f:[0,40,0],x:[0,4,1],s:[0,4,1],c:[-360,360
 export type ViewControl=keyof typeof VIEW_CONTROLS;
 export interface ViewSegment {control:ViewControl;at:number;from:number;to:number;seconds:number}
 export const MAX_VIEW_SEGMENTS=128;
-/** credits[scroll'1,1.4 / static'1,3 — lines: role, name · a title · caption, logo-<a, b>]; blank line = new screen. */
+/** credits[scroll'1,1.4 / static'1,3 — lines: role, name · a title · caption, logo-<a, b>]; blank line = new screen.
+ *  credits[title'.5,2.5 …]: a title plate at the opening — static screens from .5 s, 2.5 s each, over black. */
 export interface CreditLine {title?:string;role?:string;name?:string;logos?:string[]}
-export interface Credits {mode:'scroll'|'static';pause:number;rate:number;pages:CreditLine[][];start?:number;duration:number}
+export interface Credits {opening?:boolean;mode:'scroll'|'static';pause:number;rate:number;pages:CreditLine[][];start?:number;duration:number}
 export const MAX_CREDIT_LINES=64;
 export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   const lines=body.replace(/\r/g,'').split('\n');let head=lines.shift()!.trim();
-  const mode=/^scroll\b/.test(head)?'scroll':'static';head=head.replace(/^(scroll|static)\b/,'').trim();
+  const opening=/^title\b/.test(head),mode=/^scroll\b/.test(head)?'scroll':'static';head=head.replace(/^(scroll|static|title)\b/,'').trim();
   let pause=1,rate=mode==='scroll'?1.4:3;
   const timing=head.match(/^(?:'((?:\d+(?:\.\d*)?|\.\d+)))?(?:,((?:\d+(?:\.\d*)?|\.\d+)))?/);
   if(timing?.[1]!==undefined)pause=Number(timing[1]);if(timing?.[2]!==undefined)rate=Number(timing[2]);
@@ -51,6 +52,7 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   }
   if(!pages.at(-1)!.length)pages.pop();if(!pages.length)fail('credits[] needs at least one line.');
   const total=pages.reduce((sum,page)=>sum+page.length,0);
+  if(opening)return {opening,mode,pause,rate,pages,start:pause,duration:pages.length*rate};
   return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
 }
 export interface Prop { terrain?: import('./terrain').TerrainSpec; voxel?: import('./voxel').VoxelSpec; move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'|'terrain'|'voxel'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
@@ -61,7 +63,7 @@ import {MOVE_DEFAULTS,MOVE_LIMITS} from './motion';
 import {TERRAIN_MATERIALS} from './terrain';
 import {VOXEL_MATERIALS} from './voxel';
 
-export interface World { rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
+export interface World { opening?:Credits; rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
   constructor(public from:number, public to:number, message:string){super(message);}
 }
@@ -75,7 +77,7 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   let p=from;
   const rooms=new Map<string,Room>(), declared=new Set<string>(), props:Prop[]=[];
   let player:Player|undefined,hearing:World['hearing'],generation:World['generation'];
-  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];let env:World['env'];let credits:World['credits'];const shotTargets:{target:string;from:number;to:number}[]=[];
+  let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];let env:World['env'];let credits:World['credits'];let opening:World['opening'];const shotTargets:{target:string;from:number;to:number}[]=[];
   const defaults:{room:string;position:Vec3;spawn:boolean}[]=[];
   const defaultPosition=(room:string,spawn=false):Vec3=>{const position:Vec3=[0,0,0];defaults.push({room,position,spawn});return position;};
   const fail=(message:string):never=>{throw new WorldError(p,Math.min(source.length,p+1),message);};
@@ -158,9 +160,11 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
       p++;if(!shots.length)fail('cam[] needs at least one shot.');continue;
     }
     if(id==='credits'){
-      if(credits)fail('Declare credits[] once per world.');expect('[');const start=p;
+      expect('[');const start=p;
       let depth=1;while(p<source.length){if(source[p]==='[')depth++;else if(source[p]===']'&&--depth===0)break;p++;}if(p>=source.length)fail('Close credits[] with ].');
-      credits=parseCredits(source.slice(start,p),fail);p++;continue;
+      const parsed=parseCredits(source.slice(start,p),fail);p++;
+      if(parsed.opening){if(opening)fail('Declare one credits[title…] per world.');opening=parsed;}else{if(credits)fail('Declare credits[] once per world (and one credits[title…]).');credits=parsed;}
+      continue;
     }
     if(id==='env'){
       // env[sunrise'10 sunshine'30 sunset'15 night'25]: environments in order on the score clock.
@@ -304,5 +308,5 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
   // Resolve omitted locations after every room declaration, including forward references.
   for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
-  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(env?{env}:{}),...(credits&&CREDITS_ENABLED?{credits}:{}),...(generation?{generation}:{})},to:p};
+  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(env?{env}:{}),...(credits&&CREDITS_ENABLED?{credits}:{}),...(opening&&CREDITS_ENABLED?{opening}:{}),...(generation?{generation}:{})},to:p};
 }

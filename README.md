@@ -1196,7 +1196,7 @@ x[hear[24,2] L[2:F/90 F&gt;F[+F]F[-F]F,6,3,1] sphere[room1[1.5,1.5,1.5],.4,sound
 
   Role, Name
   with the support of, logo-&lt;syno&gt;
-]</pre><p><b>credits[static'pause,seconds …]</b> or <b>scroll</b> start after the music and cam[] end, plus the pause; the score lasts through them over a black frame. Lines: a title, <code>role, name</code>, or <code>caption, logo-&lt;a, b&gt;</code>; a blank line starts a new screen. Logos come from the shared brand registry; an anonymous build carries only neutral logos. Library → World 13–17 teach view[] and credits[] one step at a time.</p>
+]</pre><p><b>credits[static'pause,seconds …]</b> or <b>scroll</b> start after the music and cam[] end, plus the pause; the score lasts through them over a black frame. Lines: a title, <code>role, name</code>, or <code>caption, logo-&lt;a, b&gt;</code>; a blank line starts a new screen. Logos come from the shared brand registry; an anonymous build carries only neutral logos. <code>credits[title'.5,2.5 …]</code> is a title plate at the opening: static screens from .5 s, 2.5 s each, over black, while the score already sounds; it may sit beside the closing credits[]. Library → World 13–17 teach view[] and credits[] one step at a time.</p>
 
 </details>
 
