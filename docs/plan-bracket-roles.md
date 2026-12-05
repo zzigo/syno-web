@@ -1,8 +1,11 @@
 # Plan · bracket roles: alternation, repetition and subdivision
 
-Status: **design + partial implementation** (2026-12-05). `| … |` alternation and
-`[ … ]N` subdivision repetition are live; the `( )` split below is the next
-commit and needs the Library migration.
+Status: **implemented** (2026-12-05). `| … |` alternation, `[ … ]N` subdivision
+repetition and `( … )N` sibling repetition are live. The Library migration
+replaced 17 `( … )N` groups in 13 files with `[ … ]N`; 512 files were compared
+against the previous event streams with zero differences. `( … )` without a
+count still groups/subdivides one slot. The nested-mode question is parked
+(not a priority).
 
 ## Implemented now
 
@@ -38,7 +41,7 @@ grouping bracket and the repetition bracket.
 | `[a b]` | subdivision cell |
 | `[a b]N` | subdivision cell, contents repeated N times |
 | `(a b)` | grouping (one subdivision), no count |
-| `(a b)N` | **repetition without subdivision**: the contents repeat as siblings, each with its own slot |
+| `(a b)N` | **repetition without subdivision**: the contents repeat as siblings, each with its own slot (implemented) |
 | top-level `( … )N` | unchanged: N executions over time |
 
 Example:

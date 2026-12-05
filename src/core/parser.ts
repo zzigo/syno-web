@@ -1,6 +1,8 @@
 import {readCamMod,isEntitySource,type CamMod,type CamTarget} from './cam-signals';
 import {foleyScore,FOLEY_MATERIALS} from '../packages/world/foley';
 import {performedWorld} from '../packages/world/motion';
+import {terrainLayers} from '../packages/world/terrain';
+import {seqCells,gridDims,scanScore} from '../packages/world/voxel';
 import {parseControl,controlValue,controlRamp,controlRate,type ControlExpr,type ControlContext,type ControlLibrary} from './control-functions';
 import {ENV_PRESETS,type EnvName} from '../packages/world/env-presets';
 import {DEFAULT_SPEC,DEFAULT_VOICE,PROSODY,lyricVoiceTag,parseLang,parseVoice,resolveVoice,type Prosody,type VoiceLang} from './voices';
@@ -888,6 +890,7 @@ class Reader {
           subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,')',frequencyMode,clef,noteOctave,degreeOctave);
           count=this.number(false)??1;
         }
+        const closeParen=this.text.lastIndexOf(')',this.p);
         const repeated:Cell[]=[];
         for(let r=0;r<count;r++)repeated.push(...subSeq.cells);
         cell={children:repeated,...(legato?{legato:true}:{})};
@@ -900,9 +903,40 @@ class Reader {
           if(grade>='1'&&grade<='9'){this.p++;cell.portamentoAmount=Number(grade)/9;}
           else cell.portamentoAmount=1;
         }
+        // (a b)N repeats its contents as siblings, without subdividing.
+        if(!legato&&!cell.portamento&&count>1&&!(subSeq.layers?.length&&subSeq.layers.length>1)){
+          if(this.trace)(this.trace.expandGroups??=[]).push({open:cellFrom,close:closeParen});
+          if(repeated.length)repeated[0].gap=Math.max(repeated[0].gap??0,gap);
+          for(const child of repeated)cells.push(child);
+          if(cells.length>128)this.error('At most 128 cells per sequence layer.');
+          if(this.peek()!==closeChar&&!/[\s,]/.test(this.peek()))this.error('Separate sequence values with spaces.');
+          continue;
+        }
         if(cell.portamento||cell.legato)this.validateConnectedGroup(cell.children??[]);
       }
-      else if(this.peek()==='"'||this.peek()==="'"){
+      else if(this.peek()==='"'){
+        const close=this.text.indexOf('"',this.p+1);
+        if(close<0)this.error('Close the quoted group with ".');
+        const content=this.text.slice(this.p+1,close);
+        const looksLikeSample=/[/.:]/.test(content)||/^https?:/i.test(content)||!content.trim().includes(' ');
+        if(looksLikeSample){
+          this.p=close+1;
+          const name=content.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
+          cell={sample:{url:content,name}};
+        }else{
+          const subSeq=this.sequence(depth+1,clef==='degree',legacy,clef==='chord',strictPitch,'"',frequencyMode,clef,noteOctave,degreeOctave);
+          let portamento=false,amount=0;
+          if(this.peek()==='_'){
+            this.p++;portamento=true;
+            if(this.peek()==='0')this.error('Portamento amount is _1…_9, or a bare _ for the minimum glide.');
+            const grade=this.text[this.p];
+            if(grade>='1'&&grade<='9'){this.p++;amount=Number(grade)/9;}else amount=1/16;
+          }
+          cell={children:subSeq.cells,...(portamento?{portamento:true,portamentoAmount:amount,glide:true}:{legato:true})};
+          this.validateConnectedGroup(cell.children??[]);
+        }
+      }
+      else if(this.peek()==="'"){
         const q=this.peek();this.p++;const end=this.text.indexOf(q,this.p);if(end<0)this.error('Close the string quote with '+q+'.');
         const str=this.text.slice(this.p,end);this.p=end+1;
         const name=str.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
@@ -2534,7 +2568,7 @@ function builtinEnvDefinition(name:EnvName,range:Range){
   relocate(nodes);
   return nodes.find((node):node is Ast&{kind:'definition'}=>node.kind==='definition')!;
 }
-export interface CompileTrace { sequenceDurations?: number[] }
+export interface CompileTrace { sequenceDurations?: number[]; expandGroups?: { open: number; close: number }[] }
 export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false, trace?: CompileTrace): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
   const canonical = /!sx(?:\s|$)/.test(stripped)?stripped.trim():stripped.trim().replace(/\s+/g,' ');
@@ -3599,9 +3633,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           lastSlotEvents = noteLeaf?.staccato ? [] : slotSlice;
         }
-        const connectedGroups=new Map<number,{kind:'portamento'|'legato';end:number;amount?:number;events:NoteEvent[]}>();
+        const connectedGroups=new Map<number,{kind:'portamento'|'legato'|'glide';end:number;amount?:number;events:NoteEvent[]}>();
         for(const event of result.events.slice(first)){
-          const tag=(event as unknown as {connect?:{id:number;kind:'portamento'|'legato';end:number;amount?:number}}).connect;
+          const tag=(event as unknown as {connect?:{id:number;kind:'portamento'|'legato'|'glide';end:number;amount?:number}}).connect;
           if(!tag)continue;
           delete (event as unknown as {connect?:unknown}).connect;
           const group=connectedGroups.get(tag.id)??{kind:tag.kind,end:tag.end,...(tag.amount!==undefined?{amount:tag.amount}:{}),events:[]};
@@ -3613,7 +3647,21 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           const head=notes[0],last=notes.at(-1)!;
           const span=Math.max(.001,group.end-head.t);
           const final=(event:NoteEvent)=>event.freq.end!==undefined?event.freq.end:event.freq.start;
-          if(group.kind==='portamento'){
+          if(group.kind==='glide'){
+            const amount=Math.max(0,Math.min(1,group.amount??0));
+            const points:{time:number;value:number}[]=[];
+            const push=(time:number,value:number)=>{const previous=points.at(-1);if(previous&&Math.abs(previous.time-time)<1e-9)previous.value=value;else points.push({time,value});};
+            const first=notes[0];push(0,first.freq.start);
+            for(let i=1;i<notes.length;i++){
+              const note=notes[i],at=note.t-head.t,value=note.freq.start,previous=notes[i-1],previousAt=previous.t-head.t;
+              if(amount<=0){push(at,value);continue;}
+              // Glide INTO the note: start a little before its onset and reach
+              // its pitch at the onset, so the written rhythm is untouched.
+              push(Math.max(0,at-amount*(at-previousAt)),previous.freq.start);
+              push(at,value);
+            }
+            head.dur=span;head.freq={start:points[0].value,end:points.at(-1)!.value,duration:span,points};
+          }else if(group.kind==='portamento'){
             const amount=Math.max(0,Math.min(1,group.amount??1));
             head.dur=span;head.freq={start:head.freq.start,end:final(last),duration:Math.max(.001,span*amount)};
           }else{
@@ -3973,17 +4021,41 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     {const names=new Set((result.world?.props??[]).map(p=>p.name).filter(Boolean));
      for(const m of [...result.events.flatMap(e=>e.camMods??[]),...result.feedback.flatMap(c=>c.camMods??[])])
       if(isEntitySource(m.source)&&!names.has(m.source))fail({from:m.from??0,to:m.to??1},`@${m.source}.${m.signal}: no entity named ${m.source} in x[] (add name[${m.source}]).`);}
+    // terrain[] and voxel[]: their phrases are compiled like any phrase and read in space.
+    if(result.world){
+      const definitions=[...defs.values()].map(d=>source.slice(d.from,d.to)).join('\n'),phrases=new Map<string,NoteEvent[]>();
+      const phrase=(name:string,range:Range,what:string)=>{
+        if(!defs.has(name))fail(range,`${what}: ${name} is not a named expression (define ${name}=(…) before x[]).`);
+        if(!phrases.has(name)){const r=compile(definitions+'\n'+name,result.seed);if(r.diagnostics.length)fail(range,`${what}: ${r.diagnostics[0].message}`);phrases.set(name,r.events);}
+        return phrases.get(name)!;};
+      for(const prop of result.world.props){
+        if(prop.terrain){const t=prop.terrain;t.layers=terrainLayers(phrase(t.expression,t,'terrain['+t.expression+']'),result.seed);if(!t.layers.length)fail(t,`terrain[${t.expression}]: its phrase has no s, t, a, q or n voices to read as relief.`);}
+        if(prop.voxel){const v=prop.voxel,room=result.world.rooms.find(r=>r.id===prop.room)!;
+          if(v.seq)v.seq.cells=seqCells(phrase(v.seq.name,v,'voxel seq['+v.seq.name+']'),v,v.seq.per,gridDims(v,room.size)[2]);
+          if(v.terrain){const events=phrase(v.terrain.name,v,'voxel terrain['+v.terrain.name+']');v.terrain.spec={expression:v.terrain.name,base:0,island:0,material:v.material,layers:terrainLayers(events,result.seed),from:v.from,to:v.to};}}
+      }
+    }
+    // scan[]: a plane sweeps each voxel grid and plays the cells it crosses, on the grid (DBAP).
+    if(result.world)for(const [index,prop] of result.world.props.entries()){
+      if(!prop.voxel?.scan)continue;
+      const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,horizon=Math.max(scoreEnd>.5?scoreEnd:prop.voxel.scan.seconds*4,camEnd);
+      const text=scanScore(result.world,prop,horizon,result.seed);if(!text)continue;
+      let nodes:Ast[];try{nodes=new Reader(text).nodes();}catch(error){fail(prop.voxel,'scan[]: '+(error instanceof Error?error.message:String(error)));}
+      const range={from:prop.voxel.from,to:prop.voxel.to},firstBus=result.outputBuses.length;
+      emit([{kind:'bus',nodes:nodes!,effects:[],...range}],0,[],undefined,1,false);result.outputBuses[firstBus].worldProp=index;
+    }
     // foley[]: the impacts and rolls of move[] bodies, written in syNo and placed on the body (DBAP follows it).
     if(result.world)for(const [index,prop] of result.world.props.entries()){
-      if(!prop.foley||!prop.move)continue;
-      if(!FOLEY_MATERIALS.includes(prop.foley.material)&&!defs.has(prop.foley.material))fail(prop.foley,`foley[${prop.foley.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
+      if(!prop.move||(!prop.foley&&!result.world.props.some(q=>q.kind==='voxel')))continue; // without foley a body still strikes note blocks
+      if(prop.foley&&!FOLEY_MATERIALS.includes(prop.foley.material)&&!defs.has(prop.foley.material))fail(prop.foley,`foley[${prop.foley.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
       if(performedWorld(result.world))continue; // performed (kick[cam]): WORLD plays the foley live
       const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,horizon=Math.max(scoreEnd>.5?scoreEnd:60,camEnd);
-      const text=foleyScore(prop,result.world,horizon,defs.has(prop.foley.material)?prop.foley.material:undefined);
-      if(text===undefined)fail(prop.foley,`foley[${prop.foley.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
+      const where={from:prop.foley?.from??prop.move.from??0,to:prop.foley?.to??prop.move.to??1};
+      const text=foleyScore(prop,result.world,horizon,prop.foley&&defs.has(prop.foley.material)?prop.foley.material:undefined);
+      if(text===undefined)fail(where,`foley[${prop.foley?.material}]: use ${FOLEY_MATERIALS.join(', ')}, or the name of an expression defined before x[].`);
       if(!text)continue;
-      let nodes:Ast[];try{nodes=new Reader(text).nodes();}catch(error){fail(prop.foley,'foley[]: '+(error instanceof Error?error.message:String(error)));}
-      const range={from:prop.foley.from,to:prop.foley.to},firstBus=result.outputBuses.length;
+      let nodes:Ast[];try{nodes=new Reader(text).nodes();}catch(error){fail(where,'foley[]: '+(error instanceof Error?error.message:String(error)));}
+      const range=where,firstBus=result.outputBuses.length;
       emit([{kind:'bus',nodes:nodes!,effects:[],...range}],0,[],undefined,1,false);
       result.outputBuses[firstBus].worldProp=index;
     }
@@ -4021,6 +4093,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (!(e instanceof SyntaxIssue)) throw e;
     return { ...result, world:undefined, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
   }
+}
+/** Tooling: source positions of `( … )N` groups that now expand as siblings. */
+export function sequenceExpandGroups(source: string, seed = 3181): { open: number; close: number }[] {
+  const trace: CompileTrace = {};
+  compile(source, seed, 0, 0, false, trace);
+  return trace.expandGroups ?? [];
 }
 /** Tooling: source positions of the `'` durations that now mean a sequence total. */
 export function sequenceDurationMarks(source: string, seed = 3181): number[] {

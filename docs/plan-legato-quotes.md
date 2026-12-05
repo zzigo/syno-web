@@ -1,7 +1,9 @@
 # Plan · legato with quotes, and free brackets for Strudel-style rhythm
 
-Status: **design only** (2026-12-05). No parser or Library change yet; this is
-the table to approve before the next coding round.
+Status: **implemented** (2026-12-05): `"…"` legato, `"…"_` minimum glide and
+`"…"_1…_9` graded per-transition glides. `(( … ))` and `( … )_` remain aliases.
+The sample-URL disambiguation is active (quoted groups with spaces are legato;
+a quoted single token stays a sample).
 
 ## 1. Proposed legato / portamento spelling
 
@@ -36,9 +38,9 @@ Two possible behaviours for `"…"_N`:
   intermediate notes are heard and the rhythm is untouched. `_9` is a fully
   connected line through all the written notes.
 
-B is the one that matches “legato simple / portamento ínfimo / sin modificar
-la duración ni el ritmo”. A remains available through `( … )_N` during the
-trial.
+B is implemented: the glide starts before each onset and reaches the note at
+its onset, so the written rhythm is untouched. A remains available through
+`( … )_N` during the trial.
 
 ## 2. Strudel / Tidal vs syNo
 
