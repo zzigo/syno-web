@@ -205,6 +205,8 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .syno-arp-number{color:#d8b079}
 .syno-arp-order{color:#cfa975}
 .syno-arp-random{color:#ffe7ad}
+.syno-arp-unit{color:#e7b26b}
+.syno-arp-count{color:#c99b63}
 
 /* Zen states: hide dock groups, or float one full frame (and optionally the code over it). */
 .zen-none{display:none!important}

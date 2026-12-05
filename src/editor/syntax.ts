@@ -28,6 +28,42 @@ function maskBracketComments(body: string): string {
   return out;
 }
 
+/** Amber family for a per-cell arp: the operator, its interval values and its
+ *  subfunctions (loop, unit, count, random) each keep a distinct shade. */
+function cellArpSpans(from: number, text: string): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [];
+  if (!/^'arp/i.test(text)) return spans;
+  const push = (a: number, b: number, cls: string) => { if (b > a) spans.push({ from: from + a, to: from + b, cls }); };
+  push(0, 4, 'syno-arp');
+  let i = 4;
+  if (text[i] === 'l') { push(i, i + 1, 'syno-arp-mode'); i++; }
+  if (text[i] === '[') {
+    push(i, i + 1, 'syno-punctuation'); i++;
+    while (i < text.length && text[i] !== ']') {
+      if (/[0-9-]/.test(text[i])) {
+        const start = i; if (text[i] === '-') i++;
+        while (i < text.length && /[0-9]/.test(text[i])) i++;
+        push(start, i, 'syno-arp-number');
+      } else i++;
+    }
+    if (text[i] === ']') { push(i, i + 1, 'syno-punctuation'); i++; }
+  } else {
+    const start = i; if (text[i] === '-') i++;
+    while (i < text.length && /[0-9]/.test(text[i])) i++;
+    push(start, i, 'syno-arp-number');
+  }
+  if (text[i] === 'l') { push(i, i + 1, 'syno-arp-mode'); i++; }
+  if (text[i] === "'") {
+    const start = i; i++;
+    if (text[i] === '/') { i++; while (i < text.length && /[0-9]/.test(text[i])) i++; }
+    else if (text[i] === 'n' || text[i] === 'b') { i++; while (i < text.length && /[0-9.]/.test(text[i])) i++; }
+    else { while (i < text.length && /[0-9.]/.test(text[i])) i++; }
+    push(start, i, 'syno-arp-unit');
+  }
+  if (text[i] === ')') { const start = i; i++; while (i < text.length && /[0-9]/.test(text[i])) i++; push(start, i, 'syno-arp-count'); }
+  if (text[i] === '?') { push(i, i + 1, 'syno-arp-random'); i++; }
+  return spans;
+}
 export function sequenceTokens(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const hydras = [...hydraRanges(source),...worldRanges(source)];
@@ -70,6 +106,16 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
         spans.push({ from: qAt + 1, to: bStart, cls: 'syno-number' });
       }
       spans.push({ from: bStart, to: bStart + 1, cls: 'syno-clef' });
+      const arpAt = body.indexOf("'");
+      if (arpAt >= 0 && /^'arp/i.test(body.slice(arpAt).trimStart())) {
+        const start = bStart + 1 + arpAt;
+        const text = rawBody.slice(arpAt);
+        const hasClose = text.endsWith("'");
+        const arpText = hasClose ? text.slice(0, -1) : text;
+        spans.push(...cellArpSpans(start, arpText));
+        if (hasClose) spans.push({ from: start + arpText.length, to: start + arpText.length + 1, cls: 'syno-punctuation' });
+        return;
+      }
       for (const m of body.matchAll(/(f\[[aeiou\s,]+\]|fh|fb)|((?<=o)[a-gA-G][#b]?-?\d+(?:\.\d+)?)|(-?(?:\d+(?:\.\d*)?|\.\d+))|([vX])|(~)|(\.(?!\d))|([opfdrihwe'])|([staqk])|([:*/+><,\[\]-])/g)) {
         const tok = m[0];
         const at = bStart + 1 + m.index!;
@@ -142,6 +188,14 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
       const tokenAt = bStart + 1 + m.index!;
       const afterBody = body.slice(m.index! + raw.length);
       const currentIdx = tokenIdx++;
+      const arpSplit = raw.search(/'arp/i);
+      if (arpSplit === 0) {
+        const quoted = raw.endsWith("'");
+        const text = quoted ? raw.slice(0, -1) : raw;
+        spans.push(...cellArpSpans(tokenAt, text));
+        if (quoted) spans.push({ from: tokenAt + text.length, to: tokenAt + raw.length, cls: 'syno-punctuation' });
+        continue;
+      }
 
       // Leading chord-list clef [c ...]
       if (currentIdx === 0 && raw === 'c' && /^\s+\S/.test(afterBody)) {
@@ -195,7 +249,10 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
         spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
         continue;
       }
-      let workingRaw = raw;
+      const condArp = raw.match(/^(.+?)(\?\d*)$/);
+      const condBase = condArp && /^\s*\[\s*'arp/i.test(afterBody) ? condArp[1] : undefined;
+      const cellRaw = arpSplit > 0 ? raw.slice(0, arpSplit) : condBase ?? raw;
+      let workingRaw = cellRaw;
       const repMatch = workingRaw.match(/\)(\d+)$/);
       if (repMatch) {
         workingRaw = workingRaw.slice(0, repMatch.index!);
@@ -329,6 +386,23 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
             spans.push({ from: rAt, to: rAt + 1, cls: 'syno-punctuation' });
             spans.push({ from: rAt + 1, to: rAt + repMatch[0].length, cls: 'syno-number' });
           }
+          if (condBase !== undefined && condArp) {
+            const qAt = tokenAt + condBase.length;
+            const head = condArp[2];
+            spans.push({ from: qAt, to: qAt + 1, cls: 'syno-clef' });
+            if (head.length > 1) spans.push({ from: qAt + 1, to: qAt + head.length, cls: 'syno-number' });
+          }
+          if (arpSplit > 0) spans.push(...cellArpSpans(tokenAt + arpSplit, raw.slice(arpSplit)));
+    }
+    // Interval lists after a cell arp keep the amber values instead of the
+    // generic atom colour the nested bracket would otherwise receive.
+    for (const m of body.matchAll(/'arp\s*(\[[^\]]*\])/gi)) {
+      const bracketStart = bStart + 1 + m.index! + m[0].indexOf('[');
+      const bracketEnd = bracketStart + m[1].length;
+      for (let i = spans.length - 1; i >= 0; i--) if (spans[i].from >= bracketStart && spans[i].to <= bracketEnd) spans.splice(i, 1);
+      spans.push({ from: bracketStart, to: bracketStart + 1, cls: 'syno-punctuation' });
+      for (const n of m[1].matchAll(/-?\d+/g)) spans.push({ from: bracketStart + n.index!, to: bracketStart + n.index! + n[0].length, cls: 'syno-arp-number' });
+      spans.push({ from: bracketEnd - 1, to: bracketEnd, cls: 'syno-punctuation' });
     }
   };
 
