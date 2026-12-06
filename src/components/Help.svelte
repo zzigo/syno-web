@@ -6,7 +6,8 @@
  import {CREDITS_ENABLED} from '../core/build-flags';
  import {highlightScoreHtml} from '../editor/syntax';
  let query=$state(''),focused=$state('');let root:HTMLDivElement;
- let openChapters=$state<Record<number,boolean>>({});
+ let openChapters=$state<Record<number,boolean>>({1:true});
+ let openSections=$state<Record<string,boolean>>({'syNo in one page':true});
  let playingExampleId=$state<string|null>(null);
 
  // Clean HTML entity escapes to restore raw score code
@@ -145,7 +146,7 @@
    query='';
    focused=target.section;
    const sec=helpSections.find(s=>s.title===target.section);
-   if(sec) openChapters[sec.chapter]=true;
+   if(sec){openChapters[sec.chapter]=true;openSections[target.section]=true;}
    let active=true;
    void tick().then(()=>{
      if(!active||!root)return;
@@ -195,10 +196,14 @@
      </summary>
      <div class="chapter-content">
        {#each chapter.sections as section}
-         <section data-help-section={section.title} class:focused={focused===section.title} tabindex="-1" aria-label={section.title}>
-           <h2 class="section-heading"><span class="heading-prefix">##</span> {section.title}</h2>
-           {@html enhanceHtml(publicHtml(section.html), section.title)}
-         </section>
+         <details class="help-section" data-help-section={section.title} class:focused={focused===section.title} tabindex="-1" aria-label={section.title} open={!!query || !!openSections[section.title]} ontoggle={(e)=>{if(!query)openSections[section.title]=(e.currentTarget as HTMLDetailsElement).open;}}>
+           <summary class="section-summary">
+             <span class="heading-prefix">##</span>
+             <span class="section-summary-title">{section.title}</span>
+             <span class="section-fold">›</span>
+           </summary>
+           <div class="section-content">{@html enhanceHtml(publicHtml(section.html), section.title)}</div>
+         </details>
        {/each}
      </div>
    </details>
@@ -210,7 +215,7 @@
 </div>
 
 <style>
- .guide section.focused{border-left-color:#a5cf92;background:#99ca8d07}
+ .guide .help-section.focused{border-left-color:#a5cf92;background:#99ca8d07}
  .guide :global(.scale-table-scroll){max-width:100%;overflow-x:auto;margin:12px 0}
  .guide :global(.scale-table-scroll table){width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:11px}
  .guide :global(.scale-table-scroll th),.guide :global(.scale-table-scroll td){text-align:left;padding:6px 8px;vertical-align:top;border-bottom:1px solid #ffffff10}
@@ -227,8 +232,15 @@
  .chapter-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
  .chapter-count{font-size:10px;color:#6b8471;background:#131f18;padding:2px 6px;border-radius:10px}
  .chapter-content{padding:4px 12px 16px;border-top:1px solid #1c2b22}
- .chapter-content section{scroll-margin-top:90px;border-left:2px solid transparent;padding-left:10px;margin-top:16px;outline:none}
- .section-heading{display:flex;align-items:center;gap:6px;font:500 13px var(--mono);color:#d9ead7;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #223528}
+ .help-section{margin:6px 0 0;border:1px solid #1b2a21;border-radius:3px;background:#0a1310;scroll-margin-top:90px;outline:none}
+ .help-section[open]{border-color:#2a3f31;background:#0c1712}
+ .section-summary{display:flex;align-items:center;gap:8px;padding:6px 9px;cursor:pointer;list-style:none;font:500 11px var(--mono);color:#b9cfba;user-select:none;transition:background .15s,color .15s}
+ .section-summary::-webkit-details-marker{display:none}
+ .section-summary:hover{background:#14221a;color:#e7f5e5}
+ .section-summary-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .section-fold{font-size:12px;color:#6b8471;transition:transform .15s}
+ .help-section[open]>.section-summary .section-fold{transform:rotate(90deg);color:var(--lime)}
+ .section-content{padding:2px 10px 10px;border-top:1px solid #1c2b22}
  .heading-prefix{color:var(--lime);font-weight:400;opacity:.8}
 
  /* Code blocks with historical syNo play button */
