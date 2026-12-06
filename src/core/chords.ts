@@ -6,7 +6,12 @@ function pitch(text:string){const m=text.trim().toLowerCase().match(/^([a-g])([#
 export function parseChord(name:string):Chord {
  const parts=name.split('/');if(parts.length>2)throw Error('A chord has at most one /bass.');
  const match=parts[0].match(/^([a-g][#b]?)(.*)$/i);if(!match)throw Error(`Unknown chord ${name}.`);
- const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2].toLowerCase(),intervals=[0,4,7],third:number|undefined=4;
+ const root=pitch(match[1]),bass=parts[1]===undefined?root:pitch(parts[1]);let suffix=match[2];
+ // maj7 / M7 are common spellings of the major seventh (7+); maj9/11/13 are 7+9/11/13.
+ if(/^M(7|9|11|13)$/.test(suffix))suffix='7+'+(suffix.slice(1)==='7'?'':suffix.slice(1));
+ suffix=suffix.toLowerCase();
+ suffix=suffix.replace(/^(?:maj|major)(7|9|11|13)$/,(_,degree)=>'7+'+(degree==='7'?'':degree));
+ let intervals=[0,4,7],third:number|undefined=4;
  if(suffix.startsWith('-'))suffix='m'+suffix.slice(1);
  if(['dim7','7dim','7d','d7'].includes(suffix))suffix='d7';else if(['dim','d'].includes(suffix))suffix='d';
  const sections=suffix.replace(/(?<!\.)([#b])(?=\d)/g,'.$1').split('.');suffix=sections.shift()!;

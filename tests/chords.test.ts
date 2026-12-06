@@ -9,6 +9,14 @@ import {readFileSync} from 'node:fs';
 const midi=(hz:number)=>Math.round(69+12*Math.log2(hz/440));
 const pcs=(name:string)=>parseChord(name).tones;
 function score(source:string){const c=compile(source);assert.deepEqual(c.diagnostics,[],source);return c;}
+test('maj7 and M7 are aliases of the major seventh 7+',()=>{
+ assert.deepEqual(parseChord('cmaj7').tones,parseChord('c7+').tones);
+ assert.deepEqual(parseChord('cM7').tones,parseChord('c7+').tones);
+ assert.deepEqual(parseChord('cmaj9').tones,parseChord('c7+9').tones);
+ assert.deepEqual(parseChord('cmaj7/e').tones,parseChord('c7+').tones);
+ assert.equal(parseChord('cmaj7/e').bass,4);
+});
+
 test('chord roots, flats, inversions and conventional altered extensions',()=>{
  assert.equal(parseChord('db').root,1);assert.equal(parseChord('bb').root,10);assert.equal(parseChord('b').root,11);
  assert.deepEqual(pcs('g7'),[7,11,2,5]);assert.deepEqual(pcs('g7+'),[7,11,2,6]);

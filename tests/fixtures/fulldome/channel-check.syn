@@ -1,0 +1,18 @@
+# Technical check only. Channels follow the supplied venue diagram.
+# 0.5 L / 3 R / 5.5 C / 8 LFE / 10.5 Ls / 13 Rs; sync at 0.5 and 19 s.
+!t[Six channel check]
+!b60
+spk5.1
+!vh
+h[domeRings(4 0).color(.08 .1 .12).out()]
+.5s440v.6e0092'1p[o1]
+3s550v.6e0092'1p[o2]
+5.5s660v.6e0092'1p[o3]
+8s55v.6e0092'1p[o4]
+10.5s770v.6e0092'1p[o5]
+13s880v.6e0092'1p[o6]
+# Short sync pips precisely on video frame 15 and frame 570 at 30 fps.
+.5s1000v.2e0'.033333333333p[o1]
+19s1000v.4e0'.033333333333p[o1]
+19s1000v.4e0'.033333333333p[o2]
+19s110v0e0'1

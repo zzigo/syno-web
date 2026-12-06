@@ -1,3 +1,4 @@
+import {DOME_FUNCTIONS} from './dome-materials';
 import {evaluateHydraExpr,type HydraArg,type HydraCall,type HydraProgram} from '../core/hydra';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- hydra-synth ships without types. */
@@ -7,17 +8,21 @@ type Synth=Record<string,any>;
  * its draw commands with Function, which the main application's CSP forbids. Score text is never
  * evaluated here either: h[] arrives as data and is rebuilt from whitelisted synth methods.
  */
-export interface HydraRenderer {apply(program:HydraProgram):string;frame(time:number,dtMs:number,bpm:number):void;dispose():void}
-async function start(fold:HTMLCanvasElement,read:(name:string)=>number):Promise<HydraRenderer>{
+export interface HydraRenderer {readonly canvas:HTMLCanvasElement;apply(program:HydraProgram):string;frame(time:number,dtMs:number,bpm:number):void;dispose():void}
+async function start(fold:HTMLCanvasElement,read:(name:string)=>number,fixedSize?:{width:number;height:number}):Promise<HydraRenderer>{
   const {default:Hydra}=await import('hydra-synth');
   const canvas=document.createElement('canvas');document.body.append(canvas);
-  const size=()=>{const ratio=Math.min(devicePixelRatio||1,2)*(innerWidth<700?.5:.75);return [Math.max(2,Math.round(innerWidth*ratio)),Math.max(2,Math.round(innerHeight*ratio))];};
+  const size=()=>{if(fixedSize)return [fixedSize.width,fixedSize.height];const ratio=Math.min(devicePixelRatio||1,2)*(innerWidth<700?.5:.75);return [Math.max(2,Math.round(innerWidth*ratio)),Math.max(2,Math.round(innerHeight*ratio))];};
   let [width,height]=size();canvas.width=width;canvas.height=height;
   // numSources 5: s0–s3 stay free for the score's external sources (camera/screen/image/video); s4 carries the FOLD canvas.
   const hydra:any=new Hydra({canvas,width,height,numSources:5,autoLoop:false,makeGlobal:false,detectAudio:false,enableStreamCapture:false}),synth:Synth=hydra.synth;
+  for(const definition of DOME_FUNCTIONS)synth.setFunction(definition);
+  // Explicitly clear both ping-pong buffers so every new offline run starts identically.
+  for(const output of hydra.o)for(const framebuffer of output.fbos)hydra.regl.clear({framebuffer,color:[0,0,0,0]});
   synth.s4.init({src:fold,dynamic:true});let key='';const sourceKeys:Record<string,string>={};
   const resize=(w:number,h:number)=>{width=w;height=h;canvas.width=w;canvas.height=h;hydra.width=w;hydra.height=h;synth.width=w;synth.height=h;hydra.o.forEach((o:any)=>o.resize(w,h));hydra.s.forEach((s:any)=>s.resize(w,h));hydra.regl._refresh();};
   return {
+    canvas,
     apply(program){
       const next=JSON.stringify(program.statements);if(next===key)return '';key=next;
       // Upload the FOLD canvas to the GPU only when the material reads it.

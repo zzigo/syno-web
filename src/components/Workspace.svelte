@@ -24,9 +24,12 @@
       replaceSource(source,title,name);
     }else id=addEditorFile(source,title,name,key,seed,loop);
     if(!api)return id;
+    const file=session.editorFiles.find(f=>f.id===id);
+    const panelTitle=file?.name??name;
     let panel=api.getPanel(id);
-    if(!panel)panel=api.addPanel({id,component:'editor',title:name,params:{documentId:id},position:{referencePanel:reference,direction:mode==='split'?'right':'within'}});
+    if(!panel)panel=api.addPanel({id,component:'editor',title:panelTitle,params:{documentId:id},position:{referencePanel:reference,direction:mode==='split'?'right':'within'}});
     else if(mode==='split'&&reference&&panel!==reference)panel.api.moveTo({group:reference.group,position:'right'});
+    panel.api.setTitle(panelTitle);
     panel.api.setActive();requestAnimationFrame(()=>panel?.view.content.element.querySelector<HTMLElement>('.cm-content')?.focus());return id;
   }
   export function openEmptyEditor(mode:'tab'|'split'='tab'){

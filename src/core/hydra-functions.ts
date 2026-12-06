@@ -2,6 +2,9 @@
  * Regenerate when upgrading Hydra: see docs/hydra.md. */
 export type HydraKind='src'|'coord'|'color'|'combine'|'combineCoord';
 export const HYDRA_FUNCTIONS:Record<string,[HydraKind,number]>={
+  // Native syNo hemisphere generators (keep when regenerating the Hydra catalogue).
+  domeGrating:["src",4],
+  domeRings:["src",2],
   noise:["src",2],
   voronoi:["src",3],
   osc:["src",3],

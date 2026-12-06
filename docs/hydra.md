@@ -69,3 +69,7 @@ separate internal source and stays available as `src(fold)`, independent of
 `s0`–`s3`. `initImage` / `initVideo` load cross-origin media, which the frame's
 CSP currently allows only from same-origin — host the asset alongside the app,
 or expect the browser to block a remote URL until its host is added.
+
+## Fulldome offline
+
+`domeGrating()` and `domeRings()` are native hemisphere sources. The dedicated `/fulldome.html` page and local frame-by-frame exporter support fixed scores, cleared feedback, and `$t/$b/$c/$s`. Existing live canvas capture is unchanged. See [fulldome.md](fulldome.md) for supported inputs, WAV compatibility and limitations. Keep these two sources in the catalogue when regenerating it.

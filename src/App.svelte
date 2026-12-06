@@ -191,7 +191,7 @@
     {name:'Next section',key:'⌘ ]',run:()=>navigateSection(1)},
     {name:'Toggle follow current time',key:'Alt F',run:toggleFollowTime},
     {name:'Toggle NAVIGATOR overview',key:'Ctrl+Shift+N',run:toggleNavigator},
-    ...podActions.map(p=>({name:`Open ${p.label}`,key:`⌘ ${p.key}`,run:()=>workspace?.open(p.id)})),
+    ...podActions.map(p=>({name:`Open ${p.label}`,key:`⌥ ${p.key}`,run:()=>workspace?.open(p.id)})),
     {name:'New empty editor tab',key:'Ctrl N',run:()=>workspace?.openEmptyEditor('tab')},
     {name:'New empty editor pod · split right',key:'Ctrl ⇧ N',run:()=>workspace?.openEmptyEditor('split')},
     {name:'Stocky · zoom horizontal in',key:'+',run:()=>stockyZoomAt(stockyCamera,2)},
@@ -206,7 +206,7 @@
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
     {name:'Cycle zen states 1–5 · normal / fold / fold+code / world / world+code',key:'Ctrl ⇧ Z',run:toggleInfo},
-    ...['normal editor','FOLD full screen','FOLD + code','WORLD full screen','WORLD + code'].map((name,i)=>({name:`View ${i+1} · ${name}`,key:`Ctrl ⇧ ${i+1}`,run:()=>setZen(i)})),
+    ...['normal editor','FOLD full screen','FOLD + code','WORLD full screen','WORLD + code'].map((name,i)=>({name:`View ${i+1} · ${name}`,key:`Ctrl ${i+1}`,run:()=>setZen(i)})),
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -244,7 +244,8 @@
     if(mod&&['p','k'].includes(e.key.toLowerCase())){e.preventDefault();togglePalette();}
     else if(mod&&e.key==='.'){e.preventDefault();stop();}
     else if(mod&&e.key==='Enter'&&!e.altKey){e.preventDefault();void play();}
-    else if(mod&&['1','2','3','4','5','6'].includes(e.key)){e.preventDefault();workspace?.open(podActions[Number(e.key)-1].id);}
+    // Ctrl+1…5 are the five view states (handled earlier, before the editor); pods open with Alt+1…6 (Cmd+1…6 where the browser lets it).
+    else if((e.metaKey&&!e.ctrlKey||e.altKey&&!e.ctrlKey&&!e.metaKey)&&!e.shiftKey&&/^Digit[1-6]$/.test(e.code)){e.preventDefault();workspace?.open(podActions[Number(e.code.slice(5))-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();}
     else if(mod&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();toggleLoop();}
@@ -272,8 +273,8 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
       const emptyMode=emptyEditorShortcut(e);
       if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
-      // Ctrl+Shift+1…5: the five view states directly (1 normal · 2 FOLD · 3 FOLD+code · 4 WORLD · 5 WORLD+code).
-      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&e.shiftKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setZen(Number(e.code.slice(5))-1);return;}
+      // Ctrl+1…5 (and Ctrl+Shift+1…5): the five view states directly (1 normal · 2 FOLD · 3 FOLD+code · 4 WORLD · 5 WORLD+code).
+      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setZen(Number(e.code.slice(5))-1);return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.shiftKey&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;toggleInfo();}return;}
       const mixAction=mixerShortcut(e);
       if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
@@ -354,7 +355,7 @@
   </header>
   <main class="studio" class:library-docked={library&&libraryPinned}>
     <nav class="ribbon" aria-label="Workspace pods">
-      <div class="ribbon-top">{#each podActions as pod}<button class:active={pods.includes(pod.id)} class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,pod.id)} ondragend={endPodDrag} onclick={()=>togglePod(pod.id)} title={`${pod.label} · drag to dock (Cmd+${pod.key})`} aria-label={pod.label} aria-pressed={pods.includes(pod.id)}><pod.icon size={19}/><span>{pod.key}</span></button>{/each}
+      <div class="ribbon-top">{#each podActions as pod}<button class:active={pods.includes(pod.id)} class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,pod.id)} ondragend={endPodDrag} onclick={()=>togglePod(pod.id)} title={`${pod.label} · drag to dock (Alt+${pod.key})`} aria-label={pod.label} aria-pressed={pods.includes(pod.id)}><pod.icon size={19}/><span>{pod.key}</span></button>{/each}
         <div class="ribbon-divider"></div>
         <button class="ribbon-button" class:active={library} onclick={()=>{library=!library;palette=false;}} title="Studies" aria-label="Studies"><Library size={19}/></button>
         <button class="ribbon-button" onclick={()=>fileInput.click()} title="Import score or GLB" aria-label="Import score or GLB"><Upload size={18}/></button>

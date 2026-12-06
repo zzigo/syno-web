@@ -418,6 +418,13 @@ class Reader {
       if (cell.children) this.validateConnectedGroup(cell.children);
     }
   }
+  hasChordSound(nodes: Ast[]): boolean {
+    for(const node of nodes){
+      if(node.kind==='sound'&&node.freq.sequence&&hasChords(node.freq.sequence))return true;
+      if((node.kind==='loop'||node.kind==='shift'||node.kind==='cond'||node.kind==='bus'||node.kind==='feedback')&&this.hasChordSound(node.nodes))return true;
+    }
+    return false;
+  }
   /** Any parameter list defines a sequence clock on this sound. */
   hasSoundSequence(result: Ast & {kind:'sound'}): boolean {
     return [result.freq,result.pan,result.volume,result.filter,result.chop,result.index].some(setting=>!!setting?.sequence);
@@ -1650,7 +1657,14 @@ class Reader {
         const count = repeatRandom?undefined:this.number(false);
         if (count !== undefined && (!Number.isInteger(count) || count < 1 || count > 128)) this.error('Repeat count must be an integer from 1 to 128.');
         let period:number|undefined;
-        if(this.peek()==="'"){this.p++;period=this.time();if(depth!==0||count!==undefined||repeatRandom)this.error('A recurring period belongs on one uncounted root loop.');if(!(period!>=.025&&period!<=86400))this.error('Loop period must be 0.025–86400 seconds.');}
+        if(this.peek()==="'"){
+          this.p++;
+          const chordTempo=!this.tempoExplicit&&this.hasChordSound(children)?60:this.tempo;
+          const previousTempo=this.tempo;this.tempo=chordTempo;
+          try{period=this.time();}finally{this.tempo=previousTempo;}
+          if(depth!==0||count!==undefined||repeatRandom)this.error('A recurring period belongs on one uncounted root loop.');
+          if(!(period!>=.025&&period!<=86400))this.error('Loop period must be 0.025–86400 seconds.');
+        }
         let mutation:MutationRegion|undefined;const agent=this.peek()==='&';
         if(agent){
           this.p++;
@@ -2953,7 +2967,12 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
     }
   };
-  const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range & {soli?: boolean}, depth = 0, parentSoli = false): number => {
+  const musicalLeaves = (nodes: Ast[]): number => nodes.reduce((total, node) => {
+    if (node.kind === 'sound' || node.kind === 'call') return total + 1;
+    if (node.kind === 'loop' || node.kind === 'shift' || node.kind === 'cond' || node.kind === 'bus' || node.kind === 'feedback') return total + musicalLeaves(node.nodes);
+    return total;
+  }, 0);
+  const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range & {soli?: boolean}, depth = 0, parentSoli = false, defaultDuration?: number): number => {
     if (--workBudget < 0) fail(call || nodes[0] || {from:0,to:1}, 'Score exceeds the expansion budget.');
     if (depth > 16) fail(call || nodes[0] || {from:0,to:1}, 'Recursive definition exceeds 16 calls.');
     let finish = base, sectionStartT = base;
@@ -2965,6 +2984,11 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
     for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
       let n = nodes[nodeIdx];
+      if(n.kind==='sound'&&defaultDuration!==undefined&&!n.gateExplicit&&n.totalDuration===undefined&&!n.cellDurationExplicit&&!n.cellDurations?.length&&n.durationControl===undefined&&n.durationValue===undefined&&n.durationRange===undefined&&n.durationChoices===undefined&&n.durationEnd===undefined&&n.durationPath===undefined){
+        const sequenced=!!(n.freq.sequence||n.volume.sequence||n.pan.sequence||n.filter?.sequence||n.chop?.sequence||n.index.sequence||n.modulation?.sequence||n.delay?.sequence||n.reverb?.sequence||n.wet?.sequence);
+        const chords=!!(n.freq.sequence&&hasChords(n.freq.sequence));
+        n={...n,duration:defaultDuration,...(sequenced&&!chords?{totalDuration:defaultDuration}:{}),gateExplicit:true};
+      }
       if(n.kind==='sound'){activeControl=makeControl(base+n.offset,n.duration);if(growthMode)activeControl.morph={x:0,y:0,z:0,...activeControl.morph};if(n.durationControl){const duration=onsetControl(n.durationControl,n);if(!(duration>=.001&&duration<=MAX_TIME_SECONDS))fail(n,'Duration controls must return 0.001–86400 seconds at onset.');n={...n,duration};activeControl.duration=duration;}}
       else if(n.kind==='bus'||n.kind==='feedback')activeControl={...makeControl(base,n.duration??1),scope:n.kind+':'+(n.kind==='bus'?result.outputBuses.length:result.feedback.length)};
 
@@ -3027,18 +3051,18 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         continue;
       }
       if(n.kind==='section'){closeSectionAgents(finish);if(n.mutation)pushMutation(n.mutation);base=finish+n.wait;sectionStartT=base;if(n.name)(result.sections??=[]).push({name:n.name,t:base,from:n.from,to:n.to});if(base>MAX_TIME_SECONDS)fail(n,'Section time exceeds 86400 seconds.');finish=base;continue;}
-      if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli));continue;}
+      if(n.kind==='shift'){finish=Math.max(finish,emit(n.nodes,base+n.offset,args,call,depth+1,isSoli,defaultDuration));continue;}
       if(n.kind==='rest'){
         const first=result.events.length,key=restDraw++,previousRest=perCandidateRest;
         const perEvent=!!n.chanceControl&&n.nodes.length===1&&n.nodes[0].kind==='sound';
         if(perEvent)perCandidateRest=true;
-        let stop:number;try{stop=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{perCandidateRest=previousRest;}
+        let stop:number;try{stop=emit(n.nodes,base,args,call,depth+1,isSoli,defaultDuration);}finally{perCandidateRest=previousRest;}
         const frame=eventControls.get(result.events[first]?.id)??makeControl(base,stop-base);
         const shared=perEvent?undefined:chanceAt(n.chanceControl,n.chance,n,frame);
         for(const e of result.events.slice(first)){const chance=shared??chanceAt(n.chanceControl,n.chance,n,eventControls.get(e.id)??frame);e.restGates=[...(e.restGates??[]),{key:perEvent?restDraw++:key,chance}];}
         finish=Math.max(finish,stop);continue;
       }
-      if(n.kind==='cond'){const evStart=result.events.length,fbStart=result.feedback.length,stop=emit(n.nodes,base,args,call,depth+1,isSoli);applyConditionalSpecs(evStart,fbStart,n.conditionals,args,true,n);finish=Math.max(finish,stop);continue;}
+      if(n.kind==='cond'){const evStart=result.events.length,fbStart=result.feedback.length,stop=emit(n.nodes,base,args,call,depth+1,isSoli,defaultDuration);applyConditionalSpecs(evStart,fbStart,n.conditionals,args,true,n);finish=Math.max(finish,stop);continue;}
       if(n.kind==='config'){if(n.worldRenderer)result.worldRenderer=n.worldRenderer;if(n.monitor)result.monitor=true;if(n.midiList)result.midiList=true;if(n.midiDevice!==undefined)result.midiDevice=n.midiDevice;if(n.agentConfig)result.agentConfig={...result.agentConfig,...n.agentConfig};if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
@@ -3052,7 +3076,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if([volume.start,volume.end,...(volume.points?.map(p=>p.value)||[])].some(v=>v<0||v>9))fail(n,'Bus output v must be 0–9.');
         const firstEvent=result.events.length,firstCircuit=result.feedback.length,id=result.outputBuses.length;
         const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
-        const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
+        const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli,defaultDuration);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
         activeControl={...busControl,duration:bus.dur};
         effects.forEach((effect,i)=>{const setting=n.effects[i].setting;if(dynamic(setting)){const ramp=controlSettingRamp(setting!,args,n,bus.dur);effect.value=ramp.start;effect.ramp=ramp.duration?ramp:undefined;}if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
         if(dynamic(n.volume))bus.volume=controlSettingRamp(n.volume!,args,n,bus.dur);
@@ -3142,7 +3166,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             return arg.min+(arg.max-arg.min)*phi;
           });
           const firstEvent=result.events.length;
-          const previousMorph=activeMorph;activeMorph=segment?.morph;try{cursor=emit([{kind:'call',name:binding.name,args:resolvedArgs,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1);}finally{activeMorph=previousMorph;}
+          const previousMorph=activeMorph;activeMorph=segment?.morph;try{cursor=emit([{kind:'call',name:binding.name,args:resolvedArgs,from:binding.from,to:binding.to}],cursor,args,undefined,depth+1,false,defaultDuration);}finally{activeMorph=previousMorph;}
           if(segment){segment.t=at;segment.dur=cursor-at;}
           const parent=trace!.generations.at(-1)!.parents[index];
           const parentSymbol=n.iterations>0?trace!.generations[n.iterations-1].word[parent]:undefined;
@@ -3187,7 +3211,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const previous={count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk};
         const callSoli = isSoli || !!def!.soli;
         const finishBefore=finish,firstNamed=result.events.length;
-        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),callArgs,{...n,soli:callSoli},depth+1,callSoli));}
+        try{finish=Math.max(finish,emit(def!.nodes,base+(n.offset??0),callArgs,{...n,soli:callSoli},depth+1,callSoli,defaultDuration));}
         finally{({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,walk}=previous);}
         const added=result.events.slice(firstNamed);
         if(n.suffix){
@@ -3252,7 +3276,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if (n.kind === 'loop') {
         if(n.mutation)pushMutation(n.mutation);
-        if(n.period!==undefined){if(result.period!==undefined)fail(n,'Only one recurring root loop is supported.');result.period=n.period;}
+        const sharedGate=n.period!==undefined&&musicalLeaves(n.nodes)>1;
+        if(n.period!==undefined&&!sharedGate){if(result.period!==undefined)fail(n,'Only one recurring root loop is supported.');result.period=n.period;}
+        const childDefault=sharedGate?n.period:(n.period!==undefined?undefined:defaultDuration);
         // A timed root loop can restart while its preceding notes still sound.
         let repeats=n.count||1;
         if(n.repeatRandom){result.randomTimeSource=source;const spec=n.repeatRandom,draw=durationForCycle([0,1],result.seed,450000+repeatDraw++,cycle);repeats='choices'in spec?spec.choices[Math.min(spec.choices.length-1,Math.floor(draw*spec.choices.length))]:Math.min(spec.range[1],spec.range[0]+Math.floor(draw*(spec.range[1]-spec.range[0]+1)));}
@@ -3265,7 +3291,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         try{
           for (let i = 0; i < repeats; i++) {
             const iterEv=result.events.length,iterFb=result.feedback.length;
-            loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli);
+            loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli, childDefault);
             if(n.conditionals?.length)applyConditionalSpecs(iterEv,iterFb,n.conditionals,args,true,n);
           }
         }

@@ -1,0 +1,27 @@
+# Original 90-second perceptual study, not a reconstruction of Stria.
+# Finite score; Loop OFF; fixed seed 3181. No footage or live analysis.
+!t[Perceptual study]
+!b60
+spk5.1
+!vh
+;<Interferencia>
+h[domeGrating(18 $t*.28 0 .12).mult(domeGrating(18.3 -$t*.24 .07 .12)).brightness(-.08).color(.35 .55 .65).out()]
+s144:s233.0i.2>3>.2v0>1.4>0e0'29p[o1>5>6>2]
+s145.1:s234.8i.2>2>.2v0>1.2>0e0'29p[o2>6>5>1]
+s377:s610i.1>1>.1v0>.5>0e0'29p[o3]
+s48v0>.35>0e0'28p[o4]
+;1
+;<Desfase>
+h[domeGrating(9 $t*.5 0 0).mult(domeGrating(9.2 -$t*.4 1.57 .2)).color(.5 .35 .55).brightness(-.06).out()]
+z90[4 4.005]j20>65y4~i.2>1.2v0>1.2>0e0'29p[o5>1>2>6]
+z135[3 3.008]j15>40y2~mi.1>.7v0>.8>0e0'29p[o6>2>1>5]
+s233:s377i1>4>1v0>.6>0e0'29p[o3]
+s55v0>.3>0e0'28p[o4]
+;1
+;<Huella>
+h[domeRings(8 $t*.18).mult(domeGrating(4 -$t*.12 .7 .5)).color(.3 .45 .4).brightness(-.08-($t-60)*.025).out()]
+s233>144:s377>233i3>.1v0>1.1>0e0'29p[o1>6]
+s234.4>145.2:s379>234i2>.1v0>.9>0e0'29p[o2>5]
+s89>55v0>.6>0e0'29p[o3]
+s42v0>.2>0e0'28p[o4]
+;1

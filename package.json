@@ -16,7 +16,8 @@
     "multichannel": "node tools/multichannel/server.mjs",
     "docs": "node scripts/sync-readme-help.mjs",
     "build:identified": "SYNO_IDENTIFIED=1 vite build && node scripts/check-review.mjs --identified",
-    "prebuild:identified": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs && SYNO_IDENTIFIED=1 node scripts/sync-logos.mjs"
+    "prebuild:identified": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs && SYNO_IDENTIFIED=1 node scripts/sync-logos.mjs",
+    "fulldome": "node tools/fulldome/render.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",
