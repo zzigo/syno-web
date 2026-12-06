@@ -1476,6 +1476,14 @@
     "category": "Visuals"
   },
   {
+    "name": "Native · coordinate displacement",
+    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
+    "file": "visuals/24-Native-displacement.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Native · coupled and independent",
     "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
     "file": "visuals/11-Native-audio-send.syn",

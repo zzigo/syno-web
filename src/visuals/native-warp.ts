@@ -11,7 +11,7 @@ export function warpPlan(paths:ReturnType<typeof visualProcessPaths>):WarpPlan{
  const root:WarpItem[]=[],nodes=new Map<string,WarpNode>(),amounts:number[]=[];
  paths.forEach((path,field)=>{let list=root;for(const process of path){
   const key=process.type+':'+process.id;let node=nodes.get(key);
-  if(!node){const slot=process.type==='composition'?amounts.length:-1;if(slot>=128)throw Error('At most 128 active visual composition processes.');if(slot>=0)amounts.push(process.type==='composition'?process.amount:0);
+  if(!node){if(nodes.size>=128)throw Error('At most 128 active native coordinate processes.');const slot=process.type==='composition'?amounts.length:-1;if(slot>=128)throw Error('At most 128 active visual composition processes.');if(slot>=0)amounts.push(process.type==='composition'?process.amount:0);
    node={process,slot,transform:process.type==='geometry'?field*8+process.index:-1,branches:[[],[]]};nodes.set(key,node);list.push(node);}
   list=node.branches[process.type==='composition'?process.branch:0];
  }list.push({field});});

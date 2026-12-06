@@ -1,0 +1,26 @@
+!t[Native · coordinate displacement]
+spk5.1
+# W moves the horizontal sampling coordinate of a complete receiver.
+# Strength is in master-disc radii; positive driver values push material right.
+# Middle grey and transparent driver areas are neutral. All paths reuse >.
+# The three audio phrases are independent, synchronized at 0, 4 and 8 s.
+;<A field bends another field>
+v[
+ (s12p0>6.2831853072:s3i1v6'4)W0>.15>0(R90(s2p0>6.2831853072v9'4))
+]
+s880'0.04v2.4>0e0
+s110:s27.5i0>3v0>2>0'4e0
+;<Symmetry under displacement>
+v[
+ s2v.5'4
+ (R0>90(S6(p.035x.5v7'4)))W0>.2>0(R90(s2p0>6.2831853072v9'4))
+]
+s660'0.04v2.4>0e0
+s110:s27.5i3>6v0>2>0'4e0
+;<The whole composition bends>
+v[
+ s2v.5'4
+ (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)W0>.18>0(R90(s3p0>6.2831853072v9'4))O0>1>0
+]
+s440'0.04v2.4>0e0
+s110:s27.5i6>0v0>2>0'4e0

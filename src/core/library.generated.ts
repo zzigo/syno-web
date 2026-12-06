@@ -1702,6 +1702,15 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "Native · coordinate displacement",
+    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
+    "file": "visuals/24-Native-displacement.syn",
+    "code": "!t[Native · coordinate displacement]\nspk5.1\n# W moves the horizontal sampling coordinate of a complete receiver.\n# Strength is in master-disc radii; positive driver values push material right.\n# Middle grey and transparent driver areas are neutral. All paths reuse >.\n# The three audio phrases are independent, synchronized at 0, 4 and 8 s.\n;<A field bends another field>\nv[\n (s12p0>6.2831853072:s3i1v6'4)W0>.15>0(R90(s2p0>6.2831853072v9'4))\n]\ns880'0.04v2.4>0e0\ns110:s27.5i0>3v0>2>0'4e0\n;<Symmetry under displacement>\nv[\n s2v.5'4\n (R0>90(S6(p.035x.5v7'4)))W0>.2>0(R90(s2p0>6.2831853072v9'4))\n]\ns660'0.04v2.4>0e0\ns110:s27.5i3>6v0>2>0'4e0\n;<The whole composition bends>\nv[\n s2v.5'4\n (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)W0>.18>0(R90(s3p0>6.2831853072v9'4))O0>1>0\n]\ns440'0.04v2.4>0e0\ns110:s27.5i6>0v0>2>0'4e0\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Native · coupled and independent",
     "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
     "file": "visuals/11-Native-audio-send.syn",

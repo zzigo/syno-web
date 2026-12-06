@@ -1,6 +1,6 @@
 # Native visual fields and dome preview
 
-Status: the first executable field layer is available in the local dev. S/M/R cover geometric processes; K/D/O add masks, difference and opacity. Further perceptual processes remain open. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it implements image procedures for such studies, without a model of observer physiology.
+Status: the first executable field layer is available in the local dev. S/M/R cover geometric processes; K/D/O add masks, difference and opacity; W adds coordinate displacement. Further perceptual processes remain open. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it implements image procedures for such studies, without a model of observer physiology.
 
 ## Executable grammar
 
@@ -18,7 +18,7 @@ A statement-level `v[...]` opens the native visual domain, with its own plum/pin
 - `'16`: duration in seconds, default 10. Frequency range is 0.001–512; index 0–32; duration 0.001–86400 seconds. Limits do not guarantee spatial resolvability at every output resolution.
 - Whitespace separates concurrent fields. An onset prefix offsets a field (`.5s12`); `;` inside a block advances to the latest field end. At score level, the ordinary `;` clock includes visual duration alongside sound duration. Use whitespace between score-level actions.
 
-The field layer supports s/n, one spatial phase modulator, numeric paths, onset and duration; S/M/R and p/b add scoped geometry and localized marks. It rejects unsupported operators rather than silently ignoring them. Analytic controls, named visual functions, phase velocity, colour and further perceptual procedures remain future work. There is no automatic temporal flicker. The shader attenuates unresolved phase detail using screen-space derivatives; this is an image filter, not a calibrated optical model.
+The field layer supports s/n, one spatial phase modulator, numeric paths, onset and duration; S/M/R and p/b add scoped geometry and localized marks. It rejects unsupported operators rather than silently ignoring them. Analytic controls, named visual functions, colour and further perceptual procedures remain future work. There is no automatic temporal flicker. The shader attenuates unresolved phase detail using screen-space derivatives; this is an image filter, not a calibrated optical model.
 
 ## Carrier and modulator phase paths
 
@@ -121,9 +121,29 @@ The two bodies of K/D start at the same process origin. The process clock spans 
 
 Ordinary sibling fields retain their additive/clipped behavior. K/D/O form layers and composite over earlier siblings in written order. Inside each body, the same rule applies recursively. Internally the GPU carries premultiplied image level and alpha; additive coverage is clipped to one, difference uses the union of the bodies' coverage, and masks use the mask's premultiplied level. Transparency survives the native resource and `src(v)` upload; the final circular domemaster is composited over black. The export PNG/MP4 are delivery masters, not transparent intermediate assets.
 
-These are visual composition operations. They do not scale, multiply, mask or subtract audio. Explicit `!` sends on child fields retain their existing synthesis and timing; edits to K/D/O header amounts preserve musical identity. A marked mask field remains a musical generator, so edits to its own synthesis controls still update audio. Shared duration changes still affect the score clock. A future signed product operator would require its own audio contract; no ring-modulation or displacement operator is allocated by this implementation.
+These are visual composition operations. They do not scale, multiply, mask or subtract audio. Explicit `!` sends on child fields retain their existing synthesis and timing; edits to K/D/O header amounts preserve musical identity. A marked mask field remains a musical generator, so edits to its own synthesis controls still update audio. Shared duration changes still affect the score clock. A future signed product operator would require its own audio contract; W supplies visual coordinate displacement without an implicit audio transformation.
 
 Library → Visuals → **Native · masks and layers** is a twelve-second audiovisual study: moving aperture, small phase difference, then a black layer with changing opacity. Independent sounds enter at 0/4/8 seconds. `tests/native-composition.test.ts` checks layer algebra, body clocks, nesting, bounds, selected playback and audio isolation. `node tools/fulldome/verify-native-composition.mjs` checks actual RGBA pixels, transparent versus opaque black, native→Hydra alpha continuity, shader-program reuse/disposal, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
+
+## Coordinate displacement: W
+
+```syn
+v[
+ (s12p0>6.2831853072:s3i2v6'8)W0>.15>0(R90(s2p0>6.2831853072v9'8))
+]
+```
+
+`(A)W0>.15>0(B)` samples the complete receiver A at horizontally displaced coordinates controlled by B. It works on fields, localized marks, differences, masks and opacity layers. B is evaluated at the current coordinate; A is reevaluated at the displaced coordinate. This is a procedural resampling operation, not a colour mix or another phase parameter on one oscillator.
+
+Strength uses unit-radius master-disc coordinates: .15 is fifteen percent of the radius, x points right. Bounds are -1…1, default .1. Positive control values push material right; negative strength reverses the direction. The signed control is `2 * premultipliedLevel - alpha`: opaque white is +1, middle grey is zero, opaque black is -1, and transparent regions are neutral. O on the driver attenuates its displacement; reducing v changes its level and therefore also its centre. Use a full-level sine (`v9`) for a balanced bipolar driver.
+
+The sampling equation is `A(x - strength * (2*B.level - B.alpha), y)`. Values of A sampled beyond its unit disc are transparent; the final domemaster circle stays fixed. With W0 the driver branch is discarded from the image graph and the original rendering program is reused, providing exact zero-strength pixel identity. Clocks still span both authored bodies, including a longer driver and subsequent operators. Driver expiry makes the displacement neutral; material expiry leaves no material to deform.
+
+Order matters. `R90((A)W.2(B))` rotates the complete displaced construction, including the displacement axis. `(R90(A))W.2(B)` applies horizontal displacement after rotating A. The renderer retains the interleaved order of geometry and composition and evaluates bounded, nonrecursive GPU sampling functions. Geometry preserves the existing additive/source-over layer order; it does not silently create extra layers. Amount paths reuse shader programs; zero/nonzero topology changes dispose the preceding program. Nested warps share the eight-process semantic depth and sixteen-active-leaf limits.
+
+Receiver notation is preferred; `W.2(A)(B)` remains an equivalent prefix spelling. W is visual, like S/M/R: explicit child `!` sends retain their original generator equations, phases and levels. It introduces no audio resampling, pitch mapping or hidden listener movement. Independent audio can share scene origins and form while these coordinate processes evolve.
+
+Library → Visuals → **Native · coordinate displacement** has three four-second scenes: one field bends another, a symmetric constellation deforms, and an entire difference/mask composition bends. Independent sound cues enter at 0/4/8 seconds. `tests/native-warp.test.ts` verifies signed neutrality, geometry order, layer order, clipping, clocks, bounds, selected-section ages and audio isolation. `node tools/fulldome/verify-native-warp.mjs` checks actual GPU pixel identity at W0, white/black displacement, grey/transparent neutrality, noncommuting geometry, animated sampling, shader reuse, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
 
 ## Sending a generator to audio
 
