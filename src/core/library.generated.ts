@@ -1223,14 +1223,35 @@ export const libraryStudies = [
     "detail": "ih3 · channel 1 · gated input and reverb",
     "file": "Input-chop.syn",
     "code": "# i = i1. h3 gates the input before reverb.\n# Default input duration is 8 seconds; here it is explicit 30 seconds.\n# i2 requires a device exposing at least two channels; it is not a second device selector.\n!i1=(0.9)\nih3r3v3e0'30\n",
-    "category": "Input"
+    "category": "Inputs"
   },
   {
     "name": "Input · delay",
     "detail": "i = i1 · input trim · 30-second microphone study",
     "file": "Input-delay.syn",
     "code": "# Press Play to authorize microphone input. No input permission is requested on load.\n# i means i1, the first channel of the selected browser input device.\n# !i1 is input trim on a 0..1 scale; v keeps the normal 0..9 sound level.\n# Stop releases the microphone. id0.3 = channel 1 + delay 0.3 seconds.\n!i1=(0.9)\nid0.3v3e0'30\n",
-    "category": "Input"
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · arpeggiated instrument",
+    "detail": "arp inside the definition · live template",
+    "file": "inputs/03-MIDI-arp.syn",
+    "code": "# MIDI · arpeggiated score-timbre instrument\n# The arp is written inside the definition, so each incoming note\n# becomes the same three-note figure through the instrument's timbre.\n!mdev1\ninstA=sm1nvm1v'arp7'/2)3\ninstA\n",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · list and select an input",
+    "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
+    "file": "inputs/01-MIDI-list.syn",
+    "code": "# MIDI · list and select an input\n# !mlist writes the device list below the command as # comments.\n# !mdev4 / !mdev=4 / !mdev\"Klais\" select one; 0 selects none.\n# The 5 px LED left of Play reports the last note, CC or sysex on hover.\n!mlist\n!mdev1\ns220'1\n",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · score-timbre instrument",
+    "detail": "instA=sm1nvm1v · call instA · note/velocity/note-off",
+    "file": "inputs/02-MIDI-instrument.syn",
+    "code": "# MIDI · score-timbre instrument\n# instA=sm1nvm1v defines the instrument; the call instA activates it.\n# m1n is the key, m1v its velocity, m1g its gate; note-off releases.\n# The template keeps this sound's wave, effects and arp, not a generic sine.\n!mdev1\ninstA=sm1nvm1v\ninstA\n",
+    "category": "Inputs"
   },
   {
     "name": "Cinema · yellow lyric subtitles",
@@ -1706,9 +1727,9 @@ export const libraryStudies = [
   },
   {
     "name": "Native · Hydra scene director",
-    "detail": "Timed h[] / source, retained return and live crossfade / fixed 60 Hz simulation",
+    "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
     "file": "visuals/19-Native-Hydra-scenes.syn",
-    "code": "!t[Native · Hydra scene director]\nspk5.1\n# v[] is a shared generated input for all three timed Hydra scenes.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# Feedback simulation runs at 60 Hz at both 30 and 60 output fps.\nv[S6(R-90>630(p.022x.45v4'12))]\n;<Source>\nh[src(v).out(o0)]'4m0\n;<Return>\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\n# A fresh incoming state fades in over two seconds. The outgoing return stays alive.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
+    "code": "!t[Native · Hydra scene director]\nspk5.1\n# Three four-second scenes. Audio is independent of v[], with cues at 0, 4 and 8 s.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# R continues at 60 degrees/second across all three native source phrases.\n;<Source>\nv[R-90>150(S6(p.022x.45v4'4))]\ns880v.8'0.04e0\ns110:s27.5i0>2v0>1.8>0'4e0\nh[src(v).out(o0)]'4m0\n;<Return>\nv[R150>390(S6(p.022x.45v4'4))]\ns660v.8'0.04e0\ns110:s27.5i2>6v0>1.8'4e0\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\nv[R390>630(S6(p.022x.45v4'4))]\ns440v.8'0.04e0\n# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.\ns110:s27.5i6v1.8>0'2e0\na220f5v0>1.8>0'4e0\n# The visual crossfade also spans t=8..10, with both scene states evolving.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
     "category": "Visuals",
     "loop": false,
     "seed": 3181

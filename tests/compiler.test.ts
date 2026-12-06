@@ -12,7 +12,7 @@ test('retains v1 sound atom, sweep, pan and ADSR semantics',()=>{
   assert.deepEqual(e.freq,{start:100,end:300,duration:1});assert.deepEqual(e.pan,{start:-1,end:1,duration:1});assert.equal(e.envelope,'9159');assert.equal(e.reverb,3);
 });
 test('presets compile with bounded finite values',()=>{
-  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0||s.world||s.visual?.length||s.hydra?.length,'A preset must contain sounds, visual fields, Hydra material or a WORLD scene.');
+  for(const p of presets){const s=compile(p.code);assert.deepEqual(s.diagnostics,[],p.name);assert.ok(s.events.length>0||s.world||s.visual?.length||s.hydra?.length||s.midiInstruments?.length,'A preset must contain sounds, visual fields, Hydra material, MIDI instruments or a WORLD scene.');
     // The full Stria reconstruction is deliberately 949 s; every other preset
     // stays inside the four-minute browsing bound.
     const bound=p.file==='pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn'?960:240;

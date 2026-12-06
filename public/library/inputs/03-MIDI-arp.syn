@@ -1,0 +1,6 @@
+# MIDI · arpeggiated score-timbre instrument
+# The arp is written inside the definition, so each incoming note
+# becomes the same three-note figure through the instrument's timbre.
+!mdev1
+instA=sm1nvm1v'arp7'/2)3
+instA

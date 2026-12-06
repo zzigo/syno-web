@@ -14,7 +14,7 @@ alias legacy de glide, ya no aparece en Library/Help; `!sx` se conserva). Últim
 deploy: Pages `bef65f5f` y VPS `syno.zztt.org`, commit `9d4c755`.
 
 Leé primero, en este orden: `docs/plan-sequence-modes.md`,
-`docs/plan-arp-rhythm.md` §7, `docs/plan-midi-in.md`, `src/core/arp-note.ts`,
+`docs/plan-arp-rhythm.md` §7, `library/inputs/PLAN.md`, `src/core/arp-note.ts`,
 `tests/arp-note.test.ts`, y la sección del emisor de secuencias en
 `src/core/parser.ts` (~3130–3400: `sequenceLeaves`, slots, `durationPath`).
 

@@ -1,5 +1,7 @@
 # MIDI IN · live instruments
 
+Library → **Inputs**. This file and `PLAN.md` live beside the three executable MIDI studies.
+
 Live MIDI in syNo. `!mlist` writes the input list into the patch as `#`
 comments, `!mdev4` / `!mdev=4` selects an input, and `m1…m16` play a live
 default sine with note-on/velocity/note-off. A 5 px LED left of Play reports
@@ -14,7 +16,7 @@ chord arp (`s[cm gm]'arp5s`) remain executable.
 !mlist                # write the MIDI input list as # comments under the command
 !mdev4  /  !mdev=4     # select device 4 from that list
 !mdev="Klais"         # or by a unique part of the device name
-!mdev=0               # no MIDI input (default)
+!mdev0                # no MIDI input (default)
 ```
 
 `m1` … `m16` are **MIDI channels** (1–16) of the selected device. The channel

@@ -1,16 +1,26 @@
 !t[Native · Hydra scene director]
 spk5.1
-# v[] is a shared generated input for all three timed Hydra scenes.
+# Three four-second scenes. Audio is independent of v[], with cues at 0, 4 and 8 s.
 # $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.
-# Feedback simulation runs at 60 Hz at both 30 and 60 output fps.
-v[S6(R-90>630(p.022x.45v4'12))]
+# R continues at 60 degrees/second across all three native source phrases.
 ;<Source>
+v[R-90>150(S6(p.022x.45v4'4))]
+s880v.8'0.04e0
+s110:s27.5i0>2v0>1.8>0'4e0
 h[src(v).out(o0)]'4m0
 ;<Return>
+v[R150>390(S6(p.022x.45v4'4))]
+s660v.8'0.04e0
+s110:s27.5i2>6v0>1.8'4e0
 h[
  src(o0).scale(1.008).rotate(.012)
  .color(.98,.98,.98,1).add(src(v),1).out(o0)
 ]'4m1
 ;<Dissolve>
-# A fresh incoming state fades in over two seconds. The outgoing return stays alive.
+v[R390>630(S6(p.022x.45v4'4))]
+s440v.8'0.04e0
+# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.
+s110:s27.5i6v1.8>0'2e0
+a220f5v0>1.8>0'4e0
+# The visual crossfade also spans t=8..10, with both scene states evolving.
 h[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2

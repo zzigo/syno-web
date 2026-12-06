@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs';
+import {rampValueAt} from '../src/core/curves';
+import {sectionScore} from '../src/core/sections';
 // SPDX-License-Identifier: 0BSD
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,4 +37,13 @@ test('scene duration edits affect musical identity; memory edits and shader edit
  assert.equal(canonical("h[osc().out()]'2m0>1'1 s110'2"),canonical("h[noise().out()]'2m1 s110'2"));
  assert.notEqual(canonical("h[osc().out()]'2 s110'2"),canonical("h[osc().out()]'3 s110'2"));
  assert.deepEqual(numberRoles(source),[]);assert.match(contextCommandAt(source,source.indexOf("'2")+1)!.name,/Hydra scene/);
+});
+
+test('the director study aligns independent audio, video and live dissolve at 0, 4 and 8 seconds',()=>{
+ const score=compile(readFileSync('library/visuals/19-Native-Hydra-scenes.syn','utf8'));assert.deepEqual(score.diagnostics,[]);assert.equal(score.duration,12);
+ assert.deepEqual(score.sections!.map(s=>s.t),[0,4,8]);assert.deepEqual(score.hydra!.map(c=>c.t),[0,4,8]);assert.deepEqual(score.visual!.map(e=>e.t),[0,4,8]);
+ assert.ok(score.events.length>=7);assert.ok(score.events.every(e=>!e.visualField));assert.deepEqual([...new Set(score.events.map(e=>e.t))],[0,4,8]);
+ const cues=score.events.filter(e=>e.dur===.04);assert.deepEqual(cues.map(e=>[e.t,e.freq.start]),[[0,880],[4,660],[8,440]]);
+ const outgoing=score.events.find(e=>e.t===8&&e.dur===2)!,incoming=score.events.find(e=>e.t===8&&e.dur===4)!;assert.equal(score.hydra![2].transition,2);assert.equal(rampValueAt(outgoing.volume,2),0);assert.equal(rampValueAt(incoming.volume,2),1.8);
+ const audition=sectionScore(score,2);assert.equal(audition.playbackRange!.from,8);assert.equal(audition.duration,4);assert.ok(audition.events.every(e=>e.t===0));
 });

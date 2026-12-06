@@ -10,17 +10,17 @@ await withBrowser(async({evaluate,send,frameBytes,errors,url})=>{
   const at=async(score,t,fps=60)=>{await master.prepare(score);let result;do{result=master.render(score,t,fps,12);}while(!result.ready);ctx.drawImage(master.canvas,0,0);return [...ctx.getImageData(64,64,1,1).data].slice(0,3);};
   const fade=compile("h[solid(1,0,0).brightness($e*.1).out()]'2m0 ; h[solid(0,0,$e).out()]'3m0>1'1");
   const middle=await at(fade,2.5),held=master.canvas.toDataURL();await at(fade,1);await at(fade,2.5);const replayEqual=held===master.canvas.toDataURL();
-  const carry=compile("v[p.07v9'0.1 p.001v0'4] h[src(o0).color(.995,.995,.995,1).add(src(v)).out()]'2m0 ; h[src(o0).out()]'2m1");
-  const reset=compile("v[p.07v9'0.1 p.001v0'4] h[src(o0).color(.995,.995,.995,1).add(src(v)).out()]'2m0 ; h[src(o0).out()]'2m0");
+  const carry=compile("v[p.07v9'0.1 p.001v0'2] h[src(o0).color(.995,.995,.995,1).add(src(v)).out()]'2m0 ; h[src(o0).out()]'2m1");
+  const reset=compile("v[p.07v9'0.1 p.001v0'2] h[src(o0).color(.995,.995,.995,1).add(src(v)).out()]'2m0 ; h[src(o0).out()]'2m0");
   const carried=await at(carry,2.5),cleared=await at(reset,2.5);
   await master.prepare(carry);for(let i=0;i<=75;i++)master.renderFrame(carry,i,30);const atThirty=master.canvas.toDataURL();
   await at(reset,0);await master.prepare(carry);for(let i=0;i<=150;i++)master.renderFrame(carry,i,60);const fpsEqual=atThirty===master.canvas.toDataURL();
-  const local=compile("v[p.06x.4v9'6] h[src(v).out()]'2m0 ; h[src(v).rotate(0,1).out()]'4m0");
+  const local=compile("v[p.06x.4v9'2] h[src(v).out()]'2m0 ; v[p.06x.4v9'4] h[src(v).rotate(0,1).out()]'4m0");
   const reference=compile("v[p.06x.4v9'6] h[src(v).rotate(.5,0).out()]'6m0");
   await at(local,2.5);const localImage=master.canvas.toDataURL();await at(reference,2.5);const localClockEqual=localImage===master.canvas.toDataURL();
   master.dispose();host.remove();return {middle,replayEqual,carried,cleared,fpsEqual,localClockEqual};
  })()`);
- assert.ok(Math.abs(checks.middle[0]-128)<=2,JSON.stringify(checks));assert.ok(Math.abs(checks.middle[1]-32)<=2,JSON.stringify(checks));assert.ok(Math.abs(checks.middle[2]-96)<=2,JSON.stringify(checks));assert.ok(checks.replayEqual);assert.ok(checks.carried[0]>50);assert.deepEqual(checks.cleared,[0,0,0]);assert.ok(checks.fpsEqual);assert.ok(checks.localClockEqual);
+ assert.ok(Math.abs(checks.middle[0]-128)<=2,JSON.stringify(checks));assert.ok(Math.abs(checks.middle[1]-32)<=2,JSON.stringify(checks));assert.ok(Math.abs(checks.middle[2]-96)<=2,JSON.stringify(checks));assert.ok(checks.replayEqual);assert.ok(checks.carried[0]>50,JSON.stringify(checks));assert.deepEqual(checks.cleared,[0,0,0]);assert.ok(checks.fpsEqual);assert.ok(checks.localClockEqual);
  const source=await readFile(new URL('../../library/visuals/20-Native-Hydra-clocks.syn',import.meta.url),'utf8');
  const meta=await evaluate(`synoDome.load(${JSON.stringify(source)},{size:128,fps:30,duration:12})`);assert.equal(meta.visualSimulationFps,60);assert.equal(meta.feedbackStepSeconds,1/60);assert.deepEqual(meta.scenes.map(s=>s.start),[0,4,8]);
  for(let i=0;i<=15;i++){const png=await frameBytes(i);if(i===15)await writeFile(new URL('pure-hydra.png',output),png);}

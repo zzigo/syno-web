@@ -1,0 +1,7 @@
+# MIDI · list and select an input
+# !mlist writes the device list below the command as # comments.
+# !mdev4 / !mdev=4 / !mdev"Klais" select one; 0 selects none.
+# The 5 px LED left of Play reports the last note, CC or sysex on hover.
+!mlist
+!mdev1
+s220'1

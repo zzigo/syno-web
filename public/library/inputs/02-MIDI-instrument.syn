@@ -1,0 +1,7 @@
+# MIDI · score-timbre instrument
+# instA=sm1nvm1v defines the instrument; the call instA activates it.
+# m1n is the key, m1v its velocity, m1g its gate; note-off releases.
+# The template keeps this sound's wave, effects and arp, not a generic sine.
+!mdev1
+instA=sm1nvm1v
+instA

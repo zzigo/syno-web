@@ -152,7 +152,7 @@
     subgroups?: { name: string; studies: StudyPreset[] }[];
   }
   const rawStudyGroups: StudyGroupItem[] = (() => {
-    const mainCategories = ['Synthesis', 'Growth', 'Chords', 'Arpeggiators & sequences', 'Feedback & buses', 'Buses & chains', 'Effects', 'Tunings', 'Randomness', 'Spatial output', 'Lyrics & voice', 'Autocode', 'Input', 'Visuals', 'Advanced processing', 'Pieces'];
+    const mainCategories = ['Synthesis', 'Growth', 'Chords', 'Arpeggiators & sequences', 'Feedback & buses', 'Buses & chains', 'Effects', 'Tunings', 'Randomness', 'Spatial output', 'Lyrics & voice', 'Autocode', 'Inputs', 'Visuals', 'Advanced processing', 'Pieces'];
     const groups: StudyGroupItem[] = [];
 
     // First collect Chords with subfolders (Chords direct, Vogler, Macroharmony)

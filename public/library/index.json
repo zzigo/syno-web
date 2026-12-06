@@ -1053,13 +1053,31 @@
     "name": "Input · chopper",
     "detail": "ih3 · channel 1 · gated input and reverb",
     "file": "Input-chop.syn",
-    "category": "Input"
+    "category": "Inputs"
   },
   {
     "name": "Input · delay",
     "detail": "i = i1 · input trim · 30-second microphone study",
     "file": "Input-delay.syn",
-    "category": "Input"
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · arpeggiated instrument",
+    "detail": "arp inside the definition · live template",
+    "file": "inputs/03-MIDI-arp.syn",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · list and select an input",
+    "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
+    "file": "inputs/01-MIDI-list.syn",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · score-timbre instrument",
+    "detail": "instA=sm1nvm1v · call instA · note/velocity/note-off",
+    "file": "inputs/02-MIDI-instrument.syn",
+    "category": "Inputs"
   },
   {
     "name": "Cinema · yellow lyric subtitles",
@@ -1481,7 +1499,7 @@
   },
   {
     "name": "Native · Hydra scene director",
-    "detail": "Timed h[] / source, retained return and live crossfade / fixed 60 Hz simulation",
+    "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
     "file": "visuals/19-Native-Hydra-scenes.syn",
     "category": "Visuals",
     "loop": false,

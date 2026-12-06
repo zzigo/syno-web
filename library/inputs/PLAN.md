@@ -1,4 +1,4 @@
-# MIDI IN inside syNo · syntax plan (not implemented)
+# MIDI IN inside syNo · syntax plan and current status
 
 Goal: bring the HYON IMPRO situation into syNo — a live MIDI device feeds the
 score, and each incoming note becomes notation: pitch, velocity and gate, plus
@@ -9,9 +9,9 @@ the echo/arpeggio transformations of the old impro pod. This document is about
 
 ```
 !mlist                 # write the MIDI input list as # comments under the command
-!mdev=1                # select input 1 (the index in the !mlist order)
+!mdev1 / !mdev=1       # select input 1 (the index in the !mlist order)
 !mdev="Klais"          # select by a unique part of the device name
-!mdev=0                # no MIDI input (default)
+!mdev0                 # no MIDI input (default)
 ```
 
 - `!mlist` is an ordinary score-level message: it produces no sound; on
