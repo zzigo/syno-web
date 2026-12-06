@@ -4,10 +4,11 @@ import type {Ramp} from '../core/types';
 import {rampValueAt} from '../core/curves';
 export type VisualWave='s'|'n';
 export interface VisualTransform {kind:'S'|'M'|'R';value:Ramp;strength:Ramp;offset:number}
+export type VisualProcess={type:'geometry';id:number;geometry:VisualTransform}|{type:'composition';composition:VisualComposition};
 export interface VisualEvent {
  t:number;dur:number;age?:number;audio?:boolean;wave:VisualWave;frequency:Ramp;
  phase?:Ramp;modulator?:{wave:VisualWave;frequency:Ramp;phase?:Ramp};index:Ramp;volume:Ramp;from:number;to:number;
- compositions?:VisualComposition[];shape?:'point'|'bar';size?:[Ramp,Ramp];position?:[Ramp,Ramp];transforms?:VisualTransform[];
+ processes?:VisualProcess[];compositions?:VisualComposition[];shape?:'point'|'bar';size?:[Ramp,Ramp];position?:[Ramp,Ramp];transforms?:VisualTransform[];
 }
 export class VisualError extends Error {constructor(public from:number,public to:number,message:string){super(message);}}
 /** Bounded, scoped visual grammar. Geometry transforms never duplicate an audio send. */
@@ -23,7 +24,7 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
  const checked=(body:Body):Body=>{if(body.events.some(e=>(e.transforms?.length??0)+(e.compositions?.length??0)>8))error('At most eight nested visual processes, including chained operations.');return body;};
  const compose=(kind:CompositionKind,id:number,beginning:number,left:Body,right:Body|undefined,values:number[]):Body=>{
   const duration=Math.max(left.duration,right?.duration??0),amount=ramp(values,duration),events:VisualEvent[]=[];
-  for(const [branch,body]of [[0,left],[1,right]] as const)if(body)events.push(...body.events.map(event=>({...event,compositions:[{id,kind,branch,amount,offset:event.t-beginning},...(event.compositions??[])]})));
+  for(const [branch,body]of [[0,left],[1,right]] as const)if(body)events.push(...body.events.map(event=>{const composition:VisualComposition={id,kind,branch,amount,offset:event.t-beginning};return {...event,compositions:[composition,...(event.compositions??[])],processes:[{type:'composition' as const,composition},...(event.processes??[])]};}));
   return checked({events,duration});
  };
  const scope=(base:number,depth:number,syntaxDepth=0):Body=>{
@@ -37,18 +38,18 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
    const atom=source[p++];
    if(atom==='('){
     const beginning=origin+onset;let receiver=scope(beginning,depth,syntaxDepth+1);
-    while(source[p]==='K'||source[p]==='D'||source[p]==='O'){
-     const id=p,kind=source[p++] as CompositionKind,values=/[-.0-9]/.test(source[p]??'')?path(0,1):[1];let right:Body|undefined;
+    while(source[p]==='K'||source[p]==='D'||source[p]==='O'||source[p]==='W'){
+     const id=p,kind=source[p++] as CompositionKind,values=/[-.0-9]/.test(source[p]??'')?path(kind==='W'?-1:0,1):[kind==='W'?.1:1];let right:Body|undefined;
      if(kind!=='O'){space();if(source[p++]!=='(')error(`${kind} suffix needs another body, for example (material)${kind}(other field).`);right=scope(beginning,depth+1,syntaxDepth+1);}
      receiver=compose(kind,id,beginning,receiver,right,values);
     }
     if(source[p]==='(')error('Separate independent visual bodies with whitespace; suffix O takes only its amount.');
-    if(p<to-1&&!/[\s;)\]#]/.test(source[p]))error('Receiver suffixes are K, D or O. Separate independent visual bodies with whitespace.');
+    if(p<to-1&&!/[\s;)\]#]/.test(source[p]))error('Receiver suffixes are K, D, O or W. Separate independent visual bodies with whitespace.');
     events.push(...receiver.events);finish=Math.max(finish,beginning+receiver.duration);continue;
    }
-   if(atom==='K'||atom==='D'||atom==='O'){
+   if(atom==='K'||atom==='D'||atom==='O'||atom==='W'){
     if(depth>=8)error('At most eight nested visual processes.');
-    space();const values=source[p]==='('? [1]:path(0,1);space();if(source[p++]!=='(')error('A visual composition needs a parenthesized body.');
+    space();const values=source[p]==='('? [atom==='W'?.1:1]:path(atom==='W'?-1:0,1);space();if(source[p++]!=='(')error('A visual composition needs a parenthesized body.');
     const beginning=origin+onset,left=scope(beginning,depth+1,syntaxDepth+1);let right:Body|undefined;
     if(atom!=='O'){space();if(source[p++]!=='(')error(`${atom} needs two bodies: ${atom}(material)(other field).`);right=scope(beginning,depth+1,syntaxDepth+1);}
     if(source[p]==='(')error('Separate independent visual bodies with whitespace.');
@@ -63,11 +64,11 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
     const beginning=origin+onset,children=scope(beginning,depth+1,syntaxDepth+1),duration=children.duration;
     if(source[p]==='(')error('Separate independent visual bodies with whitespace.');
     const value=ramp(values,duration),amount=ramp(strength,duration);
-    events.push(...children.events.map(event=>({...event,transforms:[{kind:atom as VisualTransform['kind'],value,strength:amount,offset:event.t-beginning},...(event.transforms??[])]})));
+    events.push(...children.events.map(event=>{const geometry:VisualTransform={kind:atom as VisualTransform['kind'],value,strength:amount,offset:event.t-beginning};return {...event,transforms:[geometry,...(event.transforms??[])],processes:[{type:'geometry' as const,id:start,geometry},...(event.processes??[])]};}));
     finish=Math.max(finish,beginning+duration);continue;
    }
    const shape=atom==='p'?'point':atom==='b'?'bar':undefined;
-   if(!shape&&atom!=='s'&&atom!=='n')error(`Unknown visual atom '${atom}'. Use s/n fields, p points, b bars, S/M/R geometry or K/D/O composition.`);
+   if(!shape&&atom!=='s'&&atom!=='n')error(`Unknown visual atom '${atom}'. Use s/n fields, p points, b bars, S/M/R geometry or K/D/O/W processes.`);
    const audio=source[p]==='!';if(audio){p++;if(shape)error('Only s/n generators send audio with !; localized marks remain visual.');}
    const frequency=shape?[1]:path(.001,512);
    let width=shape?path(.0001,2):[1],height=width;if(shape==='bar'){if(source[p++]!==',')error('b requires width,height.');height=path(.0001,2);}
@@ -103,6 +104,15 @@ export function visualFields(events:VisualEvent[],time:number){return events.fil
   ...(e.compositions?{compositions:e.compositions.map(c=>({id:c.id,kind:c.kind,branch:c.branch,amount:rampValueAt(c.amount,age+c.offset)}))}:{}),
   ...(e.transforms?{transforms:e.transforms.map(t=>({kind:t.kind,value:rampValueAt(t.value,age+t.offset),strength:rampValueAt(t.strength,age+t.offset)}))}:{})};
  });}
+/** Unified process order is needed when coordinate transforms and warps do not commute. */
+export function visualProcessPaths(events:VisualEvent[],time:number){
+ return events.filter(e=>time>=e.t-1e-9&&time<e.t+e.dur-1e-9).map(e=>{
+  const age=Math.max(0,time-e.t)+(e.age??0);
+  const processes=e.processes??[...(e.transforms??[]).map((geometry,i)=>({type:'geometry' as const,id:-(e.from+1)*16-i,geometry})),...(e.compositions??[]).map(composition=>({type:'composition' as const,composition}))];
+  let geometryIndex=0;
+  return processes.map(process=>process.type==='geometry'?{type:'geometry' as const,id:process.id,index:geometryIndex++,kind:process.geometry.kind,value:rampValueAt(process.geometry.value,age+process.geometry.offset),strength:rampValueAt(process.geometry.strength,age+process.geometry.offset)}:{type:'composition' as const,...process.composition,amount:rampValueAt(process.composition.amount,age+process.composition.offset)});
+ });
+}
 /** CPU reference for shader coordinate folding; transformations are read outermost first. */
 export function visualCoordinate(x:number,y:number,transforms:{kind:'S'|'M'|'R';value:number;strength:number}[]=[]):[number,number]{
  for(const t of transforms){

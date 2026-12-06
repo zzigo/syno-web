@@ -17,9 +17,24 @@ Scrub steps:
 | `(p)N`  | repeat position p, N times                | `p!N`              |
 | `p'd`   | hold position p for d seconds (`'n4`/`'b1` musical) | `p@d`     |
 | `p:s`   | play from p at speed s (-16..16)          | `<p:s>`            |
+| `p~f`   | stretch a grain from p by factor f        | —                  |
 | `~`     | a silent slot                             | `~`                |
 
-A negative speed plays that slice in reverse (`.6:-.3` reads backward from 0.6); the engine plays a cached reversed copy of the file. Groups accumulate every attribute: `(0.8'3:1.5)2` is "from 0.8, hold 3 s,
+A negative speed plays that slice in reverse (`.6:-.3` reads backward from 0.6); the engine plays a cached reversed copy of the file.
+
+A stretch step `p~f` preserves pitch: the source window is `d / f` seconds
+from `p`, stretched to the step's output duration `d`. Without a hold, `d` is
+the automatic scrub slice. `p:s` and `p~f` are mutually exclusive.
+
+```sy
+!stretch=wsola       # default: WSOLA, moderate factors
+!stretch=paul        # extreme, spectral phase randomization
+s[repo sample:0[0.2~8'2 0.6~32'6]]'10
+```
+
+The algorithm is score-global; each scrub step chooses its own factor. Stretched
+windows are cached per file, algorithm, position, factor and output duration.
+Paulstretch uses seeded phases, so the same seed produces the same buffer. Groups accumulate every attribute: `(0.8'3:1.5)2` is "from 0.8, hold 3 s,
 speed 1.5, twice". A position may be a variable: `@p` with `@p = 0.33`.
 
 ## Timing

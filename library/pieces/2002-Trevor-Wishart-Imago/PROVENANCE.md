@@ -51,3 +51,13 @@ Wishart's copy may come from a different master or be processed. From now on the
 genome is `output/imago-2002/clink-wishart-0.089s.wav` (223 wavesets, mean
 0.40 ms). The 41 *Imago* examples are copied to
 `output/imago-2002/wishart-examples/` for local study only.
+
+## Update 2026-12-06: one public sample
+
+Decision of the composer: a single neutral sample is published with syNo,
+`public/samples/vidrio.wav` (0.089 s, 48 kHz 16-bit, no metadata), declared in
+`public/samples/strudel.json`. Everything else — the Harrison file, the 41
+Wishart examples, candidates and renders — stays local in `output/imago-2002/`.
+The two listening rooms (`Imago-sala-de-escucha.syn`, `Imago-ejemplos-Wishart.syn`)
+are not registered in the library; open them locally with Import or by dragging
+the file into the editor. Only `Imago-genoma.syn` is published.

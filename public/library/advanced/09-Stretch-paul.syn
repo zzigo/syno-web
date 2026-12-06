@@ -1,0 +1,10 @@
+# STRETCH · Paulstretch
+# Extreme spectral stretch: magnitude from the source, seeded random phases.
+# Each scrub step has its own factor; 0.3~24 = a short grain stretched 24×.
+!stretch=paul
+@pad = switchangel/pad
+!b72
+;<frozen grain>
+s[@pad swpad:0[0.3~24'8]]'10v4
+;<moving grain>
+s[@pad swpad:1[0.5~8'4 0.7~12'4]]'9v3p0.4

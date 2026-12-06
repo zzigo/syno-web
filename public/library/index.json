@@ -1772,27 +1772,9 @@
     "seed": 3181
   },
   {
-    "name": "Imago · ejemplos de Wishart",
-    "detail": "41 ejemplos de Sound Composition (2012) / párrafos, frases, metamorfosis / solo local",
-    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-ejemplos-Wishart.syn",
-    "category": "Pieces",
-    "group": "2002 Trevor Wishart Imago",
-    "loop": false,
-    "seed": 3181
-  },
-  {
     "name": "Imago · genoma",
-    "detail": "0,2 s de vidrio / 348 wavesets / solo local",
+    "detail": "0,089 s de vidrio / 223 wavesets / el material de toda la pieza",
     "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genoma.syn",
-    "category": "Pieces",
-    "group": "2002 Trevor Wishart Imago",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Imago · sala de escucha",
-    "detail": "23 renders del prototipo W / secciones navegables / solo local",
-    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-sala-de-escucha.syn",
     "category": "Pieces",
     "group": "2002 Trevor Wishart Imago",
     "loop": false,
@@ -1891,6 +1873,12 @@
     "category": "Advanced processing"
   },
   {
+    "name": "Paulstretch · extreme spectral stretch",
+    "detail": "!stretch=paul / per-step ~factor / seeded phases",
+    "file": "advanced/09-Stretch-paul.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Sample vocoder · break drives a carrier",
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
@@ -1908,6 +1896,12 @@
     "name": "vocal · a reduced singing tract",
     "detail": "y[vowels]pitch / glottal source + vowel formant tract / minimal slice before the waveguide",
     "file": "advanced/10-Vocal-tract.syn",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "WSOLA stretch · pitch-preserving",
+    "detail": "!stretch=wsola / per-step ~factor / moderate factors",
+    "file": "advanced/10-Stretch-wsola.syn",
     "category": "Advanced processing"
   },
   {

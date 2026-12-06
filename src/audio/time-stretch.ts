@@ -95,3 +95,120 @@ export function stretchAudioSlice(
   out.getChannelData(0).set(stretched);
   return out;
 }
+
+/** Deterministic Paulstretch: STFT magnitude + seeded random phases. */
+function fft(re: Float32Array, im: Float32Array, inverse: boolean): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const angle = (inverse ? 2 : -2) * Math.PI / len;
+    const wr = Math.cos(angle), wi = Math.sin(angle);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti;
+        re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Paulstretch for one or more channels, sharing phases so the stereo image holds. */
+export function paulStretchChannels(channels: Float32Array[], sampleRate: number, targetSamples: number, seed: number): Float32Array[] {
+  const outLen = Math.max(1, Math.round(targetSamples));
+  const inLen = channels[0]?.length ?? 0;
+  if (!inLen) return channels.map(() => new Float32Array(outLen));
+  if (outLen <= 4) return channels.map(source => { const out = new Float32Array(outLen); out.set(source.subarray(0, Math.min(inLen, outLen))); return out; });
+  const win = Math.min(2048, 2 ** Math.floor(Math.log2(Math.max(64, Math.min(inLen, 2048)))));
+  const hop = Math.max(1, win >> 2);
+  const alpha = outLen / inLen;
+  const hopIn = Math.max(0.25, hop / Math.max(alpha, 0.0001));
+  const hann = new Float32Array(win);
+  for (let i = 0; i < win; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (win - 1)));
+  const out = channels.map(() => new Float32Array(outLen));
+  const norm = new Float32Array(outLen);
+  const random = mulberry32(seed >>> 0);
+  const frames = Math.ceil(outLen / hop) + 2;
+  const re = channels.map(() => new Float32Array(win)), im = channels.map(() => new Float32Array(win));
+  const binPhases = new Float32Array(win / 2 + 1);
+  for (let frame = 0; frame < frames; frame++) {
+    const outPos = frame * hop;
+    if (outPos >= outLen) break;
+    const inPos = Math.round(frame * hopIn);
+    for (let c = 0; c < channels.length; c++) {
+      const source = channels[c];
+      for (let i = 0; i < win; i++) {
+        const at = inPos + i;
+        re[c][i] = at >= 0 && at < source.length ? source[at] * hann[i] : 0;
+        im[c][i] = 0;
+      }
+      fft(re[c], im[c], false);
+    }
+    for (let k = 0; k <= win / 2; k++) binPhases[k] = random() * Math.PI * 2;
+    for (let c = 0; c < channels.length; c++) {
+      for (let k = 0; k <= win / 2; k++) {
+        const mirror = k === 0 || k === win / 2 ? k : win - k;
+        const magnitude = Math.hypot(re[c][k], im[c][k]);
+        const phase = binPhases[k];
+        re[c][k] = magnitude * Math.cos(phase);
+        im[c][k] = magnitude * Math.sin(phase);
+        if (mirror !== k) { re[c][mirror] = re[c][k]; im[c][mirror] = -im[c][k]; }
+      }
+      fft(re[c], im[c], true);
+    }
+    const limit = Math.min(win, outLen - outPos);
+    for (let i = 0; i < limit; i++) {
+      norm[outPos + i] += hann[i];
+      for (let c = 0; c < channels.length; c++) out[c][outPos + i] += re[c][i] * hann[i];
+    }
+  }
+  for (let i = 0; i < outLen; i++) {
+    const d = norm[i];
+    if (d > 1e-6) for (let c = 0; c < channels.length; c++) out[c][i] /= d;
+  }
+  return out;
+}
+
+/** Stretch a window; WSOLA for moderate factors, Paulstretch for extreme textures. */
+export function stretchSampleBuffer(
+  ctx: BaseAudioContext,
+  buffer: AudioBuffer,
+  startSeconds: number,
+  sourceSeconds: number,
+  targetSeconds: number,
+  algorithm: 'wsola' | 'paul',
+  seed: number
+): AudioBuffer {
+  const sr = buffer.sampleRate;
+  const start = Math.max(0, Math.min(buffer.length - 1, Math.floor(startSeconds * sr)));
+  const sourceLength = Math.max(1, Math.min(buffer.length - start, Math.ceil(sourceSeconds * sr)));
+  const targetSamples = Math.max(1, Math.round(targetSeconds * sr));
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c).subarray(start, start + sourceLength));
+  const stretched = algorithm === 'paul'
+    ? paulStretchChannels(channels, sr, targetSamples, seed)
+    : channels.map(channel => wsolaStretch(channel, sr, targetSamples));
+  const out = ctx.createBuffer(buffer.numberOfChannels, targetSamples, sr);
+  for (let c = 0; c < buffer.numberOfChannels; c++) out.getChannelData(c).set(stretched[c]);
+  return out;
+}

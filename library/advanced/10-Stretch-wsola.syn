@@ -1,0 +1,10 @@
+# STRETCH · WSOLA
+# Pitch-preserving overlap-add: moderate factors, clear transients.
+# The source window is output duration / factor.
+!stretch=wsola
+@pad = switchangel/pad
+!b84
+;<stretched fragment>
+s[@pad swpad:0[0.2~3'4 0.6~1.5'2]]'8v4
+;<compressed fragment>
+s[@pad swpad:1[0.7~0.5'2 0.3~2'3]]'7v3p-0.3

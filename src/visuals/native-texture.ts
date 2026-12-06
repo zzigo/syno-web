@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: 0BSD
 import * as THREE from 'three';
+import {warpPlan} from './native-warp';
 import {compositionPlan} from './native-composition';
-import {visualFields,type VisualEvent} from './native';
+import {visualFields,visualProcessPaths,type VisualEvent} from './native';
 /** Reusable source texture: no listener, spectator camera or wall clock dependencies. */
 export class NativeVisualTexture {
  readonly canvas:HTMLCanvasElement;
@@ -18,9 +19,14 @@ export class NativeVisualTexture {
   this.mesh=new THREE.Mesh(this.geometry,this.material);this.scene.add(this.mesh);
  }
  render(events:VisualEvent[],time:number,seed:number){
-  const fields=visualFields(events,time);if(fields.length>16)throw Error('At most 16 simultaneous visual fields.');
-  const plan=compositionPlan(fields);
-  if(plan.key!==this.compositionKey){const previous=this.material;this.material=new THREE.ShaderMaterial({uniforms:previous.uniforms,vertexShader:previous.vertexShader,fragmentShader:nativeShader(plan.glsl)});this.mesh.material=this.material;previous.dispose();this.compositionKey=plan.key;}
+  let fields=visualFields(events,time),paths=visualProcessPaths(events,time);if(fields.length>16)throw Error('At most 16 simultaneous visual fields.');
+  // Zero warps discard their driver branch and use the unchanged legacy image program.
+  const selected=fields.map((field,index)=>({field,path:paths[index]})).filter(({field})=>!field.compositions?.some(c=>c.kind==='W'&&c.amount===0&&c.branch===1));
+  fields=selected.map(({field})=>({...field,compositions:field.compositions?.filter(c=>c.kind!=='W'||c.amount!==0)}));
+  paths=selected.map(({path})=>path.filter(c=>c.type!=='composition'||c.kind!=='W'||c.amount!==0));
+  const plan=fields.some(f=>f.compositions?.some(c=>c.kind==='W'))?warpPlan(paths):compositionPlan(fields);
+  const functions='functions'in plan?plan.functions:'';
+  if(plan.key!==this.compositionKey){const previous=this.material;this.material=new THREE.ShaderMaterial({uniforms:previous.uniforms,vertexShader:previous.vertexShader,fragmentShader:nativeShader(plan.glsl,functions)});this.mesh.material=this.material;previous.dispose();this.compositionKey=plan.key;}
   const u=this.material.uniforms;
   for(let i=0;i<plan.amounts.length;i++)u.amounts.value[Math.floor(i/4)].setComponent(i%4,plan.amounts[i]);u.count.value=fields.length;u.seed.value=seed%1048576;
   fields.forEach((f,i)=>{u.phases.value[i].set(f.phase,f.modPhase);u.fields.value[i].set(f.frequency,f.modFrequency,f.index,f.volume);u.waves.value[i].set(f.wave==='n'?1:0,f.modulator==='n'?1:0,f.shape==='point'?1:f.shape==='bar'?2:0,f.transforms?.length??0);if(f.shape)u.marks.value[i].set(...f.size!,...f.position!);f.transforms?.forEach((t,k)=>u.transforms.value[i*8+k].set(t.kind==='R'?1:t.kind==='M'?2:3,t.value,t.strength,0));});
@@ -28,7 +34,7 @@ export class NativeVisualTexture {
  }
  dispose(){this.geometry.dispose();this.material.dispose();this.renderer.dispose();this.renderer.forceContextLoss();}
 }
-const nativeShader=(composition:string)=>`
+const nativeShader=(composition:string,functions='')=>`
    precision highp float;
    varying vec2 uvField;uniform vec4 amounts[32];uniform vec2 phases[16];uniform vec4 fields[16];uniform vec4 waves[16];uniform vec4 marks[16];uniform vec4 transforms[128];uniform int count;uniform float seed;
    float hash(float x){return fract(sin(x*127.1+seed*19.19)*43758.5453);}
@@ -36,29 +42,28 @@ const nativeShader=(composition:string)=>`
    float wave(float q,float kind){return kind<.5?sin(q):noise(q);}
    vec2 addLayer(vec2 a,vec2 b){return min(vec2(1.),a+b);}
    vec2 overLayer(vec2 a,vec2 b){return b+a*(1.-b.y);}
+   vec2 transformAt(vec2 at,vec4 op){
+    if(op.x<1.5){float a=-op.y*.01745329252,c=cos(a),s=sin(a);return vec2(c*at.x-s*at.y,s*at.x+c*at.y);}
+    if(op.x<2.5){float a=op.y*.01745329252;vec2 n=vec2(-sin(a),cos(a));return at-2.*min(0.,dot(at,n))*n*op.z;}
+    if(op.y>1.){float sector=6.28318530718/op.y,angle=length(at)>.000001?mod(atan(at.y,at.x)+sector*.5,sector)-sector*.5:0.;return mix(at,length(at)*vec2(cos(angle),sin(angle)),op.z);}
+    return at;
+   }
+   vec2 sampleField(int j,vec2 at){
+    vec4 f=fields[j];
+    if(waves[j].z>.5){
+     vec4 mark=marks[j];vec2 d=at-mark.zw;float distance=waves[j].z<1.5?length(d)/mark.x:max(abs(d.x)/(mark.x*.5),abs(d.y)/(mark.y*.5));
+     float edge=max(fwidth(distance),.00001),coverage=1.-smoothstep(1.-edge,1.+edge,distance);return vec2(coverage*f.w,coverage);
+    }
+    float rr=length(at),theta=rr*1.57079632679;vec3 ray=vec3(rr>.00001?at.x*sin(theta)/rr:0.,cos(theta),rr>.00001?at.y*sin(theta)/rr:0.);
+    float q=asin(clamp(ray.x,-1.,1.))/3.14159265359+.5;
+    float spatialPhase=6.28318530718*f.x*q+f.z*wave(6.28318530718*f.y*q+phases[j].y,waves[j].y),phase=spatialPhase+phases[j].x;
+    float signal=wave(phase,waves[j].x),aa=1.-smoothstep(1.,3.14159265,abs(dFdx(spatialPhase))+abs(dFdy(spatialPhase)));
+    return vec2((.5+.5*signal*aa)*f.w,1.);
+   }
+   ${functions}
    void main(){
     vec2 p=uvField*2.-1.;float r=length(p);
-    vec2 layers[16];
-    for(int j=0;j<16;j++){
-     if(j>=count)break;vec4 f=fields[j];vec2 at=p;
-     for(int k=0;k<8;k++){
-      if(float(k)>=waves[j].w)break;vec4 op=transforms[j*8+k];
-      if(op.x<1.5){float a=-op.y*.01745329252,c=cos(a),s=sin(a);at=vec2(c*at.x-s*at.y,s*at.x+c*at.y);}
-      else if(op.x<2.5){float a=op.y*.01745329252;vec2 n=vec2(-sin(a),cos(a));at-=2.*min(0.,dot(at,n))*n*op.z;}
-      else if(op.y>1.){float sector=6.28318530718/op.y,angle=length(at)>.000001?mod(atan(at.y,at.x)+sector*.5,sector)-sector*.5:0.;at=mix(at,length(at)*vec2(cos(angle),sin(angle)),op.z);}
-     }
-     if(waves[j].z>.5){
-      vec4 mark=marks[j];vec2 d=at-mark.zw;float distance=waves[j].z<1.5?length(d)/mark.x:max(abs(d.x)/(mark.x*.5),abs(d.y)/(mark.y*.5));
-      float edge=max(fwidth(distance),.00001),coverage=1.-smoothstep(1.-edge,1.+edge,distance);layers[j]=vec2(coverage*f.w,coverage);
-     }else{
-      float rr=length(at),theta=rr*1.57079632679;vec3 ray=vec3(rr>.00001?at.x*sin(theta)/rr:0.,cos(theta),rr>.00001?at.y*sin(theta)/rr:0.);
-      float q=asin(clamp(ray.x,-1.,1.))/3.14159265359+.5;
-      float spatialPhase=6.28318530718*f.x*q+f.z*wave(6.28318530718*f.y*q+phases[j].y,waves[j].y);
-      float phase=spatialPhase+phases[j].x;
-      float signal=wave(phase,waves[j].x);float aa=1.-smoothstep(1.,3.14159265,abs(dFdx(spatialPhase))+abs(dFdy(spatialPhase)));
-      layers[j]=vec2((.5+.5*signal*aa)*f.w,1.);
-     }
-    }
+    ${functions?'':`vec2 layers[16];for(int j=0;j<16;j++){if(j>=count)break;vec2 at=p;for(int k=0;k<8;k++){if(float(k)>=waves[j].w)break;at=transformAt(at,transforms[j*8+k]);}layers[j]=sampleField(j,at);}`}
     ${composition}
     if(r>1.)result=vec2(0.);
     gl_FragColor=vec4(vec3(result.x),result.y);

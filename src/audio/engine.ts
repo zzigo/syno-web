@@ -28,7 +28,7 @@ import {sliceRamp,rampPeak,rampValueAt} from '../core/curves';
 import {automateMapped,updateAutomation,automate,withAutomationSmoothing} from './automation';
 import {createFeedbackCircuit} from './feedback';
 import {filterHz,filterFreq,VOWEL_FORMANTS,chopPeriod,chopCurve,echoTail,reverbSeconds,reverbMix} from './effects';
-import {stretchAudioSlice} from './time-stretch';
+import {stretchAudioSlice,stretchSampleBuffer} from './time-stretch';
 import { rng } from '../vendor/fold-generators.js';
 import type { CompiledScore, FeedbackCircuit, FmOperator, NoteEvent, OutputBus, Ramp } from '../core/types';
 import {pulsePmFromTweet} from '../core/pulse-pm';
@@ -123,7 +123,7 @@ async function ensureTwitterWorklet(context: BaseAudioContext): Promise<boolean>
 }
 
 export class AudioEngine {
-  private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();private stretchedLyricCache=new Map<string,AudioBuffer>();
+  private speech=new LyricSpeech();private lyricBuffers=new Map<string,AudioBuffer>();private stretchedLyricCache=new Map<string,AudioBuffer>();private stretchedSampleCache=new WeakMap<AudioBuffer,Map<string,AudioBuffer>>();
   onVoiceStatus?:(message:string)=>void;
   // ---------------------------------------------------------------- camera signals (cam-signals.ts)
   private camNodes=new Map<string,ConstantSourceNode>();private camValues=new Map<string,number>();
@@ -765,7 +765,7 @@ if(this.randomSource&&!this.queuedScore){
         const out=ctx.createGain();nodes.push(out);const live:AudioBufferSourceNode[]=[];
         const proxy={
           connect:out.connect.bind(out),disconnect:out.disconnect.bind(out),onended:null as (()=>void)|null,
-          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const speed=st.speed??1,reverse=speed<0;let buf=buffer;if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;src.playbackRate.value=Math.abs(speed)||1;src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
+          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const speed=st.speed??1,reverse=speed<0;let buf=buffer;if(st.stretch!==undefined){const algorithm=this.score?.stretch??'wsola';const sourceDur=Math.max(1/buffer.sampleRate,Math.min(bufDur,d/st.stretch));const startAt=Math.min(Math.max(0,st.pos*bufDur),Math.max(0,bufDur-sourceDur));const key=`${algorithm}:${st.pos.toFixed(6)}:${st.stretch}:${d.toFixed(6)}:${startAt.toFixed(6)}`;let cache=this.stretchedSampleCache.get(buffer);if(!cache){cache=new Map();this.stretchedSampleCache.set(buffer,cache);}let stretched=cache.get(key);if(!stretched){stretched=stretchSampleBuffer(ctx,buffer,startAt,sourceDur,d,algorithm,this.score?.seed??3181);if(cache.size>128)cache.clear();cache.set(key,stretched);}buf=stretched;src.buffer=buf;src.playbackRate.value=1;src.connect(out);try{src.start(when+c);src.stop(when+c+d);}catch{}live.push(src);c+=d;continue;}if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;src.playbackRate.value=Math.abs(speed)||1;src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
           stop:(when:number)=>{for(const s of live)try{s.stop(when);}catch{}}
         };
         source=proxy as unknown as AudioScheduledSourceNode;

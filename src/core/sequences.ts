@@ -2,7 +2,7 @@ import {chordRanges,isMusicalSharp} from './chords';
 import type {Ramp} from './types';
 import type {ArpNoteSpec} from './arp-note';
 export type SequenceMode='continuous'|'articulated'|'spatial';
-export interface ScrubStep {pos:number;hold?:number;speed?:number;rest?:boolean}
+export interface ScrubStep {pos:number;hold?:number;speed?:number;stretch?:number;rest?:boolean}
 export interface SampleSpec {repo?:string;name:string;index?:number;url?:string;scrub?:ScrubStep[]}
 /** A per-cell modifier that moves during the cell: 40f9>1 = filter 9 to 1 across that step. */
 export interface ModifierSweep {end:number;exponential?:boolean}

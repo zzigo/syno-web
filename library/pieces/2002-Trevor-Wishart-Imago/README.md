@@ -33,7 +33,8 @@ N U D as evolution.
 | `EXPERIMENTS.md` | Table of experiments, proposed notation, checks |
 | `PROVENANCE.md` | Source sound, extraction, rights |
 | `FORM-AND-PROVISIONAL-SCORE.md` | Form map from Wishart 2012, CDP processes, provisional score |
-| `Imago-genoma.syn`, `Imago-sala-de-escucha.syn`, `Imago-ejemplos-Wishart.syn` | Library entries (local audio only) |
+| `Imago-genoma.syn` | Library entry; plays `/samples/vidrio.wav`, published |
+| `Imago-sala-de-escucha.syn`, `Imago-ejemplos-Wishart.syn` | Local listening rooms, not in the library (audio in `output/`) |
 | `REFERENCES.bib` | Bibliography |
 
 Audio (source fragment, candidates, renders) lives in `output/imago-2002/`,
