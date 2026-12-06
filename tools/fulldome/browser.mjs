@@ -35,7 +35,7 @@ export async function withBrowser(run){
    await evaluate('window.__domeTransfer=null');return Buffer.concat(chunks);
   };
   const audioBytes=index=>bytes(`synoDome.audioFile(${index})`),frameBytes=index=>bytes(`synoDome.frame(${index})`);
-  return await run({evaluate,audioBytes,frameBytes,errors,url});
+  return await run({evaluate,send,audioBytes,frameBytes,errors,url});
  }finally{
   ws?.close();if(child&&child.exitCode===null){const stopped=new Promise(resolve=>child.once('exit',resolve));child.kill('SIGTERM');await Promise.race([stopped,new Promise(resolve=>setTimeout(resolve,3000))]);if(child.exitCode===null)child.kill('SIGKILL');}
   await server.close();await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});

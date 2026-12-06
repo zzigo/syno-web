@@ -44,7 +44,7 @@ test('errors name the missing phrase and the missing source',()=>{
 });
 import {creditsAt} from '../src/packages/world/view-fx';
 test('credits[title…] is a title plate at the opening; the film integrates it all',()=>{
-  const r=compile(readFileSync('library/world/29-Latensal.syn','utf8'));assert.deepEqual(r.diagnostics,[]);const w=r.world!;
+  const r=compile(readFileSync('library/pieces/2026-syNo-Latensal/Latensal.syn','utf8'));assert.deepEqual(r.diagnostics,[]);const w=r.world!;
   assert.equal(w.opening?.start,.5);assert.equal(creditsAt(w,1)?.credits,w.opening);assert.equal(creditsAt(w,3.2)?.page,1);assert.equal(creditsAt(w,10),undefined);
   assert.ok(w.credits!.start!>=120&&creditsAt(w,w.credits!.start!+2)?.credits===w.credits);
   // one second of silence: nothing sounds in the land between 78 and 79 but the voice over

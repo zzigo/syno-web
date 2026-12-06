@@ -20,5 +20,7 @@ test('Pieces shows two collapsible subfolders and the rest as direct entries',()
   const direct=pieces.filter(preset=>!preset.group).map(preset=>preset.name);
   assert.ok(direct.includes('Confluencias'));
   assert.ok(direct.includes('Reich · future'));
-  assert.equal(direct.length,7);
+  assert.ok(direct.includes('Kunstfigur · a small film'));
+  assert.ok(direct.includes('LATENSAL · a film'));
+  assert.equal(direct.length,9);
 });

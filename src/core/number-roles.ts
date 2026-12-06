@@ -1,10 +1,11 @@
 import {chordRanges,isMusicalSharp} from './chords';
 import {worldRanges} from '../packages/world/ranges';
+import {visualRanges} from '../visuals/visual-ranges';
 import {lyricRanges} from './lyrics';
 /** Lexical number roles for notation colour and editable mutation targets. 0BSD. */
 export interface NumberRole {from:number;to:number;kind:'pitch'|'frequency'|'value'|'timeshift';text:string}
 export function numberRoles(source:string):NumberRole[]{
- const literals=[...lyricRanges(source),...chordRanges(source),...worldRanges(source)];
+ const literals=[...lyricRanges(source),...chordRanges(source),...worldRanges(source),...visualRanges(source)];
  const result:NumberRole[]=[],stack:('pitch'|'frequency'|'value')[]=[];let role:'frequency'|'value'='value',time=false;
  for(let i=0;i<source.length;){const literal=literals.find(r=>i>=r.from&&i<r.to);if(literal){i=literal.to;continue;}const c=source[i];if(c==='#'&&!isMusicalSharp(source,i,stack.length>0)){const end=source.indexOf('\n',i);i=end<0?source.length:end;continue;}
   if(c===';'){const label=source.slice(i+1).match(/^(?:<[^>]*>|(?![bn]\d)[A-Za-z_][A-Za-z_0-9-]*)/);if(label){i+=label[0].length+1;continue;}role='value';time=true;i++;continue;}

@@ -180,6 +180,18 @@ html[data-hydra] .editor-pod{background:#0b101126}
    and the audio-coloured tokens inside it overlap with the world palette, because
    there they name 3D-world commands (room0, sphere, hear, sound, L …), not music. */
 .syno-world-region{background:#081627;box-shadow:inset 2px 0 0 #7fa8ff4a,inset 0 -1px 0 #7fa8ff1f;border-radius:2px}
+/* Native visual statements have their own domain, separate from WORLD/audio. */
+.syno-visual-region{background:#241322;box-shadow:inset 2px 0 0 #e5a0ce5c,inset 0 -1px 0 #e5a0ce24;border-radius:2px}
+.syno-visual.syno-message{color:#ffd4ec;text-shadow:none}
+.syno-visual.syno-atom{color:#f2bddc}
+.syno-visual.syno-process{color:#f7d89a}
+.syno-visual.syno-modifier,.syno-visual.syno-intensity{color:#d6a7d3}
+.syno-visual.syno-number,.syno-visual.syno-name{color:#c7b7cc}
+.syno-visual.syno-punctuation{color:#ae809d}
+.syno-visual.syno-comment{color:#a37f99}
+.syno-visual.syno-phase-modulation{color:#ffd39d;font-weight:600}
+.syno-visual.syno-timeshift{color:#e6bbad}
+.syno-visual.syno-hydra-signal{color:#ffd39d;text-shadow:none}
 .syno-world.syno-name{color:#bbcae2}
 .syno-world.syno-number{color:#bccbdf}
 .syno-world.syno-frequency{color:#bccbdf}

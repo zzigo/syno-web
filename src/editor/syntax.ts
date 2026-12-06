@@ -1,5 +1,6 @@
 import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
 import {worldRanges} from '../packages/world/ranges';
+import {visualRanges} from '../visuals/visual-ranges';
 import {hydraRanges} from '../core/hydra';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
@@ -66,7 +67,7 @@ function cellArpSpans(from: number, text: string): SyntaxSpan[] {
 }
 export function sequenceTokens(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
-  const hydras = [...hydraRanges(source),...worldRanges(source)];
+  const hydras = [...hydraRanges(source),...worldRanges(source),...visualRanges(source)];
   const controlNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m=>m[1]));
   let depth = 0, start = -1;
   const processBracket = (bStart: number, bEnd: number, hasClosingBracket: boolean) => {
@@ -510,7 +511,9 @@ function escapeRegExp(value: string): string {
 export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.length): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const worlds=worldRanges(source);
-  const literals = lyricRanges(source), roles = numberRoles(source);
+  const visuals=visualRanges(source);
+  const inVisual=(range:{from:number;to:number})=>visuals.some(v=>range.from<v.to&&range.to>v.from);
+  const literals = lyricRanges(source).filter(r=>!inVisual(r)), roles = numberRoles(source);
   const seqSpans = sequenceTokens(source);
   const articSpans = unbracketedArticTokens(source);
   // Named expressions: definitions (bare names, not the @ scalars) and every
@@ -547,7 +550,18 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if(to>fromOffset&&from<toOffset)spatialSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:text[0]==='#'?'syno-comment':text==='x'?'syno-message':/^[A-Za-z_]/.test(text)?'syno-name':/^[-+\d.]/.test(text)?'syno-size':'syno-punctuation'});
     }
   }
-  const customSpans = [...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)];
+  const visualSpans:SyntaxSpan[]=[];
+  for(const visual of visuals){
+    // Numbers are visual values, never audio frequencies or MIDI notes. The
+    // palette identifies the domain; the token shade identifies its role.
+    for(const match of source.slice(visual.from,visual.to).matchAll(/#[^\n]*|\$[A-Za-z_][A-Za-z_0-9]*|[a-z_][A-Za-z_]+[0-9]*|[A-Za-z]|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
+      const from=visual.from+match.index!,to=from+match[0].length,token=match[0];
+      if(to<=fromOffset||from>=toOffset)continue;
+      const cls=from===visual.from?'message':token[0]==='#'?'comment':token[0]==='$'?'hydra-signal':token===':'?'phase-modulation':token==="'"?'timeshift':/^[\d.]/.test(token)?'number':/^[A-Z]$/.test(token)?'process':/^[staqn]$/.test(token)?'atom':token==='v'?'intensity':/^[a-z]$/.test(token)?'modifier':/^[a-z_]/.test(token)?'name':'punctuation';
+      visualSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:'syno-'+cls});
+    }
+  }
+  const customSpans = [...[...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...visualSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
@@ -633,7 +647,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
     const s = m[0], at = fromOffset + m.index!;
-    if (literals.some(r => at >= r.from && at < r.to) || customSpans.some(r => at >= r.from && at < r.to)) continue;
+    if (literals.some(r => at >= r.from && at < r.to) || customSpans.some(r => at >= r.from && at < r.to) || inVisual({from:at,to:at+s.length})) continue;
     if (/^o[a-gA-G]/.test(s)) {
       spans.push({ from: at, to: at + 1, cls: 'syno-modifier' });
       spans.push({ from: at + 1, to: at + s.length, cls: 'syno-note' });
@@ -644,7 +658,8 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const cls = m.groups?.dval ? 'name' : role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
-  return arpeggioSpans(source, splitByAxis(spans.sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
+  const musical=arpeggioSpans(source, splitByAxis(spans.filter(s=>!inVisual(s)).sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
+  return [...musical.filter(s=>!inVisual(s)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to);
 }
 
 /** Camera → sound: @cam.speed[2>8] / @shot.near:3[0>1] / @pelota.hit[2>8]. The source glows
@@ -806,6 +821,7 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
   if (!source) return '';
   const spans = syntaxSpans(source);
   const worlds = worldRanges(source);
+  const visuals = visualRanges(source);
   let html = '';
   let cursor = 0;
   for (const span of spans) {
@@ -817,7 +833,8 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
     }
     const isSounding = activeRanges.some(r => span.from < r.to && span.to > r.from);
     const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
-    const cls = `${span.cls}${isSounding ? ' syno-sounding' : ''}${inWorld ? ' syno-world' : ''}`;
+    const inVisual = visuals.some(visual => span.from < visual.to && span.to > visual.from);
+    const cls = `${span.cls}${isSounding ? ' syno-sounding' : ''}${inWorld ? ' syno-world' : ''}${inVisual ? ' syno-visual syno-visual-region' : ''}`;
     html += `<span class="${cls}">${escapeHtml(source.slice(span.from, span.to))}</span>`;
     cursor = span.to;
   }
@@ -833,6 +850,7 @@ function colorize(view: EditorView) {
   const marks: Range<Decoration>[] = [];
   const source = view.state.doc.toString();
   const worlds = worldRanges(source);
+  const visuals = visualRanges(source);
   for (const visible of view.visibleRanges) {
     // The x[] block carries a dark world theme; the audio-coloured tokens inside
     // overlap it and take the world palette (they are 3D-world commands there).
@@ -841,10 +859,15 @@ function colorize(view: EditorView) {
       const to = Math.min(world.to, visible.to);
       if (to > from) marks.push(Decoration.mark({ class: 'syno-world-region' }).range(from, to));
     }
+    for (const visual of visuals) {
+      const from=Math.max(visual.from,visible.from),to=Math.min(visual.to,visible.to);
+      if(to>from)marks.push(Decoration.mark({class:'syno-visual-region'}).range(from,to));
+    }
     const spans = syntaxSpans(source, visible.from, visible.to);
     for (const span of spans) {
       const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
-      marks.push(Decoration.mark({ class: inWorld ? `${span.cls} syno-world` : span.cls }).range(span.from, span.to));
+      const inVisual = visuals.some(visual => span.from < visual.to && span.to > visual.from);
+      marks.push(Decoration.mark({ class: `${span.cls}${inWorld?' syno-world':''}${inVisual?' syno-visual':''}` }).range(span.from, span.to));
     }
   }
   return Decoration.set(marks, true);

@@ -70,7 +70,7 @@ test('look-at convention matches renderer.move forward (sin yaw, ·, −cos yaw)
  assert.deepEqual(track.map(t=>t.position[0]),[-2,0,2]);assert.ok(track.every(t=>t.yaw===0&&t.position[2]===2));
 });
 test('the Schlemmer film: six named scenes, 98 s; paths, clips and shots fill the same 98 s',()=>{
- const score=compile(readFileSync('library/world/12-Schlemmer-film.syn','utf8'));assert.deepEqual(score.diagnostics,[]);
+ const score=compile(readFileSync('library/pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn','utf8'));assert.deepEqual(score.diagnostics,[]);
  const ends=(eventData(score) as {t:number;dur:number}[]).map(e=>e.t+e.dur);assert.ok(Math.abs(Math.max(...ends)-98)<1e-9);
  const figures=score.world!.props.filter(p=>p.kind==='asset');assert.deepEqual(figures.map(p=>p.name),['rosa','gelb','schwarz']);
  for(const f of figures){assert.ok(Math.abs(resolved(resolveMotion(f.motion!,clips)).period-98)<1e-9,f.name);assert.ok(Math.abs(f.path!.reduce((a,p)=>a+p.seconds,0)-98)<1e-9,f.name);}
@@ -122,6 +122,6 @@ test('the view and credits studies compile and fill their loops',()=>{
  for(const [file,duration] of [['13-View-light',16],['14-View-colour',16],['15-View-focus',16],['16-View-strobe-disruption',16],['17-Credits',14.5]] as const){
   const score=compile(readFileSync('library/world/'+file+'.syn','utf8'));assert.deepEqual(score.diagnostics,[],file);assert.ok(Math.abs(score.duration-duration)<1e-9,file+' '+score.duration);
  }
- const film=compile(readFileSync('library/world/12-Schlemmer-film.syn','utf8'));assert.equal(film.world!.credits!.start,99);
+ const film=compile(readFileSync('library/pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn','utf8'));assert.equal(film.world!.credits!.start,99);
  assert.ok((eventData(film) as {name?:string;t:number;dur:number}[]).filter(e=>['gust','air','whistle'].includes(e.name??'')).every(e=>e.t+e.dur<=14+1e-9),'wind only in the opening');
 });

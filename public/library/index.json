@@ -1262,14 +1262,6 @@
     "seed": 3181
   },
   {
-    "name": "12 · Kunstfigur, a small film",
-    "detail": "Six theatrical scenes as sections / cam[] shots as staged listening / z pulse and x distortion",
-    "file": "world/12-Schlemmer-film.syn",
-    "category": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
     "name": "13 · View 1 · light and fades",
     "detail": "view[] / v ramps: fade in, burn, fade to black on the score clock",
     "file": "world/13-View-light.syn",
@@ -1401,14 +1393,6 @@
     "name": "28 · voxel",
     "detail": "a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies",
     "file": "world/28-Voxel.syn",
-    "category": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "29 · LATENSAL, a film",
-    "detail": "two minutes: English and Norwegian, terrain outside and a hall inside, @varda @godard @tarkovsky cameras, diegetic and extra-diegetic music, blackouts, one second of silence, title plate and credits",
-    "file": "world/29-Latensal.syn",
     "category": "World",
     "loop": true,
     "seed": 3181
@@ -1620,6 +1604,22 @@
     "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn",
     "category": "Pieces",
     "group": "1953-1954 Karlheinz Stockhausen Elektronische Studien",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Kunstfigur · a small film",
+    "detail": "Six theatrical scenes as sections / cam[] shots as staged listening / z pulse and x distortion",
+    "file": "pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn",
+    "category": "Pieces",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "LATENSAL · a film",
+    "detail": "two minutes: English and Norwegian, terrain outside and a hall inside, @varda @godard @tarkovsky cameras, diegetic and extra-diegetic music, blackouts, one second of silence, title plate and credits",
+    "file": "pieces/2026-syNo-Latensal/Latensal.syn",
+    "category": "Pieces",
     "loop": false,
     "seed": 3181
   },

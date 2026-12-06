@@ -321,84 +321,14 @@ s[100 200&lt;300]'0.25v4</pre><p><strong>Comentarios · #</strong>: una línea q
 </details>
 
 <details>
-<summary>Keyboard PLAY · Cmd E · Q/A faders and touch controls</summary>
+<summary>Comments · # inline and full line</summary>
 
-<h3>Keyboard PLAY · Cmd/Ctrl+E</h3><p>Leave the cursor at the desired place in the main editor, then Cmd/Ctrl+E toggles text editing into PLAY. The first eleven numeric controls from that position are highlighted and assigned in source order. Toggle EDIT / PLAY again to anchor a different part of the score. Ordinary typing is locked; shortcuts, copying, selection and panic remain available. PLAY never starts sound by itself.</p><pre>G588@gop ?111v3&gt;1i2e0254'0.11r4p-1&gt;1</pre><table><thead><tr><th>Increase / decrease</th><th>First assignment</th></tr></thead><tbody><tr><td>Q / A</td><td>G N digit · 5</td></tr><tr><td>W / S</td><td>G U digit · 8</td></tr><tr><td>E / D</td><td>G D digit · 8</td></tr><tr><td>R / F</td><td>frequency · 111</td></tr><tr><td>T / G</td><td>volume start · 3</td></tr><tr><td>Y / H</td><td>volume end · 1</td></tr><tr><td>U / J</td><td>FM index · 2</td></tr><tr><td>I / K</td><td>ADSR attack · 0</td></tr><tr><td>O / L</td><td>ADSR decay · 2</td></tr><tr><td>P / ;</td><td>ADSR sustain · 5</td></tr><tr><td>[ / '</td><td>ADSR release · 4</td></tr></tbody></table><p>Growth N/U/D and four-digit ADSR are split into separate digit controls. Other numbers stay whole: 111 changes by 1; 0.11 by 0.01. Shift uses one finer decimal, except discrete digits/counts. Physical keyboard positions are used. Comments are skipped. e0 is an ADSR bypass rather than an editable stage. Changes that fail compilation are rejected.</p><p>In Manual U, PLAY is an explicit hot gesture: compatible values glide, structural changes queue to the next loop. U L quantizes every gesture to the loop. U W applies gestures immediately: values glide, structures crossfade to a fresh phrase. This is distinct from the 300 ms typing debounce.</p><p>A full-width bottom sheet on mobile provides custom vertical finger-width faders, without native HTML range sliders. Drag each track vertically; swipe the labels horizontally to reach the remaining controls on narrow screens. The same controls appear as a compact strip on desktop. Arrow up/down adjusts a focused fader. The E button and command palette also toggle PLAY.</p><p>Additional time keys: comma shortens, period lengthens the first written time from the anchor. n figures halve/double in duration; numeric seconds retain their decimal calibre. A separate duration fader joins the strip. See Time · duration, onset and pulse.</p>
-
-</details>
-
-<details>
-<summary>Audio Mixer · Ctrl M · direct console</summary>
-
-<h3>Audio Mixer · Ctrl+M</h3><p><code>Ctrl+M</code> (or footer <code>M</code>) toggles a minimalist wireframe direct audio console across all generators in the score that carry an explicit <code>v</code> control (sound atoms, named definitions, <code>{…}v…</code> buses, and <code>{…}g…v…</code> feedback circuits).</p><ul><li><strong>Inline VU + Volume Fader:</strong> Each strip renders a vertical <code>v</code> fader and live VU meter on the exact same vertical line, with reciprocal <code>code ↔ console</code> updates.</li><li><strong>Pan &amp; Effects:</strong> Generators with <code>p</code> place a bipolar pan knob above the fader (double-click to recenter); generators with effects (<code>f</code>/<code>fh</code>/<code>fb</code>, <code>d</code>, <code>r</code>, <code>h</code>, <code>w</code>, <code>g</code>, <code>x</code>) stack rotary wireframe knobs above pan.</li><li><strong>M &amp; S toggles:</strong> Below each fader, <code>M</code> tracks and reciprocally toggles <code>#</code> line mute (keeping muted generator lines visible in the mixer), and <code>S</code> tracks and reciprocally toggles <code>§</code> solo.</li><li><strong>Master ST / SPAT &amp; !mon:</strong> The right strip provides <code>!mon</code> (synced with <code>!mon</code> in the score), stereo <code>ST</code> or multichannel <code>SPAT</code> (when <code>spk</code> &gt; 2) VU meters, and the master fader.</li><li><strong>Stacking with PLAY (Cmd/Ctrl+E):</strong> When both <code>Cmd/Ctrl+E</code> and <code>Ctrl+M</code> are open simultaneously, the Audio Mixer sits on the bottom, PLAY stacks above it, and all volume, pan and effect values represented in the Audio Mixer are automatically omitted from PLAY so PLAY exposes the remaining non-mixer parameters.</li></ul>
-
-</details>
-
-<details>
-<summary>Update modes · U · manual, next loop, on writing</summary>
-
-<h3>Update modes · U</h3><p>The U control beside Glide cycles Manual → Next loop (U L) → On writing (U W). Manual is the default; the selected mode is remembered in this browser. The same choices are available in the command palette.</p><ul><li>Manual: typing and Alt-arrow edits remain drafts. Cmd/Ctrl+Enter applies immediately.</li><li>Next loop: the latest valid main-editor draft enters at the next cycle boundary. More edits replace it; invalid text cancels a draft that has not yet been scheduled. Commenting a row removes it on the next cycle; commenting every row produces silence while retaining the previous loop duration, ready to unmute. Effect tails can decay across that boundary. With Loop off it waits for the next Play.</li><li>On writing: after 300 ms without another edit, valid parameter changes update the existing voices using Glide. Structural changes crossfade graphs for 50 ms and start a fresh phrase; the global performance clock continues. Invalid text keeps the previous audio.</li></ul><p>Neither automatic mode starts playback. Play is required to request a new microphone input. Pending U is amber. The audio scheduler commits within its 120 ms lookahead; edits after scheduling affect the following cycle. Loading a library file and AI mutations retain their explicit apply paths. Stop cancels pending editor work.</p>
-
-</details>
-
-<details>
-<summary>Hot edits · glide and next loop</summary>
-
-<h3>Hot edits · glide and next loop</h3><p>Alt/Option+arrows changes the caret digit; U determines when that valid draft reaches the audio. In On writing mode, compatible parameters update the same oscillator, feedback circuit or effect bus without restarting the transport. The bottom-bar glide field sets a 0–10 second transition; default 1 second, saved in this browser. Repeated edits continue from the currently audible value. In Next loop mode, all edits wait for the boundary; with Loop off, apply them on the next Play. On writing mode crossfades structural changes into a fresh phrase. The status bar reports queued changes. Cmd+Enter remains an explicit Play / apply, restarting the score; panic stays immediate.</p>
-
-</details>
-
-<details>
-<summary>Hot edits</summary>
-
-<h3>Hot edits</h3><p>Alt arrows change a numeric draft according to the selected U update mode. Compatible parameters update the running sources and return circuits without resetting transport. On writing mode renews structural changes with a short graph crossfade; Next loop defers them. Invalid edits preserve the last valid audio. The caret digit determines the step; Shift makes it one decimal finer.</p>
-
-</details>
-
-<details>
-<summary>View and audio monitoring · ISO PER PAN W</summary>
-
-<h3>View and audio monitoring · ISO PER PAN W</h3><p>Bottom ISO/PER toggles orthographic / perspective projection. Shift+drag or Shift+two-finger trackpad scrolling pans horizontally and vertically; Ctrl/Command pinch-wheel still zooms. PAN enables direct dragging and one-finger mobile panning over the scene. Double-click PAN resets position; palette Reset scene pan / zoom resets both. These view transforms are included in capture and do not alter event data.</p><p>Bottom W cycles free/100%, 70%, 30% width, also on Ctrl+Z. W is muted in free mode; hover shows state and shortcut. Bottom glide configures hot-edit smoothing.</p><p>AUDIO opens the Events monitor: active voices, tails, shared static reverbs, peak, compressor reduction, late/dropped events, invalid samples and scheduler errors. Static reverbs with the same seed/amount/destination share a convolution; output has compression followed by a ±0.95 ceiling. These do not fill written rests. Dense studies repeat short rhythmic cells through longer growth spans to avoid unintended empty accompaniment.</p>
-
-</details>
-
-<details>
-<summary>Detached pods · second monitor · fullscreen</summary>
-
-<h3>Detached pods · second monitor · fullscreen</h3><p>Use the ↗ button in a pod header, right-click its tab → Pop out, or drag its tab beyond the browser viewport. Dockview moves the existing pod into a same-origin browser window, retaining its live state. Move that window to another monitor; its ⛶ button or Ctrl+F toggles fullscreen. ↙ returns it to the main dock; closing the detached window also redocks it. Keep the main tab open: audio, code and model jobs share its session.</p><p>If a browser blocks a window opened by a drag or saved-layout restoration, use ↗ as a direct click and allow popups for this site. A blocked popout leaves the pod in the main dock. Desktop uses HTML5 tab dragging; touch users can use the header button. Editor roots and shortcuts follow the new document; global panic works there too. Visual frames read the shared audio clock from the window that displays their canvas.</p>
-
-</details>
-
-<details>
-<summary>Share patch · links and My patches</summary>
-
-<h3>Share patch · links and My patches</h3><p>The Share icon in the left ribbon opens a snapshot dialog. Edit its title, Copy link, or Save to My patches. A link contains the exact source, seed and Loop setting at that moment; later edits create a different link. No audio, microphone permission or AI generation starts just by opening it.</p><p>A received link previews the code first. Open in editor loads it; Save to My patches keeps a named local copy without replacing your current editor. Library → My patches lists saved versions. Opening a local patch restores its seed and Loop setting. Identical copies are deduplicated; changed versions coexist. Save and Copy failures remain visible and never claim success.</p><p>Patch data is compressed into the URL fragment, following the code-in-URL approach of <a href="https://teddavis.org/p5live/" target="_blank" rel="noopener noreferrer">p5live</a>. syNo needs no patch-sharing server. Anyone with the complete link can read the code. Very large patches make longer links.</p><p>My patches belongs to this browser and site address: it is not an account or cloud sync. Clearing site storage removes it. Keep .syn downloads as separate backups. The command palette includes Share patch link and Save patch to My patches; Cmd/Ctrl+S retains the file-download action.</p>
-
-</details>
-
-<details>
-<summary>Share patch · embed · code overlay</summary>
-
-<h3>Embed a patch</h3><p>Share patch → Code overlay → Copy embed creates an iframe with this exact source, seed and Loop setting. Toggle Code overlay to include or hide the written score. The dedicated embed player shows only the visual, optional code and a small Play/Stop control; click Play to start audio. Fragments keep the score out of HTTP requests. Browser storage and agent settings belong to the embedded player’s origin, subject to the browser’s third-party storage policy. Embeds do not autostart audio.</p>
-
-</details>
-
-<details>
-<summary>Piece title · named sections · transport</summary>
-
-<h3>Piece title · named sections · transport</h3><pre>!t[Three rooms]
-!st
-!b120
-;intro
-s220'2
-;chorus
-t330'2
-;&lt;last room&gt;
-a110'2</pre><p>!t[...] or !title[...] sets a literal piece title. During playback the header shows that title, otherwise the filename. The filename belongs to the editor pod tab. Library examples open as separate files; drag an example into a dock position, then drag its tab to arrange it. Open drafts are retained locally.</p><p>;intro names the next section using the existing relative section clock. ;&lt;name with spaces&gt; permits longer names. Bare ;, ;10 and ;n4 keep their existing timing. Newlines remain parallel. Named marks in repeated or invoked groups appear at each execution.</p><p>Cmd/Ctrl+[ selects the previous section; Cmd/Ctrl+] the next. While stopped, navigation moves the caret and the next Play auditions that section. While playing, it queues the selected section at the current transport loop boundary; the selected span then loops. With Loop off it waits for next Play. The header section dropdown also offers whole piece. Section audition restarts voices and feedback at the boundary; effect histories are not restored from a previous performance.</p><p>The header order is logo, cursor ADSR, playing title / current section, Play–Stop, Loop, Time, and the written tempo when !b exists. One Play–Stop button: Cmd/Ctrl+Enter starts/applies, Cmd/Ctrl+. stops globally. F in the bottom bar toggles follow current time; Alt+F is its shortcut. Follow scrolls the sounding editor row without moving the caret and follows a 24-second window in Stocky. Turn F off to explore freely.</p><pre>intro=(s220'2)
-chorus=(t330'2)
-intro
-;
-chorus</pre><p>A single zero-argument named call between top-level section separators supplies its section name automatically. This includes the final call without a trailing separator. The compiler also recognizes its definition when the cursor is inside it. Explicit ;name overrides an automatic name at that boundary. Multiple parallel calls, timed/argument calls, and internal instrument calls are not promoted. Pulse rows now exposes intro / groove / breakdown / build / dropone / secondbreak / secondbuild / droptwo / outro without duplicate labels.</p>
+<h3>Comments · #</h3><p><code>#</code> starts a comment: everything from <code>#</code> to the end of the line is ignored by the compiler, so it may follow a command (inline) or occupy a whole line. Comments are muted grey-green, the only colour that is not musical syntax.</p><pre># a full-line comment
+s100'1 # an inline comment after a command
+s200'1 # the second voice
+;verse # the section mark still works; the comment is ignored
+0.3(s220'1 # inside a group
+)2</pre><p>Rules that matter:</p><ul><li>Files are data: a comment never starts a section, a note or a growth, and it is excluded from PLAY targets, source mappings and the canonical identity.</li><li><code>Cmd/Ctrl+/</code> toggles MUTE: it comments the current line or selection, and uncomments it again. The keyboard-layout fallback is <code>Cmd/Ctrl+Shift+7</code>.</li><li>Inside lyric and title text, <code>#</code> is literal text, not a comment: <code>l[I # you]</code> sings the hash, and <code>!t[A # B]</code> keeps it in the title.</li><li><code>#&</code> has its own meaning: those lines belong to a director block and are not ordinary comments.</li></ul><p class="muted">Compared with comments in code, a commented voice keeps its place in the file: muting one row leaves the rest of the score playing.</p>
 
 </details>
 
@@ -492,6 +422,37 @@ fm220,55</pre><p>Names have two or more letters. Each <code>*</code> opens one n
 <h3>Generator family · @g</h3><pre>G453@gov
 s110v3i2e0254'0.65
 R453@pog t110v2i3e1354'0.8</pre><p>g is an XYZ target: @gov means X generator family, Y frequency, Z intensity. Its 0–9 scale follows four tonal atoms, then all sixteen carrier/modulator pairs. Between anchor positions, syNo interpolates the harmonic coefficients of carrier and modulator; entering FM also fades in modulation depth. It uses one native carrier/modulator pair per note, not twenty simultaneous voices.</p><div class="scale-table-scroll"><table><thead><tr><th>g position</th><th>Anchor</th></tr></thead><tbody><tr><td>0.000</td><td>s</td></tr><tr><td>0.474</td><td>t</td></tr><tr><td>0.947</td><td>a</td></tr><tr><td>1.421</td><td>q</td></tr><tr><td>1.895</td><td>s:s</td></tr><tr><td>2.368</td><td>s:t</td></tr><tr><td>2.842</td><td>s:a</td></tr><tr><td>3.316</td><td>s:q</td></tr><tr><td>3.789</td><td>t:s</td></tr><tr><td>4.263</td><td>t:t</td></tr><tr><td>4.737</td><td>t:a</td></tr><tr><td>5.211</td><td>t:q</td></tr><tr><td>5.684</td><td>a:s</td></tr><tr><td>6.158</td><td>a:t</td></tr><tr><td>6.632</td><td>a:a</td></tr><tr><td>7.105</td><td>a:q</td></tr><tr><td>7.579</td><td>q:s</td></tr><tr><td>8.053</td><td>q:t</td></tr><tr><td>8.526</td><td>q:a</td></tr><tr><td>9.000</td><td>q:q</td></tr></tbody></table></div><p>Anchor i is exactly 9×i/19; displayed decimals are rounded. The bank uses 64 harmonics with equal-energy normalization. Native Web Audio supplies band limiting. A written FM frequency and index are retained; otherwise the modulator follows frequency/4 and i defaults to 1. Pure anchors ignore the modulation depth. i remains an FM index; g is not a new sound modifier: brace g still means feedback return gain.</p><p>Generator routing applies to tonal atoms s/t/a/q. Noise and input retain their own kinds and show noise/input beside that target. CUBE blends their corresponding bodies and draws the nested modulator as FM grows. g values are resolved per generated note. Changing the bank coordinate of a running note queues the updated patch for the next loop, avoiding an abrupt wavetable replacement. Other compatible AudioParam edits retain their glide.</p><p>Library → Growth → Generator morph · @g includes a comparison with the default @pov and with Z controlling generator family.</p>
+
+</details>
+
+<details>
+<summary>FM graphs · parallel modulators and frequency skew</summary>
+
+<h3>FM graphs · one carrier, several modulators</h3><p>A colon attaches a modulator to the sound before it: <code>s1000:s1618i2</code> modulates 1000 Hz by 1618 Hz with index 2. A second colon adds a deeper operator, <code>s1000:s1618i2:s618i3</code> (carrier ← modulator ← sub-modulator).</p><p>A bracket group after the colon connects SEVERAL modulators to the same instantaneous frequency:</p><pre>s1000:[s1618i2 s2618i1]'12</pre><p>Their deviations are summed inside the carrier's frequency; it is one oscillator graph, never two modulated carriers mixed afterwards. Cascade stays available inside an operator (<code>s1618i2:s618i3</code>) and a group nests: <code>s1000:[s1618i2 s2618:[s618i1 s382i2]i1]'12</code> has five oscillators. Each operator has its own atom (s/t/a/q), frequency, index <code>i</code> and GEN functions. The graph nests at most three modulator levels and holds at most sixteen oscillators; both limits are validated. A sampled or lyric carrier takes only its one : voice and rejects a parallel group.</p><p>Index <code>i</code> is a ratio: deviation = index × modulator Hz. CASCADE and a single parallel operator are the same sound when there is one modulator; only the graph shape changes.</p><h3>Frequency skew · %</h3><p><code>%amount[function]</code> multiplies EVERY nominal frequency of the graph by <code>1 + amount × function(t)</code>, so relative FM ratios stay fixed while the whole spectrum moves. It is not a carrier vibrato:</p><pre>skewf=[0:-.5 .2:.04 .4:.08 .6:.01 1:.03]
+s1000:[s2618i2 s1618i1]%.016[skewf]'12</pre><p>The amount is −1…1 and may be a plain value, a sweep or a GEN function fitted to the gate; the factor is clamped above 0.01. <code>%</code> also works on the legacy cascade <code>s1000:s1618i2%.016[skewf]</code>; the two paths are converted to the same graph. Noise and live input reject skew.</p><h3>Golden tuning</h3><p><code>uGOL9</code> and <code>uGOL18</code> divide the golden pseudo-octave φ = (1+√5)/2 (period 833.09 cents) into nine or eighteen equal steps. Set a root with <code>o1000</code>. Explicit Hz are never requantized; <code>uGOL9</code> is exact φ, while the historical rounded ratio 1.618 can be written as <code>u[…]:1.618/1</code>.</p>
+
+</details>
+
+<details>
+<summary>GEN functions · reusable shapes and time warping</summary>
+
+<h3>GEN functions · shape independent of duration</h3><p><code>name=[time:value …]</code> (two or more non-decreasing points) defines a normalized shape. Apply it to a continuous parameter as <code>param&lt;magnitude&gt;[name]</code>: values scale by the magnitude and the shape stretches to the event gate.</p><pre>env=[0:0 .25:.33 .5:1 .75:.33 1:0]
+s220v3[env]'4</pre><p>One table serves many parameters and events: <code>v4[amp] i8[bite] f9[bite]</code>. A written value range maps affinely between the endpoints: <code>i.256>1.023[ia]</code> gives <code>.256 + .767×ia(t)</code>, which is how a MUSIC 10 index curve with an offset is recovered.</p><h3>Time warping · y(t) = GEN(W(t))</h3><p>Inside the bracket a semicolon separates the shape from the way it is read. <code>[name;attack,decay]</code> uses the four-region LINEN pointer of Dahan's Stria reconstruction: 0→.25 during the attack, then two equal middle regions, then .75→1 during the decay; the middle is <code>gate − attack − decay</code>. Attack and decay are seconds of the event gate and may be zero; if they exceed the gate the score is rejected.</p><pre>s220v3[env;2.435,5.17]'12.319</pre><p>For any other reading, write a pointer function: its times are normalized to the gate and its values are the read position 0…1 inside the table.</p><pre>pointer=[0:0 .2:.75 .55:.25 1:1]
+s220v3[env;pointer]'12.319</pre><p>This is function composition, available to amplitude, FM index, filter, modulation frequency, skew, delay and reverb — every GEN-compatible parameter. It does not force a curve to start or end at zero.</p>
+
+</details>
+
+<details>
+<summary>Named values, calls & suffixes</summary>
+
+<h3>Named values</h3><p><code>freqOut=500</code> defines a reusable value. Use it wherever a number or time is expected: <code>s100f100&gt;freqOut</code>, <code>s100vgain</code> (any value that control accepts), or directly after a tonal atom as its frequency: <code>afreqOut</code>, <code>sfreqOut</code>. <code>pulso=n2</code> stores a musical duration (unit <code>n</code> or <code>b</code>, resolved with the current tempo), so <code>s100'pulso</code> is a half-note gate. Define values before use. On the right side of <code>=</code>, a bare <code>n2</code>/<code>b2</code> is read as a duration; write the noise atom inline when you mean the sound. The older <code>@name=value</code> spelling keeps working, and the <code>@</code> form also accepts sample repositories.</p><h3>Sound-function defaults</h3><p>Parameters of an ordinary sound function can also keep a default. Because <code>*1</code>, <code>*2</code> already mean “reference to an earlier argument”, write the default in parentheses:</p><pre>soundA = s*(440)v*(3)
+soundA        # both defaults: 440 Hz, volume 3
+soundA100     # 100 Hz, default volume 3
+soundA100,5   # 100 Hz, volume 5
+soundA,5      # default 440 Hz, volume 5</pre><p>A leading comma skips the first argument. A parameter without a default is required; omitting it is a precise error. The default is a fixed number, not another parameter.</p><h3>Value functions · default argument</h3><p>A value can take one argument and remain usable bare by giving the argument a default. Write <code>*</code> where the argument goes and its default directly after it:</p><pre>freq = 500>*100
+afreq        # default: 500→100
+sfreq200     # argument: 500→200
+afreq(300)   # the same, parenthesised</pre><p><code>*</code> without a number is a required argument (<code>freq=500>*</code>): bare <code>freq</code> is then rejected, while <code>freq200</code> works. A value written without <code>*</code> is a fixed sweep: <code>freqOut=500>100</code>, optionally grouped as <code>freqOut={500>100}</code>. The written base stays fixed; the argument replaces the sweep endpoint. The direction may be <code>&gt;</code>, <code>&lt;</code> or <code>^</code> and behaves as in a normal value.</p><h3>Calls and suffixes</h3><p><code>soundA=s*</code> defines an instrument; <code>soundA100</code> calls it. Effects and operations attach directly to the call, exactly as on a sound: <code>soundA100r5</code>, <code>soundA100v4p-0.2</code>, <code>soundA100f100&gt;800</code>, <code>soundA100'2</code>, <code>soundA100e0253</code>. Suffixes apply to every event the call produces. Do not put a space between the call and its suffix: a space starts a new parallel action. The suffixes are the usual <code>v p f/fh/fb h d r i e w ' %</code> controls.</p><p class="muted">Definitions, call sites and value references are highlighted with the same lavender name colour, including calls with written arguments such as <code>soundA100</code>.</p>
 
 </details>
 
@@ -600,6 +561,201 @@ reich reichp</pre><p>Enable transport LOOP. Every 6 seconds, up to 48 rotations,
 </details>
 
 <details>
+<summary>Question marks · nested cells, ranges and time</summary>
+
+<h3>Question marks · exact choices and continuous ranges</h3><pre>s?[100 200 400]
+s?[110,880]
+s?[110:880]
+s?[110:]
+s?[:880]
+s[300 400 500]:?[0.1,1]</pre><p>Spaces and commas are interchangeable array separators. ?[100 200 400] chooses exactly 100, 200 or 400; ?[110,880] chooses either 110 or 880. A colon requests intermediate values: ?[110:880] draws continuously, logarithmically for Hz. Open ends use random defaults: Hz 55–1760, seconds 0.1–2, pan -1–1, ordinary controls 0–9, FM index 0–20. Invalid or reversed intervals are rejected. Duplicate choices give extra weight.</p><p>Without ?, [300 400] is an ordered sequence. Commas do not introduce spatial rests; extra spaces without commas retain !sx spacing. Nested cells remain valid: s[[300 ?] [400 500]], ?[300 [400 500]], a[300 [400 500]]h?. Inside a tuned n list, ? selects a tuning position; ?[2 5] chooses positions 2 or 5 and ?[2:5] permits positions 2 through 5. Leading ? selects a sound atom; ?[s,a]165 limits its timbres.</p><pre>s220v?[1 3 5]p?[-1 0 1]h?[0.1:3]'?[0.1,1]
+s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle; every cell articulates by default. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
+
+</details>
+
+<details>
+<summary>Mutable timbre · ?</summary>
+
+<h3>Mutable timbre · ?</h3><pre>S N32 U0.08 D1.1
+?[s a]165v3e0254'0.22</pre><p><code>?165</code> selects one of s/t/a/q for each emitted note. <code>?[s a]165</code> limits the choice to sine or sawtooth. The semantically selected atom appears in Events and chooses its CUBE solid. Choices renew each loop. The same seed plus loop count and node ID reproduces the choices; random draws may repeat an atom. Choice sets support up to 16 entries; repeated atoms weight the choice. Noise uses a different frequency argument and is excluded. This is discrete choice, not a continuous waveform morph. Question mark is musical text; Cmd/Ctrl+P opens the palette.</p>
+
+</details>
+
+<details>
+<summary>Random frequency · s? / ??</summary>
+
+<h3>Random frequency · s? / ??</h3><pre>s?v3e0254'0.22
+??v3e0254'0.22
+s?[110:880]v3e0254'0.22</pre><p>s? keeps a sine oscillator and chooses a frequency; ?? chooses both oscillator and frequency. Frequencies are log-uniform from 55 to 1760 Hz by default, with explicit ordered bounds inside 20–20000 Hz. Both choices renew each loop using independent seeded streams. The Events pod and CUBE follow the currently realized values.</p>
+
+</details>
+
+<details>
+<summary>Random sweeps · frequency and pan</summary>
+
+<h3>Random sweeps · frequency and pan</h3><pre>??&gt;?h.1
+??v2e0254p?&gt;?'?
+??&gt;?v2e0254p?&gt;?h.1'?[0.3:2]</pre><p>p? chooses a stationary pan in −1…1; p?&gt;? chooses independent start and end points. Bounds work on either endpoint: p?[-1:0]&gt;?[0:1]. Frequency endpoints also accept questions: s220&gt;?, s?&gt;440, or s?[110:220]&gt;?[440:880]. Every endpoint uses an independent seeded stream and renews each loop. Random sweeps without their own time span the note gate; frequency keeps its usual two-second default note length until an explicit gate overrides it. Add a time directly after the sweep to keep it independent, e.g. p?&gt;?'4. All values remain within the existing frequency and pan bounds.</p>
+
+</details>
+
+<details>
+<summary>Random duration · '?</summary>
+
+<h3>Random duration · '?</h3><pre>s?[110:880]v2e0254'?
+s?[110:880]v2e0254'?[0.05:0.8]
+(s220v2e0254'?[0.1:0.8])8</pre><p>Apostrophe-question-mark samples note duration uniformly in seconds: default 0.1–2; optional bounds must be ordered within 0.001–96400 seconds. Pitch, timbre and time use independent seeded streams. Each finite repetition gets its own value; transport loops regenerate durations and sequence timing. A plain phrase starts its next loop at its sampled end, without padding to the maximum. An explicit recurring period stays fixed. With LOOP off, the sampled phrase plays once and lets its effect tails finish. Parameter sweep times remain independent; '? controls the note gate. Library → Randomness includes Random time.</p>
+
+</details>
+
+<details>
+<summary>Growth</summary>
+
+<h3>Growth</h3><pre>G N32 U0.08 D1
+s110v3'0.2</pre><p><code>G</code> phyllotaxis, <code>A</code> apomixis, <code>S</code> stolon, <code>H</code> apical dominance, <code>R</code> tropism, <code>K</code> colonisation. <code>N</code> generations (1–128), <code>U</code> mutation (0–1), <code>D</code> spread (0.1–3).</p>
+  <p class="muted">Default @pov: growth Y transposes the base frequency across two octaves; X controls pan; Z scales the written intensity. An explicit map replaces these routes. Generation interval is 0.8 × note duration, with a 60 ms floor. Growth selects subsequent sounds. The full biological grammar and corpus dialect from the paper are not yet implemented. Unknown syntax is rejected.</p>
+
+</details>
+
+<details>
+<summary>Growth defaults · compact sentences · bare agents</summary>
+
+<h3>Growth defaults · no separator required</h3><pre>An1r9p[?]
+A321n1r9p[?]
+A&amp;n1r9p[?]
+G321s[220 330]p[?]</pre><p>Law 1 applies to growth: omitted N/U/D keep N24 U0.08 D1. Static G/A/S/H/R/K may touch the next control or sound atom. Three digits still encode N/U/D; parameter lists such as p[?] coexist with growth and retain its polyphonic nodes.</p><p>A bare G&amp; / A&amp; / S&amp; / H&amp; / R&amp; / K&amp; / L&amp; owns the rest of its enclosing block, or the rest of the score at root. It starts agentic evolution when Play runs, using the selected model. Use A&amp;(sound) for a smaller explicit region. Compact N/U/D and @ mapping may precede &amp;. Original layers remain audible in Accumulate mode.</p>
+
+</details>
+
+<details>
+<summary>Growth shorthand · G A S H R K · N U D</summary>
+
+<h3>Growth shorthand · G A S H R K · N U D</h3><p><code>G</code> phyllotaxis · <code>A</code> apomixis · <code>S</code> stolon · <code>H</code> apical dominance · <code>R</code> tropism · <code>K</code> colonisation.</p><p>Precise controls: <code>N</code> generations (1–128), <code>U</code> mutation (0–1), <code>D</code> spread (0.1–3). Write <code>A N4 U0.333333 D1.388889</code>, or compress those controls into <code>A234</code>. Digits are positions in N/U/D scales, not literal parameter values.</p><pre>A234
+s165v0.7e0254'0.3</pre><p>N digit 0–9 selects [1,2,4,8,12,24,32,48,64,128]. U = digit/9. D = 0.1 + digit×2.9/9. Thus A234 means 4 generations, U=1/3 and D≈1.389. The same shorthand works with G, S, H, R and K. Use <code>A(30,0.8,3)</code> for exact values. L has a separate rewrite/angle/taper shorthand.</p>
+
+</details>
+
+<details>
+<summary>Control tables · growth N U D · compact digits</summary>
+
+<h3>Control tables · growth N U D</h3><p>In G234 (also A/S/H/R/K), digits select generations, mutation and spread in that order. This table applies to the compact digits; explicit N/U/D retain their physical values.</p><div class="scale-table-scroll"><table><thead><tr><th scope="col">Digit</th><th scope="col">N</th><th scope="col">U</th><th scope="col">D</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>0.000</td><td>0.100</td></tr><tr><td>1</td><td>2</td><td>0.111</td><td>0.422</td></tr><tr><td>2</td><td>4</td><td>0.222</td><td>0.744</td></tr><tr><td>3</td><td>8</td><td>0.333</td><td>1.067</td></tr><tr><td>4</td><td>12</td><td>0.444</td><td>1.389</td></tr><tr><td>5</td><td>24</td><td>0.556</td><td>1.711</td></tr><tr><td>6</td><td>32</td><td>0.667</td><td>2.033</td></tr><tr><td>7</td><td>48</td><td>0.778</td><td>2.356</td></tr><tr><td>8</td><td>64</td><td>0.889</td><td>2.678</td></tr><tr><td>9</td><td>128</td><td>1.000</td><td>3.000</td></tr></tbody></table></div><p>U = digit/9; D = 0.1 + digit × 2.9/9. Displayed decimals are rounded. A234 = N4, U1/3, D≈1.389. L uses its separate rewrite / angle / taper mapping.</p>
+
+</details>
+
+<details>
+<summary>Compact growth · XYZ routing</summary>
+
+<h3>Compact growth · XYZ routing</h3><pre>A342 @pov/dfs s165v3'0.22
+A(30,0.8,3) @fhi/bfs n2v2'0.22</pre><p>Three digits select N/U/D: N = [1,2,4,8,12,24,32,48,64,128], U = digit/9, D = 0.1 + digit×2.9/9. Precise A N30 U0.8 D3 and A(30,0.8,3) coexist. The same shorthand works with G, S, H, R, K. L322 selects three rewrites, 25° and 0.55 taper; explicit L3:F/25,0.55 keeps full control.</p><p><code>@pov</code> maps X→pan, Y→frequency, Z→volume. Targets: p/o/v/f/r/h/d/i/g; _ ignores an axis. Traversals: born (default), dfs, bfs, nnb (nearest eligible branch). Mapping is independent from the displayed geometry. Named growth expressions keep local controls. Compact attachment is supported: G123@drf s165, or G123@drf(s165) for a lexical scope. @drf maps X to delay (1 ms–8 s), Y to reverb (0–9), Z to filter (0–9). An explicit map replaces the implicit pan/pitch routes; unmapped parameters keep their written values. With no map, growth uses @pov: X pan, Y frequency, Z intensity. Written p takes precedence and is labelled PAN (manual), rather than UNMAPPED. Cube labels follow the compiled routing, including distinct maps in a forest. A manually written p holds pan; noise has no pitched-frequency route. Axis labels retain the configured target and annotate manual, noise/input, no-FM or overridden routes. Repeated targets use the last listed axis. While playing, labels track the applied patch until a queued edit reaches its loop boundary.</p>
+
+</details>
+
+<details>
+<summary>Scope</summary>
+
+<h3>Scope</h3><p>Native Web Audio synthesis, seeded HYLON growth and local browser storage. No MIDI/hardware output. Agents proposals are validated and manually applied. They never execute JavaScript.</p>
+
+</details>
+
+<details>
+<summary>A · apomixis · capsules and inherited motifs</summary>
+
+<h3>A · detached inheritance</h3><pre>A534(s165:s41.25i2v0.7'0.24 0.28t220v0.4'0.36)
+A543&amp;(s165v0.8'1.2)
+(s220 t330)~?2</pre><p>Static A has a distinct closed capsule geometry: five vertices, nine invariant edges, smaller detached daughters and one filament to their own parent. U deforms the inherited shape; D controls distance and becomes spore-like above 2.5. Gold mothers and lavender daughters coexist with active sound geometries. A scoped motif keeps relative onsets and duration ratios under one environmental time scaling. Shared feedback/output graphs keep their original clocks.</p><p>A&amp; retains earlier music and adds daughter pulse motifs. The model chooses proportional rhythms, displacement, moderate probabilistic rests and related timbral variation. The default is a sustained evolving daughter with ~?2. Only every third daughter may subdivide, normally retaining gates of at least 0.4 seconds; short proposals are lengthened within the existing loop. Every 3–5 daughters, depending on U, a related new timbre is born even if the model keeps proposing the mother waveform. Its code is visible. A&amp; graph ancestry is a future layer; do not confuse ordinary agent sound trajectories with static A capsule genealogy.</p>
+
+</details>
+
+<details>
+<summary>L-system · rewriting</summary>
+
+<h3>L-system · rewriting</h3><pre>aa=s220v3'0.2
+bb=t330v2'0.2
+L4 A&gt;AB B&gt;A @A=aa @B=bb</pre><p><code>A&gt;AB</code> replaces A with AB; <code>B&gt;A</code> replaces B with A. Each generation rewrites every symbol in parallel. The final word invokes its musical bindings in sequence. Here: A → AB → ABA → ABAAB → ABAABABA.</p><p><code>L4</code> requests four generations (0–16); bare <code>L</code> defaults to four. The initial word defaults to the first rule's symbol. Use <code>L4:AC</code> to choose AC explicitly. <code>@A=aa</code> binds A to expression aa; functions can receive arguments, for example <code>@A=tone220</code>. Define the expressions before L. Unbound symbols are rejected, except silent X in a bracketed grammar. The Events pod shows every derivation.</p><p class="muted">This symbolic rewriting is distinct from numeric interpolation. The full paper prototype also contains operators that are still proposals; L does not make F/M/I/B/C executable. Rewriting is bounded to 2048 symbols per generation and shares the score's event budget.</p>
+
+</details>
+
+<details>
+<summary>L · branches and veins</summary>
+
+<h3>L · branches, veins &amp; morphogenetic bindings</h3><pre>!vl
+bark=n2v0&gt;*&gt;0f*p*e0'*
+L322:F F&gt;F[+F]F[-F]F @F=bark$len[0:1],$depth[2:9],$x[-1:1],$len[.05:.3]</pre><p>Classical turtle symbols: + turns left, − turns right; [ saves position, heading and musical time; ] returns to that fork. The header /25 selects degrees (default 25), or use compact <code>L322</code> (3 generations, 25°, 0.55 taper). Bound letters advance one segment and play an entire expression: noise, FM, multiple voices or effects. X may remain an unbound, silent nonterminal. Branches start at the saved musical time and therefore sound together; the following L-system or score cycle waits for the longest branch. !vl selects the branch view, which reveals segments during playback.</p><p><strong>Morphogenetic parameter bindings (L2):</strong> Bindings accept both literal numbers and dynamic segment mappings <code>$source[min:max]</code> (supporting descending ranges like <code>$depth[9:2]</code>):</p><ul><li><code>$x</code>, <code>$y</code>, <code>$z</code>: canonical segment endpoint coordinates normalized to [0, 1] (0.5 on zero-range axes).</li><li><code>$depth</code>: branching depth divided by maximum tree depth (0 at root).</li><li><code>$len</code>: relative segment length before visual normalization (<code>taper^depth</code>, root = 1).</li><li><code>$heading</code>: normalized turtle orientation in [0, 1).</li><li><code>$path</code>: cumulative path distance from the root divided by maximum path distance.</li><li><code>$order</code>: normalized symbol occurrence index in [0, 1].</li><li><code>$rand</code>: deterministic seeded random value in [0, 1) per segment.</li></ul>
+
+</details>
+
+<details>
+<summary>Forest · parallel growths</summary>
+
+<h3>Forest · parallel growths &amp; Boids (B)</h3><p>Define independent expressions with their own G/A/S/H/R/K/B and N/U/D controls, then call them on the same line to start together. Their controls stay local. Multiple instances are packed into separate regions of the same cube, with independent sound, timing and effects.</p><p><strong>Reynolds Boids (<code>B</code>):</strong> <code>B&lt;qty&gt;&lt;sep&gt;&lt;ali&gt;&lt;coh&gt;[&lt;speed&gt;]</code> (1–5 digits). With 1–4 digits or speed <code>0</code> (e.g. <code>B9534</code>, <code>B95340</code>), each agent sounds at a static snapshot. With a 5th speed digit <code>1–9</code> (e.g. <code>B45456@pof</code>) or <code>sp1..9</code> in long form <code>B(48, sw5, aw4, cw5, sp6)</code>, each agent traces its dynamic XYZ trajectory across the voice duration, automating <code>@xyz</code> targets (default <code>@pov</code>: X pan, Y pitch, Z intensity, or <code>@pof</code> for filter).</p>
+
+</details>
+
+<details>
+<summary>CUBE · sound solids</summary>
+
+<h3>CUBE · sound solids</h3><p>In cube view, each sound atom has a distinct body: s = shaded sphere, t = pyramid, a = ramp prism, q = cube, n = an irregular three-dimensional body deformed by seeded Perlin gradient noise. Noise deformation evolves during playback; it does not change the audio. Inactive nodes always remain small points; bodies appear only while their notes are active. FM draws a translucent carrier body containing the modulator body; its inner size follows index i schematically. The phyllotaxis view keeps its point display. Dense structures use smaller solids for legibility.</p>
+
+</details>
+
+<details>
+<summary>Sound trajectories</summary>
+
+<h3>Sound trajectories</h3><p>Without biological growth nodes, each point follows its voice during playback: X = pan −1…1, Y = logarithmic frequency 20…12000 Hz, Z = intensity v0…9 before ADSR, chopper and effects. Thin paths preview the complete automation (up to 128 voices). Noise stays at the vertical centre. Points wait at their start before onset and stay at their endpoint after ending; transport loops reset them. Both cube and points views support these trajectories. Biological layouts keep their generated positions.</p>
+
+</details>
+
+<details>
+<summary>x& director · x&[prompt]</summary>
+
+<h3>x& director · x&[prompt]</h3><pre>!&amp;dpsk
+x&amp;[three bodies wait for someone who never comes; comedy turning to tragedy; sunrise to night; lang es; arc 1&gt;3&gt;8&gt;2'240]</pre><p>One prompt directs a WORLD scene that writes itself, one scene per loop. The model never writes syNo: it answers with bounded operations (enter, exit, say, move, approach, withdraw, gesture, env, music, shot) chosen from a manifest generated from the same tables the parser uses (figures, clips, voices, prosody, environments, shots). Code validates each operation, writes ordinary syNo between <code>#&amp;{ x&amp; director</code> and <code>#&amp;} x&amp; director</code>, compiles it and adopts it at the next loop; new phrases render while the current scene plays.</p><p><code>lang en+nb</code> in the prompt: the first language is the narrator's and the default for new characters, the others (and languages the prompt names in words) are offered for its characters; <code>arc 1&gt;3&gt;8&gt;2'240</code> is a tension curve (0–9) over the director's clock. The block keeps <code>#&amp; state</code> (cast, environment, clock, last lines) and <code>#&amp; log</code> lines chained by SHA-256 over each step's operations. Text outside the marks is yours: edit the prompt between scenes. A rejected answer is shown in Agents and returned with the next request; lines lose brackets, links and tags, and words listed in localStorage <code>syno.director.denylist</code> reject a line. Library → World 21.</p><p>Form belongs to code: the arc chooses the music cue, colours lines without prosody (calm low, urgent high) and sets the cutting rate; <code>day 3600</code> runs one continuous day over 3600 s (<code>env[daytime[from,to]'s]</code> per scene: the sun climbs, crosses and sets slowly). Characters carry sheets (desire, fear, trait, feelings toward others), a voice, a figure and a motif made from the name; the model updates them with <code>sheet</code> operations, a synopsis is rewritten every five scenes, and the sheets are also kept in this browser so characters return across scores. A known character off stage speaks from behind the door; <code>chimera</code> enters as a speaking mask. Heads nod and halos breathe with each line's real envelope; footsteps sound while figures walk; distance to the nearest listener sets the voice's reverb.</p><p>Objects: <code>object</code> places a cube or sphere with a meaning and a sound (bell, glass, wood, metal, hum, pulse); unfound, it hints once per scene; <code>find</code> walks a character to it and it rings out. The room grows by an L-system from scene 4 (more rooms at 10 and 18). Music is written per scene from a seed: twelve-tone rows across timbres and octaves, polytonal chords, irregular durations, no sustained beds; under it a texture from syNo's procedures (sine clouds, L-system cells, FM clusters, pulse fields). Every line gets a new shot, never the same kind twice in a row, moving and framed shots alternating. Scenes last as long as their action (6–40 s), shots cut on the lines, whisper and shout are kept to one each per scene, and the header clock shows the whole performance.</p><p>One scene is always prepared ahead; a late (80 % of the scene), failed or rejected answer becomes a code-written interlude. <code>x&amp;+[text]</code> anywhere outside the marks is a performer intervention the next scene must realise, once. ❄ in Agents freezes the performance into a new score of <code>#&amp; take</code> lines that replays without a model.</p>
+
+</details>
+
+<details>
+<summary>Autocode · local suffix G and agentic &G</summary>
+
+<h3>Agentic growth · preserve the music</h3><pre>!b100 
+G234&amp; (
+s[165 220 247.5 330]v0.5e0254'n8p-0.4
+0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4
+)</pre><p>&amp; means agentic: Play starts the agent automatically. No enable switch is needed. Closing Agents only hides the controls; the service and model choice remain alive. Pause aborts the current request and freezes mutation; Stop stops sound and cancels generation; Undo restores one adopted edit and pauses growth.</p><p>Accumulate is the default. The model receives a compact language manual and the marked music, and writes JSON containing append code, not a precomputed edit index. New expressions are inserted at the end of the region. Every earlier musical event, deterministic ID, effect route and loop duration must remain unchanged. New sound layers must be internal, audible relative to their parents, and fit inside the existing loop. Volumes use a parent-relative range rather than a fixed v0.5 cap; additions too quiet, too brief, or filtered below useful pitched energy are rejected. The complete score is recompiled before adoption; invalid, stale, loud, escaping or destructive proposals are rejected and the playing music is retained.</p><p>The maximum sound-expression count is 12 by default (set 2–24 in Agents), with an overall 512-event / 120-second budget and the compiler’s polyphony limit. At capacity growth pauses. Use a region containing the complete patch, ideally last in the score, to preserve deterministic IDs. Additions enter at the next transport loop without cutting its current voices. The compiler receives one valid complete edit; visible characters then reveal under the violet beating highlight and settle.</p><p>Directed edits remains available in Agent behavior. It uses geometry-based validated mutation candidates; the model selects an index and may change or prune existing material. L&amp; in Directed mode edits grammar productions themselves; Accumulate preserves the prior grammar and layers new music beside it. Local (… )G remains seeded local mutation.</p><p>G234 (…) without &amp; is a scoped static growth. A&amp;/S&amp;/H&amp;/R&amp;/K&amp; and L&amp; also mark agentic regions. The bottom AI indicator shows MODEL/WAIT/PAUSE, elapsed time and input/output tokens; ≈ marks estimates. Llama is the initial installed-model preference. The minimal model dropdown in the bottom bar selects the agent and saves the syNo browser default without opening Agents. The pod and bottom share the same selection.</p><p>Directed edits balances pitch, FM index, space, effects and structural branches; pure loudness edits are excluded from its choices. New branches differ in pitch rather than simply doubling an existing voice quietly. Recent patch states are excluded to prevent short edit cycles. Accumulate rejects duplicate voices whose only difference is volume. Expand recent mutations in Agents and select an entry to inspect removed/added text and its complete historical patch without changing playback. Temporary inference HTTP 429/5xx failures retain the playing patch and retry with increasing waits of 5–60 seconds; selecting another model clears that wait. The app never silently substitutes a model.</p><p>AGENTS has an icon header with token activity, Pause/Resume, Undo and Stop; model/default and all settings are grouped below. Explanations live on info tooltips. Recent mutations is always visible with folded entries. Proposed Score stays selectable; Raw Response is always open at the bottom, 4 lines expandable to 10 with scrolling and a response-attempt selector. Every attempt and its outcome stay available in this session. Invalid or incomplete append proposals pause with a diagnosis; Resume requests a correction. No syNo output token cap or client wall-clock cutoff is imposed. The local model may finish at EOS or its context capacity; complete structured additions stop their own stream. A&amp; receives an apomictic clonal-parent strategy plus N/U/D; earlier music remains unchanged.</p><p>A&amp; in Accumulate uses a clonal daughter protocol: the model chooses a parent, semitone shift, FM-index trajectory, level, onset, duration and optional pan/filter trajectories. syNo serializes the selected parent waveform and carrier/modulator ratio into valid notation; the model does not write FM punctuation. This is composed parameter data, not a precomputed edit index. Parent music stays unchanged and the normal compile, audibility and loop checks still apply. Raw Response contains the daughter JSON; Proposed Score and recent mutations contain the resulting syNo code. Other growth agents retain free append notation; Directed mode remains separate.</p><h4>Liberated &amp;, inline &amp;[directive] &amp; Development (stages)</h4><p>The agentic operator &amp; is not limited to growth prefixes. Any free scope &amp;(…) or (…)&amp;, formal boundary ;&amp; / ;&amp;bridge, sound timing s100'&amp;, parameter slot s&amp;, v&amp;, f&amp;, p&amp;, d&amp;, r&amp;, h&amp;, i&amp;, w&amp;, visual block h&amp;[…], or lyric line l[seed words &amp;[instruction]] accepts &amp; and an optional natural-language fine-tuning prompt in &amp;[…]. Specialized loci route automatically through Development (stages) even while Behavior is set to Accumulate. Use !&amp;dpsk (with !api=sk-… or the BYOA field in Agents) or !&amp;ollama to declare the model provider in the score.</p><pre>!&amp;dpsk
+&amp;[evolve cascade FM and talea](s220'n4v3)
+;&amp;[branch into a sparse feedback bridge]
+l_[shine force life &amp;[write a lyric about the sun with these three first seed-words]]</pre>
+
+</details>
+
+<details>
+<summary>Agent score editor</summary>
+
+<h3>Agent score editor</h3><p>The proposed-score editor remains selectable during streaming. Copy works before generation finishes. The stop-generation icon beside the score keeps received text; the square audio control stops playback. Alt+Enter plays a selected fragment or the current line, and Cmd/Ctrl+Enter plays the whole proposed score. After generation stops you can edit the proposal directly. Explanatory prose is shown as # comments; invalid musical syntax remains an error. The Raw response section retains the original model output.</p>
+
+</details>
+
+<details>
+<summary>Conditional randomness · ?[…] and ?N[…] (sometimes / sometimesBy)</summary>
+
+<h3>Conditional randomness · ?[…] and ?N[…]</h3><p><code>?[…]</code> applies a transformation block with 50% probability (<code>sometimes</code>); <code>?1[…]</code> … <code>?9[…]</code> apply 10% … 90% (<code>sometimesBy</code>), and <code>?0.25[…]</code> accepts exact probabilities 0–1. Chain multiple blocks freely (<code>?4[o-1]?2[d0.25p-0.8]</code>).</p><p>On sequences and sounds, each step or intact chord rolls independently; on parenthesized groups <code>(…)?4[…]</code>, buses <code>{…}?4[…]</code> and named calls, one shared roll governs the whole cycle/execution (<code>someCyclesBy</code>), including transposing <code>{…}g…</code> feedback waveguide delays.</p><p>Supported tokens inside <code>[…]</code>: <code>o-1</code> / <code>o+1</code> (octaves / sample speed), <code>o*0.5</code> / <code>o*1.5</code> (ratios), <code>o220</code> / <code>oC3</code> (target pitch), <code>~</code> (silence), <code>.</code> (staccato), <code>'*0.5</code> / <code>'0.15</code> (gate), <code>X</code> (accent), <code>v</code> / <code>v*1.5</code> / <code>v+2</code>, <code>s/t/a/q</code> (waveform swap), <code>:s110</code> + <code>i8</code> / <code>i+4</code> + <code>w8</code> (FM or sample vocoding), <code>p</code>, <code>f</code> / <code>fh</code> / <code>fb</code> / <code>f[a o u]</code>, <code>d</code>, <code>r</code>, <code>h</code>, <code>e</code>. Active conditional blocks glow in the editor on the exact steps where they fire. See category <b>Conditional randomness</b> in Library and <code>docs/conditional-randomness/</code>.</p><pre>s[(hh)8]'n8?[o-1]?2[d0.15p-0.7]v1.8
+s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6,9]?3[f[a o u]]v1.1
+({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1.1'1.8)?[o+1]</pre>
+
+</details>
+
+<details>
+<summary>Control functions · [=…], shared randomness and clocks</summary>
+
+<h3>Control functions · [=…]</h3><p>Define <code>accent=[=?]</code>, bind it with <code>v[accent]</code>, or write <code>v[=.2+.6accent]</code>. The leading = distinguishes formulas from sequences and GEN tables. Math: + − * / ^, parentheses, implicit multiplication, pi/tau, sin, cos, abs, min, max, clip. Named controls and GEN readers compose: <code>shape($u^2)</code> or <code>v2[shape;pointer]</code>.</p><pre>accent=[=?]
+vel=[=clip(.3+.4accent+.1sin($n*.07),.2,1)]
+pitch=[=20sin($n*.03)+15cos($n*.07)]
+rate=[=.2+.8accent]
+prob=[=clip(.5+.4sin($n*.2),.05,.95)]
+(s[=220+pitch]v[vel]p[=sin(2*pi*rate*$t)]e1354'.4~?[1-prob])64</pre><p><b>$t</b>: absolute transport seconds. <b>$n</b>: candidate index from 0, in expansion order within the cycle (including probability-silent candidates). <b>$u</b>: local event time 0–1. <b>$c</b>: transport cycle number; enable Loop. Groups, calls and sections share the candidate counter; simultaneous layers receive separate indices. Growth/L-system contexts also supply their existing morphology, including $x/$y/$z and, for L, $depth/$len/$heading/$path/$order/$rand.</p><p>A named random control draws once per event and all its parameter references share the draw. Separate ? expressions are independent; ?[low:high] gives a uniform range. Duration and probability sample at onset. <code>'[=.1+.02*$n]</code> returns seconds. <code>~?[1-prob]</code> takes a silence fraction 0–1; <code>?[prob][v2]</code> takes a transformation fraction. The old <code>~?4</code> still means 40%. A group's postfix probability shares one roll; a sound's dynamic probability rolls for each candidate without collapsing the clock.</p><p>Continuous formulas compile to linearly interpolated control curves at nominal 100 Hz, capped at 8193 points per curve. These are not audio-rate oscillators. Existing parameter units/ranges apply; clip explicitly. GEN and musical definitions remain compatible. Formula-driven sequences retain articulated candidates. Hydra clocks keep their earlier meanings; spectral/MIDI/Agent sources are not yet connected to audio formulas. See Library → <b>Control functions</b> (eight studies), and <code>docs/control-functions.md</code> for exact scope, rates, limits and verification.</p>
+
+</details>
+
+<details>
 <summary>Tuning · cents, ratios, periods</summary>
 
 <h3>Tuning · cents, ratios, periods</h3><pre>uJMA o220
@@ -625,6 +781,22 @@ s[n 1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including n
 
 <h3>Absolute frequency tables · u[f ...]</h3><pre>u[f 178.496293 190.365394 203.031695]
  s[n 1 2 3 2]v2e0254'0.3</pre><p>Define 1–512 distinct frequencies, each 20–20000 Hz, separated by spaces or commas. Written order is preserved. n positions start at 1; out-of-table positions are errors, with no automatic wrap. o does not transpose an absolute table; explicit + / - register prefixes still move by octaves. Growth quantizes to the nearest listed frequency. Relative cents/ratio u[...] tables retain their o root and period. See Tunings → Absolute Hz and Pieces → After Studie II.</p>
+
+</details>
+
+<details>
+<summary>Golden-ratio tunings · uGOL9 and uGOL18</summary>
+
+<h3>Golden pseudo-octave</h3><p>φ = (1+√5)/2 ≈ 1.6180339887. Its pseudo-octave is 1200·log2(φ) ≈ 833.0903 cents. <code>uGOL9</code> divides it into nine equal steps and <code>uGOL18</code> into eighteen; positions in <code>[n …]</code> and growth follow the active table.</p><pre>uGOL9
+o1000
+s[n 1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The historical rounded ratio 1.618 and explicitly stored frequencies are distinct: write <code>u[…]:1.618/1</code> for the rounded period, or an absolute <code>u[f …]</code> table for stored Hz. Nothing is requantized to 12-EDO.</p>
+
+</details>
+
+<details>
+<summary>Degrees and intervals · 1-based positions, 0-based distances</summary>
+
+<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes (future, explicit notation)</td><td><b>0</b> = C</td><td>0–11 mod 12, Babbitt/Forte style; never reuse <code>n</code> for this</td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). Note letters need the n clef and use that scientific octave: <code>s[n c e f]</code> is C4 E4 F4 and <code>s[n4 c d]</code> fixes octave 4. The root is set with <code>!o</code> (Hz); its default is <b>110 Hz</b> (A2), not C4. In a scale-degree list the clef sets the register of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 one octave below the default register, and a bare <code>n</code> keeps the default. Degrees follow the root: with <code>oC4</code>, <code>s[n4 1]</code> is Do central 261.6256 Hz; with the default <code>o110</code> it is La2. Note names stay absolute: <code>s[n4 a]</code> is 440 Hz under either root. Values 1–12 are scale degrees; 20 and above are Hz. Example: <code>!b60</code> with <code>s[n 1 3 5 8]'n1</code> gives four notes on scale degrees 1, 3, 5 and 8 in the default register.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
 
 </details>
 
@@ -693,54 +865,6 @@ u31 o220 se1322[c warmChord+?/? warmChord+g]v0.8r3</pre><p>? inside [c ...] sele
 
 <h3>Four pedagogical studies</h3><pre>s[c c#d7/bb a7 c#m/g# c#d7/g f#7]v0.7r2
 s[c g7#9#5 e7#9#5 g7b9b5]</pre><p>d is a diminished triad; d7 is fully diminished (0,3,6,9 semitones). m7b5 is half-diminished (0,3,6,10). These symbols are local to [c ...]; ordinary d remains delay. After a quality, #9#5 or b9b5 needs no dots. Dotted aliases remain readable; g.#11 still differs from g#11. Existing postfix +/- spellings remain supported.</p><p>Library → Vogler: Diminished departure starts on a diminished seventh with four fixed voices; Omnibus comparison changes only the characteristic diminished links; Alberti wheel redistributes the same harmonic path; Three in one exposes 55:165:275 Hz (1:3:5), fuses them, then unfolds a just triad. Fixed voices preserve the bass/inner lines; automatic [c ...] hands do not promise exact SATB counterpoint.</p><p>These are original pedagogical realizations, not transcriptions. The supplied 1802 Handbook defines three-tone unity on printed p.3 and discusses acoustic relationships on pp.13–14. The label trinitarian harmony is attributed to Vogler by Peter Singer (1847). The chromatic comparison is informed by Dahn/Telesco and Posen, Music Theory Online 29.4 (2023); the latter examines Vogler's earlier Gründe. Starting on a diminished chord alone does not define all differences between the models.</p>
-
-</details>
-
-<details>
-<summary>Question marks · nested cells, ranges and time</summary>
-
-<h3>Question marks · exact choices and continuous ranges</h3><pre>s?[100 200 400]
-s?[110,880]
-s?[110:880]
-s?[110:]
-s?[:880]
-s[300 400 500]:?[0.1,1]</pre><p>Spaces and commas are interchangeable array separators. ?[100 200 400] chooses exactly 100, 200 or 400; ?[110,880] chooses either 110 or 880. A colon requests intermediate values: ?[110:880] draws continuously, logarithmically for Hz. Open ends use random defaults: Hz 55–1760, seconds 0.1–2, pan -1–1, ordinary controls 0–9, FM index 0–20. Invalid or reversed intervals are rejected. Duplicate choices give extra weight.</p><p>Without ?, [300 400] is an ordered sequence. Commas do not introduce spatial rests; extra spaces without commas retain !sx spacing. Nested cells remain valid: s[[300 ?] [400 500]], ?[300 [400 500]], a[300 [400 500]]h?. Inside a tuned n list, ? selects a tuning position; ?[2 5] chooses positions 2 or 5 and ?[2:5] permits positions 2 through 5. Leading ? selects a sound atom; ?[s,a]165 limits its timbres.</p><pre>s220v?[1 3 5]p?[-1 0 1]h?[0.1:3]'?[0.1,1]
-s[?[100,200,400] 500]v[?[:4] 2]'0.2</pre><p>Seeded choices renew per event/cycle; every cell articulates by default. An interval draws a value, not a trajectory: use &gt; or &lt; for movement. Random musical-figure lists are not implemented; random durations are seconds. Existing saved drafts and legacy links migrate old two-number random bounds to colon intervals. New links carry grammar 2. Imported plain text uses the current grammar; replace old intended ranges manually with a colon.</p>
-
-</details>
-
-<details>
-<summary>Mutable timbre · ?</summary>
-
-<h3>Mutable timbre · ?</h3><pre>S N32 U0.08 D1.1
-?[s a]165v3e0254'0.22</pre><p><code>?165</code> selects one of s/t/a/q for each emitted note. <code>?[s a]165</code> limits the choice to sine or sawtooth. The semantically selected atom appears in Events and chooses its CUBE solid. Choices renew each loop. The same seed plus loop count and node ID reproduces the choices; random draws may repeat an atom. Choice sets support up to 16 entries; repeated atoms weight the choice. Noise uses a different frequency argument and is excluded. This is discrete choice, not a continuous waveform morph. Question mark is musical text; Cmd/Ctrl+P opens the palette.</p>
-
-</details>
-
-<details>
-<summary>Random frequency · s? / ??</summary>
-
-<h3>Random frequency · s? / ??</h3><pre>s?v3e0254'0.22
-??v3e0254'0.22
-s?[110:880]v3e0254'0.22</pre><p>s? keeps a sine oscillator and chooses a frequency; ?? chooses both oscillator and frequency. Frequencies are log-uniform from 55 to 1760 Hz by default, with explicit ordered bounds inside 20–20000 Hz. Both choices renew each loop using independent seeded streams. The Events pod and CUBE follow the currently realized values.</p>
-
-</details>
-
-<details>
-<summary>Random sweeps · frequency and pan</summary>
-
-<h3>Random sweeps · frequency and pan</h3><pre>??&gt;?h.1
-??v2e0254p?&gt;?'?
-??&gt;?v2e0254p?&gt;?h.1'?[0.3:2]</pre><p>p? chooses a stationary pan in −1…1; p?&gt;? chooses independent start and end points. Bounds work on either endpoint: p?[-1:0]&gt;?[0:1]. Frequency endpoints also accept questions: s220&gt;?, s?&gt;440, or s?[110:220]&gt;?[440:880]. Every endpoint uses an independent seeded stream and renews each loop. Random sweeps without their own time span the note gate; frequency keeps its usual two-second default note length until an explicit gate overrides it. Add a time directly after the sweep to keep it independent, e.g. p?&gt;?'4. All values remain within the existing frequency and pan bounds.</p>
-
-</details>
-
-<details>
-<summary>Random duration · '?</summary>
-
-<h3>Random duration · '?</h3><pre>s?[110:880]v2e0254'?
-s?[110:880]v2e0254'?[0.05:0.8]
-(s220v2e0254'?[0.1:0.8])8</pre><p>Apostrophe-question-mark samples note duration uniformly in seconds: default 0.1–2; optional bounds must be ordered within 0.001–96400 seconds. Pitch, timbre and time use independent seeded streams. Each finite repetition gets its own value; transport loops regenerate durations and sequence timing. A plain phrase starts its next loop at its sampled end, without padding to the maximum. An explicit recurring period stays fixed. With LOOP off, the sampled phrase plays once and lets its effect tails finish. Parameter sweep times remain independent; '? controls the note gate. Library → Randomness includes Random time.</p>
 
 </details>
 
@@ -886,340 +1010,9 @@ roll=(n1v0.7e0012'n16f7)
 </details>
 
 <details>
-<summary>Growth</summary>
-
-<h3>Growth</h3><pre>G N32 U0.08 D1
-s110v3'0.2</pre><p><code>G</code> phyllotaxis, <code>A</code> apomixis, <code>S</code> stolon, <code>H</code> apical dominance, <code>R</code> tropism, <code>K</code> colonisation. <code>N</code> generations (1–128), <code>U</code> mutation (0–1), <code>D</code> spread (0.1–3).</p>
-  <p class="muted">Default @pov: growth Y transposes the base frequency across two octaves; X controls pan; Z scales the written intensity. An explicit map replaces these routes. Generation interval is 0.8 × note duration, with a 60 ms floor. Growth selects subsequent sounds. The full biological grammar and corpus dialect from the paper are not yet implemented. Unknown syntax is rejected.</p>
-
-</details>
-
-<details>
-<summary>Growth defaults · compact sentences · bare agents</summary>
-
-<h3>Growth defaults · no separator required</h3><pre>An1r9p[?]
-A321n1r9p[?]
-A&amp;n1r9p[?]
-G321s[220 330]p[?]</pre><p>Law 1 applies to growth: omitted N/U/D keep N24 U0.08 D1. Static G/A/S/H/R/K may touch the next control or sound atom. Three digits still encode N/U/D; parameter lists such as p[?] coexist with growth and retain its polyphonic nodes.</p><p>A bare G&amp; / A&amp; / S&amp; / H&amp; / R&amp; / K&amp; / L&amp; owns the rest of its enclosing block, or the rest of the score at root. It starts agentic evolution when Play runs, using the selected model. Use A&amp;(sound) for a smaller explicit region. Compact N/U/D and @ mapping may precede &amp;. Original layers remain audible in Accumulate mode.</p>
-
-</details>
-
-<details>
-<summary>Growth shorthand · G A S H R K · N U D</summary>
-
-<h3>Growth shorthand · G A S H R K · N U D</h3><p><code>G</code> phyllotaxis · <code>A</code> apomixis · <code>S</code> stolon · <code>H</code> apical dominance · <code>R</code> tropism · <code>K</code> colonisation.</p><p>Precise controls: <code>N</code> generations (1–128), <code>U</code> mutation (0–1), <code>D</code> spread (0.1–3). Write <code>A N4 U0.333333 D1.388889</code>, or compress those controls into <code>A234</code>. Digits are positions in N/U/D scales, not literal parameter values.</p><pre>A234
-s165v0.7e0254'0.3</pre><p>N digit 0–9 selects [1,2,4,8,12,24,32,48,64,128]. U = digit/9. D = 0.1 + digit×2.9/9. Thus A234 means 4 generations, U=1/3 and D≈1.389. The same shorthand works with G, S, H, R and K. Use <code>A(30,0.8,3)</code> for exact values. L has a separate rewrite/angle/taper shorthand.</p>
-
-</details>
-
-<details>
-<summary>Control tables · growth N U D · compact digits</summary>
-
-<h3>Control tables · growth N U D</h3><p>In G234 (also A/S/H/R/K), digits select generations, mutation and spread in that order. This table applies to the compact digits; explicit N/U/D retain their physical values.</p><div class="scale-table-scroll"><table><thead><tr><th scope="col">Digit</th><th scope="col">N</th><th scope="col">U</th><th scope="col">D</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>0.000</td><td>0.100</td></tr><tr><td>1</td><td>2</td><td>0.111</td><td>0.422</td></tr><tr><td>2</td><td>4</td><td>0.222</td><td>0.744</td></tr><tr><td>3</td><td>8</td><td>0.333</td><td>1.067</td></tr><tr><td>4</td><td>12</td><td>0.444</td><td>1.389</td></tr><tr><td>5</td><td>24</td><td>0.556</td><td>1.711</td></tr><tr><td>6</td><td>32</td><td>0.667</td><td>2.033</td></tr><tr><td>7</td><td>48</td><td>0.778</td><td>2.356</td></tr><tr><td>8</td><td>64</td><td>0.889</td><td>2.678</td></tr><tr><td>9</td><td>128</td><td>1.000</td><td>3.000</td></tr></tbody></table></div><p>U = digit/9; D = 0.1 + digit × 2.9/9. Displayed decimals are rounded. A234 = N4, U1/3, D≈1.389. L uses its separate rewrite / angle / taper mapping.</p>
-
-</details>
-
-<details>
-<summary>Compact growth · XYZ routing</summary>
-
-<h3>Compact growth · XYZ routing</h3><pre>A342 @pov/dfs s165v3'0.22
-A(30,0.8,3) @fhi/bfs n2v2'0.22</pre><p>Three digits select N/U/D: N = [1,2,4,8,12,24,32,48,64,128], U = digit/9, D = 0.1 + digit×2.9/9. Precise A N30 U0.8 D3 and A(30,0.8,3) coexist. The same shorthand works with G, S, H, R, K. L322 selects three rewrites, 25° and 0.55 taper; explicit L3:F/25,0.55 keeps full control.</p><p><code>@pov</code> maps X→pan, Y→frequency, Z→volume. Targets: p/o/v/f/r/h/d/i/g; _ ignores an axis. Traversals: born (default), dfs, bfs, nnb (nearest eligible branch). Mapping is independent from the displayed geometry. Named growth expressions keep local controls. Compact attachment is supported: G123@drf s165, or G123@drf(s165) for a lexical scope. @drf maps X to delay (1 ms–8 s), Y to reverb (0–9), Z to filter (0–9). An explicit map replaces the implicit pan/pitch routes; unmapped parameters keep their written values. With no map, growth uses @pov: X pan, Y frequency, Z intensity. Written p takes precedence and is labelled PAN (manual), rather than UNMAPPED. Cube labels follow the compiled routing, including distinct maps in a forest. A manually written p holds pan; noise has no pitched-frequency route. Axis labels retain the configured target and annotate manual, noise/input, no-FM or overridden routes. Repeated targets use the last listed axis. While playing, labels track the applied patch until a queued edit reaches its loop boundary.</p>
-
-</details>
-
-<details>
-<summary>Scope</summary>
-
-<h3>Scope</h3><p>Native Web Audio synthesis, seeded HYLON growth and local browser storage. No MIDI/hardware output. Agents proposals are validated and manually applied. They never execute JavaScript.</p>
-
-</details>
-
-<details>
-<summary>A · apomixis · capsules and inherited motifs</summary>
-
-<h3>A · detached inheritance</h3><pre>A534(s165:s41.25i2v0.7'0.24 0.28t220v0.4'0.36)
-A543&amp;(s165v0.8'1.2)
-(s220 t330)~?2</pre><p>Static A has a distinct closed capsule geometry: five vertices, nine invariant edges, smaller detached daughters and one filament to their own parent. U deforms the inherited shape; D controls distance and becomes spore-like above 2.5. Gold mothers and lavender daughters coexist with active sound geometries. A scoped motif keeps relative onsets and duration ratios under one environmental time scaling. Shared feedback/output graphs keep their original clocks.</p><p>A&amp; retains earlier music and adds daughter pulse motifs. The model chooses proportional rhythms, displacement, moderate probabilistic rests and related timbral variation. The default is a sustained evolving daughter with ~?2. Only every third daughter may subdivide, normally retaining gates of at least 0.4 seconds; short proposals are lengthened within the existing loop. Every 3–5 daughters, depending on U, a related new timbre is born even if the model keeps proposing the mother waveform. Its code is visible. A&amp; graph ancestry is a future layer; do not confuse ordinary agent sound trajectories with static A capsule genealogy.</p>
-
-</details>
-
-<details>
-<summary>L-system · rewriting</summary>
-
-<h3>L-system · rewriting</h3><pre>aa=s220v3'0.2
-bb=t330v2'0.2
-L4 A&gt;AB B&gt;A @A=aa @B=bb</pre><p><code>A&gt;AB</code> replaces A with AB; <code>B&gt;A</code> replaces B with A. Each generation rewrites every symbol in parallel. The final word invokes its musical bindings in sequence. Here: A → AB → ABA → ABAAB → ABAABABA.</p><p><code>L4</code> requests four generations (0–16); bare <code>L</code> defaults to four. The initial word defaults to the first rule's symbol. Use <code>L4:AC</code> to choose AC explicitly. <code>@A=aa</code> binds A to expression aa; functions can receive arguments, for example <code>@A=tone220</code>. Define the expressions before L. Unbound symbols are rejected, except silent X in a bracketed grammar. The Events pod shows every derivation.</p><p class="muted">This symbolic rewriting is distinct from numeric interpolation. The full paper prototype also contains operators that are still proposals; L does not make F/M/I/B/C executable. Rewriting is bounded to 2048 symbols per generation and shares the score's event budget.</p>
-
-</details>
-
-<details>
-<summary>L · branches and veins</summary>
-
-<h3>L · branches, veins &amp; morphogenetic bindings</h3><pre>!vl
-bark=n2v0&gt;*&gt;0f*p*e0'*
-L322:F F&gt;F[+F]F[-F]F @F=bark$len[0:1],$depth[2:9],$x[-1:1],$len[.05:.3]</pre><p>Classical turtle symbols: + turns left, − turns right; [ saves position, heading and musical time; ] returns to that fork. The header /25 selects degrees (default 25), or use compact <code>L322</code> (3 generations, 25°, 0.55 taper). Bound letters advance one segment and play an entire expression: noise, FM, multiple voices or effects. X may remain an unbound, silent nonterminal. Branches start at the saved musical time and therefore sound together; the following L-system or score cycle waits for the longest branch. !vl selects the branch view, which reveals segments during playback.</p><p><strong>Morphogenetic parameter bindings (L2):</strong> Bindings accept both literal numbers and dynamic segment mappings <code>$source[min:max]</code> (supporting descending ranges like <code>$depth[9:2]</code>):</p><ul><li><code>$x</code>, <code>$y</code>, <code>$z</code>: canonical segment endpoint coordinates normalized to [0, 1] (0.5 on zero-range axes).</li><li><code>$depth</code>: branching depth divided by maximum tree depth (0 at root).</li><li><code>$len</code>: relative segment length before visual normalization (<code>taper^depth</code>, root = 1).</li><li><code>$heading</code>: normalized turtle orientation in [0, 1).</li><li><code>$path</code>: cumulative path distance from the root divided by maximum path distance.</li><li><code>$order</code>: normalized symbol occurrence index in [0, 1].</li><li><code>$rand</code>: deterministic seeded random value in [0, 1) per segment.</li></ul>
-
-</details>
-
-<details>
-<summary>Forest · parallel growths</summary>
-
-<h3>Forest · parallel growths &amp; Boids (B)</h3><p>Define independent expressions with their own G/A/S/H/R/K/B and N/U/D controls, then call them on the same line to start together. Their controls stay local. Multiple instances are packed into separate regions of the same cube, with independent sound, timing and effects.</p><p><strong>Reynolds Boids (<code>B</code>):</strong> <code>B&lt;qty&gt;&lt;sep&gt;&lt;ali&gt;&lt;coh&gt;[&lt;speed&gt;]</code> (1–5 digits). With 1–4 digits or speed <code>0</code> (e.g. <code>B9534</code>, <code>B95340</code>), each agent sounds at a static snapshot. With a 5th speed digit <code>1–9</code> (e.g. <code>B45456@pof</code>) or <code>sp1..9</code> in long form <code>B(48, sw5, aw4, cw5, sp6)</code>, each agent traces its dynamic XYZ trajectory across the voice duration, automating <code>@xyz</code> targets (default <code>@pov</code>: X pan, Y pitch, Z intensity, or <code>@pof</code> for filter).</p>
-
-</details>
-
-<details>
-<summary>CUBE · sound solids</summary>
-
-<h3>CUBE · sound solids</h3><p>In cube view, each sound atom has a distinct body: s = shaded sphere, t = pyramid, a = ramp prism, q = cube, n = an irregular three-dimensional body deformed by seeded Perlin gradient noise. Noise deformation evolves during playback; it does not change the audio. Inactive nodes always remain small points; bodies appear only while their notes are active. FM draws a translucent carrier body containing the modulator body; its inner size follows index i schematically. The phyllotaxis view keeps its point display. Dense structures use smaller solids for legibility.</p>
-
-</details>
-
-<details>
-<summary>Sound trajectories</summary>
-
-<h3>Sound trajectories</h3><p>Without biological growth nodes, each point follows its voice during playback: X = pan −1…1, Y = logarithmic frequency 20…12000 Hz, Z = intensity v0…9 before ADSR, chopper and effects. Thin paths preview the complete automation (up to 128 voices). Noise stays at the vertical centre. Points wait at their start before onset and stay at their endpoint after ending; transport loops reset them. Both cube and points views support these trajectories. Biological layouts keep their generated positions.</p>
-
-</details>
-
-<details>
-<summary>Lyrics · l[text] · voice and vocoder</summary>
-
-<h3>Lyrics · l[text] · voice and vocoder</h3><pre>l_[the trees are singing]:a[220 330 440 220]w2&gt;8v4'1r3</pre><p>l_[text] adds yellow cinema subtitles to the same voice. One complete verse cue follows its actual sounding gate, repeats with the loop, and clears on Stop or at the end. Captions are also drawn into video and PNG captures, independent of the CC command-subtitle switch. This is phrase synchronization, not inferred word/phoneme alignment. During a lyric cue, technical command subtitles yield to the verse. Two overlapping distinct verses may be displayed.</p><p>w is the lyric vocoder wet/dry blend: w0 raw voice, w9 fully vocoded (default), w4 a mixture. w2&gt;8 traverses the full phrase; w2&gt;8'4 sets four seconds. Equal-power blending helps retain an intelligible direct voice. w is available only on l[text]:s/t/a/q; ordinary oscillator FM keeps i for index. Alt arrows and PLAY expose w as a 0–9 numeric parameter; valid compatible updates use Glide.</p><pre>l[this is a verse of my first song]v4'4r2
-!b120  uDOR o110
-l[the trees are singing]:s[n 1 3 5 8]:n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>Articulated by default, notes consume consecutive slices of the same phrase buffer; a group marked ( … )_ or (( … )) keeps one sustained carrier. A sequence duration such as :n4 is per cell, while 'n4 is the total for the whole phrase. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
-l[this]:a220'n8 ;
-l[is]:a247'n16 ;
-l[the]:a262'n16 ;
-l[first]:a330'n4</pre><p>Separate events plus ; compose precise word/syllable attacks. Newlines alone keep voices parallel. New lyric text requires Play to prepare audio; cached pitch/effect changes follow U/Glide. Text between l[ ] is literal, including # and digits, and is excluded from numeric PLAY controls. Use 1–500 characters without nested brackets. Library → Lyrics &amp; voice contains four working examples plus the lyric song Soft machines in Pieces.</p><p>Future, not implemented: hyphenated syllable alignment and time arrays such as '[n8], '[(n8)3 n4 (n8)2] or '[1 1 ? 0.5 1 1]. Google voice selection and other languages are not included in this initial prototype.</p>
-
-</details>
-
-<details>
-<summary>Voices and languages · !lang · !voice · l[@voice]</summary>
-
-<h3>Voices and languages · !lang · !voice · l[@voice]</h3><pre>!lang es !voice dora
-l_[Buenas noches.]'2
-l_[@alex Te escucho.]'2
-l_[@heart:en I am the figure.]'2
-l_[@:de Ich bin die Kunstfigur.]'3</pre><p><code>!lang</code> sets the language of every later phrase: en, gb, es, fr, it, pt, hi, ja, zh, de, nb (Norwegian Bokmål); locale codes such as <code>nb_NO</code> and names such as <code>norwegian</code> also work. <code>!voice</code> sets the speaker: a short name (heart, bella, michael, emma, george, dora, alex, santa, siwis, sara, nicola) or a full Kokoro id such as <code>em_alex</code>. A tag at the start of a lyric changes one phrase and is not spoken: <code>@alex</code> (voice), <code>@heart:en</code> (voice and language), <code>@:fr</code> (language). The language belongs to the scene, the voice to the speaker: a tagged voice keeps the score language, and a voice with no language anywhere speaks its own.</p><p>English is read by Kokoro directly. Other languages pass through espeak-ng (≈18 MB, loaded once) and are read with the voice's own style. German has no Kokoro voice: its phonemes are read by a foreign voice (default alex), so it sounds accented. Each voice and language renders and caches separately; the default English voice keeps its earlier cache.</p><p><code>!tts say</code> renders later lyrics with the macOS system voices through the dev server (about a second per phrase; each Kokoro voice maps to a stable system voice of the same language and gender); <code>!tts kokoro</code> returns to the browser model. Where the system voice is not available (a build, another OS) the phrase falls back to Kokoro.</p>
-
-</details>
-
-<details>
-<summary>Prosody · l[@/whisper …] · !mood</summary>
-
-<h3>Prosody · l[@/whisper …] · !mood</h3><pre>l_[@/whisper Is it morning?]'2.5
-l_[@:de/shout Licht!]'1.5
-l_[@dora:es/sad Se va la luz.]'3
-!mood calm
-l_[Everything is quiet.]'3
-!mood off</pre><p>Marks after the voice tag shape the delivery of one phrase: at most one delivery (<code>whisper</code>, <code>shout</code>) and one emotion (<code>calm</code>, <code>urgent</code>, <code>sad</code>, <code>joy</code>, <code>cold</code>), e.g. <code>@alex:es/shout/urgent</code>. <code>!mood</code> sets a default for later lyrics; <code>!mood off</code> clears it.</p><p>whisper: 60 % of the voice and 40 % breath — its spectral envelope on noise (the 16-band vocoder with a noise carrier) and a 40 ms noise convolution — quieter, so the words stay clear. <code>murmur</code> is the same at 70 % breath. shout: drive into a soft clipper, presence at 2.8 kHz, fast compression, +2 semitones. Emotions change Kokoro's speed (cadence; a new render, cached), pitch (re-pitch, the written duration is kept) and filtering. Prosody also feeds a vocoder: <code>l[@/whisper …]:s220</code> vocodes the whispered voice.</p>
-
-</details>
-
-<details>
-<summary>x& director · x&[prompt]</summary>
-
-<h3>x& director · x&[prompt]</h3><pre>!&amp;dpsk
-x&amp;[three bodies wait for someone who never comes; comedy turning to tragedy; sunrise to night; lang es; arc 1&gt;3&gt;8&gt;2'240]</pre><p>One prompt directs a WORLD scene that writes itself, one scene per loop. The model never writes syNo: it answers with bounded operations (enter, exit, say, move, approach, withdraw, gesture, env, music, shot) chosen from a manifest generated from the same tables the parser uses (figures, clips, voices, prosody, environments, shots). Code validates each operation, writes ordinary syNo between <code>#&amp;{ x&amp; director</code> and <code>#&amp;} x&amp; director</code>, compiles it and adopts it at the next loop; new phrases render while the current scene plays.</p><p><code>lang en+nb</code> in the prompt: the first language is the narrator's and the default for new characters, the others (and languages the prompt names in words) are offered for its characters; <code>arc 1&gt;3&gt;8&gt;2'240</code> is a tension curve (0–9) over the director's clock. The block keeps <code>#&amp; state</code> (cast, environment, clock, last lines) and <code>#&amp; log</code> lines chained by SHA-256 over each step's operations. Text outside the marks is yours: edit the prompt between scenes. A rejected answer is shown in Agents and returned with the next request; lines lose brackets, links and tags, and words listed in localStorage <code>syno.director.denylist</code> reject a line. Library → World 21.</p><p>Form belongs to code: the arc chooses the music cue, colours lines without prosody (calm low, urgent high) and sets the cutting rate; <code>day 3600</code> runs one continuous day over 3600 s (<code>env[daytime[from,to]'s]</code> per scene: the sun climbs, crosses and sets slowly). Characters carry sheets (desire, fear, trait, feelings toward others), a voice, a figure and a motif made from the name; the model updates them with <code>sheet</code> operations, a synopsis is rewritten every five scenes, and the sheets are also kept in this browser so characters return across scores. A known character off stage speaks from behind the door; <code>chimera</code> enters as a speaking mask. Heads nod and halos breathe with each line's real envelope; footsteps sound while figures walk; distance to the nearest listener sets the voice's reverb.</p><p>Objects: <code>object</code> places a cube or sphere with a meaning and a sound (bell, glass, wood, metal, hum, pulse); unfound, it hints once per scene; <code>find</code> walks a character to it and it rings out. The room grows by an L-system from scene 4 (more rooms at 10 and 18). Music is written per scene from a seed: twelve-tone rows across timbres and octaves, polytonal chords, irregular durations, no sustained beds; under it a texture from syNo's procedures (sine clouds, L-system cells, FM clusters, pulse fields). Every line gets a new shot, never the same kind twice in a row, moving and framed shots alternating. Scenes last as long as their action (6–40 s), shots cut on the lines, whisper and shout are kept to one each per scene, and the header clock shows the whole performance.</p><p>One scene is always prepared ahead; a late (80 % of the scene), failed or rejected answer becomes a code-written interlude. <code>x&amp;+[text]</code> anywhere outside the marks is a performer intervention the next scene must realise, once. ❄ in Agents freezes the performance into a new score of <code>#&amp; take</code> lines that replays without a model.</p>
-
-</details>
-
-<details>
-<summary>Speaker presets · spk8 · spk5.1 · spk7.1.4</summary>
-
-<h3>Speaker presets · spk8 · spk5.1 · spk7.1.4</h3><p>Use spk8 or !spk8; named aliases: spkMON = 1 · spkSTE = 2 · spkLCR = 3.0 · spkQUA = 4 · spkOCT = 8 · spkDOD = 12 · spkSUR = 5.1. One layout declaration per score. Alt arrows on its token cycle common layouts; apply a changed layout with Play.</p><div class="scale-table-scroll"><table><thead><tr><th>Preset</th><th>Outputs</th><th>Roles / file order</th></tr></thead><tbody><tr><td>spk1 · Mono</td><td>1</td><td>FC</td></tr><tr><td>spk2 · Stereo</td><td>2</td><td>FL FR</td></tr><tr><td>spk2.1 · Stereo + LFE</td><td>3</td><td>FL FR LFE</td></tr><tr><td>spk3.0 · LCR</td><td>3</td><td>FL FR FC</td></tr><tr><td>spk3.1 · LCR + LFE</td><td>4</td><td>FL FR FC LFE</td></tr><tr><td>spk4 · Quad ring</td><td>4</td><td>O1 O2 O3 O4</td></tr><tr><td>spk4.0 · Quad · WAVE order</td><td>4</td><td>FL FR BL BR</td></tr><tr><td>spk5.0 · 5.0 surround</td><td>5</td><td>FL FR FC SL SR</td></tr><tr><td>spk5.1 · 5.1 surround</td><td>6</td><td>FL FR FC LFE SL SR</td></tr><tr><td>spk6.1 · 6.1 surround</td><td>7</td><td>FL FR FC LFE BC SL SR</td></tr><tr><td>spk7.1 · 7.1 surround</td><td>8</td><td>FL FR FC LFE BL BR SL SR</td></tr><tr><td>spk8 · Octophonic ring</td><td>8</td><td>O1 O2 O3 O4 O5 O6 O7 O8</td></tr><tr><td>spk12 · Twelve-speaker ring</td><td>12</td><td>O1 O2 O3 O4 O5 O6 O7 O8 O9 O10 O11 O12</td></tr><tr><td>spk5.1.2 · 5.1.2 overhead</td><td>8</td><td>FL FR FC LFE SL SR TML TMR</td></tr><tr><td>spk5.1.4 · 5.1.4 overhead</td><td>10</td><td>FL FR FC LFE SL SR TFL TFR TBL TBR</td></tr><tr><td>spk7.1.2 · 7.1.2 overhead</td><td>10</td><td>FL FR FC LFE BL BR SL SR TML TMR</td></tr><tr><td>spk7.1.4 · 7.1.4 overhead</td><td>12</td><td>FL FR FC LFE BL BR SL SR TFL TFR TBL TBR</td></tr><tr><td>spk9.1.6 · 9.1.6 overhead</td><td>16</td><td>FL FR FC LFE BL BR SL SR FWL FWR TFL TFR TBL TBR TML TMR</td></tr></tbody></table></div><p>spk4/8/12 are cyclic full-range rings with unassigned WAVE masks; spk4.0 uses WAVE quad ordering. 8.0 is not 7.1, and twelve outputs alone do not mean 7.1.4. Dot-layout geometry is an initial arrangement informed by ITU/Dolby guides, not a certified Atmos/DTS encoder. These are PCM speaker feeds.</p><p>LFE is a separate content channel, not a synonym for a physical subwoofer. DBAP excludes LFE; direct p[o4] in 5.1/7.1 can send raw full-band content to that ID. No crossover or bass management is inserted. Standard masks are written only when the chosen role order has an exact WAVE assignment; otherwise the JSON map defines discrete order. Sources: <a href="https://www.itu.int/rec/R-REC-BS.775/">ITU-R BS.775</a>, <a href="https://www.dolby.com/about/support/guide/speaker-setup-guides/">Dolby layouts</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible">WAVE channel masks</a>.</p>
-
-</details>
-
-<details>
-<summary>Spatial output · raw speakers · !spk · !vs</summary>
-
-<h3>Spatial output · raw speakers · !spk · !vs</h3><p>Declare 1–32 speakers with <code>!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]</code>: rows are ID / X right / Y up / Z depth, in metres. Compact <code>!spk[000 900 909 009]</code> assigns IDs by position; each XYZ digit maps 0…9 linearly to −1…1 metres (4.5 is the exact centre). No automatic delay, filter or speaker-level correction is applied. Co-located outputs are legal; their IDs stay independent.</p><p><code>p[o1]</code> sends only to speaker ID 1. <code>p[o1&gt;2]</code> fades linearly from output 1 to 2 over the voice/bus lifetime; other outputs stay zero. It bypasses DBAP and normalization. Multi-hop p[o1&gt;4&gt;3&gt;2] divides the duration equally between its three crossfades. <code>p[o 9 0 0 9]</code> sends unity to the first and fourth speaker rows; raw gains are 0…9, 9 = unity, all zeros = silence. Ramp components independently: <code>p[o 9&gt;0 0&gt;9 0 0]</code>.</p><p><code>p[x -1 0 -1]&gt;[x 1 0 1]</code> follows a physical trajectory using DBAP. <code>p[423&gt;111]</code> is compact XYZ, using the same 0…9 mapping. <code>p[x 0 0 0]</code> is the exact centre. Without !room, the transform scales normalized coordinates uniformly to layout extent. With !room it uses each physical half-dimension. Scalar p moves on X. <code>p[-1 0 1]</code> remains a sequential pan; <code>o220</code> remains tuning reference.</p><p><code>!vs</code> or Editor visual menu selects Speakers. SP in the footer / More overlays it on FOLD. Source trajectories, IDs and gain connections are separate from @ parameter maps; camera movements never alter audio. A changed speaker layout needs Play; ordinary spatial values follow Glide/U. Spatial p around a bus sums its lanes into one emitter. N-channel bus effects preserve separate lanes; reverb in those buses uses mono returns per lane. Internal stereo feedback is gathered as one source; place spatial p on its outer bus.</p><p>Online playback is the N-to-ST monitor, with fixed matrix headroom. R → Spatial WAV exports the actual discrete bus, in speaker row order, before hardware calibration. Raw outputs are compositional objects; they do not depend on a listening sweet spot. Library → Spatial output has six examples.</p>
-
-</details>
-
-<details>
-<summary>Room · !room · !r · physical growth</summary>
-
-<h3>Room · !room · !r · physical growth</h3><pre>!room[20 8 30]
-spkOCT
-!vs
-G234@fov (s165v1e0254'0.5)</pre><p>!room or !r takes X width, Y height and Z depth in metres (0.1–1000 each), centered at origin. No new unit suffix is needed; lowercase r remains reverb inside a sound. The contour is a rectangular room: geometry, not a room-acoustics simulation. A nonrectangular room is future work.</p><p>With room + speakers, growth without an explicit p uses its XYZ coordinates as physical placement across the room. @ mappings still route sound parameters independently. Explicit raw p or XYZ p takes precedence. Compact speaker triplets scale to half-dimensions; expanded speaker coordinates stay in metres. Preset rings stay circular, scaled uniformly to fit rather than stretched into ellipses. Changing room/layout needs Play.</p><p>Room view includes the twelve-edge contour, green organism, cyan active bodies/paths and amber speaker IDs. Co-located speakers share an anchor with all IDs shown. Raw routing changes output even when geometry does not move. Rotating/panning the camera changes no audio.</p>
-
-</details>
-
-<details>
-<summary>Visual modes · !vc !vp !vs !vf !vl !vt !vh</summary>
-
-<h3>Visual modes · !vc !vp !vs !vf !vl !vt !vh</h3><pre>!vc  # FOLD; shares room geometry when a room/layout exists
-!vp  # parameter cube: custom @XYZ maps
-!vs  # physical room, growth, speakers and trajectories
-!vf  # phyllotaxis points
-!vl  # L-system branches and venation
-!vt  # temporal frequency/intensity score
-!stocky  # alias for !vt; legacy !st also reads</pre><p>!vp now names Parameters. Older Library phyllotaxis examples have moved to !vf. !vd is reserved for two simultaneous cubes and is not implemented. SP toggles the speaker overlay on other supported views; !vs keeps the physical room contour visible. Visual messages do not alter audio; !room and speaker declarations do.</p>
-
-</details>
-
-<details>
-<summary>Hydra · h[] visual material · $ signals · !vh</summary>
-
-<h3>Hydra · h[] visual material · $ signals · !vh</h3><pre>!vh
-!b120 
-kick=(s[55 ~ ~ ~]v4e0094'n16)
-h[osc(30 .05 $b).kaleid($o*6+2).modulate(src(fold) $x*.3).out()]
-kick
-;drop
-h[voronoi(8 $kick.o*2).diff(src(fold)).out(o1) render(o1)]
-kick</pre><p>h[...] is visual matter written beside the sound, like a stop on an organ of light. Its text keeps the surface of Hydra (Olivia Jack's live-coding video synth): a source (osc, noise, voronoi, shape, gradient, solid, src, prev), transforms joined by dots, and out(o0–o3) or render(). syNo reads it as data: every name comes from Hydra's own catalogue, values are numbers, [arrays] with .fast() .smooth() .ease() .offset() .fit(), outputs, or $signals with + − × ÷. Nothing is run as JavaScript, so shared links and embeds stay safe. Spaces and commas both separate arguments; a space before a minus that touches its digit starts a new argument: osc(30 -0.1). # and // comment inside h[].</p><p>!vh enters Hydra in FOLD and behind the editors when the score holds h[] material; without h[], the view stays on FOLD. h[] belongs at score level. An h[] after ;name is a cue: that scene replaces the previous one when the section is heard. Editing h[] never changes the musical identity or the audio, and it applies while you type, independently of U. Alt arrows nudge numbers inside h[]. src(fold) brings the FOLD growth canvas into Hydra; detach the FOLD pod (↗) and press ⛶ to send it to a second screen.</p><h4>Signals · the clock as heard</h4><p>Hydra never keeps its own time: its time is the score time arriving at the speakers (output latency compensated), and its bpm is the written !b tempo. One character is a primitive; two or more letters name a score expression.</p><dl><dt>$o</dt><dd>onset pulse of every voice: Σ v·e^(−Δt/τ), τ from each note’s release</dd><dt>$a</dt><dd>anticipation: rises 0→1 during the 0.5 s before the next written onset</dd><dt>$x</dt><dd>sounding centre X · pan</dd><dt>$y</dt><dd>sounding centre Y · pitch</dd><dt>$z</dt><dd>sounding centre Z · intensity</dd><dt>$p</dt><dd>pitch of the latest onset, 20 Hz → 0, 12 kHz → 1</dd><dt>$w</dt><dd>timbre of the latest onset · s 0 · t .25 · a .5 · q .75 · noise/input 1</dd><dt>$g</dt><dd>sounding density, gate × volume</dd><dt>$n</dt><dd>sounding voices / 48</dd><dt>$c</dt><dd>cycle phase</dd><dt>$b</dt><dd>beat phase from !b</dd><dt>$s</dt><dd>current section index</dd><dt>$t</dt><dd>score seconds</dd><dt>$v</dt><dd>measured output level (RMS)</dd><dt>$f0…$f7</dt><dd>measured spectrum bands, low to high</dd><dt>$kick $kick.o $kick.a</dt><dd>gate, onsets and anticipation of the named expression kick=(...)</dd></dl><p class="muted">Notated signals ($o $a $x $y $z $p $w $g $n $c $b $s $t, $name) are derived from the written events and repeat identically. Measured signals ($v $f0–$f7) come from the output analyser and include reverb, feedback and tails. Hydra is loaded only when !vh shows h[] material. Camera, video and screen inputs are not enabled. Hydra-synth is AGPL-3.0; see THIRD_PARTY_NOTICES.</p>
-
-</details>
-
-<details>
-<summary>Monitor colour · !mon</summary>
-
-<h3>Monitor colour · !mon</h3><pre>!mon
-s110v6'2</pre><p>Output is neutral by default: what you hear is what Render and capture write. !mon, at score level, crossfades the speaker monitor to a coloured path: presence shelf at 3.2 kHz +2.5 dB, low shelf at 90 Hz +1.5 dB, tanh drive and +3 dB makeup. Loud peaks can exceed 0 dBFS and clip at the interface; lower the master if needed. Offline render, recordings and the meters always take the neutral signal. Delete !mon to return to neutral on the next applied edit.</p>
-
-</details>
-
-<details>
-<summary>Visual messages</summary>
-
-<h3>Visual messages</h3><pre>!vf  # phyllotaxis points
-!vc  # growth cube</pre><p>These messages select the right-side visual and the FOLD pod. The discreet dropdown in the Editor writes the same message into the score. Visual changes do not restart playback. The points view arranges one point per note at the golden angle, keeps pitch vertical and highlights sounding notes.</p>
-
-</details>
-
-<details>
-<summary>Stocky · frequency and intensity score</summary>
-
-<h3>Stocky · frequency and intensity score</h3><pre>!st
-# !stocky is the same visual message
-{{s220v3'10e0}v0&gt;9&gt;0'10}v4.5</pre><p>Time on X; logarithmic Hz bands above. The lower plot now composes each note’s v and ADSR with every enclosing bus v stage, including nested chains and offset clocks. It also includes the written feedback output trim. Dense curves show linear ramps in dB space, holds and multipoint contours. Band opacity varies with its envelope; note intensity alone no longer hides a shared-bus fade. Labels show first / peak / last effective v when there is room. Mixtures use the strongest component for this trace, not a phase-sensitive sum. Reverb/delay tails and nonlinear feedback energy are not predicted: this is written intensity, not an output meter or spectrogram.</p><p>Pinch out expands only horizontal time, with strong gain (about eightfold for a 30% touch expansion); pinch in contracts to the 1:1 minimum. Desktop trackpad Ctrl-wheel pinch, Safari gesture events, and two-touch pinch are supported. + / − doubles / halves the zoom. 0, double-click and the bottom zoom readout reset to the complete score at 1:1. Drag or horizontal scroll pans time and disengages F. F follows the audio clock at the current zoom; enabling F initially opens a 24-second window. None of this changes the audio or cube camera. Library → Visuals → Stocky · ramp rooms demonstrates nested v ramps and automatic section names.</p>
-
-</details>
-
-<details>
-<summary>Autocode · local suffix G and agentic &G</summary>
-
-<h3>Agentic growth · preserve the music</h3><pre>!b100 
-G234&amp; (
-s[165 220 247.5 330]v0.5e0254'n8p-0.4
-0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4
-)</pre><p>&amp; means agentic: Play starts the agent automatically. No enable switch is needed. Closing Agents only hides the controls; the service and model choice remain alive. Pause aborts the current request and freezes mutation; Stop stops sound and cancels generation; Undo restores one adopted edit and pauses growth.</p><p>Accumulate is the default. The model receives a compact language manual and the marked music, and writes JSON containing append code, not a precomputed edit index. New expressions are inserted at the end of the region. Every earlier musical event, deterministic ID, effect route and loop duration must remain unchanged. New sound layers must be internal, audible relative to their parents, and fit inside the existing loop. Volumes use a parent-relative range rather than a fixed v0.5 cap; additions too quiet, too brief, or filtered below useful pitched energy are rejected. The complete score is recompiled before adoption; invalid, stale, loud, escaping or destructive proposals are rejected and the playing music is retained.</p><p>The maximum sound-expression count is 12 by default (set 2–24 in Agents), with an overall 512-event / 120-second budget and the compiler’s polyphony limit. At capacity growth pauses. Use a region containing the complete patch, ideally last in the score, to preserve deterministic IDs. Additions enter at the next transport loop without cutting its current voices. The compiler receives one valid complete edit; visible characters then reveal under the violet beating highlight and settle.</p><p>Directed edits remains available in Agent behavior. It uses geometry-based validated mutation candidates; the model selects an index and may change or prune existing material. L&amp; in Directed mode edits grammar productions themselves; Accumulate preserves the prior grammar and layers new music beside it. Local (… )G remains seeded local mutation.</p><p>G234 (…) without &amp; is a scoped static growth. A&amp;/S&amp;/H&amp;/R&amp;/K&amp; and L&amp; also mark agentic regions. The bottom AI indicator shows MODEL/WAIT/PAUSE, elapsed time and input/output tokens; ≈ marks estimates. Llama is the initial installed-model preference. The minimal model dropdown in the bottom bar selects the agent and saves the syNo browser default without opening Agents. The pod and bottom share the same selection.</p><p>Directed edits balances pitch, FM index, space, effects and structural branches; pure loudness edits are excluded from its choices. New branches differ in pitch rather than simply doubling an existing voice quietly. Recent patch states are excluded to prevent short edit cycles. Accumulate rejects duplicate voices whose only difference is volume. Expand recent mutations in Agents and select an entry to inspect removed/added text and its complete historical patch without changing playback. Temporary inference HTTP 429/5xx failures retain the playing patch and retry with increasing waits of 5–60 seconds; selecting another model clears that wait. The app never silently substitutes a model.</p><p>AGENTS has an icon header with token activity, Pause/Resume, Undo and Stop; model/default and all settings are grouped below. Explanations live on info tooltips. Recent mutations is always visible with folded entries. Proposed Score stays selectable; Raw Response is always open at the bottom, 4 lines expandable to 10 with scrolling and a response-attempt selector. Every attempt and its outcome stay available in this session. Invalid or incomplete append proposals pause with a diagnosis; Resume requests a correction. No syNo output token cap or client wall-clock cutoff is imposed. The local model may finish at EOS or its context capacity; complete structured additions stop their own stream. A&amp; receives an apomictic clonal-parent strategy plus N/U/D; earlier music remains unchanged.</p><p>A&amp; in Accumulate uses a clonal daughter protocol: the model chooses a parent, semitone shift, FM-index trajectory, level, onset, duration and optional pan/filter trajectories. syNo serializes the selected parent waveform and carrier/modulator ratio into valid notation; the model does not write FM punctuation. This is composed parameter data, not a precomputed edit index. Parent music stays unchanged and the normal compile, audibility and loop checks still apply. Raw Response contains the daughter JSON; Proposed Score and recent mutations contain the resulting syNo code. Other growth agents retain free append notation; Directed mode remains separate.</p><h4>Liberated &amp;, inline &amp;[directive] &amp; Development (stages)</h4><p>The agentic operator &amp; is not limited to growth prefixes. Any free scope &amp;(…) or (…)&amp;, formal boundary ;&amp; / ;&amp;bridge, sound timing s100'&amp;, parameter slot s&amp;, v&amp;, f&amp;, p&amp;, d&amp;, r&amp;, h&amp;, i&amp;, w&amp;, visual block h&amp;[…], or lyric line l[seed words &amp;[instruction]] accepts &amp; and an optional natural-language fine-tuning prompt in &amp;[…]. Specialized loci route automatically through Development (stages) even while Behavior is set to Accumulate. Use !&amp;dpsk (with !api=sk-… or the BYOA field in Agents) or !&amp;ollama to declare the model provider in the score.</p><pre>!&amp;dpsk
-&amp;[evolve cascade FM and talea](s220'n4v3)
-;&amp;[branch into a sparse feedback bridge]
-l_[shine force life &amp;[write a lyric about the sun with these three first seed-words]]</pre>
-
-</details>
-
-<details>
-<summary>Agent score editor</summary>
-
-<h3>Agent score editor</h3><p>The proposed-score editor remains selectable during streaming. Copy works before generation finishes. The stop-generation icon beside the score keeps received text; the square audio control stops playback. Alt+Enter plays a selected fragment or the current line, and Cmd/Ctrl+Enter plays the whole proposed score. After generation stops you can edit the proposal directly. Explanatory prose is shown as # comments; invalid musical syntax remains an error. The Raw response section retains the original model output.</p>
-
-</details>
-
-<details>
-<summary>Capture · R audio · V video</summary>
-
-<h3>Capture · R audio · V video</h3><p>Footer categories: cursor Help; editor/performance F W E U Glide; space AUTO ISO/PER PAN SP; output R + recessed V tools; agents; audio monitor and More.</p><p><b>R / Alt R</b> opens offline audio rendering (stereo or spatial). <b>V / Alt V</b> records video with live stereo audio. Shift-click V, its small ⋯, or Alt Shift V opens video/composition formats. Smaller CC, PNG and the frame icon share the video well: Alt C subtitles, Alt P image, Alt G dashed composition frame. Video and audio exports stay independent; rendering does not start REC.</p><p>On portrait phones the essential editor/model controls stay in the first row, R/V beside the command name in the second. More contains secondary view, CC, PNG, frame and diagnostic controls, plus seed/hash/layout. Hover tooltips describe desktop controls.</p>
-
-</details>
-
-<details>
-<summary>Capture · video, sound and subtitles</summary>
-
-<h3>Capture · video, sound and subtitles</h3><p>Shift-click V or <kbd>Alt Shift V</kbd> opens formats: Reel/Story, square Post, portrait Feed, TikTok and landscape. Dashed guides preview the recorded crop. Optional score text and contextual command subtitles are composed into the image. <kbd>Alt V</kbd> starts/stops video with direct syNo audio; <kbd>Alt P</kbd> saves a PNG; <kbd>Alt C</kbd> toggles subtitles; <kbd>Alt G</kbd> toggles guides. These controls also live in the bottom bar and command palette. Downloads stay local. The native MediaStream can be used by WebRTC; remote peer transport is not connected in this version. The encoder chooses WebM or MP4 according to browser support.</p><p>Drag the dotted frame’s top grip to move the crop. Drag any corner to resize while keeping the selected export ratio. Arrow keys move the focused handle by 8 pixels; Shift uses 1 pixel. Reset frame position / size is in Capture settings. The same crop is used by PNG and video; handles are not exported.</p>
-
-</details>
-
-<details>
-<summary>Render audio · R · stereo and spatial files</summary>
-
-<h3>Render audio · R · stereo and spatial files</h3><p>R in the footer, More or the palette opens audio-only offline rendering, independent of REC screen/video capture. Choose stereo or spatial (requires !spk), then WAV PCM24 / 48 kHz. Stereo also offers Ogg/Vorbis and MP3 192 kb/s. Spatial compressed export is disabled: use WAV to retain raw speaker-channel order without surround conventions.</p><p>Renders one written score execution or selected section, plus effect tails. Transport Loop and future AI mutations are not rendered. Finite repeats and written future schedules already expanded in the score are included. The same voice, FM, filter, chopper, delay, reverb, lyrics and feedback DSP is used offline. New lyrics prepare locally. Live microphone input requires recording instead. Keep renders under the 384 MiB PCM buffer limit.</p><p>A JSON map accompanies each render, with source, seed, output layout, sample rate, duration, master and peak protection. If peak exceeds 0.95, one common attenuation factor protects all channels and preserves their relative gains; it is reported in the map. Otherwise no output normalization is applied. Stop/Cancel suppresses pending downloads; an already running OfflineAudioContext may finish internally.</p>
-
-</details>
-
-<details>
-<summary>Conditional randomness · ?[…] and ?N[…] (sometimes / sometimesBy)</summary>
-
-<h3>Conditional randomness · ?[…] and ?N[…]</h3><p><code>?[…]</code> applies a transformation block with 50% probability (<code>sometimes</code>); <code>?1[…]</code> … <code>?9[…]</code> apply 10% … 90% (<code>sometimesBy</code>), and <code>?0.25[…]</code> accepts exact probabilities 0–1. Chain multiple blocks freely (<code>?4[o-1]?2[d0.25p-0.8]</code>).</p><p>On sequences and sounds, each step or intact chord rolls independently; on parenthesized groups <code>(…)?4[…]</code>, buses <code>{…}?4[…]</code> and named calls, one shared roll governs the whole cycle/execution (<code>someCyclesBy</code>), including transposing <code>{…}g…</code> feedback waveguide delays.</p><p>Supported tokens inside <code>[…]</code>: <code>o-1</code> / <code>o+1</code> (octaves / sample speed), <code>o*0.5</code> / <code>o*1.5</code> (ratios), <code>o220</code> / <code>oC3</code> (target pitch), <code>~</code> (silence), <code>.</code> (staccato), <code>'*0.5</code> / <code>'0.15</code> (gate), <code>X</code> (accent), <code>v</code> / <code>v*1.5</code> / <code>v+2</code>, <code>s/t/a/q</code> (waveform swap), <code>:s110</code> + <code>i8</code> / <code>i+4</code> + <code>w8</code> (FM or sample vocoding), <code>p</code>, <code>f</code> / <code>fh</code> / <code>fb</code> / <code>f[a o u]</code>, <code>d</code>, <code>r</code>, <code>h</code>, <code>e</code>. Active conditional blocks glow in the editor on the exact steps where they fire. See category <b>Conditional randomness</b> in Library and <code>docs/conditional-randomness/</code>.</p><pre>s[(hh)8]'n8?[o-1]?2[d0.15p-0.7]v1.8
-s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6,9]?3[f[a o u]]v1.1
-({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1.1'1.8)?[o+1]</pre>
-
-</details>
-
-<details>
-<summary>FM graphs · parallel modulators and frequency skew</summary>
-
-<h3>FM graphs · one carrier, several modulators</h3><p>A colon attaches a modulator to the sound before it: <code>s1000:s1618i2</code> modulates 1000 Hz by 1618 Hz with index 2. A second colon adds a deeper operator, <code>s1000:s1618i2:s618i3</code> (carrier ← modulator ← sub-modulator).</p><p>A bracket group after the colon connects SEVERAL modulators to the same instantaneous frequency:</p><pre>s1000:[s1618i2 s2618i1]'12</pre><p>Their deviations are summed inside the carrier's frequency; it is one oscillator graph, never two modulated carriers mixed afterwards. Cascade stays available inside an operator (<code>s1618i2:s618i3</code>) and a group nests: <code>s1000:[s1618i2 s2618:[s618i1 s382i2]i1]'12</code> has five oscillators. Each operator has its own atom (s/t/a/q), frequency, index <code>i</code> and GEN functions. The graph nests at most three modulator levels and holds at most sixteen oscillators; both limits are validated. A sampled or lyric carrier takes only its one : voice and rejects a parallel group.</p><p>Index <code>i</code> is a ratio: deviation = index × modulator Hz. CASCADE and a single parallel operator are the same sound when there is one modulator; only the graph shape changes.</p><h3>Frequency skew · %</h3><p><code>%amount[function]</code> multiplies EVERY nominal frequency of the graph by <code>1 + amount × function(t)</code>, so relative FM ratios stay fixed while the whole spectrum moves. It is not a carrier vibrato:</p><pre>skewf=[0:-.5 .2:.04 .4:.08 .6:.01 1:.03]
-s1000:[s2618i2 s1618i1]%.016[skewf]'12</pre><p>The amount is −1…1 and may be a plain value, a sweep or a GEN function fitted to the gate; the factor is clamped above 0.01. <code>%</code> also works on the legacy cascade <code>s1000:s1618i2%.016[skewf]</code>; the two paths are converted to the same graph. Noise and live input reject skew.</p><h3>Golden tuning</h3><p><code>uGOL9</code> and <code>uGOL18</code> divide the golden pseudo-octave φ = (1+√5)/2 (period 833.09 cents) into nine or eighteen equal steps. Set a root with <code>o1000</code>. Explicit Hz are never requantized; <code>uGOL9</code> is exact φ, while the historical rounded ratio 1.618 can be written as <code>u[…]:1.618/1</code>.</p>
-
-</details>
-
-<details>
-<summary>GEN functions · reusable shapes and time warping</summary>
-
-<h3>GEN functions · shape independent of duration</h3><p><code>name=[time:value …]</code> (two or more non-decreasing points) defines a normalized shape. Apply it to a continuous parameter as <code>param&lt;magnitude&gt;[name]</code>: values scale by the magnitude and the shape stretches to the event gate.</p><pre>env=[0:0 .25:.33 .5:1 .75:.33 1:0]
-s220v3[env]'4</pre><p>One table serves many parameters and events: <code>v4[amp] i8[bite] f9[bite]</code>. A written value range maps affinely between the endpoints: <code>i.256>1.023[ia]</code> gives <code>.256 + .767×ia(t)</code>, which is how a MUSIC 10 index curve with an offset is recovered.</p><h3>Time warping · y(t) = GEN(W(t))</h3><p>Inside the bracket a semicolon separates the shape from the way it is read. <code>[name;attack,decay]</code> uses the four-region LINEN pointer of Dahan's Stria reconstruction: 0→.25 during the attack, then two equal middle regions, then .75→1 during the decay; the middle is <code>gate − attack − decay</code>. Attack and decay are seconds of the event gate and may be zero; if they exceed the gate the score is rejected.</p><pre>s220v3[env;2.435,5.17]'12.319</pre><p>For any other reading, write a pointer function: its times are normalized to the gate and its values are the read position 0…1 inside the table.</p><pre>pointer=[0:0 .2:.75 .55:.25 1:1]
-s220v3[env;pointer]'12.319</pre><p>This is function composition, available to amplitude, FM index, filter, modulation frequency, skew, delay and reverb — every GEN-compatible parameter. It does not force a curve to start or end at zero.</p>
-
-</details>
-
-<details>
-<summary>Named values, calls & suffixes</summary>
-
-<h3>Named values</h3><p><code>freqOut=500</code> defines a reusable value. Use it wherever a number or time is expected: <code>s100f100&gt;freqOut</code>, <code>s100vgain</code> (any value that control accepts), or directly after a tonal atom as its frequency: <code>afreqOut</code>, <code>sfreqOut</code>. <code>pulso=n2</code> stores a musical duration (unit <code>n</code> or <code>b</code>, resolved with the current tempo), so <code>s100'pulso</code> is a half-note gate. Define values before use. On the right side of <code>=</code>, a bare <code>n2</code>/<code>b2</code> is read as a duration; write the noise atom inline when you mean the sound. The older <code>@name=value</code> spelling keeps working, and the <code>@</code> form also accepts sample repositories.</p><h3>Sound-function defaults</h3><p>Parameters of an ordinary sound function can also keep a default. Because <code>*1</code>, <code>*2</code> already mean “reference to an earlier argument”, write the default in parentheses:</p><pre>soundA = s*(440)v*(3)
-soundA        # both defaults: 440 Hz, volume 3
-soundA100     # 100 Hz, default volume 3
-soundA100,5   # 100 Hz, volume 5
-soundA,5      # default 440 Hz, volume 5</pre><p>A leading comma skips the first argument. A parameter without a default is required; omitting it is a precise error. The default is a fixed number, not another parameter.</p><h3>Value functions · default argument</h3><p>A value can take one argument and remain usable bare by giving the argument a default. Write <code>*</code> where the argument goes and its default directly after it:</p><pre>freq = 500>*100
-afreq        # default: 500→100
-sfreq200     # argument: 500→200
-afreq(300)   # the same, parenthesised</pre><p><code>*</code> without a number is a required argument (<code>freq=500>*</code>): bare <code>freq</code> is then rejected, while <code>freq200</code> works. A value written without <code>*</code> is a fixed sweep: <code>freqOut=500>100</code>, optionally grouped as <code>freqOut={500>100}</code>. The written base stays fixed; the argument replaces the sweep endpoint. The direction may be <code>&gt;</code>, <code>&lt;</code> or <code>^</code> and behaves as in a normal value.</p><h3>Calls and suffixes</h3><p><code>soundA=s*</code> defines an instrument; <code>soundA100</code> calls it. Effects and operations attach directly to the call, exactly as on a sound: <code>soundA100r5</code>, <code>soundA100v4p-0.2</code>, <code>soundA100f100&gt;800</code>, <code>soundA100'2</code>, <code>soundA100e0253</code>. Suffixes apply to every event the call produces. Do not put a space between the call and its suffix: a space starts a new parallel action. The suffixes are the usual <code>v p f/fh/fb h d r i e w ' %</code> controls.</p><p class="muted">Definitions, call sites and value references are highlighted with the same lavender name colour, including calls with written arguments such as <code>soundA100</code>.</p>
-
-</details>
-
-<details>
-<summary>Golden-ratio tunings · uGOL9 and uGOL18</summary>
-
-<h3>Golden pseudo-octave</h3><p>φ = (1+√5)/2 ≈ 1.6180339887. Its pseudo-octave is 1200·log2(φ) ≈ 833.0903 cents. <code>uGOL9</code> divides it into nine equal steps and <code>uGOL18</code> into eighteen; positions in <code>[n …]</code> and growth follow the active table.</p><pre>uGOL9
-o1000
-s[n 1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The historical rounded ratio 1.618 and explicitly stored frequencies are distinct: write <code>u[…]:1.618/1</code> for the rounded period, or an absolute <code>u[f …]</code> table for stored Hz. Nothing is requantized to 12-EDO.</p>
-
-</details>
-
-<details>
-<summary>NAVIGATOR · whole-piece overview</summary>
-
-<h3>NAVIGATOR · the piece at a glance</h3><p>A Reaper-style overview of the whole compiled score, fitted to the available width. It is <b>hidden by default</b>: toggle it from the bottom bar <b>N</b> in the <b>view</b> mini-group (<b>F N W</b>, next to follow and wrap), the More menu, or <b>Ctrl+Shift+N</b>. The adjacent <b>mode</b> mini-group holds <b>E M U</b> (PLAY/EDIT, mixer, update mode). The choice is remembered in this browser. The band is deliberately compact: one 8 px row per voice and no header row.</p><h4>Rows and colours</h4><p>Each row is one voice: named instruments (<code>voiceName</code>, e.g. the five <code>vlna</code> variants of Stria) get their own colour and a small square chip at the left edge of their row; anonymous sounds are grouped by oscillator family (sine, triangle, saw, square, noise, input). Hover a chip for the voice name and its cell count. Click a chip to isolate that voice (other rows dim); click it again to restore all voices.</p><h4>What it shows</h4><ul><li><b>Cells</b>: one block per event, positioned and sized in real score seconds. A stepped pitch list such as <code>s[100 200 300]'2</code> is split at each step; articulated cells (<code>'[x . x x]'4n</code>) appear as separate blocks with their pauses visible.</li><li><b>Sections</b>: dashed vertical lines with the section label and a clickable top band. Absolute-time scores such as the Stria reconstruction read their <code># T0 · origin 165 s</code> headers.</li><li><b>Loop / period</b>: when the score declares a recurring root period, alternating bands mark each cycle.</li><li><b>Playhead</b>: the lime line follows the sounding score while playing.</li></ul><h4>Info dot</h4><p>The small <b>i</b> in the top-right corner hides the meta line: hover it for cells, voices, duration, loop/period and, while playing, the current position.</p><h4>Navigation</h4><p>Click a cell to jump the editor caret to its notation and select the containing section. Click the top band to audition/select a section. Focus the band and use ← / → to move between sections. Hover a cell for its voice and time range. Drawn cells are never compressed or quantised; only the drawing has a 1.2 px minimum per cell so tiny atoms remain visible.</p><p class="muted">The navigator is a reading aid, not a second transport: it does not seek the audio clock. The right-side visualization selector now lives in the footer More menu.</p>
-
-</details>
-
-<details>
 <summary>Mixer · instrument faders for parameterised calls</summary>
 
 <h3>Mixer · named instruments</h3><p>Cmd/Ctrl+M opens the direct mixer. Ordinary generators appear when they carry an explicit <code>v</code>. A reusable instrument whose volume is an <b>argument</b> (<code>vl=s*:[s*i*]v*[amp]'*</code>) now appears as one <b>instrument fader</b> per definition: dragging it scales the volume argument of every call of that instrument proportionally, preserving the written relative dynamics. The channel is labelled with the definition name; meter, mute and solo are not defined for a shared instrument fader.</p><p>This is how a piece written as hundreds of identical calls (Stria's 383 <code>vlna</code> elements) becomes mixable without turning each call into its own strip. Per-call <code>v</code> clauses still create their own channels as before; calls that opt into an explicit modifier chain keep that behaviour.</p>
-
-</details>
-
-<details>
-<summary>WORLD · x[] spatial material</summary>
-
-<h3>WORLD · x[] spatial material</h3><p><code>env[sunrise'12 sunshine'18 sunset'14 night'16]</code> sets environments in order on the score clock (aliases dawn, day, dusk): each brings a sky colour, fog, a sun or moon with screen-space god rays and a halo (Three renderer), figure halos at night, a light offset stacked on view[] and a soundscape written in syNo, crossfading in from the previous one; the last holds. A group named like the environment (<code>night=(…)</code>) replaces its soundscape.</p><p><code>klee[room0[5,0,5],2.2,planes[6],turns[2],twist[12],tilt[6],grow[.25],thick[.025],speed[.6],draw[1],sound[pen]]</code>, after Klee's <i>Thema als Kreislauf durch 6 Ebenen</i> (1931): contiguous planes hinged on vertical edges, each carrying the drawing's module — nine straight segments, no diagonals, equal gaps: (1,1) → (0,1) → (0,¼) → (¾,¼) → (¾,¾) → (¼,¾) → (¼,0) → (−¼,0) → (−¼,1), the ninth rising on the hinge where the next plane begins. n planes turn 360°/n at each hinge (six close a hexagon at 60°, two make an L at 90°, one is a single module: a path, for instance for a camera). turns adds inner squares. Klee's dividual (the repeatable module) and individual (the line that walks between modules) set the parameters apart: gap grows the link and keeps the squares square, grow scales the square (an augmentation), stretch deforms it; twist and tilt bend the hinges. coil winds the line toward his Loser Knäul (1932), noise lets it drift, smooth rounds its corners. Each takes a ramp a>b — across the planes, or with 'seconds travelling round the circuit on the score clock (space as time). Library → World 22 and 23. thick (default 0, a line) makes it a wireframe tube (Three). The pen travels the line at speed m/s on the score clock, drawing it with draw[1], and the entity's sound travels with it. <code>cam[follow[name,behind,height]]</code> rides the line behind the pen; on a walking figure it trails its path. Library → World 22. <code>env[daytime[.3,.32]'12]</code> is a stretch of one continuous day (0 midnight before dawn … 1): light and sun move without steps.</p><h3>Terrain · terrain[]</h3><p><code>terrain[room0,cerros,base[5],height[1],island[.55],crush[1,.5],material[stone],name[n]]</code> reads a named syNo phrase as the ground of its room. 1 Hz is one cycle per kilometre (20 Hz → 50 m hills, 110 Hz → 9 m), v is metres of height, p turns the waves (0 along x, ±1 along z), an onset shifts the waves. s t a q give hills, peaks, cliffs, mesas; n1 n2 n3 (white, pink, brown) fractal ground, rough to smooth, f its scale; FM (<code>s70:s20i3</code>) is domain warping; x waveshapes into plateaus; ramps over 'seconds change the land on the score clock. island lowers the edges, crush[cell,step] quantises it into columns (a bitcrusher for land). move[] bodies roll and bounce on it, figures walk on it, the camera stays above it. <code>@cam.ground</code>, <code>@cam.slope</code>, <code>@cam.above</code> read it. Library → World 27.</p><h3>Voxels · voxel[]</h3><p><code>voxel[room0,.5,seq[melodia,.25],terrain[cerros],L[4:F/28 F&gt;FF[+F&amp;F][-F^F]],life[B5-7/S5-8,.3'2],box[0,0,0,31,0,31],material[wood],scale[0 2 4 7 9],root[110],scan[x'8],name[n]]</code> is a grid of cells, a score in three dimensions: x time, y pitch (degrees of scale above root), z voice, material the timbre. seq[] lays a phrase down (onset → x, pitch → y, pan → z, wave → material: s glass, t wood, a metal, q stone, n rubber); L[] grows a 3D turtle (F, + −, &amp; ^, [ ]); life[] runs a 3D cellular automaton on 26 neighbours (born/survive counts, fill, a generation every 'seconds); box[] fills cells. scan[x'8] sweeps a plane through the grid and plays each surface cell it crosses. Cells are note blocks: the camera's feet play the ones they step on, move[] bodies strike them when they bounce. Library → World 28.</p><h3>Bodies · move[], foley[]</h3><p><code>sphere[room0[1.5,3.4,2],.36,name[pelota],foley[wood],move[v[2.4,0,1.6],g[9.8],bounce[.78],drag[.02],friction[.25],float[.05,.3]]]</code> throws a sphere or cube into its room: initial velocity v (m/s), gravity g (9.8 falls, 0 floats, negative rises to the ceiling), bounce (restitution 0–1), air drag, rolling friction on the floor, and an optional drawn bob. It bounces on the six walls and rolls to rest. The flight is integrated from 0 s at a fixed step: the same at every playback, live or offline; sound and DBAP follow the body. <code>foley[material,level]</code> voices it after the friction/grasp study: each impact a contact noise and a modal ring, louder with speed, lower for larger bodies; rolling a stick-slip texture. Materials rubber, wood, metal, glass, stone, or the name of an expression played at each impact. Library → World 25. Bodies bounce off each other (elastic, heavier when larger), off standing spheres, cubes and figures; a walking GLB figure kicks them. <code>kick[cam]</code> (or <code>kick[cam,2]</code>) lets the performer's camera push a body: the world becomes performed, its flight, foley and @name signals live (WORLD open). <b>T</b> in WORLD keeps the take: the kicks of this loop are written as <code>push[1.2[0,.4,-5] …]</code> in move[]; kick[cam] stays to overdub, remove it to compose the flight again (offline render). Library → World 26.</p><h3>Camera → sound · @cam, @shot, listen[]</h3><p>The camera is the ear (DBAP) and also a player: after a parameter, <code>@cam.signal[lo&gt;hi]</code> maps a camera value onto it. On a sound: <code>v</code> level, <code>f</code> lowpass, <code>p</code> pan, or right after the frequency for pitch in cents (<code>s110@cam.y[-1200&gt;1200]</code>). On a feedback circuit: <code>g</code>, <code>d</code>, <code>f</code>, <code>v</code>. Signals, all 0…1: <b>speed</b> (walking ≈ .3, with Shift ≈ 1), <b>turn</b>, <b>yaw</b> (0 into the room, 1 facing back), <b>pitch</b> (down … up), <b>x y z</b> (place in the room), <b>near</b>, <b>facing</b>, <b>cut</b> (a shot change, decaying over .4 s), <b>ground</b>, <b>slope</b>, <b>above</b> (the terrain or voxels under you). <code>@cam</code> is the camera on screen: the director's shot or yours once you take it with WASD — performed. <code>@shot</code> is the camera cam[] writes, even while you fly — composed, the same at every playback; without cam[] both are your camera. On an entity, <code>listen[g@cam.facing[.75&gt;1.08], f@cam.near[3&gt;8]]</code> maps its own sound, with near and facing measured to that entity. Values are smoothed over 30 ms; the WORLD pod must be open. Library → World 24. Any named entity is a source too: <code>@pelota.speed</code>, <code>.x .y .z</code>, <code>.hit</code> (an impact, decaying over .25 s) — written, so the engine computes them itself, live and offline, WORLD open or not. In an x&amp;[…] prompt, <code>@godard</code> (jump cuts, framed close-ups), <code>@varda</code> (travellings between faces and things) or <code>@tarkovsky</code> (one or two long takes) sets how the director cuts.</p><p>Open WORLD with Alt+6 (Cmd+6) or the cube icon; Ctrl+1…5 switch the five views (editor, FOLD, FOLD+code, WORLD, WORLD+code). Library → World supplies twenty studies, ending in ten scattered sound objects. Geometry previews without Play. Sound scenes use existing Play/Stop/Loop and U modes. <b>chimera[roomN[…],size,name[n],face[…]]</b> draws a procedural wireframe head (cranium, jaw, lips, tongue, brows) whose <b>face[…]</b> timeline drives jaw, lips, spread, tongue, tonguey, velum and brow (0–1) on the score clock; segments run in order, each for its 'seconds, and a&gt;b interpolates.</p><pre>x[room0[6,3,6] cube[room0[1.5,1.5,2],.6] sphere[room0[4,1.5,2],.7] player[room0[3,1.5,5]]]</pre><p>All positions are direct signed metres, Y up, origin at a room corner. Rooms default to 3 m per axis; room dimensions .1–1e9 m. Large Z tunnels are legal. cube/sphere take optional edge/diameter (default .35 m); omitted locations use the final room centre. Default player: half-width, half-height, 85% depth, looking −Z. 32 rooms, 256 props, 64 passages, one player, one root x[].</p><p>Only a transparent borderless R appears over the canvas. Focus: WASD moves, Q/E vertical, arrows move/turn, Shift accelerates; drag looks, Shift-drag translates, wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down or [ / ] changes room; entering connected rooms also changes room continuously. There is no wall/prop collision. Valid compatible edits retain the camera; invalid drafts retain the scene. Spatial numbers are text edits, excluded from musical PLAY faders.</p><h3>Sound objects and hearing reach</h3><pre>drone=s110v1e0'30
-x[hear[12,2] room0[6,3,20] sphere[room0[3,1.5,3],.6,sound[drone]] player[room0[3,1.5,10]]]</pre><p>Define music before x[], then attach sound[name] after a prop location and optional size. Each object instantiates the expression once through an outer output bus, retaining its effects and feedback. Do not also call it unless you want an extra voice. Required arguments need defaults; sound[] does not take call arguments. Short phrases repeat with the complete score, not on independent clocks.</p><p><b>hear[12]</b> is the listening radius in metres; <b>hear[12,2]</b> is full gain through 2 m and silence at 12 m. Between them inverse-distance amplitude has a smooth squared fade. Without hear[], legacy 1/max(1,d) remains unbounded. This is reach/sensitivity, separate from diffusion. Changes smooth over 25 ms without restarting voices. No occlusion, HRTF or Doppler. Unconnected rooms are silent; connected rooms share Euclidean listening distance.</p><h3>Physical array · spk · DBAP</h3><pre>!spk[[1 0 1.5 0] [2 6 1.5 0] [3 6 1.5 6] [4 0 1.5 6]]
-drone=s165v1e0'30
-x[spk hear[18,2] room0[6,3,6] sphere[room0[2,1.5,2],.6,sound[drone]] player[room0[3,1.5,4.5]]]</pre><p><b>spk inside x[]</b> shows the !spk array as orange boxes with output IDs. Expanded !spk rows and WORLD share world metre coordinates directly. No automatic scale/translation. Existing compact layout/!room semantics stay unchanged. The view flag itself changes no audio.</p><p>Objects use the existing <b>DBAP kernel → N discrete gain lanes</b>; no Three.PositionalAudio and no ambisonic encoder/decoder. Effects run before one mono object output. Camera yaw never rotates the fixed physical array; player distance controls reach separately. Without !spk, two virtual listener-relative DBAP channels provide stereo audition. Raw/XYZ spatial p inside an attached sound is rejected because the object owns placement; ordinary non-WORLD routing stays intact.</p><p>The browser keeps the existing stereo monitor; N-channel offline render delivers the independent feeds in !spk row order. Physical interface/PA playback needs its own hardware check. Offline render uses the written/default player; live stereo capture includes movement but no trajectory log. Closing WORLD keeps its last listener; another editor does not steer the playing score.</p><h3>L-system rooms and passages</h3><pre>root=s110v1e0'30
-x[hear[24,2] L[2:F/90 F&gt;F[+F]F[-F]F,6,3,1] sphere[room1[1.5,1.5,1.5],.4,sound[root]]]</pre><p><b>L[iterations:axiom/angle rules,step,roomSize,passageWidth]</b> reuses SyNo rewriting and its turtle in metric XZ space, without FOLD normalization. F advances, +/− turn, [ ] restores a branch. Defaults F, 90°, step 6 m, rooms 3 m, passage width 1 m. Step &gt; roomSize, width ≤ roomSize. Declare L before room/prop/player references; spk/hear may come first. The illustrated generation gives 26 rooms and 25 passages; coincident origins merge.</p><p>Manual rooms: place[room1[6,0,0]] sets a shared-world origin; link[room0,room1,1] adds a passage. Positions within each room remain local metres. Linked rooms form a visible/audible connected space. Free movement is continuous through it. This is planar architecture, not a physics engine or portal system. No autonomous movement, action triggers or networking is added.</p><h3>Three.js and original Canvas</h3><p>Three.js graphics is the default wireframe view; <code>!xcanvasmode</code> preserves the original Canvas and <code>!xthreemode</code> restores Three. Rendering never changes DBAP or creates Three.PositionalAudio.</p><h3>Drop a GLB</h3><p>Drop a self-contained .glb onto the editor, or use Import on mobile. Original bytes stay unchanged in browser IndexedDB; a fitted floating instance with unique name and position is inserted in one Undo step. The source references a content-hash alias. Save original files alongside .syn: another browser, device or origin needs them imported again.</p><pre>asset[sculpture_ab12cd34,room0[1.5,1.5,1],1,name[sculpture01],clip[0],sound[drone]]</pre><p>Use your actual imported alias. Size is maximum dimension in metres, default 1; initial bounds fit the room. Animated poses can extend beyond them. Optional clip[] plays embedded animation on the score clock (preview time while stopped, transport time while playing): <code>clip[0]</code> by zero-based index, <code>clip[kreisel]</code> by clip name, <code>clip[kreisel,.5]</code> at half rate, <code>clip[atem'4 marsch'2 kreisel'8,1,.3]</code> a looping program of steps with stage seconds and a 0.3 s crossfade. Without 'seconds a step lasts one natural clip length. Rigs/bones are retained. No clip holds the loaded pose. <code>atem*0'8</code> holds a pose, <code>kreisel*2</code> doubles one step. <code>path[room0[1,1,1]'2 room0[5,1,1]'4]</code> makes an asset walk between waypoints (seconds to the next; repeat a point to stand); sound and camera follow it. <code>cam[wide[fig]'4 track[fig,2.5,3]'4 close[fig]'2 zoom[fig,6,.6]'6 top[room0,5]'3]</code> directs the WORLD camera on the same clock (shots wide, close, zoom, track, orbit, low, side, top; targets are name[] entities or rooms) and, while playing, the DBAP listener. Navigating frees the camera; C or R returns to the film. Library GLBs such as <code>kunstfigur01</code>, <code>spiralfigur01</code> and <code>scheibenfigur01</code> (same 19 joints and clips atem, marsch, kreisel, geste, kopf, sprechen, wenden) use a bare alias and need no drop; a dropped GLB stays in this browser and is reusable by alias in any score. Canvas shows labelled GLB bounding proxies. Maximum 50 MiB; uncompressed GLB 2 with embedded resources only. No remote textures/buffers or Draco/Meshopt/KTX2 decoding in this slice.</p><h3>Sims genetic creatures</h3><pre>x[sims[room0[1.5,1.5,1.5],1,seed[42],evolve[4,8],name[creature01]]]</pre><p>Seeded genetic articulated chains move with Play in both views. Stop/panic restores spawn/pose. Geometry-only Sims run until Stop. evolve[generations,population] defaults to 4,8; limits 0–12 generations and 2–16 individuals. A fixed-step spring/oscillator surrogate selects a champion; Play runs its motors, gravity, floor contacts and room-boundary reflections at 60 Hz. This is not full physics or the original 1994 neural system. Optional sound[priorDefinition] adds a whole-creature root output. <code>part[0,sound[body]],part[1,sound[limb]]</code> assigns independent musical voices to moving segment centres via DBAP (root=0, first child=1). Unassigned parts are silent; indices must exist in the chosen champion. Both live and offline sound follow the body; motion does not depend on WORLD being open. Live gains smooth over 25 ms; offline gains interpolate a 50 ms grid. No inter-creature collisions or full rigid-body/neural controller. Skin, animation, sound and behavior are separate components: a GLB is not automatically an avatar or autonomous character. Library → World includes Canvas, Sims and a GLB-drop starter.</p><h3>Image processes · view[]</h3><pre>x[room0 view[v0&gt;1'4 s.25&gt;1'14 70h8 72h0 94v1&gt;0'4]]</pre><p><b>view[…]</b> processes the whole WORLD image on the score clock, looping with cam[]: optional onset in seconds, a letter, a value or a ramp a&gt;b, 'seconds. <b>v</b> light (0 black: fades; 1 normal), <b>f</b> blur px, <b>x</b> contrast, <b>s</b> saturation, <b>c</b> hue degrees, <b>i</b> invert, <b>h</b> strobe Hz, <b>k</b> colorize (a tint turned by c), <b>d</b> disruption (displacement glitch). The latest started segment of each letter wins and holds after its end. Subtitles stay above it.</p><h3>Credits · credits[]</h3><pre>credits[scroll'1,1.2
-  A title
-
-  Role, Name
-  with the support of, logo-&lt;syno&gt;
-]</pre><p><b>credits[static'pause,seconds …]</b> or <b>scroll</b> start after the music and cam[] end, plus the pause; the score lasts through them over a black frame. Lines: a title, <code>role, name</code>, or <code>caption, logo-&lt;a, b&gt;</code>; a blank line starts a new screen. Logos come from the shared brand registry; an anonymous build carries only neutral logos. <code>credits[title'.5,2.5 …]</code> is a title plate at the opening: static screens from .5 s, 2.5 s each, over black, while the score already sounds; it may sit beside the closing credits[]. Library → World 13–17 teach view[] and credits[] one step at a time.</p>
 
 </details>
 
@@ -1319,14 +1112,151 @@ y220'2</pre><p><b>y[vowels]&lt;Hz&gt;'seconds</b>: a glottal-flow source (harmon
 </details>
 
 <details>
-<summary>Control functions · [=…], shared randomness and clocks</summary>
+<summary>Lyrics · l[text] · voice and vocoder</summary>
 
-<h3>Control functions · [=…]</h3><p>Define <code>accent=[=?]</code>, bind it with <code>v[accent]</code>, or write <code>v[=.2+.6accent]</code>. The leading = distinguishes formulas from sequences and GEN tables. Math: + − * / ^, parentheses, implicit multiplication, pi/tau, sin, cos, abs, min, max, clip. Named controls and GEN readers compose: <code>shape($u^2)</code> or <code>v2[shape;pointer]</code>.</p><pre>accent=[=?]
-vel=[=clip(.3+.4accent+.1sin($n*.07),.2,1)]
-pitch=[=20sin($n*.03)+15cos($n*.07)]
-rate=[=.2+.8accent]
-prob=[=clip(.5+.4sin($n*.2),.05,.95)]
-(s[=220+pitch]v[vel]p[=sin(2*pi*rate*$t)]e1354'.4~?[1-prob])64</pre><p><b>$t</b>: absolute transport seconds. <b>$n</b>: candidate index from 0, in expansion order within the cycle (including probability-silent candidates). <b>$u</b>: local event time 0–1. <b>$c</b>: transport cycle number; enable Loop. Groups, calls and sections share the candidate counter; simultaneous layers receive separate indices. Growth/L-system contexts also supply their existing morphology, including $x/$y/$z and, for L, $depth/$len/$heading/$path/$order/$rand.</p><p>A named random control draws once per event and all its parameter references share the draw. Separate ? expressions are independent; ?[low:high] gives a uniform range. Duration and probability sample at onset. <code>'[=.1+.02*$n]</code> returns seconds. <code>~?[1-prob]</code> takes a silence fraction 0–1; <code>?[prob][v2]</code> takes a transformation fraction. The old <code>~?4</code> still means 40%. A group's postfix probability shares one roll; a sound's dynamic probability rolls for each candidate without collapsing the clock.</p><p>Continuous formulas compile to linearly interpolated control curves at nominal 100 Hz, capped at 8193 points per curve. These are not audio-rate oscillators. Existing parameter units/ranges apply; clip explicitly. GEN and musical definitions remain compatible. Formula-driven sequences retain articulated candidates. Hydra clocks keep their earlier meanings; spectral/MIDI/Agent sources are not yet connected to audio formulas. See Library → <b>Control functions</b> (eight studies), and <code>docs/control-functions.md</code> for exact scope, rates, limits and verification.</p>
+<h3>Lyrics · l[text] · voice and vocoder</h3><pre>l_[the trees are singing]:a[220 330 440 220]w2&gt;8v4'1r3</pre><p>l_[text] adds yellow cinema subtitles to the same voice. One complete verse cue follows its actual sounding gate, repeats with the loop, and clears on Stop or at the end. Captions are also drawn into video and PNG captures, independent of the CC command-subtitle switch. This is phrase synchronization, not inferred word/phoneme alignment. During a lyric cue, technical command subtitles yield to the verse. Two overlapping distinct verses may be displayed.</p><p>w is the lyric vocoder wet/dry blend: w0 raw voice, w9 fully vocoded (default), w4 a mixture. w2&gt;8 traverses the full phrase; w2&gt;8'4 sets four seconds. Equal-power blending helps retain an intelligible direct voice. w is available only on l[text]:s/t/a/q; ordinary oscillator FM keeps i for index. Alt arrows and PLAY expose w as a 0–9 numeric parameter; valid compatible updates use Glide.</p><pre>l[this is a verse of my first song]v4'4r2
+!b120  uDOR o110
+l[the trees are singing]:s[n 1 3 5 8]:n4v4r3</pre><p>Local Kokoro voice, English af_heart. First Play downloads about 95 MB of model/voice data plus the runtime; the footer reports progress. Text is synthesized locally in a worker before transport starts. Stop cancels preparation. No mic or cloud key is needed.</p><p>l[text] recites a phrase; l[text]:s[...] sends it through a sixteen-band vocoder following a carrier melody. t/a/q select other harmonic carrier banks; s is a harmonic sine bank. The colon here connects voice to carrier, while ordinary s:t remains FM. v/p/f/h/d/r and output groups use the normal chain, master and recorder.</p><p>Articulated by default, notes consume consecutive slices of the same phrase buffer; a group marked ( … )_ or (( … )) keeps one sustained carrier. A sequence duration such as :n4 is per cell, while 'n4 is the total for the whole phrase. A standalone lyric defaults to an estimated 0.4 seconds per word plus 0.4 seconds (1–60 seconds). Use '4 for an explicit phrase gate. Fitting uses resampling, which changes raw speech pitch/color with speed; formant-preserving stretching is future work.</p><pre>!b100
+l[this]:a220'n8 ;
+l[is]:a247'n16 ;
+l[the]:a262'n16 ;
+l[first]:a330'n4</pre><p>Separate events plus ; compose precise word/syllable attacks. Newlines alone keep voices parallel. New lyric text requires Play to prepare audio; cached pitch/effect changes follow U/Glide. Text between l[ ] is literal, including # and digits, and is excluded from numeric PLAY controls. Use 1–500 characters without nested brackets. Library → Lyrics &amp; voice contains four working examples plus the lyric song Soft machines in Pieces.</p><p>Future, not implemented: hyphenated syllable alignment and time arrays such as '[n8], '[(n8)3 n4 (n8)2] or '[1 1 ? 0.5 1 1]. Google voice selection and other languages are not included in this initial prototype.</p>
+
+</details>
+
+<details>
+<summary>Voices and languages · !lang · !voice · l[@voice]</summary>
+
+<h3>Voices and languages · !lang · !voice · l[@voice]</h3><pre>!lang es !voice dora
+l_[Buenas noches.]'2
+l_[@alex Te escucho.]'2
+l_[@heart:en I am the figure.]'2
+l_[@:de Ich bin die Kunstfigur.]'3</pre><p><code>!lang</code> sets the language of every later phrase: en, gb, es, fr, it, pt, hi, ja, zh, de, nb (Norwegian Bokmål); locale codes such as <code>nb_NO</code> and names such as <code>norwegian</code> also work. <code>!voice</code> sets the speaker: a short name (heart, bella, michael, emma, george, dora, alex, santa, siwis, sara, nicola) or a full Kokoro id such as <code>em_alex</code>. A tag at the start of a lyric changes one phrase and is not spoken: <code>@alex</code> (voice), <code>@heart:en</code> (voice and language), <code>@:fr</code> (language). The language belongs to the scene, the voice to the speaker: a tagged voice keeps the score language, and a voice with no language anywhere speaks its own.</p><p>English is read by Kokoro directly. Other languages pass through espeak-ng (≈18 MB, loaded once) and are read with the voice's own style. German has no Kokoro voice: its phonemes are read by a foreign voice (default alex), so it sounds accented. Each voice and language renders and caches separately; the default English voice keeps its earlier cache.</p><p><code>!tts say</code> renders later lyrics with the macOS system voices through the dev server (about a second per phrase; each Kokoro voice maps to a stable system voice of the same language and gender); <code>!tts kokoro</code> returns to the browser model. Where the system voice is not available (a build, another OS) the phrase falls back to Kokoro.</p>
+
+</details>
+
+<details>
+<summary>Prosody · l[@/whisper …] · !mood</summary>
+
+<h3>Prosody · l[@/whisper …] · !mood</h3><pre>l_[@/whisper Is it morning?]'2.5
+l_[@:de/shout Licht!]'1.5
+l_[@dora:es/sad Se va la luz.]'3
+!mood calm
+l_[Everything is quiet.]'3
+!mood off</pre><p>Marks after the voice tag shape the delivery of one phrase: at most one delivery (<code>whisper</code>, <code>shout</code>) and one emotion (<code>calm</code>, <code>urgent</code>, <code>sad</code>, <code>joy</code>, <code>cold</code>), e.g. <code>@alex:es/shout/urgent</code>. <code>!mood</code> sets a default for later lyrics; <code>!mood off</code> clears it.</p><p>whisper: 60 % of the voice and 40 % breath — its spectral envelope on noise (the 16-band vocoder with a noise carrier) and a 40 ms noise convolution — quieter, so the words stay clear. <code>murmur</code> is the same at 70 % breath. shout: drive into a soft clipper, presence at 2.8 kHz, fast compression, +2 semitones. Emotions change Kokoro's speed (cadence; a new render, cached), pitch (re-pitch, the written duration is kept) and filtering. Prosody also feeds a vocoder: <code>l[@/whisper …]:s220</code> vocodes the whispered voice.</p>
+
+</details>
+
+<details>
+<summary>Speaker presets · spk8 · spk5.1 · spk7.1.4</summary>
+
+<h3>Speaker presets · spk8 · spk5.1 · spk7.1.4</h3><p>Use spk8 or !spk8; named aliases: spkMON = 1 · spkSTE = 2 · spkLCR = 3.0 · spkQUA = 4 · spkOCT = 8 · spkDOD = 12 · spkSUR = 5.1. One layout declaration per score. Alt arrows on its token cycle common layouts; apply a changed layout with Play.</p><div class="scale-table-scroll"><table><thead><tr><th>Preset</th><th>Outputs</th><th>Roles / file order</th></tr></thead><tbody><tr><td>spk1 · Mono</td><td>1</td><td>FC</td></tr><tr><td>spk2 · Stereo</td><td>2</td><td>FL FR</td></tr><tr><td>spk2.1 · Stereo + LFE</td><td>3</td><td>FL FR LFE</td></tr><tr><td>spk3.0 · LCR</td><td>3</td><td>FL FR FC</td></tr><tr><td>spk3.1 · LCR + LFE</td><td>4</td><td>FL FR FC LFE</td></tr><tr><td>spk4 · Quad ring</td><td>4</td><td>O1 O2 O3 O4</td></tr><tr><td>spk4.0 · Quad · WAVE order</td><td>4</td><td>FL FR BL BR</td></tr><tr><td>spk5.0 · 5.0 surround</td><td>5</td><td>FL FR FC SL SR</td></tr><tr><td>spk5.1 · 5.1 surround</td><td>6</td><td>FL FR FC LFE SL SR</td></tr><tr><td>spk6.1 · 6.1 surround</td><td>7</td><td>FL FR FC LFE BC SL SR</td></tr><tr><td>spk7.1 · 7.1 surround</td><td>8</td><td>FL FR FC LFE BL BR SL SR</td></tr><tr><td>spk8 · Octophonic ring</td><td>8</td><td>O1 O2 O3 O4 O5 O6 O7 O8</td></tr><tr><td>spk12 · Twelve-speaker ring</td><td>12</td><td>O1 O2 O3 O4 O5 O6 O7 O8 O9 O10 O11 O12</td></tr><tr><td>spk5.1.2 · 5.1.2 overhead</td><td>8</td><td>FL FR FC LFE SL SR TML TMR</td></tr><tr><td>spk5.1.4 · 5.1.4 overhead</td><td>10</td><td>FL FR FC LFE SL SR TFL TFR TBL TBR</td></tr><tr><td>spk7.1.2 · 7.1.2 overhead</td><td>10</td><td>FL FR FC LFE BL BR SL SR TML TMR</td></tr><tr><td>spk7.1.4 · 7.1.4 overhead</td><td>12</td><td>FL FR FC LFE BL BR SL SR TFL TFR TBL TBR</td></tr><tr><td>spk9.1.6 · 9.1.6 overhead</td><td>16</td><td>FL FR FC LFE BL BR SL SR FWL FWR TFL TFR TBL TBR TML TMR</td></tr></tbody></table></div><p>spk4/8/12 are cyclic full-range rings with unassigned WAVE masks; spk4.0 uses WAVE quad ordering. 8.0 is not 7.1, and twelve outputs alone do not mean 7.1.4. Dot-layout geometry is an initial arrangement informed by ITU/Dolby guides, not a certified Atmos/DTS encoder. These are PCM speaker feeds.</p><p>LFE is a separate content channel, not a synonym for a physical subwoofer. DBAP excludes LFE; direct p[o4] in 5.1/7.1 can send raw full-band content to that ID. No crossover or bass management is inserted. Standard masks are written only when the chosen role order has an exact WAVE assignment; otherwise the JSON map defines discrete order. Sources: <a href="https://www.itu.int/rec/R-REC-BS.775/">ITU-R BS.775</a>, <a href="https://www.dolby.com/about/support/guide/speaker-setup-guides/">Dolby layouts</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible">WAVE channel masks</a>.</p>
+
+</details>
+
+<details>
+<summary>Spatial output · raw speakers · !spk · !vs</summary>
+
+<h3>Spatial output · raw speakers · !spk · !vs</h3><p>Declare 1–32 speakers with <code>!spk[[1 -1 0 -1] [2 1 0 -1] [3 1 0 1] [4 -1 0 1]]</code>: rows are ID / X right / Y up / Z depth, in metres. Compact <code>!spk[000 900 909 009]</code> assigns IDs by position; each XYZ digit maps 0…9 linearly to −1…1 metres (4.5 is the exact centre). No automatic delay, filter or speaker-level correction is applied. Co-located outputs are legal; their IDs stay independent.</p><p><code>p[o1]</code> sends only to speaker ID 1. <code>p[o1&gt;2]</code> fades linearly from output 1 to 2 over the voice/bus lifetime; other outputs stay zero. It bypasses DBAP and normalization. Multi-hop p[o1&gt;4&gt;3&gt;2] divides the duration equally between its three crossfades. <code>p[o 9 0 0 9]</code> sends unity to the first and fourth speaker rows; raw gains are 0…9, 9 = unity, all zeros = silence. Ramp components independently: <code>p[o 9&gt;0 0&gt;9 0 0]</code>.</p><p><code>p[x -1 0 -1]&gt;[x 1 0 1]</code> follows a physical trajectory using DBAP. <code>p[423&gt;111]</code> is compact XYZ, using the same 0…9 mapping. <code>p[x 0 0 0]</code> is the exact centre. Without !room, the transform scales normalized coordinates uniformly to layout extent. With !room it uses each physical half-dimension. Scalar p moves on X. <code>p[-1 0 1]</code> remains a sequential pan; <code>o220</code> remains tuning reference.</p><p><code>!vs</code> or Editor visual menu selects Speakers. SP in the footer / More overlays it on FOLD. Source trajectories, IDs and gain connections are separate from @ parameter maps; camera movements never alter audio. A changed speaker layout needs Play; ordinary spatial values follow Glide/U. Spatial p around a bus sums its lanes into one emitter. N-channel bus effects preserve separate lanes; reverb in those buses uses mono returns per lane. Internal stereo feedback is gathered as one source; place spatial p on its outer bus.</p><p>Online playback is the N-to-ST monitor, with fixed matrix headroom. R → Spatial WAV exports the actual discrete bus, in speaker row order, before hardware calibration. Raw outputs are compositional objects; they do not depend on a listening sweet spot. Library → Spatial output has six examples.</p>
+
+</details>
+
+<details>
+<summary>Room · !room · !r · physical growth</summary>
+
+<h3>Room · !room · !r · physical growth</h3><pre>!room[20 8 30]
+spkOCT
+!vs
+G234@fov (s165v1e0254'0.5)</pre><p>!room or !r takes X width, Y height and Z depth in metres (0.1–1000 each), centered at origin. No new unit suffix is needed; lowercase r remains reverb inside a sound. The contour is a rectangular room: geometry, not a room-acoustics simulation. A nonrectangular room is future work.</p><p>With room + speakers, growth without an explicit p uses its XYZ coordinates as physical placement across the room. @ mappings still route sound parameters independently. Explicit raw p or XYZ p takes precedence. Compact speaker triplets scale to half-dimensions; expanded speaker coordinates stay in metres. Preset rings stay circular, scaled uniformly to fit rather than stretched into ellipses. Changing room/layout needs Play.</p><p>Room view includes the twelve-edge contour, green organism, cyan active bodies/paths and amber speaker IDs. Co-located speakers share an anchor with all IDs shown. Raw routing changes output even when geometry does not move. Rotating/panning the camera changes no audio.</p>
+
+</details>
+
+<details>
+<summary>Visual modes · !vc !vp !vs !vf !vl !vt !vh</summary>
+
+<h3>Visual modes · !vc !vp !vs !vf !vl !vt !vh</h3><pre>!vc  # FOLD; shares room geometry when a room/layout exists
+!vp  # parameter cube: custom @XYZ maps
+!vs  # physical room, growth, speakers and trajectories
+!vf  # phyllotaxis points
+!vl  # L-system branches and venation
+!vt  # temporal frequency/intensity score
+!stocky  # alias for !vt; legacy !st also reads</pre><p>!vp now names Parameters. Older Library phyllotaxis examples have moved to !vf. !vd is reserved for two simultaneous cubes and is not implemented. SP toggles the speaker overlay on other supported views; !vs keeps the physical room contour visible. Visual messages do not alter audio; !room and speaker declarations do.</p>
+
+</details>
+
+<details>
+<summary>Hydra · h[] visual material · $ signals · !vh</summary>
+
+<h3>Hydra · h[] visual material · $ signals · !vh</h3><pre>!vh
+!b120 
+kick=(s[55 ~ ~ ~]v4e0094'n16)
+h[osc(30 .05 $b).kaleid($o*6+2).modulate(src(fold) $x*.3).out()]
+kick
+;drop
+h[voronoi(8 $kick.o*2).diff(src(fold)).out(o1) render(o1)]
+kick</pre><p>h[...] is visual matter written beside the sound, like a stop on an organ of light. Its text keeps the surface of Hydra (Olivia Jack's live-coding video synth): a source (osc, noise, voronoi, shape, gradient, solid, src, prev), transforms joined by dots, and out(o0–o3) or render(). syNo reads it as data: every name comes from Hydra's own catalogue, values are numbers, [arrays] with .fast() .smooth() .ease() .offset() .fit(), outputs, or $signals with + − × ÷. Nothing is run as JavaScript, so shared links and embeds stay safe. Spaces and commas both separate arguments; a space before a minus that touches its digit starts a new argument: osc(30 -0.1). # and // comment inside h[].</p><p>!vh enters Hydra in FOLD and behind the editors when the score holds h[] material; without h[], the view stays on FOLD. h[] belongs at score level. An h[] after ;name is a cue: that scene replaces the previous one when the section is heard. Editing h[] never changes the musical identity or the audio, and it applies while you type, independently of U. Alt arrows nudge numbers inside h[]. src(fold) brings the FOLD growth canvas into Hydra; detach the FOLD pod (↗) and press ⛶ to send it to a second screen.</p><h4>Signals · the clock as heard</h4><p>Hydra never keeps its own time: its time is the score time arriving at the speakers (output latency compensated), and its bpm is the written !b tempo. One character is a primitive; two or more letters name a score expression.</p><dl><dt>$o</dt><dd>onset pulse of every voice: Σ v·e^(−Δt/τ), τ from each note’s release</dd><dt>$a</dt><dd>anticipation: rises 0→1 during the 0.5 s before the next written onset</dd><dt>$x</dt><dd>sounding centre X · pan</dd><dt>$y</dt><dd>sounding centre Y · pitch</dd><dt>$z</dt><dd>sounding centre Z · intensity</dd><dt>$p</dt><dd>pitch of the latest onset, 20 Hz → 0, 12 kHz → 1</dd><dt>$w</dt><dd>timbre of the latest onset · s 0 · t .25 · a .5 · q .75 · noise/input 1</dd><dt>$g</dt><dd>sounding density, gate × volume</dd><dt>$n</dt><dd>sounding voices / 48</dd><dt>$c</dt><dd>cycle phase</dd><dt>$b</dt><dd>beat phase from !b</dd><dt>$s</dt><dd>current section index</dd><dt>$t</dt><dd>score seconds</dd><dt>$v</dt><dd>measured output level (RMS)</dd><dt>$f0…$f7</dt><dd>measured spectrum bands, low to high</dd><dt>$kick $kick.o $kick.a</dt><dd>gate, onsets and anticipation of the named expression kick=(...)</dd></dl><p class="muted">Notated signals ($o $a $x $y $z $p $w $g $n $c $b $s $t, $name) are derived from the written events and repeat identically. Measured signals ($v $f0–$f7) come from the output analyser and include reverb, feedback and tails. Hydra is loaded only when !vh shows h[] material. Camera, video and screen inputs are not enabled. Hydra-synth is AGPL-3.0; see THIRD_PARTY_NOTICES.</p>
+
+</details>
+
+<details>
+<summary>Monitor colour · !mon</summary>
+
+<h3>Monitor colour · !mon</h3><pre>!mon
+s110v6'2</pre><p>Output is neutral by default: what you hear is what Render and capture write. !mon, at score level, crossfades the speaker monitor to a coloured path: presence shelf at 3.2 kHz +2.5 dB, low shelf at 90 Hz +1.5 dB, tanh drive and +3 dB makeup. Loud peaks can exceed 0 dBFS and clip at the interface; lower the master if needed. Offline render, recordings and the meters always take the neutral signal. Delete !mon to return to neutral on the next applied edit.</p>
+
+</details>
+
+<details>
+<summary>Visual messages</summary>
+
+<h3>Visual messages</h3><pre>!vf  # phyllotaxis points
+!vc  # growth cube</pre><p>These messages select the right-side visual and the FOLD pod. The discreet dropdown in the Editor writes the same message into the score. Visual changes do not restart playback. The points view arranges one point per note at the golden angle, keeps pitch vertical and highlights sounding notes.</p>
+
+</details>
+
+<details>
+<summary>Stocky · frequency and intensity score</summary>
+
+<h3>Stocky · frequency and intensity score</h3><pre>!st
+# !stocky is the same visual message
+{{s220v3'10e0}v0&gt;9&gt;0'10}v4.5</pre><p>Time on X; logarithmic Hz bands above. The lower plot now composes each note’s v and ADSR with every enclosing bus v stage, including nested chains and offset clocks. It also includes the written feedback output trim. Dense curves show linear ramps in dB space, holds and multipoint contours. Band opacity varies with its envelope; note intensity alone no longer hides a shared-bus fade. Labels show first / peak / last effective v when there is room. Mixtures use the strongest component for this trace, not a phase-sensitive sum. Reverb/delay tails and nonlinear feedback energy are not predicted: this is written intensity, not an output meter or spectrogram.</p><p>Pinch out expands only horizontal time, with strong gain (about eightfold for a 30% touch expansion); pinch in contracts to the 1:1 minimum. Desktop trackpad Ctrl-wheel pinch, Safari gesture events, and two-touch pinch are supported. + / − doubles / halves the zoom. 0, double-click and the bottom zoom readout reset to the complete score at 1:1. Drag or horizontal scroll pans time and disengages F. F follows the audio clock at the current zoom; enabling F initially opens a 24-second window. None of this changes the audio or cube camera. Library → Visuals → Stocky · ramp rooms demonstrates nested v ramps and automatic section names.</p>
+
+</details>
+
+<details>
+<summary>Capture · R audio · V video</summary>
+
+<h3>Capture · R audio · V video</h3><p>Footer categories: cursor Help; editor/performance F W E U Glide; space AUTO ISO/PER PAN SP; output R + recessed V tools; agents; audio monitor and More.</p><p><b>R / Alt R</b> opens offline audio rendering (stereo or spatial). <b>V / Alt V</b> records video with live stereo audio. Shift-click V, its small ⋯, or Alt Shift V opens video/composition formats. Smaller CC, PNG and the frame icon share the video well: Alt C subtitles, Alt P image, Alt G dashed composition frame. Video and audio exports stay independent; rendering does not start REC.</p><p>On portrait phones the essential editor/model controls stay in the first row, R/V beside the command name in the second. More contains secondary view, CC, PNG, frame and diagnostic controls, plus seed/hash/layout. Hover tooltips describe desktop controls.</p>
+
+</details>
+
+<details>
+<summary>Capture · video, sound and subtitles</summary>
+
+<h3>Capture · video, sound and subtitles</h3><p>Shift-click V or <kbd>Alt Shift V</kbd> opens formats: Reel/Story, square Post, portrait Feed, TikTok and landscape. Dashed guides preview the recorded crop. Optional score text and contextual command subtitles are composed into the image. <kbd>Alt V</kbd> starts/stops video with direct syNo audio; <kbd>Alt P</kbd> saves a PNG; <kbd>Alt C</kbd> toggles subtitles; <kbd>Alt G</kbd> toggles guides. These controls also live in the bottom bar and command palette. Downloads stay local. The native MediaStream can be used by WebRTC; remote peer transport is not connected in this version. The encoder chooses WebM or MP4 according to browser support.</p><p>Drag the dotted frame’s top grip to move the crop. Drag any corner to resize while keeping the selected export ratio. Arrow keys move the focused handle by 8 pixels; Shift uses 1 pixel. Reset frame position / size is in Capture settings. The same crop is used by PNG and video; handles are not exported.</p>
+
+</details>
+
+<details>
+<summary>Render audio · R · stereo and spatial files</summary>
+
+<h3>Render audio · R · stereo and spatial files</h3><p>R in the footer, More or the palette opens audio-only offline rendering, independent of REC screen/video capture. Choose stereo or spatial (requires !spk), then WAV PCM24 / 48 kHz. Stereo also offers Ogg/Vorbis and MP3 192 kb/s. Spatial compressed export is disabled: use WAV to retain raw speaker-channel order without surround conventions.</p><p>Renders one written score execution or selected section, plus effect tails. Transport Loop and future AI mutations are not rendered. Finite repeats and written future schedules already expanded in the score are included. The same voice, FM, filter, chopper, delay, reverb, lyrics and feedback DSP is used offline. New lyrics prepare locally. Live microphone input requires recording instead. Keep renders under the 384 MiB PCM buffer limit.</p><p>A JSON map accompanies each render, with source, seed, output layout, sample rate, duration, master and peak protection. If peak exceeds 0.95, one common attenuation factor protects all channels and preserves their relative gains; it is reported in the map. Otherwise no output normalization is applied. Stop/Cancel suppresses pending downloads; an already running OfflineAudioContext may finish internally.</p>
+
+</details>
+
+<details>
+<summary>WORLD · x[] spatial material</summary>
+
+<h3>WORLD · x[] spatial material</h3><p><code>env[sunrise'12 sunshine'18 sunset'14 night'16]</code> sets environments in order on the score clock (aliases dawn, day, dusk): each brings a sky colour, fog, a sun or moon with screen-space god rays and a halo (Three renderer), figure halos at night, a light offset stacked on view[] and a soundscape written in syNo, crossfading in from the previous one; the last holds. A group named like the environment (<code>night=(…)</code>) replaces its soundscape.</p><p><code>klee[room0[5,0,5],2.2,planes[6],turns[2],twist[12],tilt[6],grow[.25],thick[.025],speed[.6],draw[1],sound[pen]]</code>, after Klee's <i>Thema als Kreislauf durch 6 Ebenen</i> (1931): contiguous planes hinged on vertical edges, each carrying the drawing's module — nine straight segments, no diagonals, equal gaps: (1,1) → (0,1) → (0,¼) → (¾,¼) → (¾,¾) → (¼,¾) → (¼,0) → (−¼,0) → (−¼,1), the ninth rising on the hinge where the next plane begins. n planes turn 360°/n at each hinge (six close a hexagon at 60°, two make an L at 90°, one is a single module: a path, for instance for a camera). turns adds inner squares. Klee's dividual (the repeatable module) and individual (the line that walks between modules) set the parameters apart: gap grows the link and keeps the squares square, grow scales the square (an augmentation), stretch deforms it; twist and tilt bend the hinges. coil winds the line toward his Loser Knäul (1932), noise lets it drift, smooth rounds its corners. Each takes a ramp a>b — across the planes, or with 'seconds travelling round the circuit on the score clock (space as time). Library → World 22 and 23. thick (default 0, a line) makes it a wireframe tube (Three). The pen travels the line at speed m/s on the score clock, drawing it with draw[1], and the entity's sound travels with it. <code>cam[follow[name,behind,height]]</code> rides the line behind the pen; on a walking figure it trails its path. Library → World 22. <code>env[daytime[.3,.32]'12]</code> is a stretch of one continuous day (0 midnight before dawn … 1): light and sun move without steps.</p><h3>Terrain · terrain[]</h3><p><code>terrain[room0,cerros,base[5],height[1],island[.55],crush[1,.5],material[stone],name[n]]</code> reads a named syNo phrase as the ground of its room. 1 Hz is one cycle per kilometre (20 Hz → 50 m hills, 110 Hz → 9 m), v is metres of height, p turns the waves (0 along x, ±1 along z), an onset shifts the waves. s t a q give hills, peaks, cliffs, mesas; n1 n2 n3 (white, pink, brown) fractal ground, rough to smooth, f its scale; FM (<code>s70:s20i3</code>) is domain warping; x waveshapes into plateaus; ramps over 'seconds change the land on the score clock. island lowers the edges, crush[cell,step] quantises it into columns (a bitcrusher for land). move[] bodies roll and bounce on it, figures walk on it, the camera stays above it. <code>@cam.ground</code>, <code>@cam.slope</code>, <code>@cam.above</code> read it. Library → World 27.</p><h3>Voxels · voxel[]</h3><p><code>voxel[room0,.5,seq[melodia,.25],terrain[cerros],L[4:F/28 F&gt;FF[+F&amp;F][-F^F]],life[B5-7/S5-8,.3'2],box[0,0,0,31,0,31],material[wood],scale[0 2 4 7 9],root[110],scan[x'8],name[n]]</code> is a grid of cells, a score in three dimensions: x time, y pitch (degrees of scale above root), z voice, material the timbre. seq[] lays a phrase down (onset → x, pitch → y, pan → z, wave → material: s glass, t wood, a metal, q stone, n rubber); L[] grows a 3D turtle (F, + −, &amp; ^, [ ]); life[] runs a 3D cellular automaton on 26 neighbours (born/survive counts, fill, a generation every 'seconds); box[] fills cells. scan[x'8] sweeps a plane through the grid and plays each surface cell it crosses. Cells are note blocks: the camera's feet play the ones they step on, move[] bodies strike them when they bounce. Library → World 28.</p><h3>Bodies · move[], foley[]</h3><p><code>sphere[room0[1.5,3.4,2],.36,name[pelota],foley[wood],move[v[2.4,0,1.6],g[9.8],bounce[.78],drag[.02],friction[.25],float[.05,.3]]]</code> throws a sphere or cube into its room: initial velocity v (m/s), gravity g (9.8 falls, 0 floats, negative rises to the ceiling), bounce (restitution 0–1), air drag, rolling friction on the floor, and an optional drawn bob. It bounces on the six walls and rolls to rest. The flight is integrated from 0 s at a fixed step: the same at every playback, live or offline; sound and DBAP follow the body. <code>foley[material,level]</code> voices it after the friction/grasp study: each impact a contact noise and a modal ring, louder with speed, lower for larger bodies; rolling a stick-slip texture. Materials rubber, wood, metal, glass, stone, or the name of an expression played at each impact. Library → World 25. Bodies bounce off each other (elastic, heavier when larger), off standing spheres, cubes and figures; a walking GLB figure kicks them. <code>kick[cam]</code> (or <code>kick[cam,2]</code>) lets the performer's camera push a body: the world becomes performed, its flight, foley and @name signals live (WORLD open). <b>T</b> in WORLD keeps the take: the kicks of this loop are written as <code>push[1.2[0,.4,-5] …]</code> in move[]; kick[cam] stays to overdub, remove it to compose the flight again (offline render). Library → World 26.</p><h3>Camera → sound · @cam, @shot, listen[]</h3><p>The camera is the ear (DBAP) and also a player: after a parameter, <code>@cam.signal[lo&gt;hi]</code> maps a camera value onto it. On a sound: <code>v</code> level, <code>f</code> lowpass, <code>p</code> pan, or right after the frequency for pitch in cents (<code>s110@cam.y[-1200&gt;1200]</code>). On a feedback circuit: <code>g</code>, <code>d</code>, <code>f</code>, <code>v</code>. Signals, all 0…1: <b>speed</b> (walking ≈ .3, with Shift ≈ 1), <b>turn</b>, <b>yaw</b> (0 into the room, 1 facing back), <b>pitch</b> (down … up), <b>x y z</b> (place in the room), <b>near</b>, <b>facing</b>, <b>cut</b> (a shot change, decaying over .4 s), <b>ground</b>, <b>slope</b>, <b>above</b> (the terrain or voxels under you). <code>@cam</code> is the camera on screen: the director's shot or yours once you take it with WASD — performed. <code>@shot</code> is the camera cam[] writes, even while you fly — composed, the same at every playback; without cam[] both are your camera. On an entity, <code>listen[g@cam.facing[.75&gt;1.08], f@cam.near[3&gt;8]]</code> maps its own sound, with near and facing measured to that entity. Values are smoothed over 30 ms; the WORLD pod must be open. Library → World 24. Any named entity is a source too: <code>@pelota.speed</code>, <code>.x .y .z</code>, <code>.hit</code> (an impact, decaying over .25 s) — written, so the engine computes them itself, live and offline, WORLD open or not. In an x&amp;[…] prompt, <code>@godard</code> (jump cuts, framed close-ups), <code>@varda</code> (travellings between faces and things) or <code>@tarkovsky</code> (one or two long takes) sets how the director cuts.</p><p>Open WORLD with Alt+6 (Cmd+6) or the cube icon; Ctrl+1…5 switch the five views (editor, FOLD, FOLD+code, WORLD, WORLD+code). Library → World supplies twenty studies, ending in ten scattered sound objects. Geometry previews without Play. Sound scenes use existing Play/Stop/Loop and U modes. <b>chimera[roomN[…],size,name[n],face[…]]</b> draws a procedural wireframe head (cranium, jaw, lips, tongue, brows) whose <b>face[…]</b> timeline drives jaw, lips, spread, tongue, tonguey, velum and brow (0–1) on the score clock; segments run in order, each for its 'seconds, and a&gt;b interpolates.</p><pre>x[room0[6,3,6] cube[room0[1.5,1.5,2],.6] sphere[room0[4,1.5,2],.7] player[room0[3,1.5,5]]]</pre><p>All positions are direct signed metres, Y up, origin at a room corner. Rooms default to 3 m per axis; room dimensions .1–1e9 m. Large Z tunnels are legal. cube/sphere take optional edge/diameter (default .35 m); omitted locations use the final room centre. Default player: half-width, half-height, 85% depth, looking −Z. 32 rooms, 256 props, 64 passages, one player, one root x[].</p><p>Only a transparent borderless R appears over the canvas. Focus: WASD moves, Q/E vertical, arrows move/turn, Shift accelerates; drag looks, Shift-drag translates, wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down or [ / ] changes room; entering connected rooms also changes room continuously. There is no wall/prop collision. Valid compatible edits retain the camera; invalid drafts retain the scene. Spatial numbers are text edits, excluded from musical PLAY faders.</p><h3>Sound objects and hearing reach</h3><pre>drone=s110v1e0'30
+x[hear[12,2] room0[6,3,20] sphere[room0[3,1.5,3],.6,sound[drone]] player[room0[3,1.5,10]]]</pre><p>Define music before x[], then attach sound[name] after a prop location and optional size. Each object instantiates the expression once through an outer output bus, retaining its effects and feedback. Do not also call it unless you want an extra voice. Required arguments need defaults; sound[] does not take call arguments. Short phrases repeat with the complete score, not on independent clocks.</p><p><b>hear[12]</b> is the listening radius in metres; <b>hear[12,2]</b> is full gain through 2 m and silence at 12 m. Between them inverse-distance amplitude has a smooth squared fade. Without hear[], legacy 1/max(1,d) remains unbounded. This is reach/sensitivity, separate from diffusion. Changes smooth over 25 ms without restarting voices. No occlusion, HRTF or Doppler. Unconnected rooms are silent; connected rooms share Euclidean listening distance.</p><h3>Physical array · spk · DBAP</h3><pre>!spk[[1 0 1.5 0] [2 6 1.5 0] [3 6 1.5 6] [4 0 1.5 6]]
+drone=s165v1e0'30
+x[spk hear[18,2] room0[6,3,6] sphere[room0[2,1.5,2],.6,sound[drone]] player[room0[3,1.5,4.5]]]</pre><p><b>spk inside x[]</b> shows the !spk array as orange boxes with output IDs. Expanded !spk rows and WORLD share world metre coordinates directly. No automatic scale/translation. Existing compact layout/!room semantics stay unchanged. The view flag itself changes no audio.</p><p>Objects use the existing <b>DBAP kernel → N discrete gain lanes</b>; no Three.PositionalAudio and no ambisonic encoder/decoder. Effects run before one mono object output. Camera yaw never rotates the fixed physical array; player distance controls reach separately. Without !spk, two virtual listener-relative DBAP channels provide stereo audition. Raw/XYZ spatial p inside an attached sound is rejected because the object owns placement; ordinary non-WORLD routing stays intact.</p><p>The browser keeps the existing stereo monitor; N-channel offline render delivers the independent feeds in !spk row order. Physical interface/PA playback needs its own hardware check. Offline render uses the written/default player; live stereo capture includes movement but no trajectory log. Closing WORLD keeps its last listener; another editor does not steer the playing score.</p><h3>L-system rooms and passages</h3><pre>root=s110v1e0'30
+x[hear[24,2] L[2:F/90 F&gt;F[+F]F[-F]F,6,3,1] sphere[room1[1.5,1.5,1.5],.4,sound[root]]]</pre><p><b>L[iterations:axiom/angle rules,step,roomSize,passageWidth]</b> reuses SyNo rewriting and its turtle in metric XZ space, without FOLD normalization. F advances, +/− turn, [ ] restores a branch. Defaults F, 90°, step 6 m, rooms 3 m, passage width 1 m. Step &gt; roomSize, width ≤ roomSize. Declare L before room/prop/player references; spk/hear may come first. The illustrated generation gives 26 rooms and 25 passages; coincident origins merge.</p><p>Manual rooms: place[room1[6,0,0]] sets a shared-world origin; link[room0,room1,1] adds a passage. Positions within each room remain local metres. Linked rooms form a visible/audible connected space. Free movement is continuous through it. This is planar architecture, not a physics engine or portal system. No autonomous movement, action triggers or networking is added.</p><h3>Three.js and original Canvas</h3><p>Three.js graphics is the default wireframe view; <code>!xcanvasmode</code> preserves the original Canvas and <code>!xthreemode</code> restores Three. Rendering never changes DBAP or creates Three.PositionalAudio.</p><h3>Drop a GLB</h3><p>Drop a self-contained .glb onto the editor, or use Import on mobile. Original bytes stay unchanged in browser IndexedDB; a fitted floating instance with unique name and position is inserted in one Undo step. The source references a content-hash alias. Save original files alongside .syn: another browser, device or origin needs them imported again.</p><pre>asset[sculpture_ab12cd34,room0[1.5,1.5,1],1,name[sculpture01],clip[0],sound[drone]]</pre><p>Use your actual imported alias. Size is maximum dimension in metres, default 1; initial bounds fit the room. Animated poses can extend beyond them. Optional clip[] plays embedded animation on the score clock (preview time while stopped, transport time while playing): <code>clip[0]</code> by zero-based index, <code>clip[kreisel]</code> by clip name, <code>clip[kreisel,.5]</code> at half rate, <code>clip[atem'4 marsch'2 kreisel'8,1,.3]</code> a looping program of steps with stage seconds and a 0.3 s crossfade. Without 'seconds a step lasts one natural clip length. Rigs/bones are retained. No clip holds the loaded pose. <code>atem*0'8</code> holds a pose, <code>kreisel*2</code> doubles one step. <code>path[room0[1,1,1]'2 room0[5,1,1]'4]</code> makes an asset walk between waypoints (seconds to the next; repeat a point to stand); sound and camera follow it. <code>cam[wide[fig]'4 track[fig,2.5,3]'4 close[fig]'2 zoom[fig,6,.6]'6 top[room0,5]'3]</code> directs the WORLD camera on the same clock (shots wide, close, zoom, track, orbit, low, side, top; targets are name[] entities or rooms) and, while playing, the DBAP listener. Navigating frees the camera; C or R returns to the film. Library GLBs such as <code>kunstfigur01</code>, <code>spiralfigur01</code> and <code>scheibenfigur01</code> (same 19 joints and clips atem, marsch, kreisel, geste, kopf, sprechen, wenden) use a bare alias and need no drop; a dropped GLB stays in this browser and is reusable by alias in any score. Canvas shows labelled GLB bounding proxies. Maximum 50 MiB; uncompressed GLB 2 with embedded resources only. No remote textures/buffers or Draco/Meshopt/KTX2 decoding in this slice.</p><h3>Sims genetic creatures</h3><pre>x[sims[room0[1.5,1.5,1.5],1,seed[42],evolve[4,8],name[creature01]]]</pre><p>Seeded genetic articulated chains move with Play in both views. Stop/panic restores spawn/pose. Geometry-only Sims run until Stop. evolve[generations,population] defaults to 4,8; limits 0–12 generations and 2–16 individuals. A fixed-step spring/oscillator surrogate selects a champion; Play runs its motors, gravity, floor contacts and room-boundary reflections at 60 Hz. This is not full physics or the original 1994 neural system. Optional sound[priorDefinition] adds a whole-creature root output. <code>part[0,sound[body]],part[1,sound[limb]]</code> assigns independent musical voices to moving segment centres via DBAP (root=0, first child=1). Unassigned parts are silent; indices must exist in the chosen champion. Both live and offline sound follow the body; motion does not depend on WORLD being open. Live gains smooth over 25 ms; offline gains interpolate a 50 ms grid. No inter-creature collisions or full rigid-body/neural controller. Skin, animation, sound and behavior are separate components: a GLB is not automatically an avatar or autonomous character. Library → World includes Canvas, Sims and a GLB-drop starter.</p><h3>Image processes · view[]</h3><pre>x[room0 view[v0&gt;1'4 s.25&gt;1'14 70h8 72h0 94v1&gt;0'4]]</pre><p><b>view[…]</b> processes the whole WORLD image on the score clock, looping with cam[]: optional onset in seconds, a letter, a value or a ramp a&gt;b, 'seconds. <b>v</b> light (0 black: fades; 1 normal), <b>f</b> blur px, <b>x</b> contrast, <b>s</b> saturation, <b>c</b> hue degrees, <b>i</b> invert, <b>h</b> strobe Hz, <b>k</b> colorize (a tint turned by c), <b>d</b> disruption (displacement glitch). The latest started segment of each letter wins and holds after its end. Subtitles stay above it.</p><h3>Credits · credits[]</h3><pre>credits[scroll'1,1.2
+  A title
+
+  Role, Name
+  with the support of, logo-&lt;syno&gt;
+]</pre><p><b>credits[static'pause,seconds …]</b> or <b>scroll</b> start after the music and cam[] end, plus the pause; the score lasts through them over a black frame. Lines: a title, <code>role, name</code>, or <code>caption, logo-&lt;a, b&gt;</code>; a blank line starts a new screen. Logos come from the shared brand registry; an anonymous build carries only neutral logos. <code>credits[title'.5,2.5 …]</code> is a title plate at the opening: static screens from .5 s, 2.5 s each, over black, while the score already sounds; it may sit beside the closing credits[]. Library → World 13–17 teach view[] and credits[] one step at a time.</p>
 
 </details>
 
@@ -1380,21 +1310,91 @@ s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device message
 </details>
 
 <details>
-<summary>Comments · # inline and full line</summary>
+<summary>Keyboard PLAY · Cmd E · Q/A faders and touch controls</summary>
 
-<h3>Comments · #</h3><p><code>#</code> starts a comment: everything from <code>#</code> to the end of the line is ignored by the compiler, so it may follow a command (inline) or occupy a whole line. Comments are muted grey-green, the only colour that is not musical syntax.</p><pre># a full-line comment
-s100'1 # an inline comment after a command
-s200'1 # the second voice
-;verse # the section mark still works; the comment is ignored
-0.3(s220'1 # inside a group
-)2</pre><p>Rules that matter:</p><ul><li>Files are data: a comment never starts a section, a note or a growth, and it is excluded from PLAY targets, source mappings and the canonical identity.</li><li><code>Cmd/Ctrl+/</code> toggles MUTE: it comments the current line or selection, and uncomments it again. The keyboard-layout fallback is <code>Cmd/Ctrl+Shift+7</code>.</li><li>Inside lyric and title text, <code>#</code> is literal text, not a comment: <code>l[I # you]</code> sings the hash, and <code>!t[A # B]</code> keeps it in the title.</li><li><code>#&</code> has its own meaning: those lines belong to a director block and are not ordinary comments.</li></ul><p class="muted">Compared with comments in code, a commented voice keeps its place in the file: muting one row leaves the rest of the score playing.</p>
+<h3>Keyboard PLAY · Cmd/Ctrl+E</h3><p>Leave the cursor at the desired place in the main editor, then Cmd/Ctrl+E toggles text editing into PLAY. The first eleven numeric controls from that position are highlighted and assigned in source order. Toggle EDIT / PLAY again to anchor a different part of the score. Ordinary typing is locked; shortcuts, copying, selection and panic remain available. PLAY never starts sound by itself.</p><pre>G588@gop ?111v3&gt;1i2e0254'0.11r4p-1&gt;1</pre><table><thead><tr><th>Increase / decrease</th><th>First assignment</th></tr></thead><tbody><tr><td>Q / A</td><td>G N digit · 5</td></tr><tr><td>W / S</td><td>G U digit · 8</td></tr><tr><td>E / D</td><td>G D digit · 8</td></tr><tr><td>R / F</td><td>frequency · 111</td></tr><tr><td>T / G</td><td>volume start · 3</td></tr><tr><td>Y / H</td><td>volume end · 1</td></tr><tr><td>U / J</td><td>FM index · 2</td></tr><tr><td>I / K</td><td>ADSR attack · 0</td></tr><tr><td>O / L</td><td>ADSR decay · 2</td></tr><tr><td>P / ;</td><td>ADSR sustain · 5</td></tr><tr><td>[ / '</td><td>ADSR release · 4</td></tr></tbody></table><p>Growth N/U/D and four-digit ADSR are split into separate digit controls. Other numbers stay whole: 111 changes by 1; 0.11 by 0.01. Shift uses one finer decimal, except discrete digits/counts. Physical keyboard positions are used. Comments are skipped. e0 is an ADSR bypass rather than an editable stage. Changes that fail compilation are rejected.</p><p>In Manual U, PLAY is an explicit hot gesture: compatible values glide, structural changes queue to the next loop. U L quantizes every gesture to the loop. U W applies gestures immediately: values glide, structures crossfade to a fresh phrase. This is distinct from the 300 ms typing debounce.</p><p>A full-width bottom sheet on mobile provides custom vertical finger-width faders, without native HTML range sliders. Drag each track vertically; swipe the labels horizontally to reach the remaining controls on narrow screens. The same controls appear as a compact strip on desktop. Arrow up/down adjusts a focused fader. The E button and command palette also toggle PLAY.</p><p>Additional time keys: comma shortens, period lengthens the first written time from the anchor. n figures halve/double in duration; numeric seconds retain their decimal calibre. A separate duration fader joins the strip. See Time · duration, onset and pulse.</p>
 
 </details>
 
 <details>
-<summary>Degrees and intervals · 1-based positions, 0-based distances</summary>
+<summary>Audio Mixer · Ctrl M · direct console</summary>
 
-<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes (future, explicit notation)</td><td><b>0</b> = C</td><td>0–11 mod 12, Babbitt/Forte style; never reuse <code>n</code> for this</td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). Note letters need the n clef and use that scientific octave: <code>s[n c e f]</code> is C4 E4 F4 and <code>s[n4 c d]</code> fixes octave 4. The root is set with <code>!o</code> (Hz); its default is <b>110 Hz</b> (A2), not C4. In a scale-degree list the clef sets the register of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 one octave below the default register, and a bare <code>n</code> keeps the default. Degrees follow the root: with <code>oC4</code>, <code>s[n4 1]</code> is Do central 261.6256 Hz; with the default <code>o110</code> it is La2. Note names stay absolute: <code>s[n4 a]</code> is 440 Hz under either root. Values 1–12 are scale degrees; 20 and above are Hz. Example: <code>!b60</code> with <code>s[n 1 3 5 8]'n1</code> gives four notes on scale degrees 1, 3, 5 and 8 in the default register.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
+<h3>Audio Mixer · Ctrl+M</h3><p><code>Ctrl+M</code> (or footer <code>M</code>) toggles a minimalist wireframe direct audio console across all generators in the score that carry an explicit <code>v</code> control (sound atoms, named definitions, <code>{…}v…</code> buses, and <code>{…}g…v…</code> feedback circuits).</p><ul><li><strong>Inline VU + Volume Fader:</strong> Each strip renders a vertical <code>v</code> fader and live VU meter on the exact same vertical line, with reciprocal <code>code ↔ console</code> updates.</li><li><strong>Pan &amp; Effects:</strong> Generators with <code>p</code> place a bipolar pan knob above the fader (double-click to recenter); generators with effects (<code>f</code>/<code>fh</code>/<code>fb</code>, <code>d</code>, <code>r</code>, <code>h</code>, <code>w</code>, <code>g</code>, <code>x</code>) stack rotary wireframe knobs above pan.</li><li><strong>M &amp; S toggles:</strong> Below each fader, <code>M</code> tracks and reciprocally toggles <code>#</code> line mute (keeping muted generator lines visible in the mixer), and <code>S</code> tracks and reciprocally toggles <code>§</code> solo.</li><li><strong>Master ST / SPAT &amp; !mon:</strong> The right strip provides <code>!mon</code> (synced with <code>!mon</code> in the score), stereo <code>ST</code> or multichannel <code>SPAT</code> (when <code>spk</code> &gt; 2) VU meters, and the master fader.</li><li><strong>Stacking with PLAY (Cmd/Ctrl+E):</strong> When both <code>Cmd/Ctrl+E</code> and <code>Ctrl+M</code> are open simultaneously, the Audio Mixer sits on the bottom, PLAY stacks above it, and all volume, pan and effect values represented in the Audio Mixer are automatically omitted from PLAY so PLAY exposes the remaining non-mixer parameters.</li></ul>
+
+</details>
+
+<details>
+<summary>Update modes · U · manual, next loop, on writing</summary>
+
+<h3>Update modes · U</h3><p>The U control beside Glide cycles Manual → Next loop (U L) → On writing (U W). Manual is the default; the selected mode is remembered in this browser. The same choices are available in the command palette.</p><ul><li>Manual: typing and Alt-arrow edits remain drafts. Cmd/Ctrl+Enter applies immediately.</li><li>Next loop: the latest valid main-editor draft enters at the next cycle boundary. More edits replace it; invalid text cancels a draft that has not yet been scheduled. Commenting a row removes it on the next cycle; commenting every row produces silence while retaining the previous loop duration, ready to unmute. Effect tails can decay across that boundary. With Loop off it waits for the next Play.</li><li>On writing: after 300 ms without another edit, valid parameter changes update the existing voices using Glide. Structural changes crossfade graphs for 50 ms and start a fresh phrase; the global performance clock continues. Invalid text keeps the previous audio.</li></ul><p>Neither automatic mode starts playback. Play is required to request a new microphone input. Pending U is amber. The audio scheduler commits within its 120 ms lookahead; edits after scheduling affect the following cycle. Loading a library file and AI mutations retain their explicit apply paths. Stop cancels pending editor work.</p>
+
+</details>
+
+<details>
+<summary>Hot edits · glide and next loop</summary>
+
+<h3>Hot edits · glide and next loop</h3><p>Alt/Option+arrows changes the caret digit; U determines when that valid draft reaches the audio. In On writing mode, compatible parameters update the same oscillator, feedback circuit or effect bus without restarting the transport. The bottom-bar glide field sets a 0–10 second transition; default 1 second, saved in this browser. Repeated edits continue from the currently audible value. In Next loop mode, all edits wait for the boundary; with Loop off, apply them on the next Play. On writing mode crossfades structural changes into a fresh phrase. The status bar reports queued changes. Cmd+Enter remains an explicit Play / apply, restarting the score; panic stays immediate.</p>
+
+</details>
+
+<details>
+<summary>Hot edits</summary>
+
+<h3>Hot edits</h3><p>Alt arrows change a numeric draft according to the selected U update mode. Compatible parameters update the running sources and return circuits without resetting transport. On writing mode renews structural changes with a short graph crossfade; Next loop defers them. Invalid edits preserve the last valid audio. The caret digit determines the step; Shift makes it one decimal finer.</p>
+
+</details>
+
+<details>
+<summary>View and audio monitoring · ISO PER PAN W</summary>
+
+<h3>View and audio monitoring · ISO PER PAN W</h3><p>Bottom ISO/PER toggles orthographic / perspective projection. Shift+drag or Shift+two-finger trackpad scrolling pans horizontally and vertically; Ctrl/Command pinch-wheel still zooms. PAN enables direct dragging and one-finger mobile panning over the scene. Double-click PAN resets position; palette Reset scene pan / zoom resets both. These view transforms are included in capture and do not alter event data.</p><p>Bottom W cycles free/100%, 70%, 30% width, also on Ctrl+Z. W is muted in free mode; hover shows state and shortcut. Bottom glide configures hot-edit smoothing.</p><p>AUDIO opens the Events monitor: active voices, tails, shared static reverbs, peak, compressor reduction, late/dropped events, invalid samples and scheduler errors. Static reverbs with the same seed/amount/destination share a convolution; output has compression followed by a ±0.95 ceiling. These do not fill written rests. Dense studies repeat short rhythmic cells through longer growth spans to avoid unintended empty accompaniment.</p>
+
+</details>
+
+<details>
+<summary>Detached pods · second monitor · fullscreen</summary>
+
+<h3>Detached pods · second monitor · fullscreen</h3><p>Use the ↗ button in a pod header, right-click its tab → Pop out, or drag its tab beyond the browser viewport. Dockview moves the existing pod into a same-origin browser window, retaining its live state. Move that window to another monitor; its ⛶ button or Ctrl+F toggles fullscreen. ↙ returns it to the main dock; closing the detached window also redocks it. Keep the main tab open: audio, code and model jobs share its session.</p><p>If a browser blocks a window opened by a drag or saved-layout restoration, use ↗ as a direct click and allow popups for this site. A blocked popout leaves the pod in the main dock. Desktop uses HTML5 tab dragging; touch users can use the header button. Editor roots and shortcuts follow the new document; global panic works there too. Visual frames read the shared audio clock from the window that displays their canvas.</p>
+
+</details>
+
+<details>
+<summary>Share patch · links and My patches</summary>
+
+<h3>Share patch · links and My patches</h3><p>The Share icon in the left ribbon opens a snapshot dialog. Edit its title, Copy link, or Save to My patches. A link contains the exact source, seed and Loop setting at that moment; later edits create a different link. No audio, microphone permission or AI generation starts just by opening it.</p><p>A received link previews the code first. Open in editor loads it; Save to My patches keeps a named local copy without replacing your current editor. Library → My patches lists saved versions. Opening a local patch restores its seed and Loop setting. Identical copies are deduplicated; changed versions coexist. Save and Copy failures remain visible and never claim success.</p><p>Patch data is compressed into the URL fragment, following the code-in-URL approach of <a href="https://teddavis.org/p5live/" target="_blank" rel="noopener noreferrer">p5live</a>. syNo needs no patch-sharing server. Anyone with the complete link can read the code. Very large patches make longer links.</p><p>My patches belongs to this browser and site address: it is not an account or cloud sync. Clearing site storage removes it. Keep .syn downloads as separate backups. The command palette includes Share patch link and Save patch to My patches; Cmd/Ctrl+S retains the file-download action.</p>
+
+</details>
+
+<details>
+<summary>Share patch · embed · code overlay</summary>
+
+<h3>Embed a patch</h3><p>Share patch → Code overlay → Copy embed creates an iframe with this exact source, seed and Loop setting. Toggle Code overlay to include or hide the written score. The dedicated embed player shows only the visual, optional code and a small Play/Stop control; click Play to start audio. Fragments keep the score out of HTTP requests. Browser storage and agent settings belong to the embedded player’s origin, subject to the browser’s third-party storage policy. Embeds do not autostart audio.</p>
+
+</details>
+
+<details>
+<summary>Piece title · named sections · transport</summary>
+
+<h3>Piece title · named sections · transport</h3><pre>!t[Three rooms]
+!st
+!b120
+;intro
+s220'2
+;chorus
+t330'2
+;&lt;last room&gt;
+a110'2</pre><p>!t[...] or !title[...] sets a literal piece title. During playback the header shows that title, otherwise the filename. The filename belongs to the editor pod tab. Library examples open as separate files; drag an example into a dock position, then drag its tab to arrange it. Open drafts are retained locally.</p><p>;intro names the next section using the existing relative section clock. ;&lt;name with spaces&gt; permits longer names. Bare ;, ;10 and ;n4 keep their existing timing. Newlines remain parallel. Named marks in repeated or invoked groups appear at each execution.</p><p>Cmd/Ctrl+[ selects the previous section; Cmd/Ctrl+] the next. While stopped, navigation moves the caret and the next Play auditions that section. While playing, it queues the selected section at the current transport loop boundary; the selected span then loops. With Loop off it waits for next Play. The header section dropdown also offers whole piece. Section audition restarts voices and feedback at the boundary; effect histories are not restored from a previous performance.</p><p>The header order is logo, cursor ADSR, playing title / current section, Play–Stop, Loop, Time, and the written tempo when !b exists. One Play–Stop button: Cmd/Ctrl+Enter starts/applies, Cmd/Ctrl+. stops globally. F in the bottom bar toggles follow current time; Alt+F is its shortcut. Follow scrolls the sounding editor row without moving the caret and follows a 24-second window in Stocky. Turn F off to explore freely.</p><pre>intro=(s220'2)
+chorus=(t330'2)
+intro
+;
+chorus</pre><p>A single zero-argument named call between top-level section separators supplies its section name automatically. This includes the final call without a trailing separator. The compiler also recognizes its definition when the cursor is inside it. Explicit ;name overrides an automatic name at that boundary. Multiple parallel calls, timed/argument calls, and internal instrument calls are not promoted. Pulse rows now exposes intro / groove / breakdown / build / dropone / secondbreak / secondbuild / droptwo / outro without duplicate labels.</p>
+
+</details>
+
+<details>
+<summary>NAVIGATOR · whole-piece overview</summary>
+
+<h3>NAVIGATOR · the piece at a glance</h3><p>A Reaper-style overview of the whole compiled score, fitted to the available width. It is <b>hidden by default</b>: toggle it from the bottom bar <b>N</b> in the <b>view</b> mini-group (<b>F N W</b>, next to follow and wrap), the More menu, or <b>Ctrl+Shift+N</b>. The adjacent <b>mode</b> mini-group holds <b>E M U</b> (PLAY/EDIT, mixer, update mode). The choice is remembered in this browser. The band is deliberately compact: one 8 px row per voice and no header row.</p><h4>Rows and colours</h4><p>Each row is one voice: named instruments (<code>voiceName</code>, e.g. the five <code>vlna</code> variants of Stria) get their own colour and a small square chip at the left edge of their row; anonymous sounds are grouped by oscillator family (sine, triangle, saw, square, noise, input). Hover a chip for the voice name and its cell count. Click a chip to isolate that voice (other rows dim); click it again to restore all voices.</p><h4>What it shows</h4><ul><li><b>Cells</b>: one block per event, positioned and sized in real score seconds. A stepped pitch list such as <code>s[100 200 300]'2</code> is split at each step; articulated cells (<code>'[x . x x]'4n</code>) appear as separate blocks with their pauses visible.</li><li><b>Sections</b>: dashed vertical lines with the section label and a clickable top band. Absolute-time scores such as the Stria reconstruction read their <code># T0 · origin 165 s</code> headers.</li><li><b>Loop / period</b>: when the score declares a recurring root period, alternating bands mark each cycle.</li><li><b>Playhead</b>: the lime line follows the sounding score while playing.</li></ul><h4>Info dot</h4><p>The small <b>i</b> in the top-right corner hides the meta line: hover it for cells, voices, duration, loop/period and, while playing, the current position.</p><h4>Navigation</h4><p>Click a cell to jump the editor caret to its notation and select the containing section. Click the top band to audition/select a section. Focus the band and use ← / → to move between sections. Hover a cell for its voice and time range. Drawn cells are never compressed or quantised; only the drawing has a 1.2 px minimum per cell so tiny atoms remain visible.</p><p class="muted">The navigator is a reading aid, not a second transport: it does not seek the audio clock. The right-side visualization selector now lives in the footer More menu.</p>
 
 </details>
 <!-- SYNO_HELP_END -->

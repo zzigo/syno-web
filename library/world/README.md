@@ -15,7 +15,7 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 09 · Drop a GLB | Starter room: drop a local file, optional `clip[0]` and `sound[tone]` |
 | 10 · Sims moving sound parts | Play-driven movement, gravity, segment voices and moving DBAP |
 | 11 · Triadic ballet, three rooms | After Schlemmer: Library GLB `kunstfigur01`, clip programs `clip[a'4 b'8,rate,fade]`, three linked sounding series |
-| 12 · Kunstfigur, a small film | 98 s, six scenes: figures walk with `path[]`, `cam[]` moves view and listener, voice-off, closing close-up |
+| 12 · Kunstfigur, a small film | moved to Library → Pieces: a finished 98 s film in six scenes |
 | 13 · View 1 · light and fades | `v`: fade in, burn, fade out |
 | 14 · View 2 · colour | `s` saturation, `c` hue, `k` colorize |
 | 15 · View 3 · focus, contrast, invert | `f` blur, `x` contrast, `i` invert |
