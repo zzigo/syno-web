@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://03a6ddbc.notation-review-27.pages.dev",
+  "deploymentUrl": "https://33340d52.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -21,9 +21,9 @@
     "verified": {
       "url": "https://syno.zztt.org",
       "index": 200,
-      "matchingBundle": "/assets/main-D_VUhMnd.js",
+      "matchingBundle": "/assets/main-BUmYFTeM.js",
       "controlStudies": 8,
-      "libraryEntries": 279,
+      "libraryEntries": 280,
       "spaFallback": true,
       "pathCsp": true,
       "modelsApi": 200
@@ -33,15 +33,15 @@
     "sourceDirty": true
   },
   "deployedAt": "2026-12-04",
-  "deployedCommit": "e5b5190",
+  "deployedCommit": "2ae9f80",
   "sourceDirty": true,
-  "release": "MIDI m1.n pitch conversion fix and current visual/Imago work",
+  "release": "WSOLA and Paulstretch per scrub step; MIDI m1 pitch fix",
   "verified": {
     "url": "https://notation-review-27.pages.dev",
     "index": 200,
-    "matchingBundle": "/assets/main-C9DDUJmP.js",
+    "matchingBundle": "/assets/main-C0wIy1y3.js",
     "controlStudies": 8,
-    "libraryEntries": 279,
+    "libraryEntries": 280,
     "spaFallback": true,
     "pathCsp": true,
     "modelsApi": 200
