@@ -101,6 +101,7 @@ n1'0.7e0193fh3600r4'[x . . . . . . . . . . . . . . .]'n1
 0op82.41'0.75 0.75op82.41'0.75 1.5op98'0.75 2.25op82.41'0.75
 
 ;melody
-# the melody_pattern [0,6,5,0,5,6] over four tones -> 0 2 1 0 1 2, one chord per bar
-s[em9 cmaj7 g6 d]'arp3s021012'n1
-a[em9 cmaj7 g6 d]'bass'n1
+# the melody_pattern [0,6,5,0,5,6] over four tones -> 0 2 1 0 1 2, one chord per beat
+# four chords fill one 4/4 bar; the arp fits six attacks (a sextuplet) inside each beat
+s[em9 cmaj7 g6 d]'arp3s021012'n4
+a[em9 cmaj7 g6 d]'bass'n4
