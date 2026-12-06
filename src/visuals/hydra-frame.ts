@@ -19,12 +19,12 @@ async function start(fold:HTMLCanvasElement,read:(name:string)=>number,fixedSize
   for(const definition of DOME_FUNCTIONS)synth.setFunction(definition);
   // Explicitly clear both ping-pong buffers so every new offline run starts identically.
   for(const output of hydra.o)for(const framebuffer of output.fbos)hydra.regl.clear({framebuffer,color:[0,0,0,0]});
-  if(native)synth.s5.init({src:native,dynamic:true});
+  if(native)synth.s5.init({src:native,dynamic:true},{premultiplyAlpha:true});
   synth.s4.init({src:fold,dynamic:true});let key='';const sourceKeys:Record<string,string>={};
   const resize=(w:number,h:number)=>{width=w;height=h;canvas.width=w;canvas.height=h;hydra.width=w;hydra.height=h;synth.width=w;synth.height=h;hydra.o.forEach((o:any)=>o.resize(w,h));hydra.s.forEach((s:any)=>s.resize(w,h));hydra.regl._refresh();};
   return {
     canvas,
-    setNativeSource(canvas){if(native===canvas)return;native=canvas;synth.s5.init({src:canvas,dynamic:true});key='';},
+    setNativeSource(canvas){if(native===canvas)return;native=canvas;synth.s5.init({src:canvas,dynamic:true},{premultiplyAlpha:true});key='';},
     reset(){for(const output of hydra.o){for(const framebuffer of output.fbos)hydra.regl.clear({framebuffer,color:[0,0,0,0]});output.pingPongIndex=0;}},
     apply(program){
       if(hydraReads(program,'v')&&!native)return 'Hydra: src(v) needs a connected native visual master.';

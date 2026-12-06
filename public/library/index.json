@@ -1532,9 +1532,33 @@
     "seed": 3181
   },
   {
+    "name": "Native · masks and layers",
+    "detail": "K moving aperture / D small phase differences / O black-layer transparency / independent audio at 0, 4, 8",
+    "file": "visuals/22-Native-masks-layers.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Native · one revolution",
     "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
     "file": "visuals/14-Native-rotation.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · phase motion",
+    "detail": "Carrier and modulator phase positions / p paths in radians / independent audio at 0, 4, 8",
+    "file": "visuals/21-Native-phase-motion.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · receiver chains",
+    "detail": "(material)K(mask)D(other)O0>1>0 / left-to-right processing / independent audio at 0, 4, 8",
+    "file": "visuals/23-Native-receiver-chains.syn",
     "category": "Visuals",
     "loop": false,
     "seed": 3181
@@ -1744,6 +1768,33 @@
     "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn",
     "category": "Pieces",
     "group": "1953-1954 Karlheinz Stockhausen Elektronische Studien",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · ejemplos de Wishart",
+    "detail": "41 ejemplos de Sound Composition (2012) / párrafos, frases, metamorfosis / solo local",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-ejemplos-Wishart.syn",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · genoma",
+    "detail": "0,2 s de vidrio / 348 wavesets / solo local",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genoma.syn",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · sala de escucha",
+    "detail": "23 renders del prototipo W / secciones navegables / solo local",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-sala-de-escucha.syn",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
     "loop": false,
     "seed": 3181
   },

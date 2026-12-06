@@ -25,7 +25,7 @@ import {mapMidiTemplate} from '../src/core/midi-fields';
 test('field templates map note/velocity and invert inside their domain',()=>{
  const inverted=compile("instA=sm1.n!vm1.v!\ninstA").midiInstruments![0];
  const mapped=mapMidiTemplate(inverted.events[0],inverted.fields,60,127,1,emptyMidiState());
- assert.equal(mapped.freq.start,67);
+ assert.ok(Math.abs(mapped.freq.start - 440*2**((67-69)/12)) < 1e-9);
  assert.equal(mapped.volume.start,0);
 });
 
@@ -45,4 +45,11 @@ test('CC, bend, channel and program fields read the live MIDI state',()=>{
  assert.equal(midiFieldValue('B',60,100,1,state),8192);
  assert.equal(midiFieldValue('p',60,100,1,state),7);
  assert.equal(midiFieldValue('A',60,100,1,state),127);
+});
+
+test('compact m1n still maps MIDI note 69 to 440 Hz',()=>{
+ const instrument=compile("instA=sm1nvm1v\ninstA").midiInstruments![0];
+ const mapped=mapMidiTemplate(instrument.events[0],instrument.fields,69,127,1,emptyMidiState());
+ assert.ok(Math.abs(mapped.freq.start-440)<1e-9);
+ assert.ok(Math.abs(mapped.volume.start-9)<1e-9);
 });

@@ -10,13 +10,13 @@ await withBrowser(async({evaluate,send,frameBytes,errors,url})=>{
   const host=document.createElement('div');document.body.append(host);const plain=compile("v[p.07x.2y-.4v6'4]");
   const wired=compile("v[p.07x.2y-.4v6'4] h[src(v).out()]");const input=new NativeVisualTexture(128);input.render(plain.visual,0,3181);
   const master=new NativeVisualMaster(128,host);await master.prepare(wired);master.renderFrame(wired,0,30);
-  const copy=document.createElement('canvas');copy.width=copy.height=128;const ctx=copy.getContext('2d');ctx.drawImage(input.canvas,0,0);const a=ctx.getImageData(0,0,128,128).data;ctx.drawImage(master.canvas,0,0);const b=ctx.getImageData(0,0,128,128).data;
+  const copy=document.createElement('canvas');copy.width=copy.height=128;const ctx=copy.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(input.canvas,0,0);const a=ctx.getImageData(0,0,128,128).data;ctx.fillStyle='#000';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(master.canvas,0,0);const b=ctx.getImageData(0,0,128,128).data;
   let identityError=0,identityPeak=0,identityTotal=0,weightA=0,weightB=0,ax=0,ay=0,bx=0,by=0;
   for(let i=0;i<a.length;i+=4){const difference=Math.abs(a[i]-b[i]);identityError=Math.max(identityError,difference);identityTotal+=difference;identityPeak=Math.max(identityPeak,b[i]);const x=(i/4)%128,y=Math.floor(i/4/128);weightA+=a[i];weightB+=b[i];ax+=a[i]*x;ay+=a[i]*y;bx+=b[i]*x;by+=b[i]*y;}
   const identityMeanError=identityTotal/(128*128),centroidDifference=Math.hypot(ax/weightA-bx/weightB,ay/weightA-by/weightB);
   const score=compile(${JSON.stringify(seed)});await master.prepare(score);for(let i=0;i<=60;i++)master.renderFrame(score,i,30);
-  const sequential=master.canvas.toDataURL();ctx.drawImage(master.canvas,0,0);const pixels=ctx.getImageData(0,0,128,128).data;let feedbackPeak=0;for(let i=0;i<pixels.length;i+=4)feedbackPeak=Math.max(feedbackPeak,pixels[i]);
-  input.render(score.visual,2,score.seed);ctx.drawImage(input.canvas,0,0);const raw=ctx.getImageData(0,0,128,128).data;let nativePeak=0;for(let i=0;i<raw.length;i+=4)nativePeak=Math.max(nativePeak,raw[i]);
+  const sequential=master.canvas.toDataURL();ctx.fillStyle='#000';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(master.canvas,0,0);const pixels=ctx.getImageData(0,0,128,128).data;let feedbackPeak=0;for(let i=0;i<pixels.length;i+=4)feedbackPeak=Math.max(feedbackPeak,pixels[i]);
+  input.render(score.visual,2,score.seed);ctx.fillStyle='#000';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(input.canvas,0,0);const raw=ctx.getImageData(0,0,128,128).data;let nativePeak=0;for(let i=0;i<raw.length;i+=4)nativePeak=Math.max(nativePeak,raw[i]);
   const first=master.render(score,1,30,3);let result=first;while(!result.ready)result=master.render(score,1,30,3);while(!(result=master.render(score,2,30,8)).ready){}
   const replayEqual=master.canvas.toDataURL()===sequential;master.render(score,2,30,8);const pausedEqual=master.canvas.toDataURL()===sequential;
   master.dispose();input.dispose();host.remove();return {identityError,identityMeanError,centroidDifference,identityPeak,feedbackPeak,nativePeak,replayEqual,pausedEqual,boundedFirstFrame:first.frame};
@@ -37,7 +37,7 @@ await withBrowser(async({evaluate,send,frameBytes,errors,url})=>{
   const {HydraLayer}=await import('/src/visuals/hydra-layer.ts'),{parseHydra}=await import('/src/core/hydra.ts');
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;width:256px;height:256px';document.body.append(host);const fold=document.createElement('canvas');fold.width=fold.height=32;const layer=new HydraLayer(host,fold),program=parseHydra('src(v).out()');
   const copy=document.createElement('canvas');copy.width=copy.height=128;const ctx=copy.getContext('2d');let peak=0;
-  for(let i=0;i<100&&peak<50;i++){layer.apply(program);layer.frame(1,1000/60,120);await new Promise(r=>setTimeout(r,20));const canvas=layer.frameElement.contentDocument?.querySelector('canvas');if(canvas){ctx.clearRect(0,0,128,128);ctx.drawImage(canvas,0,0,128,128);const pixels=ctx.getImageData(0,0,128,128).data;for(let k=0;k<pixels.length;k+=4)peak=Math.max(peak,pixels[k]);}}
+  for(let i=0;i<100&&peak<50;i++){layer.apply(program);layer.frame(1,1000/60,120);await new Promise(r=>setTimeout(r,20));const canvas=layer.frameElement.contentDocument?.querySelector('canvas');if(canvas){ctx.clearRect(0,0,128,128);ctx.fillStyle='#000';ctx.fillRect(0,0,copy.width,copy.height);ctx.drawImage(canvas,0,0,128,128);const pixels=ctx.getImageData(0,0,128,128).data;for(let k=0;k<pixels.length;k+=4)peak=Math.max(peak,pixels[k]);}}
   const failure=layer.failure;layer.dispose();host.remove();return {peak,failure};
  })()`);assert.ok(foldSource.peak>=50,JSON.stringify(foldSource));assert.equal(foldSource.failure,'');
  await send('Emulation.setDeviceMetricsOverride',{width:380,height:740,deviceScaleFactor:1,mobile:true});await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');

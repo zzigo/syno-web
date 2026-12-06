@@ -1,0 +1,19 @@
+!t[Native · phase motion]
+spk5.1
+# p is phase position in radians. Paths use the complete event duration.
+# Before : it belongs to the carrier; after : it belongs to the modulator.
+# Geometry remains fixed. Audio is independent, with cues at 0, 4 and 8 s.
+;<Carrier phase>
+v[s12p0>6.2831853072:s3p0i3v4'4]
+s880'0.04v2.4>0e0
+s110:s27.5i0>3v0>2>0'4e0
+;<Modulator phase>
+v[s12p0:s3p0>6.2831853072i3v4'4]
+s660'0.04v2.4>0e0
+s110:s27.5i3>6v0>2>0'4e0
+;<Relative motion>
+v[s12p0>6.2831853072>0:s3p0>-6.2831853072>0i3v4'4]
+s440'0.04v2.4>0e0
+s110:s27.5i6>0v0>2>0'4e0
+# For the same native field sent to audio, add ! after its carrier s.
+# Example: v[s!120p0>6.2831853072:s30p0>-6.2831853072i3v2'4]

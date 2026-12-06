@@ -3206,7 +3206,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const fields=n.events.map(e=>({...e,t:e.t+base}));(result.visual??=[]).push(...fields);
         for(const field of fields)if(field.audio){
           const range={from:field.from,to:field.to};
-          result.events.push({...range,id:result.events.length,t:field.t,dur:field.dur,wave:field.wave,freq:field.frequency,volume:field.volume,index:field.index,pan:{start:0,end:0,duration:0},envelope:'off',reverb:0,modulation:field.modulator?.frequency,traces:[range],visualField:{wave:field.wave,modulatorWave:field.modulator?.wave,age:0}});
+          result.events.push({...range,id:result.events.length,t:field.t,dur:field.dur,wave:field.wave,freq:field.frequency,volume:field.volume,index:field.index,pan:{start:0,end:0,duration:0},envelope:'off',reverb:0,modulation:field.modulator?.frequency,traces:[range],visualField:{wave:field.wave,modulatorWave:field.modulator?.wave,...(field.phase?{phase:field.phase}:{}),...(field.modulator?.phase?{modPhase:field.modulator.phase}:{}),age:0}});
         }
         finish=Math.max(finish,base+n.duration);continue;
       }

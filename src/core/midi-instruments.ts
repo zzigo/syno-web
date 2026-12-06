@@ -74,7 +74,7 @@ export function extractMidiInstrumentSources(source: string): ExtractedMidiSourc
       if(field==='v'||field==='V')velocityFromKey=true;
       if(field==='g')gateFromKey=true;
       const value=sentinel(contextAt(line,offset),fields.length,token.length);
-      fields.push({sentinel:Number(value),field,invert});
+      fields.push({sentinel:Number(value),field,invert,param:contextAt(line,offset)});
       return value.padEnd(token.length,'0').slice(0,token.length);
     });
     if(!fields.length||channel===undefined)return line;

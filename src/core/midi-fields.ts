@@ -10,6 +10,8 @@ export interface MidiFieldBinding {
   sentinel: number;
   field: MidiFieldName;
   invert: boolean;
+  /** Parameter context; .n becomes Hz only in a frequency position. */
+  param?: string;
 }
 
 export interface MidiState {
@@ -62,8 +64,11 @@ export function invertMidiField(field: MidiFieldName, value: number): number {
 export function mapMidiTemplate(template: NoteEvent, fields: MidiFieldBinding[], note: number, velocity: number, channel: number, state: MidiState): NoteEvent {
   const values = new Map<number, number>();
   for (const binding of fields) {
-    const value = midiFieldValue(binding.field, note, velocity, channel, state);
-    values.set(binding.sentinel, binding.invert ? invertMidiField(binding.field, value) : value);
+    let value = midiFieldValue(binding.field, note, velocity, channel, state);
+    if (binding.invert) value = invertMidiField(binding.field, value);
+    // A MIDI note is a pitch number; in a frequency position it must become Hz.
+    if (binding.param === 'freq' && binding.field === 'n') value = 440 * 2 ** ((value - 69) / 12);
+    values.set(binding.sentinel, value);
   }
   const mapValue = (value: number) => values.get(value) ?? value;
   const mapRamp = <T extends {start:number;end:number;points?:{value:number}[]}>(ramp:T):T => ({

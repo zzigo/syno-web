@@ -22,7 +22,7 @@ export interface PanRandom {start?:[number,number];end?:[number,number];sweep:bo
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
 export interface FmOperator {wave:TonalWave;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
 export interface NoteEvent extends Range {
-  visualField?:{wave:VisualEvent['wave'];modulatorWave?:VisualEvent['wave'];age?:number};
+  visualField?:{wave:VisualEvent['wave'];modulatorWave?:VisualEvent['wave'];phase?:Ramp;modPhase?:Ramp;age?:number};
   camMods?:import('./cam-signals').CamMod[];
   soli?: boolean;
   sample?:import('./sequences').SampleSpec;

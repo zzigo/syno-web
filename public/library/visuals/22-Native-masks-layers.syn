@@ -1,0 +1,28 @@
+!t[Native · masks and layers]
+spk5.1
+# Prefix spelling retained for comparison with Native · receiver chains.
+# K(material)(mask): mask luminance controls material coverage.
+# D(A)(B): absolute difference. O is opacity, independent of light level v.
+# Bodies share their process clock; all numeric paths use >.
+# Audio remains independent, synchronized at 0, 4 and 8 seconds.
+;<Moving aperture>
+v[
+ s2v.5'4
+ K(s12p0>6.2831853072:s3i2v6'4)(R0>180(b.35,1.8x.35v9'4))
+]
+s880'0.04v2.4>0e0
+s110:s27.5i0>3v0>2>0'4e0
+;<Small difference>
+v[
+ D(s18p0:s3i2v7'4)(s18p0>.6:s3i2v7'4)
+]
+s660'0.04v2.4>0e0
+s110:s27.5i3>6v0>2>0'4e0
+;<Black can be transparent>
+v[
+ s8p0>6.2831853072v6'4
+ # At O0 the black bar is invisible; at O1 it covers the background.
+ O0>1>0(R0>180(b.35,1.8x.35v0'4))
+]
+s440'0.04v2.4>0e0
+s110:s27.5i6>0v0>2>0'4e0

@@ -1,0 +1,25 @@
+!t[Native · receiver chains]
+spk5.1
+# Parenthesized material receives K mask, D difference and O opacity.
+# Suffixes attach directly and operate left to right; > remains a value path.
+# Each new suffix owns the full duration of its accumulated result.
+;<Aperture into opacity>
+v[
+ s2v.5'4
+ (s12p0>6.2831853072:s3i2v7'4)K(R0>180(b.35,1.8x.35v9'4))O0>1>0
+]
+s880'0.04v2.4>0e0
+s110:s27.5i0>3v0>2>0'4e0
+;<Difference as a message>
+v[
+ (s18p0:s3i2v7'4)D(s18p0>.6:s3i2v7'4)
+]
+s660'0.04v2.4>0e0
+s110:s27.5i3>6v0>2>0'4e0
+;<A branch has its own chain>
+v[
+ s2v.5'4
+ (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)O0>1>0
+]
+s440'0.04v2.4>0e0
+s110:s27.5i6>0v0>2>0'4e0

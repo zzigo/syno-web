@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {presets} from '../src/core/presets';
 
-test('Pieces shows two collapsible subfolders and the rest as direct entries',()=>{
+test('Pieces shows the current collapsible subfolders and the rest as direct entries',()=>{
   const pieces=presets.filter(preset=>preset.category==='Pieces');
   const groups=[...new Set(pieces.map(preset=>preset.group).filter(Boolean))].sort();
-  assert.deepEqual(groups,['1953-1954 Karlheinz Stockhausen Elektronische Studien','1977 John Chowning Stria']);
+  assert.deepEqual(groups,['1953-1954 Karlheinz Stockhausen Elektronische Studien','1977 John Chowning Stria','2002 Trevor Wishart Imago']);
 
   const stria=pieces.filter(preset=>preset.group==='1977 John Chowning Stria');
   assert.equal(stria.length,11);

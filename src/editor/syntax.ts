@@ -558,7 +558,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     for(const match of source.slice(visual.from,visual.to).matchAll(/#[^\n]*|\$[A-Za-z_][A-Za-z_0-9]*|[a-z_][A-Za-z_]+[0-9]*|[A-Za-z]|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
       const from=visual.from+match.index!,to=from+match[0].length,token=match[0];
       if(to<=fromOffset||from>=toOffset)continue;
-      const cls=from===visual.from?'message':token[0]==='#'?'comment':token[0]==='$'?'hydra-signal':token==='!'?'audio-send':token===':'?'phase-modulation':token==="'"?'timeshift':/^[\d.]/.test(token)?'number':/^[A-Z]$/.test(token)?'process':/^[staqnpb]$/.test(token)?'atom':token==='v'?'intensity':/^[a-z]$/.test(token)?'modifier':/^[a-z_]/.test(token)?'name':'punctuation';
+      const cls=from===visual.from?'message':token[0]==='#'?'comment':token[0]==='$'?'hydra-signal':token==='!'?'audio-send':token===':'?'phase-modulation':token==='p'&&/(?:^|[\s([;])(?:\d+(?:\.\d*)?|\.\d+)?[sn]!?[^\s()[\];]*$/.test(source.slice(visual.from+2,from))?'modifier':token==="'"?'timeshift':/^[\d.]/.test(token)?'number':/^[A-Z]$/.test(token)?'process':/^[staqnpb]$/.test(token)?'atom':token==='v'?'intensity':/^[a-z]$/.test(token)?'modifier':/^[a-z_]/.test(token)?'name':'punctuation';
       visualSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:'syno-'+cls});
     }
   }

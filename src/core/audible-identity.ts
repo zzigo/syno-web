@@ -15,7 +15,7 @@ const ramp=(value:Ramp|undefined,decimals=1)=>{
 export function audibleIdentity(event:NoteEvent,processing?:unknown){
  const graph=processing as {feedback?:Record<string,unknown>;outputBus?:unknown}|undefined;
  const feedback=graph?.feedback?JSON.parse(JSON.stringify(graph.feedback,(_k,v)=>typeof v==='number'?Number(formatDomainNumber(v,4)):v)):undefined;
- const identity={t:event.t,dur:event.dur,wave:event.wave,freq:ramp(event.freq),pan:ramp(event.pan,2),envelope:event.envelope,
+ const identity={visualField:event.visualField,t:event.t,dur:event.dur,wave:event.wave,freq:ramp(event.freq),pan:ramp(event.pan,2),envelope:event.envelope,
   filter:ramp(event.filter),filterType:event.filterType,filterQ:event.filterQ,vowels:event.vowels,
   delay:ramp(event.delay,4),chop:event.chopRamp?ramp(event.chopRamp):event.chop,
   reverb:event.reverbRamp?ramp(event.reverbRamp):event.reverb,roomSize:event.roomSize,

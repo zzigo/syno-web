@@ -1,0 +1,10 @@
+!t[Imago 2002 · genoma]
+# El genoma: el choque de Imago, 0,089 s (Wishart, Sound Composition, ejemplo 1), tomado de ...et ainsi de suite... (Harrison, 1992).
+# Parciales 1762 y 1861 Hz (casi iguales en nivel), 3120 y 3356 Hz; 223 wavesets.
+# Solo local: el fragmento vive en output/imago-2002/ y no se publica.
+# Propuesta futura: W(vasos) analiza estos 0,089 s en wavesets y los hace evolucionar.
+
+(s["/output/imago-2002/clink-wishart-0.089s.wav"]v9'0.6)4
+;
+# dos choques superpuestos a 0,3 s: el comienzo de una textura
+s["/output/imago-2002/clink-wishart-0.089s.wav"]v9'1 0.3s["/output/imago-2002/clink-wishart-0.089s.wav"]v7'1

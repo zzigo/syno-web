@@ -1,6 +1,6 @@
 # Native visual fields and dome preview
 
-Status: the first executable field layer is available in the local dev. S/M/R cover the first geometric processes; further perceptual process glyphs remain open. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it does not yet implement those perceptual processes or a model of observer physiology.
+Status: the first executable field layer is available in the local dev. S/M/R cover geometric processes; K/D/O add masks, difference and opacity. Further perceptual processes remain open. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it implements image procedures for such studies, without a model of observer physiology.
 
 ## Executable grammar
 
@@ -13,11 +13,31 @@ A statement-level `v[...]` opens the native visual domain, with its own plum/pin
 - `s12`: a sinusoidal field, twelve cycles across the horizontal 180-degree angular coordinate. The field evaluates hemisphere directions, rather than stretching an ordinary square image over the dome.
 - `n16`: seeded spatial noise in the same phase coordinate; no advancing random clock.
 - `:s3` or `:n3`: spatial phase modulation. `i` is depth in radians, default 1. `i0` restores the carrier exactly.
+- `p0>6.2831853072`: phase position in radians. Before `:` it belongs to the carrier; after `:` it belongs to the modulator. Default zero, bounds ±36000; signed paths use the full event duration. At statement start, `p.02` still draws a point.
 - `v0>6>0`: linear image level on a 0–9 scale. Values joined with `>` form evenly spaced linear waypoints across the event duration. Multiple fields add, then clip to display range.
 - `'16`: duration in seconds, default 10. Frequency range is 0.001–512; index 0–32; duration 0.001–86400 seconds. Limits do not guarantee spatial resolvability at every output resolution.
 - Whitespace separates concurrent fields. An onset prefix offsets a field (`.5s12`); `;` inside a block advances to the latest field end. At score level, the ordinary `;` clock includes visual duration alongside sound duration. Use whitespace between score-level actions.
 
 The field layer supports s/n, one spatial phase modulator, numeric paths, onset and duration; S/M/R and p/b add scoped geometry and localized marks. It rejects unsupported operators rather than silently ignoring them. Analytic controls, named visual functions, phase velocity, colour and further perceptual procedures remain future work. There is no automatic temporal flicker. The shader attenuates unresolved phase detail using screen-space derivatives; this is an image filter, not a calibrated optical model.
+
+## Carrier and modulator phase paths
+
+```syn
+# Carrier phase moves; the modulator phase stays fixed.
+v[s12p0>6.2831853072:s3p0i3v4'4]
+# Modulator phase moves; the carrier phase stays fixed.
+v[s12p0:s3p0>6.2831853072i3v4'4]
+# Independent paths move in opposite directions, then return.
+v[s12p0>6.2831853072>0:s3p0>-6.2831853072>0i3v4'4]
+```
+
+Phase is an authored position, not a new velocity operator. Existing `>` paths interpolate 2–16 positions evenly across the event duration. No implicit wrap or shortest-angle interpolation occurs: a sine path from 0 to 2π makes a full cycle, while 2π to 0 reverses it. Seeded noise accepts phase offsets too, but has no corresponding 2π period. Changing phase does not move the spectator, rotate geometry or change spatial frequency or PM depth.
+
+The signed generator equation is `wave(2π*f*q + carrierPhase + i*modWave(2π*fm*q + modulatorPhase))`. `i0` restores the carrier with its authored phase, regardless of modulator phase. The shader uses spatial q; marked audio uses elapsed event seconds at sample rate. With `!`, both phase paths are sent to the same native AudioWorklet; changing phase over time therefore also changes the audio's instantaneous frequency. This is additive phase synthesis, without a separate pitch mapping or velocity control. Selected-section audition preserves phase-path age, and live phase edits use the existing automation update mechanism.
+
+`p` is a field modifier after an s/n generator, and a localized point atom at the start of a visual expression. Its highlight and contextual help distinguish these roles. Audio pan `p` outside v[] is unchanged. A field accepts one carrier p before its colon and one modulator p after it; repeated p on the same generator is rejected.
+
+Library → Visuals → **Native · phase motion** has three four-second sections: carrier phase, modulator phase and relative motion. Spatial frequencies, depth and level stay fixed. Independent sounds mark seconds 0/4/8; uncommenting or writing a marked field is a deliberate alternative. `tests/native-phase.test.ts` and `node tools/fulldome/verify-native-phase.mjs` check phase binding, sine periodicity, zero-depth equivalence, actual GPU paths, audio-rate worklet samples, selected-section phase continuity, musical edit identity and the browser study.
 
 ## Scoped geometry: S, M and R
 
@@ -54,6 +74,56 @@ v[
 The moving inner bar makes six turns in six seconds. At seconds 1, 3 and 5 it is aligned with a brief outer bar in the front direction. Durations may use a literal fraction of seconds: '1/60 is one sixtieth of a second. At 60 fps each of these frame-aligned flashes occupies exactly one exported frame; at 30 fps the display timing differs. Frame export uses half-open event gates with a 1 ns numerical tolerance at boundaries. The positions are objectively aligned; the implementation does not draw an artificial lag or guarantee an observer's response.
 
 Library → Visuals contains cyclic symmetry, symmetry lost and recovered, one revolution, and flash-lag alignment studies. The flash-lag study is a silent baseline with spk5.1 for access to the existing exporter. Use WORLD → E with PNG selected at 60 fps, then inspect the exported frames at 0.983 / 1.000 / 1.017 s. The CLI requires --fps 60 explicitly for this study. Physical audiovisual timing and projection appearance remain venue-dependent.
+
+## Composition: masks, difference and opacity
+
+Receiver notation is the preferred writing form. A parenthesized body produces a result, then attached K/D/O suffixes process it from left to right:
+
+```syn
+v[
+ (s12p0>6.2831853072:s3i2v6'8)K(R0>180(b.35,1.8x.35v9'8))O0>1>0
+]
+```
+
+`(A)K(B)D(C)O.5` has the same image tree and clocks as the compatible prefix form `O.5(D(K(A)(B))(C))`, with A/B/C denoting visual bodies. K/D take one additional parenthesized body; O takes its amount only, default 1. K/D amounts also default to 1. A branch can contain another chain, for example `(A)K((B)D(C))`. Prefix geometry remains available inside the receiver or a branch; wrap its result explicitly to process it, as in `(R0>90(s12'8))O.5`.
+
+Attach the suffix directly to the receiver's closing parenthesis. Whitespace ends a chain and starts another expression: `(A) K(B)(C)` is an independent A followed by a prefix mask of B and C. Separate independent bodies with whitespace or a semicolon. `>` remains a value path, and semicolons retain their temporal meaning. Plain parentheses group a body and its local clock without creating an extra layer or adding a process. Up to 32 nested body delimiters are accepted, while the existing semantic limit remains eight geometry/composition operations along any branch, including chained operations.
+
+Each suffix owns the duration of the result accumulated so far. An earlier process keeps its original clock:
+
+```syn
+# Opacity spans the four-second result of the mask.
+v[(s12'2)K(s3'4)O0>1]
+# Opacity spans the original two-second receiver, before applying the mask.
+v[(s12'2)O0>1K(s3'4)]
+```
+
+Both examples last four seconds. At second 1, their opacity amounts are respectively 0.25 and 0.5; the later mask does not stretch the earlier opacity path. Onsets, local semicolons, selected-section ages and explicit child audio sends preserve these clocks. No JavaScript execution or object interpreter is introduced: receiver and prefix spellings compile to the same bounded native composition graph.
+
+Library → Visuals → **Native · receiver chains** is a twelve-second study with independent audio cues at 0/4/8. **Native · masks and layers** retains the prefix spelling for comparison. `tests/native-chain.test.ts` checks algebraic equivalence, left association, branch chains, distinct before/after clocks, lexical isolation and bounds. `node tools/fulldome/verify-native-chain.mjs` compares real GPU pixels and six-channel audio for equivalent prefix/receiver scores, verifies clock-dependent opacity and exports all 360 study frames.
+
+The prefix spelling remains supported:
+
+```syn
+v[
+ s2v.5'8
+ K(s12p0>6.2831853072:s3i2v6'8)(R0>180(b.35,1.8x.35v9'8))
+ O0>1>0(b.12,1.8v0'8)
+]
+v[D(s18v7'8)(s18p0>.6v7'8)]
+```
+
+- `K(material)(mask)` uses the second body's image level as continuous coverage for the first. White passes the material, black makes it transparent, and intermediate values give partial coverage. A moving mask has its own geometry, phase, marks and timing. Optional `K0>1(...) (...)` moves from unmasked material to the complete mask.
+- `D(A)(B)` forms the absolute difference of the two bodies. Identical opaque images produce opaque black. Small phase or frequency differences reveal their discrepancies. Optional `D0>1(...) (...)` moves from A to its difference with B.
+- `O0>1>0(material)` controls opacity from 0 to 1 independently of `v`. At opacity zero, a black layer reveals the earlier image; at one it covers it with black. Default O amount is 1. The same alpha semantics apply to marks and complete nested compositions.
+
+The two bodies of K/D start at the same process origin. The process clock spans the later end of either body, including delayed children and each body's local semicolons. All amount paths use the existing 2–16-point `>` interpolation across that complete duration. Onset prefixes and selected-section audition retain the process age. An inactive branch is transparent: a fully active K needs both material and mask to show an image. All geometry and composition scopes share the eight-level nesting limit. Mask leaves count toward the existing sixteen simultaneous elements and 256-per-block bounds.
+
+Ordinary sibling fields retain their additive/clipped behavior. K/D/O form layers and composite over earlier siblings in written order. Inside each body, the same rule applies recursively. Internally the GPU carries premultiplied image level and alpha; additive coverage is clipped to one, difference uses the union of the bodies' coverage, and masks use the mask's premultiplied level. Transparency survives the native resource and `src(v)` upload; the final circular domemaster is composited over black. The export PNG/MP4 are delivery masters, not transparent intermediate assets.
+
+These are visual composition operations. They do not scale, multiply, mask or subtract audio. Explicit `!` sends on child fields retain their existing synthesis and timing; edits to K/D/O header amounts preserve musical identity. A marked mask field remains a musical generator, so edits to its own synthesis controls still update audio. Shared duration changes still affect the score clock. A future signed product operator would require its own audio contract; no ring-modulation or displacement operator is allocated by this implementation.
+
+Library → Visuals → **Native · masks and layers** is a twelve-second audiovisual study: moving aperture, small phase difference, then a black layer with changing opacity. Independent sounds enter at 0/4/8 seconds. `tests/native-composition.test.ts` checks layer algebra, body clocks, nesting, bounds, selected playback and audio isolation. `node tools/fulldome/verify-native-composition.mjs` checks actual RGBA pixels, transparent versus opaque black, native→Hydra alpha continuity, shader-program reuse/disposal, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
 
 ## Sending a generator to audio
 
