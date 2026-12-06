@@ -52,7 +52,7 @@ function renderFrame(index:number){
  if(index!==nextFrame)throw Error(`Sequential render required: expected ${nextFrame}, got ${index}. Reload to restart feedback.`);
  time=frameTime(index,options);
  if(native)native.renderFrame(score,index,options.fps);else{const cue=activeHydraCue(score.hydra,time)!;const failure=renderer!.apply(cue.program);if(failure)throw Error(failure);renderer!.frame(time,1000/options.fps,score.tempos?.[0]?.bpm??120);}
- const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();ctx.drawImage(native?.canvas??renderer!.canvas,0,0);
+ const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);if(native)ctx.drawImage(native.canvas,0,0);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();if(!native)ctx.drawImage(renderer!.canvas,0,0);
  if(options.diagnostic)diagnostic(ctx,index);ctx.restore();nextFrame++;
  return canvas.toDataURL('image/png').split(',')[1];
 }

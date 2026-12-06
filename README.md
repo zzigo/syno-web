@@ -1272,7 +1272,7 @@ ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses 
 <details>
 <summary>MIDI IN · channels (planned) · arp from a note (executable)</summary>
 
-<div class="eyebrow">LIVE KEYBOARD PLANNED · ARP EXECUTABLE</div><h3>MIDI IN</h3><p>The live keyboard path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>) is still a design: nothing there listens yet. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+<div class="eyebrow">LIVE SINE · NOTE FIELDS PLANNED</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) and instrument templates (<code>instA=sm1nvm1v</code>) are still planned. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
 # MIDI inputs · !mlist
 # 1 · Klais
 # /MIDI inputs
@@ -1296,19 +1296,19 @@ s[n 1 2 3 4]'n1                  one whole note for the phrase</pre><p><b>:</b> 
 <details>
 <summary>Input + MIDI · one page for both signal paths</summary>
 
-<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today; the live MIDI path (<code>!mlist</code>, <code>!mdev</code>, <code>m1…m16</code>, fields <code>m1n/m1v/m1g</code>) is planned and marked so in its own section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
+<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today. The MIDI input has <code>!mlist</code> comments, <code>!mdev</code> selection and a live <code>m1…m16</code> default sine; the fields <code>m1n/m1v/m1g</code> and instrument templates are planned and marked so in their section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
 ih3r3v3e0'30                     a mic or line input, chopped and reverberated
 
 instA=sm1nvm1v                  planned MIDI instrument: sine, note and velocity from the key
 instA'arp7'/2)3                 executable when instA is a written sound</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. While the MIDI path is not implemented, the same instrument can be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
 i2'8                            channel 2 (a second channel, not a second device)
-!i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · planned</h3><pre>!mlist                          list MIDI input devices when evaluated
+!i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · live m1, fields planned</h3><pre>!mlist                          list MIDI input devices when evaluated
 !mdev=1                         select device 1 (or "name")
 m1n  m1v  m1g                   note, velocity, gate of channel 1
 instA=sm1nvm1v                  sine at the note, volume from velocity
 'arp                            tap: the note, repeated
 'arp7'/2)3                      fifths as echoes, half the parent each
-s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> writes the inputs as <code>#</code> comments under the command and <code>!mdev</code> selects one. The MIDI note path (<code>m1…m16</code> and its field suffixes) is still planned, but the arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
+s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> writes the inputs as <code>#</code> comments under the command and <code>!mdev</code> selects one. <code>m1…m16</code> play the default sine live; the field suffixes and instrument templates are still planned. The arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
 
 </details>
 
@@ -1412,6 +1412,14 @@ chorus</pre><p>A single zero-argument named call between top-level section separ
 <summary>Native visual geometry · S M R · marks and flash-lag</summary>
 
 <h3>Native visual geometry · S M R</h3><p>Inside v[], S6(...) gives cyclic symmetry, M90(...) mirrors across the vertical master axis, and R0&gt;360(...) rotates counterclockwise around the zenith. Scopes nest and share a clock across delayed children. Optional i0&gt;1&gt;0 on S/M headers interpolates original and folded coordinates; field i remains phase depth. Geometry never multiplies s! audio sends.</p><pre>v[S6(R0&gt;120(p.025x.5v6'12))]</pre><p>p.025 is a point radius; b.025,.12 is full bar width,height. x/y use the unit-radius master disc, y up and front at the lower rim. Marks accept numeric paths, v and onset/duration; they do not send audio. A fractional duration such as apostrophe 1/60 is seconds. WORLD offers 30/60 fps and stopped −/+ frame steps.</p><p>Library → Native · flash-lag alignment is a silent, six-second study with a moving inner bar and objectively aligned one-frame outer flashes at 1, 3 and 5 seconds. Use 60 fps, scrub to 1.000 s and step through adjacent frames. Export carries the selected fps; CLI renders need --fps 60. The study implements the stimulus and does not guarantee a perceptual effect.</p>
+
+</details>
+
+<details>
+<summary>Native visual wiring · src(v) · Hydra feedback</summary>
+
+<h3>Native visual wiring · src(v)</h3><p>v[] is a generated source; src(v) inside h[] feeds it to Hydra. The processed circular master appears in WORLD Dome/Master and is exported. Existing FOLD Hydra also accepts src(v). Native audio sends remain independent.</p><pre>v[R-90&gt;630(p.025x.35v4'8)]
+h[src(o0).scale(1.012).rotate(.018).color(.97,.97,.97,1).add(src(v),1).out(o0)]</pre><p>src(o0) is a previous-image return. Gain, scale and rotation apply once per frame at the selected fps. Arbitrary-second video delay and native d/g syntax remain future work. WORLD reconstructs feedback from zero on seek, source/seed/fps changes and cycle restarts; paused frames hold history. Save PNG waits while Rebuilding feedback.</p><p>WORLD/export replay accepts self-contained material and $t/$b/$c/$s. Record other live inputs first; the established !vh/FOLD live view retains its existing signals. Library → Native · Hydra wire, Hydra feedback orbit and feedback after the seed provide examples. Scalar h chopper support inside v[] is still pending and is separate from the h[] Hydra domain.</p>
 
 </details>
 <!-- SYNO_HELP_END -->

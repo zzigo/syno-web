@@ -168,11 +168,11 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'title';text:string}
   | { kind: 'sound'; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];wet?:Setting;durationControl?:ControlExpr;durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
-  | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
+  | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;midiIn?:number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
   | { kind: 'view'; mode: VisualMode }
   | {kind:'visual';events:VisualEvent[];duration:number}
-  | { kind: 'hydra'; program: HydraProgram; mutation?: MutationRegion }
+  | { kind: 'hydra'; program: HydraProgram; duration?:number;memory?:'carry'|'reset';transition?:number;mutation?: MutationRegion }
   | { kind: 'world'; world: World }
   | { kind: 'director'; prompt: string }
   | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
@@ -1428,6 +1428,11 @@ class Reader {
         if(!hasAgent&&this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective();directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;}
         const mutation:MutationRegion|undefined=hasAgent?{from:0,to:this.text.length,algorithm:';',agent:true,target:'form',...(directive?{directive}:{}),...(maxExpressions?{maxExpressions}:{}),...(interval?{interval}:{}),locus:{from,to:this.p},...(name?{seedText:name}:{})}:undefined;
         nodes.push({kind:'section',wait,...(name?{name}:{}),...(mutation?{mutation}:{}),from,to:this.p});
+      }else if(ch==='m'&&depth===0&&/^m\d{1,2}(?=\s|;|$)/.test(this.text.slice(this.p))){
+        const channel=Number(this.text.slice(this.p).match(/^m(\d{1,2})/)![1]);
+        if(channel<1||channel>16)this.error('MIDI channels are 1–16.');
+        this.p+=this.text.slice(this.p).match(/^m\d{1,2}/)![0].length;
+        nodes.push({kind:'config',midiIn:channel,from,to:this.p});
       }else if(ch==='!'){
         this.p++;
         if(this.peek()==='&'){
@@ -1656,7 +1661,14 @@ class Reader {
         let agent=!!range.agent,directive=range.directive;
         if(this.peek()==='&'){agent=true;this.p++;directive=this.readAgentDirective().directive??directive;}
         const mutation:MutationRegion|undefined=agent?{from:bodyFrom,to:bodyTo,algorithm:'h',agent:true,target:'hydra',...(directive?{directive}:{}),locus:{from,to:this.p}}:undefined;
-        nodes.push({kind:'hydra',program:program!,...(mutation?{mutation}:{}),from,to:this.p});
+        let duration:number|undefined,memory:'carry'|'reset'|undefined,transition:number|undefined;
+        if(this.peek()==="'"){this.p++;duration=this.time();if(duration<.001)this.error('A Hydra scene needs a positive duration.');}
+        if(duration!==undefined&&this.peek()==='m'){
+          this.p++;const mode=this.number(true);if(mode!==0&&mode!==1)this.error('Scene memory is m0 (reset), m1 (carry), or m0>1\'seconds (crossfade).');
+          memory=mode===0?'reset':'carry';
+          if(this.peek()==='>'){this.p++;if(mode!==0||this.number(true)!==1||this.peek()!=="'")this.error('A scene crossfade is m0>1\'seconds.');this.p++;transition=this.time();if(transition<.001||transition>duration)this.error('A crossfade must be positive and fit inside its scene.');}
+        }
+        nodes.push({kind:'hydra',program:program!,...(duration!==undefined?{duration}:{}),...(memory?{memory}:{}),...(transition!==undefined?{transition}:{}),...(mutation?{mutation}:{}),from,to:this.p});
       } else if (ch === '(') {
         const groupBodyFrom=++this.p; const children = this.nodes(')', depth + 1);
         if (this.peek() !== ')') this.error('Missing closing parenthesis.');
@@ -3073,7 +3085,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,stop);continue;
       }
       if(n.kind==='cond'){const evStart=result.events.length,fbStart=result.feedback.length,stop=emit(n.nodes,base,args,call,depth+1,isSoli,defaultDuration);applyConditionalSpecs(evStart,fbStart,n.conditionals,args,true,n);finish=Math.max(finish,stop);continue;}
-      if(n.kind==='config'){if(n.worldRenderer)result.worldRenderer=n.worldRenderer;if(n.monitor)result.monitor=true;if(n.midiList)result.midiList=true;if(n.midiDevice!==undefined)result.midiDevice=n.midiDevice;if(n.agentConfig)result.agentConfig={...result.agentConfig,...n.agentConfig};if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
+      if(n.kind==='config'){if(n.worldRenderer)result.worldRenderer=n.worldRenderer;if(n.monitor)result.monitor=true;if(n.midiList)result.midiList=true;if(n.midiDevice!==undefined)result.midiDevice=n.midiDevice;if(n.midiIn){result.midiChannels=[...(result.midiChannels??[]),n.midiIn];}if(n.agentConfig)result.agentConfig={...result.agentConfig,...n.agentConfig};if(n.bpm)(result.tempos??=[]).push({bpm:n.bpm,t:base,from:n.from,to:n.to});if(n.input)inputGains[n.input.channel]=n.input.gain;if(n.mode)sequenceMode=n.mode;if(n.tuning)tuning=n.tuning;if(n.root!==undefined){const value=typeof n.root==='number'?n.root:args[n.root.parameter];if(!Number.isFinite(value)||value<20||value>12000)fail(n,'Root argument o must be 20–12000 Hz.');root=value;}if(n.map)map=n.map;if(n.walk)walk=n.walk;continue;}
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
         const busControl=activeControl;
@@ -3197,7 +3209,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         }
         finish=Math.max(finish,base+n.duration);continue;
       }
-      if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
+      if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to,...(n.duration!==undefined?{dur:n.duration}:{}),...(n.memory?{memory:n.memory}:{}),...(n.transition!==undefined?{transition:n.transition}:{})});if(n.duration!==undefined)finish=Math.max(finish,base+n.duration);continue;}
       if (n.kind === 'definition') {defs.set(n.name,{...n,soli:isSoli});if(n.control)controls.set(n.name,n.control);if(n.scalar?.kind==='number')constants.set(n.name,n.scalar.value);continue;}
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; if(n.operator==='B')boids=n.boids??{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}; }
@@ -4120,8 +4132,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
       if(result.events.reduce((sum,e)=>sum+Math.ceil((e.durationRange?.[1]??e.dur)/result.period!),0)>48)fail({from:0,to:source.length},'Recurring overlap exceeds 48 voices.');
     }
-    if (!result.events.length && !allowSilence && !result.world && !result.visual?.length) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
+    if (!result.events.length && !allowSilence && !result.world && !result.visual?.length && !result.hydra?.some(c=>c.dur!==undefined)) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
     if(result.hydra?.some(c=>hydraReads(c.program,'v'))&&!result.visual?.length)throw new SyntaxIssue(0,Math.min(1,source.length),'src(v) needs native v[] material in the same score.');
+    for(let i=0;i<(result.hydra?.length??0);i++){const cue=result.hydra![i],next=result.hydra![i+1];if(cue.transition&&next&&next.t<cue.t+cue.transition-1e-9)throw new SyntaxIssue(next.from,next.to,'Finish the scene crossfade before entering another Hydra cue.');}
     const visualBounds=(result.visual??[]).flatMap(e=>[{t:e.t,d:1},{t:e.t+e.dur,d:-1}]).sort((a,b)=>a.t-b.t||a.d-b.d);let visualCount=0;for(const b of visualBounds){visualCount+=b.d;if(visualCount>16)throw new SyntaxIssue(0,Math.min(1,source.length),'At most 16 simultaneous visual fields.');}
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}

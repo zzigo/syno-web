@@ -73,3 +73,43 @@ or expect the browser to block a remote URL until its host is added.
 ## Fulldome offline
 
 `domeGrating()` and `domeRings()` are native hemisphere sources. The dedicated `/fulldome.html` page and local frame-by-frame exporter support fixed scores, cleared feedback, and `$t/$b/$c/$s`. Existing live canvas capture is unchanged. See [fulldome.md](fulldome.md) for supported inputs, WAV compatibility and limitations. Keep these two sources in the catalogue when regenerating it.
+
+## Native visual wiring and feedback
+
+Implemented 2026-12-06: `src(v)` reads the generated native v[] master as a Hydra texture. It is an input, alongside src(fold) and external s0–s3; it cannot be an out() destination. The compiler requires v[] material in the same score. Internal s4/s5 indices are not exposed as source notation.
+
+```syn
+spk5.1
+v[R-90>630(p.025x.35v4'8)]
+h[
+ src(o0).scale(1.012).rotate(.018)
+ .color(.97,.97,.97,1)
+ .add(src(v),1).out(o0)
+]
+```
+
+The generated resource flows from native v[] into Hydra and then to a circular final master used by WORLD and the offline exporter. A bridge score is selected explicitly by src(v); an unrelated v[] plus h[] pair remains ambiguous for export and is rejected. Native generator audio sends remain independent of this image postprocessing.
+
+Hydra's existing output framebuffers supply a previous-image return, with its usual scale, rotation, colour and mix operations. This is a one-step image feedback loop: at 60 fps its step is 1/60 s, and at 30 fps it is 1/30 s. Return gain and transformations are applied per step. This does not yet implement an arbitrary delay in seconds or a native d/g feedback grammar. A future delay bank must keep authored time, frame quantization and GPU memory explicit. The scalar h chopper inside v[] is a separate pending operation; h[...] continues to name Hydra material.
+
+WORLD's NativeVisualMaster and the exporter use the same fixed-step render graph. Seeking backwards, changing source/seed/fps, or restarting a cycle clears all feedback buffers and replays from score time zero. Paused redraws do not advance history. UI replay is bounded per animation frame and displays Rebuilding feedback while catching up; Save PNG waits for completion. Selected-section playback prerolls the full written visual score to retain image history. A native source is distinct from the processed final master.
+
+The deterministic WORLD/export bridge accepts self-contained sources and $t/$b/$c/$s. Other live signals, camera/media and FOLD input must first be recorded for replay; they produce explicit diagnostics here. The established !vh/FOLD Hydra view remains a live instrument with its existing signals and external-source behaviour, and now also accepts src(v). Its free-running history is not the fixed-score export clock. WORLD spectator navigation never affects feedback state or audio.
+
+The iframe/CSP boundary remains in place: the score is parsed data and only whitelisted Hydra calls are invoked. Native uploads use Hydra's normal source orientation, accounting for its display pass; the internal source path uses high-precision shader coordinates. Texture and display passes can resample antialiased edges, so a passthrough is tested for registration and bounded pixel error rather than promised byte-identical to the source canvas. The final circular master is shared directly with export, avoiding a second circular-edge clip.
+
+Library → Visuals includes Native · Hydra wire, Native · Hydra feedback orbit, and Native · feedback after the seed. The seed study deliberately continues rendering after its source stops: this is digital image memory, not a physiological afterimage.
+
+`tests/native-hydra.test.ts` verifies source routing, missing inputs, output restrictions, deterministic-input validation and executable studies. `node tools/fulldome/verify-native-hydra.mjs` checks actual source registration, feedback after injection ends, repeatable seek replay, frozen paused history, native/Hydra export, silent six-channel audio, camera independence and desktop/380 px layouts. Evidence is saved in output/native-hydra/.
+
+The author's reference [alexjball/video-feedback](https://github.com/alexjball/video-feedback) also explores render-target-backed portals and camera/space maps. This first bridge implements 2D image feedback with the existing Hydra engine; authored 3D scene/portal feedback and Hydra-output-to-native-input bindings remain future routes. No code from that reference project was copied.
+
+## Macroformal time: current behaviour and next contract
+
+The score owns the macro clock. Current h[] blocks are cues activated at the current section origin; native v[] and sounding events supply section duration. A later cue changes the program without automatically clearing its output buffers. A new program can continue reading an earlier o0 return, or replace it by writing a new source. NativeVisualMaster reconstructs that sequence when seeking.
+
+The next design needs explicit cue-owned duration (for example h[...]'60, proposed only), scene elapsed time tau=T-T0 and normalized scene phase u=tau/D, alongside the global score time T. Native > paths already use event/scope durations; Hydra automation should bind to these authored clocks. Ordinary Hydra implicit time currently receives score time, not a newly implemented scene-local clock. No new local-time signal glyphs are allocated here.
+
+Scene entry and feedback memory are separate decisions: carry the return, reset it, or transition between two evolving scene states. Reset/carry/fade policies are not yet new notation. Live crossfades between independent evolving histories require two states, rather than an unlabelled frozen screenshot. Selected-section audition also needs an explicit history policy; current WORLD replay prerolls from score zero.
+
+Current feedback cadence is one step per selected render frame, so changing fps changes the number of returns per second. For a robust long-form temporal model, author the simulation cadence or delay in time independently of output sampling. The present manifest reports its step; it does not claim fps-independent decay. Arbitrary-second d/g returns will require a bounded history store and explicit frame quantization. These timing decisions belong to the next grammar discussion, not to an implicit change in the existing Hydra language.

@@ -1,3 +1,4 @@
+import {hasHydraDirector} from '../core/hydra-scenes';
 import {ensureNativeVisualAudio,nativeVisualAudio} from './native-visual';
 import {camKey,isEntitySource,type CamMod} from '../core/cam-signals';
 import {entitySignalAt} from '../packages/world/camera-signals';
@@ -240,7 +241,7 @@ export class AudioEngine {
   /** Context time that is reaching the speakers now. */
   get audibleContextTime(){return (this.context?.currentTime??0)-this.outputDelay;}
   get audibleTime(){return this.running?Math.max(0,this.audibleContextTime-this.startedAt):0;}
-  get audibleCycleTime(){if(!this.running)return 0;if(!this.score?.events.length&&this.score?.world?.props.some(p=>p.kind==='sims'))return this.audibleTime;const now=this.audibleContextTime,window=this.windowAt(now)??this.windows[0];return window?Math.max(0,Math.min(now-window.at,window.score.period??window.score.duration)):0;}
+  get audibleCycleTime(){if(!this.running)return 0;if(!this.score?.events.length&&this.score&&!hasHydraDirector(this.score)&&this.score.world?.props.some(p=>p.kind==='sims'))return this.audibleTime;const now=this.audibleContextTime,window=this.windowAt(now)??this.windows[0];return window?Math.max(0,Math.min(now-window.at,window.score.period??window.score.duration)):0;}
   /** Written onsets ahead of a context time, across the current and next loop window (rest probabilities ignored). */
   upcomingOnsets(now:number,horizon=1){const out:{at:number;name?:string}[]=[];if(!this.running)return out;const current=this.windowAt(now)??this.windows[0];if(!current)return out;
     const windows=this.windows.filter(w=>w.at+(w.score.period??w.score.duration)>now-1e-9);if(this.loop&&!this.windows.some(w=>w.at>current.at))windows.push({at:current.at+(current.score.period??current.score.duration),cycle:current.cycle+1,score:current.score});
@@ -312,7 +313,7 @@ export class AudioEngine {
   running = false; loop = true; volume = .6;
   droppedVoices = 0;
   get time() { return this.running && this.context ? Math.max(0, this.context.currentTime - this.startedAt) : 0; }
-  get cycleTime() { if(!this.running)return 0;if(!this.score?.events.length&&this.score?.world?.props.some(p=>p.kind==='sims'))return this.time;if(this.randomSource&&this.context){const now=this.context.currentTime,window=this.windowAt(now)??this.windows[0];return window?Math.max(0,Math.min(now-window.at,window.score.period??window.score.duration)):0;}const window=this.context?this.windowAt(this.context.currentTime):undefined;return window?Math.max(0,Math.min(this.context!.currentTime-window.at,window.score.period??window.score.duration)):0; }
+  get cycleTime() { if(!this.running)return 0;if(!this.score?.events.length&&this.score&&!hasHydraDirector(this.score)&&this.score.world?.props.some(p=>p.kind==='sims'))return this.time;if(this.randomSource&&this.context){const now=this.context.currentTime,window=this.windowAt(now)??this.windows[0];return window?Math.max(0,Math.min(now-window.at,window.score.period??window.score.duration)):0;}const window=this.context?this.windowAt(this.context.currentTime):undefined;return window?Math.max(0,Math.min(this.context!.currentTime-window.at,window.score.period??window.score.duration)):0; }
   get level() {
     if (!this.analyser || !this.running) return 0;
     const values = this.meterData;this.analyser.getFloatTimeDomainData(values);
@@ -396,6 +397,33 @@ export class AudioEngine {
   get health(){const now=this.context?.currentTime??0;if(this.analyser&&now-this.meterAt>=.1&&typeof this.analyser.getFloatTimeDomainData==='function'){this.meterAt=now;this.analyser.getFloatTimeDomainData(this.meterData);this.meterPeak=0;for(const value of this.meterData){if(!Number.isFinite(value))this.badSamples++;else this.meterPeak=Math.max(this.meterPeak,Math.abs(value));}}
     return {state:this.context?.state??'idle',voices:this.voices.size,tails:this.tails.size,reverbs:[...this.sharedReverbs.values()].reduce((n,m)=>n+m.size,0),late:this.lateEvents,dropped:this.droppedVoices,peak:this.meterPeak,reduction:this.compressor?.reduction??0,invalid:this.badSamples,error:this.lastError};}
   private reverbSend(amount:number,roomSize:number|undefined,destination:AudioNode,end:number){let sends=this.sharedReverbs.get(destination);if(!sends){sends=new Map();this.sharedReverbs.set(destination,sends);}const key=`${this.score!.seed}:${amount}:${roomSize??''}`;let send=sends.get(key);if(!send){const input=this.context!.createGain(),reverb=this.context!.createConvolver();reverb.buffer=this.impulse(this.score!.seed,amount,roomSize);input.connect(reverb).connect(destination);send={input,nodes:[input,reverb],end};sends.set(key,send);}send.end=Math.max(send.end,end);return send.input;}
+  private midiVoices=new Map<string,{source:OscillatorNode;gain:GainNode}>();
+  /** Live MIDI note: a direct sine through the master bus. The score template
+   *  (timbre, effects, arp) is a later stage; note-off releases the voice. */
+  triggerMidi(note:number,velocity:number,channel=1){
+    const ctx=this.context,destination=this.master;
+    if(!ctx||!destination||!this.running)return;
+    const key=`${channel}:${note}`;
+    this.releaseMidi(note,channel);
+    const at=ctx.currentTime+.006,peak=Math.max(.0005,Math.min(1,velocity/127))*.24;
+    const source=ctx.createOscillator(),gain=ctx.createGain();
+    source.type='sine';source.frequency.setValueAtTime(440*2**((note-69)/12),at);
+    gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(peak,at+.007);gain.gain.linearRampToValueAtTime(peak*.7,at+.09);
+    source.connect(gain).connect(destination);source.start(at);
+    this.midiVoices.set(key,{source,gain});
+  }
+  releaseMidi(note:number,channel=1){
+    const key=`${channel}:${note}`,voice=this.midiVoices.get(key),ctx=this.context;
+    if(!voice)return;
+    this.midiVoices.delete(key);
+    if(!ctx){try{voice.source.stop()}catch{};return;}
+    const now=ctx.currentTime;
+    try{voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setValueAtTime(voice.gain.gain.value,now);voice.gain.gain.linearRampToValueAtTime(0,now+.08);voice.source.stop(now+.12);}catch{}
+    setTimeout(()=>{try{voice.source.disconnect();voice.gain.disconnect();}catch{}},160);
+  }
+  allMidiOff(){
+    for(const [key,voice] of [...this.midiVoices]){const [channel,note]=key.split(':').map(Number);this.releaseMidi(note,channel);}
+  }
   get inputReady(){return !!this.inputStream;}
   private ensureContext(){
     if (!this.context||this.context.state==='closed') {
@@ -478,7 +506,7 @@ export class AudioEngine {
   }
   /** Same scheduling/DSP as live playback; exactly one written execution plus effect tails. */
   async render(score:CompiledScore,spatial:boolean,volume=.6,onProgress?:(message:string)=>void){
-    if(score.diagnostics.length||!score.events.length&&!score.visual?.length)throw Error('Render needs a valid, nonempty score.');
+    if(score.diagnostics.length||!score.events.length&&!score.visual?.length&&!hasHydraDirector(score))throw Error('Render needs a valid, nonempty score.');
     if(score.events.some(e=>e.inputChannel))throw Error('Live input cannot be rendered offline. Record the input first.');
     if(spatial&&!score.speakers)throw Error('Spatial output needs a !spk speaker layout.');
     const busTail=Math.max(0,...score.outputBuses.filter(b=>b.parent===undefined).map(b=>b.tail));
@@ -509,8 +537,8 @@ export class AudioEngine {
   }
   async captureAudio(){this.ensureContext();await this.context!.resume();const destination=this.context!.createMediaStreamDestination();this.analyser!.connect(destination);return {stream:destination.stream,dispose:()=>{this.analyser?.disconnect(destination);for(const track of destination.stream.getTracks())track.stop();}};}
   async start(score: CompiledScore) {
-    if (score.diagnostics.length || !score.events.length&&!score.visual?.length&&!score.world?.props.some(p=>p.kind==='sims')) throw new Error('Cannot play an invalid score.');
-    if(!score.events.length&&!score.visual?.length)score={...score,duration:1};
+    if (score.diagnostics.length || !score.events.length&&!score.visual?.length&&!hasHydraDirector(score)&&!score.world?.props.some(p=>p.kind==='sims')) throw new Error('Cannot play an invalid score.');
+    if(!score.events.length&&!score.visual?.length&&!hasHydraDirector(score))score={...score,duration:1};
     this.stop();this.queuedScore=undefined; const requestVersion=this.startVersion;
     this.ensureContext();if(!this.context)throw Error('Audio context unavailable.');
     await this.context.resume();
@@ -589,6 +617,7 @@ export class AudioEngine {
   }
   setVolume(value: number) { this.volume = value; this.master?.gain.setTargetAtTime(value,this.context!.currentTime,.015); }
   stop() {
+    this.allMidiOff();
     this.startVersion++;this.speech.cancel();this.queuedScore=undefined;this.editCommits=[];this.onsetLog=[];
     if (this.timer) clearInterval(this.timer); this.timer = undefined;
     this.running = false;this.worldListener=undefined;
@@ -616,7 +645,7 @@ export class AudioEngine {
     while(this.editCommits.length&&this.context.currentTime>=this.editCommits[0]){this.editCommits.shift();this.editRevision++;}
     this.refreshWorldEmitters();
     // A geometry-only Sims scene runs on the existing transport until explicit Stop.
-    if(!this.tasks.length&&this.score.world?.props.some(p=>p.kind==='sims')){
+    if(!this.tasks.length&&!hasHydraDirector(this.score)&&this.score.world?.props.some(p=>p.kind==='sims')){
       if(!this.queuedScore||!this.loop)return;
       this.score=this.queuedScore;this.queuedScore=undefined;this.setTasks(this.score);this.cycleAt=this.context.currentTime+.03;this.index=0;this.cycle=0;this.windows=[{at:this.cycleAt,cycle:0,score:this.score}];this.applyMonitor(this.score);this.editRevision++;
       if(!this.tasks.length)return;

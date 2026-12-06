@@ -1,8 +1,10 @@
 # MIDI IN · planned (not implemented)
 
-Planned syntax for bringing live MIDI into syNo. `!mlist` now writes the input
-list into the patch as `#` comments, and `!mdev` selects an input; the live note
-path (`m1…m16`, fields) is still pending. This folder documents the accepted
+Planned syntax for bringing live MIDI into syNo. `!mlist` writes the input list
+into the patch as `#` comments, `!mdev` selects an input, and `m1…m16` now play
+a live default sine with note-on/velocity/note-off. A 5 px LED left of Play
+reports the last note, CC or sysex on hover. The fields `m1n/m1v/m1g` and the
+instrument templates are still pending. This folder documents the accepted
 design so the implementation can follow it. The executable arp today is the
 chord arp (`s[cm gm]'arp5s`).
 
@@ -71,6 +73,7 @@ single-event count, `*` stays arguments.
 ## Implemented so far
 
 - `!mlist` writes the MIDI input list as `#` comments; `!mdev` selects a Web MIDI input.
+- `m1…m16` listen on those channels and play a default sine; note-off releases. A 5 px LED left of Play shows the last MIDI message on hover.
 - `'arp` from a **single written tone** is executable: `s220'1'arp` (tap),
   `s220'1'arp7'/2)3` (fifths), `s220'1'arp[0 7 14 7 0]` (list).
 - Still planned: the MIDI note path (`m1…m16`, fields) and the per-cell local

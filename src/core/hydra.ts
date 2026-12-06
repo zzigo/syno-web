@@ -24,7 +24,7 @@ export type HydraStatement =
   | {k:'render';out?:string}
   | {k:'speed';value:number};
 export interface HydraProgram {statements:HydraStatement[];signals:string[];text:string}
-export interface HydraCue {t:number;program:HydraProgram;from:number;to:number}
+export interface HydraCue {t:number;dur?:number;memory?:'carry'|'reset';transition?:number;program:HydraProgram;from:number;to:number}
 
 /** One-character signals are primitives (P5); two or more letters name a score expression. */
 export const HYDRA_SIGNALS:Record<string,string>={
@@ -36,12 +36,12 @@ export const HYDRA_SIGNALS:Record<string,string>={
   g:'sounding density: gate × volume of all voices, 0–1',
   n:'sounding voices / 48',
   c:'cycle phase 0–1',b:'beat phase 0–1 from the written !b tempo',
-  s:'current section index',t:'score time in seconds',
+  s:'current section index',t:'global score time in seconds',e:'elapsed scene seconds',u:'normalized scene phase 0–1',
   v:'measured output level (RMS)',
   f:'measured spectrum band $f0 (low) … $f7 (high)'
 };
 export const HYDRA_REFS=new Set(['o0','o1','o2','o3','fold','v']);
-// External sources s0–s3: camera, screen, image or video, fed to src(sN). fold is a separate internal source.
+// External s0–s3 are camera/screen/image/video; fold and v are separate internal canvas sources.
 export const HYDRA_SOURCES=new Set(['s0','s1','s2','s3']);
 const SOURCE_INITS=new Set(['initCam','initScreen','initImage','initVideo']);
 const ARRAY_METHODS=new Set(['fast','smooth','ease','offset','fit']);

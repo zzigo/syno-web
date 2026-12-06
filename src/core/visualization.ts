@@ -1,3 +1,4 @@
+import {hydraSceneRanges} from './hydra-scenes';
 import {parseVisual} from '../visuals/native';
 import {visualRanges} from '../visuals/visual-ranges';
 import {parseWorld} from '../packages/world/model';
@@ -18,7 +19,7 @@ export function setViewMessage(source: string, mode: VisualMode, messages: Range
   return text;
 }
 /** Geometry and visual material keep musical identity; world sound bindings remain musical data. */
-export function musicalCanonical(canonical:string){for(const range of visualRanges(canonical).reverse()){
+export function musicalCanonical(canonical:string){for(const range of hydraSceneRanges(canonical).reverse())canonical=canonical.slice(0,range.from)+(range.duration?' HYDRA_DURATION_'+range.duration+' ':' ')+canonical.slice(range.to);for(const range of visualRanges(canonical).reverse()){
  let binding=' ';try{const {events}=parseVisual(canonical,range.from,range.to);binding=' VISUAL_TIMING'+JSON.stringify(events.map(e=>e.audio?{t:e.t,dur:e.dur,wave:e.wave,frequency:e.frequency,modulator:e.modulator,index:e.index,volume:e.volume}:{t:e.t,dur:e.dur}))+' ';}catch{/* Invalid drafts do not update audio. */}
  canonical=canonical.slice(0,range.from)+binding+canonical.slice(range.to);
 } for(const range of worldRanges(canonical).reverse()){

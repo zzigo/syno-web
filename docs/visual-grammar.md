@@ -1,6 +1,6 @@
 # Native visual fields and dome preview
 
-Status: the first executable field layer is available in the local dev. Uppercase perceptual process glyphs remain unallocated. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it does not yet implement those perceptual processes or a model of observer physiology.
+Status: the first executable field layer is available in the local dev. S/M/R cover the first geometric processes; further perceptual process glyphs remain open. This is the substrate for studies originating in Purjinke collective, perceptual thresholds, symmetry, interference and adaptation; it does not yet implement those perceptual processes or a model of observer physiology.
 
 ## Executable grammar
 
@@ -81,7 +81,7 @@ Open Library → Visuals → Native · spatial carrier, Native · spatial phase 
 
 Dome displays the master on an inward-facing hemisphere. Drag to look around, choose centre/left/right seats, or reset with R. Master displays the circular equidistant fisheye, with front at the lower rim and zenith at the centre. Time scrubs while stopped; −/+ step at the selected 30/60 fps. Play uses the audible score-cycle clock, including selected sections. Save PNG saves the current 1024-square master, independently of spectator pose. Invalid drafts retain the last valid visual study.
 
-The threshold study adds three timed sound sections with `spk5.1`. Its Export button opens the existing offline exporter with the score. The existing CLI supports native v[] (including marked audio sends) at the requested output size and frame rate, sequential PNG, and the existing six-channel audio package. A native-only score can render silent multichannel audio when it declares spk5.1. Mixing h[] and v[] as two competing export masters is rejected explicitly.
+The threshold study adds three timed sound sections with `spk5.1`. Its Export button opens the existing offline exporter with the score. The existing CLI supports native v[] (including marked audio sends) at the requested output size and frame rate, sequential PNG, and the existing six-channel audio package. A native-only score can render silent multichannel audio when it declares spk5.1. Use h[src(v).out()] to route the native source through Hydra into the final master. Unconnected h[] and v[] export masters are rejected explicitly.
 
 ```sh
 npm run fulldome -- --help
@@ -106,3 +106,9 @@ GPU noise uses deterministic shader hashing for fixed inputs on the rendering im
 `tests/native-audio-send.test.ts` verifies the author's coupled/independent example, marker scope, musical identity, selected-section age, and actual worklet sample values. `node tools/fulldome/verify-native-send.mjs` checks the real browser worklet against the field equation at scheduled sample frames, repeatable six-channel renders, simultaneous live voices, editor highlighting and a 380 px layout. Evidence is saved in output/native-audio-send/.
 
 `tests/native-geometry.test.ts` covers S/M/R composition, scope clocks, symmetry invariants, mirror strength, mark paths, bounds, audio-send independence, selected-section playback and exact flash frames. `node tools/fulldome/verify-native-geometry.mjs` checks GPU symmetry/mirror/rotation pixels, before/during/after flash frames, native 60 fps export, silent six-channel audio, frame stepping and desktop/mobile WORLD. Evidence is saved in output/native-geometry/.
+
+## Hydra as an adjacent image processor
+
+`src(v)` inside h[] explicitly wires the native source into Hydra. NativeVisualMaster owns the generated resource, optional Hydra processing and circular final target; WORLD and export use that same graph. Previous-output feedback can be transformed using Hydra scale/rotate/colour operations. WORLD replays history at the selected 30/60 fps when seeking or restarting, independently of its spectator camera and audio listener. The existing !vh/FOLD live view accepts the native source too.
+
+The native source and processed result remain distinct. This first route is v[] → Hydra → final master; arbitrary Hydra-to-v[] input syntax and authored x[] texture bindings remain pending. Feedback delay is currently one render step, not arbitrary seconds. The native scalar h chopper is still pending. See [hydra.md](hydra.md#native-visual-wiring-and-feedback) for supported signals, replay rules, studies, tests and the video-feedback reference.

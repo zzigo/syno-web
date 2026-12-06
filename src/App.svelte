@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {hasHydraDirector} from './core/hydra-scenes';
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
   import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box } from '@lucide/svelte';
@@ -24,6 +25,7 @@
   import {accretionCapacity} from './core/accretion';
   import {setSequenceMessage} from './core/sequences';
   import {midiListCommentBlock,upsertMidiListComments} from './core/midi-comments';
+  import {midiMessageInfo,type MidiMessageInfo} from './core/midi-messages';
   import type { PodId } from './core/types';
   import {camera,toggleAutoOrbit} from './camera.svelte';
   import {visualDrag as orbitDrag,stockyCamera} from './visuals/interaction.svelte';
@@ -68,13 +70,35 @@
   function openPatch(patch:PatchSnapshot,event?:MouseEvent){stop();session.seed=patch.seed;session.loop=patch.loop;engine.loop=patch.loop;session.mutationPaused=false;session.mutationHistory=[];workspace?.openFile(patch.source,patch.title,patch.title.endsWith('.syn')?patch.title:patch.title+'.syn','local:'+patch.title+':'+patch.source,patch.seed,patch.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');session.message='Patch opened · press Play when ready';}
   const embed=embedOptions(location.href);
   let midiSignature='';
+  let midiLed=$state<{active:boolean;text:string}>({active:false,text:'MIDI input · waiting for notes'});
+  let midiLedTimer:ReturnType<typeof setTimeout>|undefined;
+  let midiAttached:{input:{onmidimessage?:((event:{data:Uint8Array})=>void)|null};handler:(event:{data:Uint8Array})=>void}|undefined;
+  function detachMidiInput(){if(midiAttached){midiAttached.input.onmidimessage=null;midiAttached=undefined;}}
+  function midiActivity(info:MidiMessageInfo){
+    midiLed={active:true,text:info.text};
+    if(midiLedTimer)clearTimeout(midiLedTimer);
+    midiLedTimer=setTimeout(()=>{midiLed={...midiLed,active:false};},220);
+  }
+  function attachMidiInput(input:{name?:string|null;onmidimessage?:((event:{data:Uint8Array})=>void)|null},channels:Set<number>){
+    detachMidiInput();
+    const handler=(event:{data:Uint8Array})=>{
+      const info=midiMessageInfo(event.data);
+      midiActivity(info);
+      const playable=info.channel!==undefined&&channels.has(info.channel);
+      if(playable&&info.kind==='noteon'&&info.data1!==undefined&&info.data2!==undefined)engine.triggerMidi(info.data1,info.data2,info.channel);
+      else if(playable&&info.kind==='noteoff'&&info.data1!==undefined)engine.releaseMidi(info.data1,info.channel);
+    };
+    input.onmidimessage=handler;
+    midiAttached={input,handler};
+  }
   $effect(()=>{
     const score=session.score;
     if(!score)return;
-    const signature=`${!!score.midiList}|${score.midiDevice??''}`;
+    const signature=`${!!score.midiList}|${score.midiDevice??''}|${(score.midiChannels??[]).join(',')}`;
     if(signature===midiSignature)return;
     midiSignature=signature;
-    if(!score.midiList&&score.midiDevice===undefined)return;
+    if(!score.midiList&&score.midiDevice===undefined&&!(score.midiChannels?.length)){detachMidiInput();return;}
+    detachMidiInput();
     const writeMidiComments=(block:string)=>{
       const next=upsertMidiListComments(session.source,block);
       if(next!==session.source)replaceSource(next,session.title,session.fileName);
@@ -91,9 +115,14 @@
           writeMidiComments(midiListCommentBlock(inputs.map((input,index)=>({index:index+1,name:input.name??'input'}))));
           session.message=inputs.length?`MIDI inputs written as comments (${inputs.length})`:'No MIDI input devices · written as a comment';
         }
-        if(score.midiDevice!==undefined){
-          const picked=typeof score.midiDevice==='number'?inputs[score.midiDevice-1]:inputs.find(input=>input.name===score.midiDevice)??inputs.find(input=>input.name?.toLowerCase().includes(String(score.midiDevice).toLowerCase()));
-          session.message=picked?`MIDI device: ${picked.name??'input'} · the note path is still planned`:'MIDI device not found (use !mlist).';
+        const wanted=score.midiDevice;
+        const picked=wanted===0?undefined:wanted===undefined?inputs[0]:typeof wanted==='number'?inputs[wanted-1]:inputs.find(input=>input.name===wanted)??inputs.find(input=>input.name?.toLowerCase().includes(String(wanted).toLowerCase()));
+        const channels=new Set(score.midiChannels??[]);
+        if(picked&&(channels.size||wanted!==undefined)){
+          attachMidiInput(picked,channels);
+          session.message=channels.size?`MIDI input: ${picked.name??'input'} · channels ${[...channels].join(', ')}`:`MIDI input: ${picked.name??'input'}`;
+        }else if(wanted!==undefined&&wanted!==0){
+          session.message='MIDI device not found (use !mlist).';
         }
       }catch(error){
         if(score.midiList){writeMidiComments(midiListCommentBlock([],error instanceof Error?error.message:'permission denied'));session.message='MIDI inputs unavailable · written as comments';}
@@ -244,7 +273,7 @@
     ...presets.map(p=>({name:`Load study: ${p.name}`,key:'',run:()=>{loadStudy(p);}}))
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
   let visualDocument='';
-  $effect(()=>{if(session.score.visual?.length&&!session.score.diagnostics.length&&visualDocument!==session.activeDocumentId){visualDocument=session.activeDocumentId;workspace?.open('world');}});
+  $effect(()=>{if((session.score.visual?.length||hasHydraDirector(session.score))&&!session.score.diagnostics.length&&visualDocument!==session.activeDocumentId){visualDocument=session.activeDocumentId;workspace?.open('world');}});
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
   function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden])')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
@@ -360,6 +389,7 @@
       {#if sectionName||session.pendingSection}<div class="section-nav"><select aria-label="Current section" title={loopEnabled?'Sections · Cmd/Ctrl+[ previous · Cmd/Ctrl+] next · running changes enter at the next loop':'Sections · Cmd/Ctrl+[ previous · Cmd/Ctrl+] next · Loop off: queued for next Play'} value={session.pendingSection?session.selectedSection:sectionIndex} onchange={event=>navigateSection(0,Number(event.currentTarget.value))}><option value={-1}>whole piece</option>{#each sections as section,index}<option value={index}>{section.name}</option>{/each}</select>{#if session.pendingSection}<span class="section-queued" title="Queued for the next loop">↗</span>{/if}</div>{/if}
     </div>
     <div class="transport">
+      {#if headerScore.midiChannels?.length || midiLed.active}<span class="midi-led" class:active={midiLed.active} role="status" aria-label={midiLed.text} title={midiLed.text}></span>{/if}
       <button class:running={session.playing} class="play-button" onclick={()=>{if(session.playing)stop();else void play();}} title="Play / apply: Cmd/Ctrl+Enter · Stop: Cmd/Ctrl+." aria-label={session.playing?'Stop playback':'Play score'}>{#if session.playing}<Square size={14} fill="currentColor"/>{:else}<Play size={15} fill="currentColor"/>{/if}</button>
       <button class="icon-button" class:enabled={loopEnabled} aria-pressed={loopEnabled} onclick={toggleLoop} title="Loop score (Cmd+L)" aria-label="Loop score"><Repeat2 size={17}/></button>
       <span class="timecode" title={directing?'x& performance time (each scene is one loop)':undefined}>{Math.floor(shownTime/60).toString().padStart(2,'0')}:{(shownTime%60).toFixed(1).padStart(4,'0')}</span>

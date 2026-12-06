@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {hasHydraDirector} from '../core/hydra-scenes';
   import VisualSurface from './VisualSurface.svelte';
   import type {CompiledScore} from '../core/types';
   import {onMount,untrack} from 'svelte';
@@ -25,7 +26,7 @@
   let visualScore=$state.raw<CompiledScore|undefined>();
   let showVisual=$state(true);
   let world=$state.raw<World|undefined>();
-  const visualActive=$derived(!!visualScore?.visual?.length&&(!world||showVisual));
+  const visualActive=$derived(!!visualScore&&(!world||showVisual));
 
   let roomId=$state('');
   let speakers=$state<Speaker[]|undefined>();
@@ -56,7 +57,7 @@
     const score=session.score,activeDocument=session.activeDocumentId;
     if(score.diagnostics.length)return;
     untrack(()=>{
-      visualScore=score.visual?.length?score:undefined;
+      visualScore=score.visual?.length||hasHydraDirector(score)?score:undefined;
       if(activeDocument!==documentId)showVisual=true;
       const next=score.world;
       const keepCamera=next&&world&&camera&&activeDocument===documentId&&
