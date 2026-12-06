@@ -223,7 +223,7 @@ export class AudioEngine {
   private master?: GainNode;private graph?:GainNode;private spatialNodes:AudioNode[]=[];private offline=false;
   lastEditMode:'loop'|'write'='loop';
   get pendingUpdate(){return !!this.queuedScore||this.editCommits.length>0;}
-  private liveScore(score:CompiledScore){if(!score.playbackRange&&this.score?.playbackRange&&this.score.playbackRange.index>=0){try{score=sectionScore(score,this.score.playbackRange.index);}catch{score={...score,playbackRange:{index:-1,from:0,to:score.duration}};}}return score.events.length?score:{...score,duration:Math.max(score.duration,this.score?.period??this.score?.duration??1,.001)};}
+  private liveScore(score:CompiledScore){if(!score.playbackRange&&this.score?.playbackRange&&this.score.playbackRange.index>=0){try{score=sectionScore(score,this.score.playbackRange.index);}catch{score={...score,playbackRange:{index:-1,from:0,to:score.duration}};}}return score.events.length||score.visual?.length||hasHydraDirector(score)?score:{...score,duration:Math.max(score.duration,this.score?.period??this.score?.duration??1,.001)};}
   queueUpdate(score:CompiledScore){if(JSON.stringify([this.score?.speakers,this.score?.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Press Play to apply a changed speaker layout.';return false;}if(!this.running||score.diagnostics.length)return false;if(!this.lyricsReady(score)){this.lastError='Press Play to prepare changed lyrics.';return false;}this.queuedScore=this.liveScore(score);return true;}
   cancelQueuedUpdate(){this.queuedScore=undefined;}
   private analyser?: AnalyserNode;private compressor?:DynamicsCompressorNode;

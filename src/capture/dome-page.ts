@@ -1,15 +1,14 @@
+import {HYDRA_SIMULATION_FPS} from '../core/hydra-scenes';
 import {hasNativeHydra} from '../visuals/native-hydra';
 import {patchFromHash} from '../core/shared-patch';
 import type {NativeVisualMaster} from '../visuals/native-master';
 // SPDX-License-Identifier: 0BSD
 import {compile} from '../core/parser';
-import {activeHydraCue} from '../core/hydra';
 import {AudioEngine} from '../audio/engine';
 import {encodeWav,protectPeak} from '../audio/render-file';
 import {encodeMonoWav} from '../audio/mono-wav';
 import {DOME_CHANNELS,domeOptions,domeSignal,exactAudio,frameTime,validateDomeScore,type DomeOptions} from './dome';
 import type {CompiledScore} from '../core/types';
-import type {HydraRenderer} from '../visuals/hydra-frame';
 import './dome.css';
 
 const main=document.createElement('main');
@@ -18,22 +17,16 @@ document.body.append(main);
 const element=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const area=element<HTMLTextAreaElement>('score'),status=element<HTMLOutputElement>('status'),stage=element<HTMLDivElement>('stage');
 let native:NativeVisualMaster|undefined;
-let renderer:HydraRenderer|undefined,iframe:HTMLIFrameElement|undefined,canvas:HTMLCanvasElement|undefined,score:CompiledScore,options:DomeOptions,source='',time=0,nextFrame=0,channels:Float32Array[]|undefined,metadata:Record<string,unknown>;
+let canvas:HTMLCanvasElement|undefined,score:CompiledScore,options:DomeOptions,source='',time=0,nextFrame=0,channels:Float32Array[]|undefined,metadata:Record<string,unknown>;
 const base64=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve((reader.result as string).split(',')[1]);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
 async function load(text:string,input:Partial<DomeOptions>={},seed=3181){
  const nextScore=compile(text,seed),settings=domeOptions({duration:nextScore.duration,...input});validateDomeScore(nextScore,settings);
- native?.dispose();native=undefined;renderer?.dispose();renderer=undefined;iframe?.remove();stage.replaceChildren();channels=undefined;
+ native?.dispose();native=undefined;stage.replaceChildren();channels=undefined;
  source=text;score=nextScore;options=settings;time=0;nextFrame=0;area.value=text;
- if(score.visual?.length){const {NativeVisualMaster}=await import('../visuals/native-master');native=new NativeVisualMaster(options.size,stage);await native.prepare(score);}else{
- iframe=document.createElement('iframe');iframe.src='/hydra.html';iframe.title='Motor visual';iframe.className='renderer';stage.append(iframe);
- await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Hydra frame did not load.')),30000);iframe!.onload=()=>{clearTimeout(timer);resolve();};iframe!.onerror=()=>{clearTimeout(timer);reject(Error('Hydra frame failed to load.'));};});
- const api=(iframe.contentWindow as unknown as {synoHydra:{start(fold:HTMLCanvasElement,read:(name:string)=>number,size:{width:number;height:number}):Promise<HydraRenderer>}}).synoHydra;
- const empty=document.createElement('canvas');empty.width=empty.height=2;
- renderer=await api.start(empty,name=>domeSignal(score,time,name),{width:options.size,height:options.size});
- }
+ const {NativeVisualMaster}=await import('../visuals/native-master');native=new NativeVisualMaster(options.size,stage);await native.prepare(score);
  canvas=document.createElement('canvas');canvas.width=canvas.height=options.size;canvas.setAttribute('aria-label','Domemaster, frente abajo');stage.append(canvas);
  const sourceHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))),b=>b.toString(16).padStart(2,'0')).join('');
- metadata={version:1,sourceHash,visualPipeline:hasNativeHydra(score)?'native→Hydra':score.visual?.length?'native':'Hydra',feedbackStepSeconds:score.hydra?.length?1/options.fps:undefined,seed:score.seed,master:options.master,width:options.size,height:options.size,fps:options.fps,duration:options.duration,frames:Math.round(options.duration*options.fps),projection:'180-degree equidistant azimuthal fisheye',orientation:{front:'bottom',right:'right',zenith:'centre'},audio:{sampleRate:48000,bitDepth:24,channels:DOME_CHANNELS,channelMask:score.speakerLayout!.channelMask},colour:{encoding:'8-bit RGB PNG',transfer:score.visual?.length?'Native display RGB; venue colour validation pending':'Hydra display RGB; venue colour validation pending'},diagnostic:!!options.diagnostic,venueValidated:false};
+ metadata={version:1,sourceHash,visualPipeline:hasNativeHydra(score)?'native→Hydra':score.visual?.length?'native':'Hydra',visualSimulationFps:score.hydra?.length?HYDRA_SIMULATION_FPS:undefined,feedbackStepSeconds:score.hydra?.length?1/HYDRA_SIMULATION_FPS:undefined,seed:score.seed,master:options.master,width:options.size,height:options.size,fps:options.fps,duration:options.duration,frames:Math.round(options.duration*options.fps),projection:'180-degree equidistant azimuthal fisheye',orientation:{front:'bottom',right:'right',zenith:'centre'},audio:{sampleRate:48000,bitDepth:24,channels:DOME_CHANNELS,channelMask:score.speakerLayout!.channelMask},colour:{encoding:'8-bit RGB PNG',transfer:score.visual?.length?'Native display RGB; venue colour validation pending':'Hydra display RGB; venue colour validation pending'},diagnostic:!!options.diagnostic,venueValidated:false};
  status.textContent=`${options.duration}s · ${options.size} × ${options.size} · ${options.fps} fps · semilla ${score.seed}`;
  return metadata;
 }
@@ -48,11 +41,11 @@ function diagnostic(ctx:CanvasRenderingContext2D,index:number){
  if(sync){ctx.fillStyle='#b0b0b0';ctx.fillRect(size*.46,size*.46,size*.08,size*.08);}
 }
 function renderFrame(index:number){
- if((!renderer&&!native)||!canvas)throw Error('Load a score before rendering.');
+ if(!native||!canvas)throw Error('Load a score before rendering.');
  if(index!==nextFrame)throw Error(`Sequential render required: expected ${nextFrame}, got ${index}. Reload to restart feedback.`);
  time=frameTime(index,options);
- if(native)native.renderFrame(score,index,options.fps);else{const cue=activeHydraCue(score.hydra,time)!;const failure=renderer!.apply(cue.program);if(failure)throw Error(failure);renderer!.frame(time,1000/options.fps,score.tempos?.[0]?.bpm??120);}
- const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);if(native)ctx.drawImage(native.canvas,0,0);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();if(!native)ctx.drawImage(renderer!.canvas,0,0);
+ native.renderFrame(score,index,options.fps);
+ const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);ctx.drawImage(native.canvas,0,0);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();
  if(options.diagnostic)diagnostic(ctx,index);ctx.restore();nextFrame++;
  return canvas.toDataURL('image/png').split(',')[1];
 }

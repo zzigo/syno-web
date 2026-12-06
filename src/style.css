@@ -250,6 +250,7 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .syno-visual .syno-audio-send,.syno-audio-send.syno-visual{color:#a9e4ba;font-weight:600}
 
 /* MIDI input: a 5px listening dot left of PLAY; its title is the last message. */
-.midi-led{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#779785;opacity:.18;cursor:help;transition:opacity .12s,background .12s,box-shadow .12s}
+.midi-led-slot{width:32px;min-width:32px;height:32px;flex:0 0 32px;display:inline-flex;align-items:center;justify-content:center;cursor:help;background:transparent}
+.midi-led{width:5px;height:5px;border-radius:50%;background:#779785;opacity:.18;transition:opacity .12s,background .12s,box-shadow .12s}
 .midi-led.active{opacity:1;background:var(--lime);box-shadow:0 0 7px #b6f29aaa}
-@media(max-width:480px){.midi-led{width:4px;height:4px;flex-basis:4px}}
+@media(max-width:480px){.midi-led-slot{width:30px;min-width:30px;height:30px;flex-basis:30px}.midi-led{width:4px;height:4px}}

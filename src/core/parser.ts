@@ -1662,7 +1662,7 @@ class Reader {
         if(this.peek()==='&'){agent=true;this.p++;directive=this.readAgentDirective().directive??directive;}
         const mutation:MutationRegion|undefined=agent?{from:bodyFrom,to:bodyTo,algorithm:'h',agent:true,target:'hydra',...(directive?{directive}:{}),locus:{from,to:this.p}}:undefined;
         let duration:number|undefined,memory:'carry'|'reset'|undefined,transition:number|undefined;
-        if(this.peek()==="'"){this.p++;duration=this.time();if(duration<.001)this.error('A Hydra scene needs a positive duration.');}
+        if(this.peek()==="'"){this.p++;duration=this.time();if(!Number.isFinite(duration)||duration<.001||duration>MAX_TIME_SECONDS)this.error('A Hydra scene needs 0.001–86400 seconds.');}
         if(duration!==undefined&&this.peek()==='m'){
           this.p++;const mode=this.number(true);if(mode!==0&&mode!==1)this.error('Scene memory is m0 (reset), m1 (carry), or m0>1\'seconds (crossfade).');
           memory=mode===0?'reset':'carry';

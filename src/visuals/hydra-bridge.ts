@@ -1,3 +1,4 @@
+import {hydraSceneAt,hydraSceneClock} from '../core/hydra-scenes';
 import {engine,session} from '../state.svelte';
 import {soundPositionAt,rampValueAt} from '../core/visualization';
 import {scoreSections,sectionAtTime} from '../core/sections';
@@ -42,7 +43,7 @@ export function hydraFrame(now=performance.now()){
   values.set('g',1-Math.exp(-weight));values.set('n',Math.min(1,voices.length/48));
   const cycle=score.period??score.duration;values.set('c',cycle>0?Math.min(1,engine.audibleCycleTime/cycle):0);
   const scoreTime=hydraScoreTime(),bpm=hydraTempo();values.set('t',engine.audibleTime);values.set('b',(scoreTime*bpm/60)%1);
-  const sections=session.playbackScore??score;values.set('s',Math.max(0,sectionAtTime(sections,scoreTime)));
+  const sections=session.playbackScore??score;const scene=hydraSceneClock(sections.hydra,hydraSceneAt(sections.hydra,scoreTime)?.cue,scoreTime,sections.duration);values.set('e',scene.elapsed);values.set('u',scene.phase);values.set('s',Math.max(0,sectionAtTime(sections,scoreTime)));
   values.set('v',engine.level);engine.spectrum(8).forEach((value,band)=>values.set('f'+band,value));
   return values;
 }

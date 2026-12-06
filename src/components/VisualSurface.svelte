@@ -1,7 +1,7 @@
 <script lang="ts">
  import {onMount} from 'svelte';
  import {session,engine} from '../state.svelte';
- import {hasNativeHydra} from '../visuals/native-hydra';
+ import {hasHydraMaster} from '../visuals/native-hydra';
  import {patchLink} from '../core/shared-patch';
  import type {CompiledScore} from '../core/types';
  let {score}:{score:CompiledScore}=$props();
@@ -51,7 +51,7 @@
   <button onclick={()=>save()} disabled={renderPending||!!error}>Save PNG</button><select aria-label="Preview frame rate" bind:value={fps}><option value={30}>30 fps</option><option value={60}>60 fps</option></select>
   {#if score.speakerLayout?.key==='5.1'}<button onclick={()=>void exportMaster()}>Export</button>{/if}
  </div>
- {#if hasNativeHydra(score)}<span class="pipeline">v[] → Hydra → master{renderPending?' · Rebuilding feedback…':''}</span>{/if}
+ {#if hasHydraMaster(score)}<span class="pipeline">{score.visual?.length?'v[] → Hydra → master':'Hydra scenes → master'}{renderPending?' · Rebuilding feedback…':''}</span>{/if}
  <div class="picture"><canvas class:hide={mode!=='flat'} class="master" bind:this={flat} aria-label="Native visual domemaster, front at bottom"></canvas><canvas class:hide={mode!=='dome'} bind:this={dome} aria-label="Virtual dome spectator preview. Drag to look around."></canvas></div>
  <div class="timeline"><label>Time <input type="range" min="0" max={Math.max(0,score.duration-.001)} step={1/fps} bind:value={seek} disabled={playing()}/></label><button onclick={()=>stepFrame(-1)} disabled={playing()} aria-label="Previous preview frame">−</button><button onclick={()=>stepFrame(1)} disabled={playing()} aria-label="Next preview frame">+</button><span>{time.toFixed(3)} / {score.duration.toFixed(3)} s</span></div>
  {#if error}<div class="error" role="alert">{error}</div>{/if}

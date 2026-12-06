@@ -15,5 +15,5 @@ export function hydraSceneClock(cues:HydraCue[]|undefined,cue:HydraCue|undefined
 }
 /** Lexical duration/memory suffixes for highlighting and musical identity, including incomplete drafts. */
 export function hydraSceneRanges(source:string){return hydraRanges(source).map(range=>{
- const tail=source.slice(range.to).match(/^('[^\s#;)]*)/);return {...range,to:range.to+(tail?.[0].length??0),duration:tail?.[0].split('m')[0]};
+ const tail=source.slice(range.to).match(/^('[^\s#;)]*)/);return {...range,to:range.to+(tail?.[0].length??0),duration:tail?.[0].match(/^'[bn]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?/)?.[0]??tail?.[0]};
  });}
