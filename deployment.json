@@ -23,7 +23,7 @@
       "index": 200,
       "matchingBundle": "/assets/main-D_VUhMnd.js",
       "controlStudies": 8,
-      "libraryEntries": 273,
+      "libraryEntries": 279,
       "spaFallback": true,
       "pathCsp": true,
       "modelsApi": 200
@@ -41,7 +41,7 @@
     "index": 200,
     "matchingBundle": "/assets/main-C9DDUJmP.js",
     "controlStudies": 8,
-    "libraryEntries": 273,
+    "libraryEntries": 279,
     "spaFallback": true,
     "pathCsp": true,
     "modelsApi": 200
