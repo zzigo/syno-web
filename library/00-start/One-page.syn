@@ -1,0 +1,7 @@
+# syNo in one page · a runnable first score.
+# ':' gives every cell its own duration; a gate ('n4) commands the chord arp,
+# so five attacks fit inside each beat (a quintuplet); 'bass shares the gate.
+!b120
+s[110 165 220 330]:n8
+s[cm dm fm7 g7]'arp5l'n4
+a[cm dm fm7 g7]'bass'n4
