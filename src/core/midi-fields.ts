@@ -77,6 +77,12 @@ export function mapMidiTemplate(template: NoteEvent, fields: MidiFieldBinding[],
   if (template.delay) event.delay = mapRamp(template.delay);
   if (template.modulation) event.modulation = mapRamp(template.modulation);
   if (template.index) event.index = mapRamp(template.index);
+  if (template.skew) event.skew = mapRamp(template.skew);
+  if (template.vocoderMix) event.vocoderMix = mapRamp(template.vocoderMix);
+  if (template.chopRamp) event.chopRamp = mapRamp(template.chopRamp);
+  if (template.chop !== undefined) event.chop = mapValue(template.chop);
+  if (template.distort) event.distort = mapRamp(template.distort);
   event.reverb = mapValue(template.reverb);
+  if (template.roomSize !== undefined) event.roomSize = mapValue(template.roomSize);
   return event;
 }

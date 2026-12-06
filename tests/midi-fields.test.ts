@@ -35,3 +35,14 @@ test('n and N let the same definition cross-map note and velocity',()=>{
  assert.equal(mapped.freq.start,100);
  assert.ok(Math.abs(mapped.volume.start - 60/127*9) < 1e-9);
 });
+
+test('CC, bend, channel and program fields read the live MIDI state',()=>{
+ const state=emptyMidiState();
+ state.cc.set(74,127);state.lastCC=64;state.bend=8192;state.program=7;state.aftertouch=127;
+ assert.equal(midiFieldValue('cc74',60,100,1,state),9);
+ assert.equal(midiFieldValue('cc',60,100,1,state),64/127*9);
+ assert.equal(midiFieldValue('b',60,100,1,state),1);
+ assert.equal(midiFieldValue('B',60,100,1,state),8192);
+ assert.equal(midiFieldValue('p',60,100,1,state),7);
+ assert.equal(midiFieldValue('A',60,100,1,state),127);
+});
