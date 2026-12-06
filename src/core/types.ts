@@ -1,3 +1,4 @@
+import type {VisualEvent} from '../visuals/native';
 import type { LSystemTrace } from './lsystem';
 import type { VisualMode } from './visualization';
 export interface Range { from: number; to: number }
@@ -21,6 +22,7 @@ export interface PanRandom {start?:[number,number];end?:[number,number];sweep:bo
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
 export interface FmOperator {wave:TonalWave;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
 export interface NoteEvent extends Range {
+  visualField?:{wave:VisualEvent['wave'];modulatorWave?:VisualEvent['wave'];age?:number};
   camMods?:import('./cam-signals').CamMod[];
   soli?: boolean;
   sample?:import('./sequences').SampleSpec;
@@ -41,5 +43,5 @@ export interface NoteEvent extends Range {
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}
-export interface CompiledScore { worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
+export interface CompiledScore {visual?:VisualEvent[]; worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
 export type PodId = 'editor' | 'fold' | 'score' | 'events' | 'agents' | 'help' | 'world';

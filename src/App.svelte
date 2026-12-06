@@ -23,6 +23,7 @@
   import {mutateLocal} from './core/mutation';
   import {accretionCapacity} from './core/accretion';
   import {setSequenceMessage} from './core/sequences';
+  import {midiListCommentBlock,upsertMidiListComments} from './core/midi-comments';
   import type { PodId } from './core/types';
   import {camera,toggleAutoOrbit} from './camera.svelte';
   import {visualDrag as orbitDrag,stockyCamera} from './visuals/interaction.svelte';
@@ -74,17 +75,30 @@
     if(signature===midiSignature)return;
     midiSignature=signature;
     if(!score.midiList&&score.midiDevice===undefined)return;
+    const writeMidiComments=(block:string)=>{
+      const next=upsertMidiListComments(session.source,block);
+      if(next!==session.source)replaceSource(next,session.title,session.fileName);
+    };
     void ((async()=>{
       try{
         const access=await (navigator as unknown as {requestMIDIAccess?:()=>Promise<{inputs:Map<string,{name?:string|null}>}>}).requestMIDIAccess?.();
-        if(!access){session.message='This browser has no Web MIDI.';return;}
+        if(!access){
+          if(score.midiList){writeMidiComments(midiListCommentBlock([],'Web MIDI is not available in this browser.'));session.message='MIDI inputs unavailable · written as comments';}
+          return;
+        }
         const inputs=[...access.inputs.values()];
-        if(score.midiList)session.message=inputs.length?`MIDI inputs: ${inputs.map((input,index)=>`${index+1} ${input.name??'input'}`).join(' · ')}`:'No MIDI input devices found.';
+        if(score.midiList){
+          writeMidiComments(midiListCommentBlock(inputs.map((input,index)=>({index:index+1,name:input.name??'input'}))));
+          session.message=inputs.length?`MIDI inputs written as comments (${inputs.length})`:'No MIDI input devices · written as a comment';
+        }
         if(score.midiDevice!==undefined){
           const picked=typeof score.midiDevice==='number'?inputs[score.midiDevice-1]:inputs.find(input=>input.name===score.midiDevice)??inputs.find(input=>input.name?.toLowerCase().includes(String(score.midiDevice).toLowerCase()));
           session.message=picked?`MIDI device: ${picked.name??'input'} · the note path is still planned`:'MIDI device not found (use !mlist).';
         }
-      }catch(error){session.message=`MIDI unavailable · ${error instanceof Error?error.message:'permission denied'}`;}
+      }catch(error){
+        if(score.midiList){writeMidiComments(midiListCommentBlock([],error instanceof Error?error.message:'permission denied'));session.message='MIDI inputs unavailable · written as comments';}
+        else session.message=`MIDI unavailable · ${error instanceof Error?error.message:'permission denied'}`;
+      }
     })());
   });
 
@@ -229,6 +243,8 @@
     {name:'Save score to file',key:'⌘ S',run:save},
     ...presets.map(p=>({name:`Load study: ${p.name}`,key:'',run:()=>{loadStudy(p);}}))
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
+  let visualDocument='';
+  $effect(()=>{if(session.score.visual?.length&&!session.score.diagnostics.length&&visualDocument!==session.activeDocumentId){visualDocument=session.activeDocumentId;workspace?.open('world');}});
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
   function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden])')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}

@@ -1,3 +1,6 @@
+import {hydraReads} from './hydra';
+import {visualRanges} from '../visuals/visual-ranges';
+import {parseVisual,VisualError,type VisualEvent} from '../visuals/native';
 import {readCamMod,isEntitySource,type CamMod,type CamTarget} from './cam-signals';
 import {foleyScore,FOLEY_MATERIALS} from '../packages/world/foley';
 import {performedWorld} from '../packages/world/motion';
@@ -168,6 +171,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'config';worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
   | { kind: 'view'; mode: VisualMode }
+  | {kind:'visual';events:VisualEvent[];duration:number}
   | { kind: 'hydra'; program: HydraProgram; mutation?: MutationRegion }
   | { kind: 'world'; world: World }
   | { kind: 'director'; prompt: string }
@@ -1633,6 +1637,12 @@ class Reader {
         if(end>=this.text.length)this.error('Close the director prompt with ].');
         const prompt=this.text.slice(this.p+3,end).replace(/\s+/g,' ').trim();if(!prompt||prompt.length>2000)this.error('x&[prompt] needs 1–2000 characters.');
         this.p=end+1;nodes.push({kind:'director',prompt,from,to:this.p});
+      } else if(ch==='v'&&this.text[this.p+1]==='['&&visualRanges(this.text).some(r=>r.from===this.p)){
+        if(depth)this.error('v[] visual fields belong at score level; use ; to cue a new section.');
+        const range=visualRanges(this.text).find(r=>r.from===this.p)!;
+        if(!range.closed)this.error('Close the visual material with ].');
+        try{const parsed=parseVisual(this.text,this.p,range.to);this.p=range.to;nodes.push({kind:'visual',...parsed,from,to:this.p});}
+        catch(error){if(error instanceof VisualError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
       } else if(ch==='x'&&this.text[this.p+1]==='['){
         if(depth)this.error('x[] world material belongs at score level.');
         try{const parsed=parseWorld(this.text,this.p);this.p=parsed.to;nodes.push({kind:'world',world:parsed.world,from,to:this.p});}
@@ -2981,7 +2991,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       for (const m of activeSectionAgents) m.sectionTime = [sectionStartT, Math.max(sectionStartT, endT)];
       activeSectionAgents = [];
     };
-    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
+    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','visual','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
     for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
       let n = nodes[nodeIdx];
       if(n.kind==='sound'&&defaultDuration!==undefined&&!n.gateExplicit&&n.totalDuration===undefined&&!n.cellDurationExplicit&&!n.cellDurations?.length&&n.durationControl===undefined&&n.durationValue===undefined&&n.durationRange===undefined&&n.durationChoices===undefined&&n.durationEnd===undefined&&n.durationPath===undefined){
@@ -3179,6 +3189,14 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,cursor,branchEnd);continue;
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
+      if(n.kind==='visual'){
+        const fields=n.events.map(e=>({...e,t:e.t+base}));(result.visual??=[]).push(...fields);
+        for(const field of fields)if(field.audio){
+          const range={from:field.from,to:field.to};
+          result.events.push({...range,id:result.events.length,t:field.t,dur:field.dur,wave:field.wave,freq:field.frequency,volume:field.volume,index:field.index,pan:{start:0,end:0,duration:0},envelope:'off',reverb:0,modulation:field.modulator?.frequency,traces:[range],visualField:{wave:field.wave,modulatorWave:field.modulator?.wave,age:0}});
+        }
+        finish=Math.max(finish,base+n.duration);continue;
+      }
       if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to});continue;}
       if (n.kind === 'definition') {defs.set(n.name,{...n,soli:isSoli});if(n.control)controls.set(n.name,n.control);if(n.scalar?.kind==='number')constants.set(n.name,n.scalar.value);continue;}
       if (n.kind === 'control') {
@@ -4096,13 +4114,15 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
     if(result.period!==undefined){
-      if(ast.filter(n=>!['view','hydra','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','visual','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
       if(result.events.reduce((sum,e)=>sum+Math.ceil((e.durationRange?.[1]??e.dur)/result.period!),0)>48)fail({from:0,to:source.length},'Recurring overlap exceeds 48 voices.');
     }
-    if (!result.events.length && !allowSilence && !result.world) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
+    if (!result.events.length && !allowSilence && !result.world && !result.visual?.length) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
+    if(result.hydra?.some(c=>hydraReads(c.program,'v'))&&!result.visual?.length)throw new SyntaxIssue(0,Math.min(1,source.length),'src(v) needs native v[] material in the same score.');
+    const visualBounds=(result.visual??[]).flatMap(e=>[{t:e.t,d:1},{t:e.t+e.dur,d:-1}]).sort((a,b)=>a.t-b.t||a.d-b.d);let visualCount=0;for(const b of visualBounds){visualCount+=b.d;if(visualCount>16)throw new SyntaxIssue(0,Math.min(1,source.length),'At most 16 simultaneous visual fields.');}
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
@@ -4117,7 +4137,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     return result;
   } catch (e) {
     if (!(e instanceof SyntaxIssue)) throw e;
-    return { ...result, world:undefined, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
+    return { ...result, world:undefined, visual:undefined, events: [],feedback:[],outputBuses:[],period:undefined, duration: 0, diagnostics: [{ from: e.from, to: e.to, message: e.message }] };
   }
 }
 /** Tooling: source positions of `( … )N` groups that now expand as siblings. */

@@ -1,0 +1,6 @@
+!t[Native · Hydra wire]
+spk5.1
+# v[] is the generated source; h[] names the final visual pipeline explicitly.
+# src(v) keeps the front-at-bottom native orientation.
+v[R-90>630(b.025,.12x.48v6'6) p.012v2'6]
+h[src(v).out(o0)]

@@ -1,3 +1,4 @@
+import {hasNativeHydra,validateNativeHydra} from '../visuals/native-hydra';
 // SPDX-License-Identifier: 0BSD
 import type {CompiledScore} from '../core/types';
 import {tempoAt,sectionAtTime} from '../core/sections';
@@ -24,10 +25,12 @@ export function frameTime(index:number,options:DomeOptions){
 export function validateDomeScore(score:CompiledScore,options:DomeOptions){
  if(score.diagnostics.length)throw Error(score.diagnostics.map(d=>d.message).join('\n'));
  if(score.speakerLayout?.key!=='5.1'||score.speakers?.length!==6)throw Error('Dome export requires spk5.1 (L R C LFE Ls Rs).');
- if(!score.hydra?.length||score.hydra[0].t>0)throw Error('Dome export needs h[] visual material at time zero.');
+ if(!score.hydra?.length&&!score.visual?.length)throw Error('Dome export needs h[] or v[] visual material.');
+ if(score.hydra?.length&&score.visual?.length){if(!hasNativeHydra(score))throw Error('Connect h[] to the native master with src(v) before exporting both domains.');validateNativeHydra(score);}
+ if(!score.visual?.length&&score.hydra?.length&&score.hydra[0].t>0)throw Error('Dome export needs h[] visual material at time zero.');
  if(Math.abs(score.duration-options.duration)>1/48000)throw Error(`Score duration ${score.duration}s differs from render duration ${options.duration}s.`);
  if(score.mutations?.length||score.events.some(e=>e.inputChannel||e.lyrics)||score.world)throw Error('Freeze the score first: live input, agents, speech and WORLD are not supported by this exporter.');
- for(const cue of score.hydra){
+ for(const cue of score.hydra??[]){
   for(const name of cue.program.signals)if(!['t','b','c','s'].includes(name))throw Error(`Offline visual signal $${name} is not supported. Bake measured/live signals before exporting; supported: $t $b $c $s.`);
   for(const statement of cue.program.statements)if(statement.k==='source'||statement.k==='chain'&&JSON.stringify(statement.calls).includes('"name":"fold"'))throw Error('Offline dome export requires self-contained visual material; external and FOLD sources are unsupported.');
  }

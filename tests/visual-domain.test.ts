@@ -42,9 +42,8 @@ test('visual token roles remain isolated from audio, WORLD and Hydra',()=>{
 test('visual values do not acquire musical PLAY controls',()=>{
  const source="v[s12:s3i2'10]\ns220v3'1";
  assert.deepEqual(numberRoles(source).map(s=>s.text),['220','3','1']);
- // v[] is still a non-executable draft. PLAY must not turn its values into
- // musical faders or pretend that the unimplemented score is valid.
- assert.deepEqual(performanceSlots(source,source.length),[]);
+ assert.deepEqual(compile(source).diagnostics,[]);
+ assert.ok(performanceSlots(source,source.length).every(slot=>slot.from>=source.indexOf('s220')));
 });
 
 test('clipped multiline highlighting stays in the requested viewport and escapes HTML',()=>{

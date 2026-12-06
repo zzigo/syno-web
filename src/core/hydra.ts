@@ -40,7 +40,7 @@ export const HYDRA_SIGNALS:Record<string,string>={
   v:'measured output level (RMS)',
   f:'measured spectrum band $f0 (low) … $f7 (high)'
 };
-export const HYDRA_REFS=new Set(['o0','o1','o2','o3','fold']);
+export const HYDRA_REFS=new Set(['o0','o1','o2','o3','fold','v']);
 // External sources s0–s3: camera, screen, image or video, fed to src(sN). fold is a separate internal source.
 export const HYDRA_SOURCES=new Set(['s0','s1','s2','s3']);
 const SOURCE_INITS=new Set(['initCam','initScreen','initImage','initVideo']);
@@ -148,7 +148,7 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     const token=tokens[p];
     if(isOp('['))return array();
     if(token?.t==='id'&&(HYDRA_REFS.has(token.v)||HYDRA_SOURCES.has(token.v))){p++;return {k:'ref',name:token.v};}
-    if(token?.t==='id'&&/^[os]\d+$/.test(token.v))fail(token,`Unknown buffer ${token.v}. Outputs are o0–o3, external sources s0–s3, and the FOLD growth canvas is fold.`);
+    if(token?.t==='id'&&/^[os]\d+$/.test(token.v))fail(token,`Unknown buffer ${token.v}. Outputs are o0–o3, external sources s0–s3, internal sources are fold (FOLD) and v (native visual master).`);
     if(token?.t==='id'){return {k:'chain',calls:chain()};}
     return expr();
   }
@@ -161,8 +161,8 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     if(isOp('(')){p++;while(tokens[p]&&!isOp(')'))args.push(argument());expect(')');}
     else if(name!=='prev')fail(tokens[p],`Hydra calls need parentheses: ${name}().`);
     const result={name,args,from:token!.from,to:tokens[p-1].to};
-    if(name==='out'){if(args.length>1||args[0]&&args[0].k!=='ref'||args[0]?.k==='ref'&&args[0].name==='fold')fail(token,'out() takes one output: o0, o1, o2 or o3.');return result;}
-    if(name==='src'){if(args.length!==1||args[0].k!=='ref'&&args[0].k!=='chain')fail(token,'src() takes o0–o3, an external source s0–s3, or fold (the FOLD growth canvas).');return result;}
+    if(name==='out'){if(args.length>1||args[0]&&args[0].k!=='ref'||args[0]?.k==='ref'&&!/^o[0-3]$/.test(args[0].name))fail(token,'out() takes one output: o0, o1, o2 or o3.');return result;}
+    if(name==='src'){if(args.length!==1||args[0].k!=='ref'&&args[0].k!=='chain')fail(token,'src() takes o0–o3, an external source s0–s3, fold (FOLD), or v (the native visual master).');return result;}
     const [kindName,floats]=entry!,texture=kindName==='combine'||kindName==='combineCoord';
     if(texture&&(!args[0]||args[0].k!=='chain'&&args[0].k!=='ref'))fail(token,`${name}() first takes a texture: a chain, o0–o3 or src(fold).`);
     args.slice(texture?1:0).forEach(arg=>{if(arg.k==='chain'||arg.k==='ref')fail(token,`${name}() takes a texture only as its first argument.`);});
@@ -200,3 +200,9 @@ export function evaluateHydraExpr(e:HydraExpr,read:(name:string)=>number):number
     default:{const a=evaluateHydraExpr(e.a,read),b=evaluateHydraExpr(e.b,read);return e.op==='+'?a+b:e.op==='-'?a-b:e.op==='*'?a*b:b===0?0:a/b;}}
 }
 export function activeHydraCue(cues:HydraCue[]|undefined,time:number){if(!cues?.length)return undefined;let active=cues[0];for(const cue of cues)if(cue.t<=time+1e-9)active=cue;return active;}
+
+/** Traverse parsed texture inputs, never source strings or arbitrary JavaScript. */
+export function hydraReads(program:HydraProgram,source:string):boolean {
+ const argument=(arg:HydraArg):boolean=>arg.k==='ref'?arg.name===source:arg.k==='chain'?arg.calls.some(call=>call.args.some(argument)):false;
+ return program.statements.some(statement=>statement.k==='chain'&&statement.calls.some(call=>call.args.some(argument)));
+}

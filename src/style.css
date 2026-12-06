@@ -246,3 +246,5 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .zen-exit{opacity:.25}.zen-exit:hover{opacity:.9}.zen-update.pending{color:#f3b37a}
 .zen-code .cm-editor,.zen-code .cm-gutters,.zen-code .cm-scroller,.zen-code .cm-content,.zen-code .dv-content-container,.zen-code .dv-groupview{background:transparent!important}
 .zen-code .cm-content{padding-top:22px}
+
+.syno-visual .syno-audio-send,.syno-audio-send.syno-visual{color:#a9e4ba;font-weight:600}

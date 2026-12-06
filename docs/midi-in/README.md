@@ -1,14 +1,15 @@
 # MIDI IN · planned (not implemented)
 
-Planned syntax for bringing live MIDI into syNo. **Nothing here is implemented
-yet**: no `!mlist`, no `m1`, no `'arp` from a note. This folder documents the
-accepted design so the implementation can follow it. The executable arp today is
-the chord arp (`s[cm gm]'arp5s`).
+Planned syntax for bringing live MIDI into syNo. `!mlist` now writes the input
+list into the patch as `#` comments, and `!mdev` selects an input; the live note
+path (`m1…m16`, fields) is still pending. This folder documents the accepted
+design so the implementation can follow it. The executable arp today is the
+chord arp (`s[cm gm]'arp5s`).
 
 ## Devices and channels
 
 ```
-!mlist                # evaluate: list the MIDI input devices below the editor
+!mlist                # write the MIDI input list as # comments under the command
 !mdev=1               # select device 1 from that list
 !mdev="Klais"         # or by a unique part of the device name
 !mdev=0               # no MIDI input (default)
@@ -69,7 +70,7 @@ single-event count, `*` stays arguments.
 
 ## Implemented so far
 
-- `!mlist` / `!mdev` are accepted; they list/select Web MIDI inputs.
+- `!mlist` writes the MIDI input list as `#` comments; `!mdev` selects a Web MIDI input.
 - `'arp` from a **single written tone** is executable: `s220'1'arp` (tap),
   `s220'1'arp7'/2)3` (fifths), `s220'1'arp[0 7 14 7 0]` (list).
 - Still planned: the MIDI note path (`m1…m16`, fields) and the per-cell local

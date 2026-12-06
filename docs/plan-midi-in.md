@@ -8,14 +8,15 @@ the echo/arpeggio transformations of the old impro pod. This document is about
 ## 1. Devices
 
 ```
-!mlist                 # evaluate: list the MIDI input devices in the info area
+!mlist                 # write the MIDI input list as # comments under the command
 !mdev=1                # select input 1 (the index in the !mlist order)
 !mdev="Klais"          # select by a unique part of the device name
 !mdev=0                # no MIDI input (default)
 ```
 
 - `!mlist` is an ordinary score-level message: it produces no sound; on
-  evaluation its list appears below the editor (like `!mon`, `!spk` messages).
+  evaluation it writes `# MIDI inputs · !mlist` … `# /MIDI inputs` comments
+  directly under the command. No separate console is opened.
   Each line: `1  Klais console (input)`, `2  IAC Driver Bus 1`.
 - `!mdev` is score-level configuration. Selection is a browser choice
   (Web MIDI permission is asked once, per site, and only when a MIDI score is

@@ -1,3 +1,4 @@
+import {visualRanges} from '../visuals/visual-ranges';
 import {chordRanges,chordTokens} from './chords';
 import {worldRanges} from '../packages/world/ranges';
 import {lyricRanges} from './lyrics';
@@ -11,6 +12,7 @@ const names:Record<string,[string,string]>={
 /** A lexical command survives incomplete drafts; targets are exact trusted Help section titles. */
 export function contextCommandAt(source:string,cursor:number,score?:CompiledScore):ContextCommand|undefined{
  cursor=Math.max(0,Math.min(source.length,cursor));
+ const visual=visualRanges(source).find(r=>cursor>=r.from&&cursor<r.to);if(visual)return {...visual,token:source.slice(visual.from,visual.to),name:/[SMR]\s*[-.0-9]|[pb]\s*[.0-9]/.test(source.slice(visual.from,visual.to))?'Visual geometry · S M R · v[]':'Visual field · spatial phase modulation · v[]',section:/[SMR]\s*[-.0-9]|[pb]\s*[.0-9]/.test(source.slice(visual.from,visual.to))?'Native visual geometry · S M R · marks and flash-lag':'Native visual fields · v[] · spatial phase modulation'};
  const world=worldRanges(source).find(r=>cursor>=r.from&&cursor<r.to);if(world)return {...world,token:source.slice(world.from,world.to),name:'WORLD spatial · x[]',section:'WORLD · x[] spatial material'};
  const chords=chordRanges(source),token=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(token){const text=source.slice(token.from,token.to);return {...token,token:text,name:token.selector?'Chord list · two-hand Alberti':'Chord · '+text,section:token.selector?'Chords · c inside lists · two-hand Alberti':/[?+]/.test(text)?'Random chords · ?/? · ?+? · chord unions':'Chords · c inside lists · two-hand Alberti'};}
  const literals=lyricRanges(source);const literal=literals.find(r=>cursor>=r.from&&cursor<r.to);if(literal){if(literal.kind==='directive')return {...literal,token:source.slice(literal.from,literal.to),name:'Agent directive · &[…]',section:'Autocode · local suffix G and agentic &G'};return {...literal,token:source.slice(literal.from,literal.to),name:literal.kind==='hydra'?'Hydra visual · h[]':source[literal.from]==='!'?'Piece title':'Lyrics / voice',section:literal.kind==='hydra'?'Hydra · h[] visual material · $ signals · !vh':source[literal.from]==='!'?'Piece title · named sections · transport':'Lyrics · l[text] · voice and vocoder'};}

@@ -39,3 +39,7 @@ The existing 384 MiB float audio limit remains. The 90 s pilot fits; the propose
 ## Verify an exported package
 
 `node tools/fulldome/verify-package.mjs /path/to/render` verifies every artifact hash, PNG dimensions/numbering, exact audio length, sample-for-sample mono/5.1 identity and optional MP4 frame rate/count/duration. It writes `verification.json` into that completed render. It does not mark physical playback or venue compatibility as approved.
+
+## Native visual fields
+
+The exporter also accepts the native v[] field layer described in [visual-grammar.md](visual-grammar.md). It uses the same NativeVisualTexture implementation as WORLD, evaluated at exact frame times; spectator preview pose is absent from that render path. Choose one master source (h[] or v[]) per export. Authored x[] scenes and their final fulldome camera render remain unsupported. Native scores retain the existing spk5.1 packaging requirement; visual-only scores can produce silent six-channel audio. Library → Visuals → Native · threshold study provides an executable 30-second audiovisual example.

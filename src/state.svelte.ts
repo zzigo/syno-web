@@ -74,7 +74,7 @@ export async function play(source?: string, offset=0, scope:'line'|'selection'='
   const full=compile(source ?? session.source,session.seed);let result=full;
   if(!source&&session.selectedSection>=0&&!full.diagnostics.length){try{result=sectionScore(full,session.selectedSection);}catch(error){session.message=String(error);return false;}}
   if(result.diagnostics.length) {session.message=result.diagnostics[0].message;return false;}
-  if(result.world&&!result.events.length&&!result.world.props.some(p=>p.kind==='sims')){session.message='WORLD preview · no sounding events. Navigate in the WORLD pod.';return false;}
+  if(result.world&&!result.visual?.length&&!result.events.length&&!result.world.props.some(p=>p.kind==='sims')){session.message='WORLD preview · no sounding events. Navigate in the WORLD pod.';return false;}
   if(offset) result.events=result.events.map(e=>({...e,from:e.from+offset,to:e.to+offset,traces:e.traces.map(r=>({from:r.from+offset,to:r.to+offset}))}));
   try {
     engine.loop=session.loop; const started=await engine.start(result);if(!started)return false;session.applied=result;session.playbackScore=full;session.playbackFileName=session.fileName;session.playbackDocumentId=session.activeDocumentId;session.pendingSection=undefined;session.pendingHotEdit=false;session.playing=true;session.playbackOwner=owner;

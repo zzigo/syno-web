@@ -1,0 +1,11 @@
+!t[Native · feedback after the seed]
+spk5.1
+# Injection ends at .15 s; the returned image continues evolving.
+# The silent zero-level point sets a four-second visual window.
+# This is digital image memory, not a physiological afterimage.
+v[b.025,.18x.28v8'0.15 p.001v0'4]
+h[
+ src(o0).scale(1.008).rotate(.025)
+ .color(.985,.985,.985,1)
+ .add(src(v),1).out(o0)
+]

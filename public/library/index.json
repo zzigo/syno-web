@@ -1440,6 +1440,94 @@
     "category": "Visuals"
   },
   {
+    "name": "Native · coupled and independent",
+    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
+    "file": "visuals/11-Native-audio-send.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · cyclic symmetry",
+    "detail": "S6 sectors / nested rotation / localized points and bars",
+    "file": "visuals/12-Native-symmetry.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · feedback after the seed",
+    "detail": "A brief native injection / evolving digital image memory / independent sound",
+    "file": "visuals/18-Native-Hydra-seed.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · flash-lag alignment",
+    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
+    "file": "visuals/15-Native-flash-lag.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · Hydra feedback orbit",
+    "detail": "Previous-frame return / scale, rotation and gain / fixed-step replay",
+    "file": "visuals/17-Native-Hydra-feedback.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · Hydra wire",
+    "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
+    "file": "visuals/16-Native-Hydra-wire.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · one revolution",
+    "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
+    "file": "visuals/14-Native-rotation.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · spatial carrier",
+    "detail": "v[] / sine field / angular density / WORLD dome and master",
+    "file": "visuals/08-Native-carrier.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · spatial phase modulation",
+    "detail": "v[] / :s modulator / i depth in radians / zero-depth carrier",
+    "file": "visuals/09-Native-phase.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · symmetry lost and recovered",
+    "detail": "M90 mirror / continuous fold strength / independent scope clocks",
+    "file": "visuals/13-Native-mirror.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · threshold study",
+    "detail": "v[] and electroacoustic audio / three sections / independent 5.1 master",
+    "file": "visuals/10-Native-audiovisual.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",

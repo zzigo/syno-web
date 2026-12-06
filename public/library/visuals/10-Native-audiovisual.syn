@@ -1,0 +1,12 @@
+!t[Native · threshold study]
+spk5.1
+# Fixed audio master. The dome spectator camera never pans this sound.
+;<Carrier>
+v[s12v0>5>0'8]
+s110:s27.5i0>3v0>2>0'8e0
+;<Deformation>
+v[s12:s3i0>4>0v0>6>0'12]
+s110:s27.5i0>6>0v0>2>0'12e0
+;<Grain>
+v[n16:s2i0>2>0v0>4>0'10]
+n1f3>7>3v0>1>0'10e0

@@ -1,0 +1,14 @@
+!t[Native · flash-lag alignment]
+spk5.1
+# Silent baseline. Export at 60 fps. Preview: choose 60 fps and step at t=1.
+# Inner bar: six continuous revolutions in six seconds.
+# Outer bar: one-frame flashes at 1, 3 and 5 seconds, with exact angular alignment.
+# '1/60 means one sixtieth of a second; the flash is not painted behind the mover.
+# The central point is a fixation reference, not gaze tracking.
+v[
+ p.012v2'6
+ R-90>2070(b.025,.12x.48v6'6)
+ 1b.12,.025y-.64v6'1/60
+ 3b.12,.025y-.64v6'1/60
+ 5b.12,.025y-.64v6'1/60
+]

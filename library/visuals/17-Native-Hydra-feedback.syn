@@ -1,0 +1,10 @@
+!t[Native · Hydra feedback orbit]
+spk5.1
+# The native source stays compact. Hydra feeds its previous output back into itself.
+# The return is transformed and attenuated once per frame at the selected fps.
+v[R-90>630(p.025x.35v4'8)]
+h[
+ src(o0).scale(1.012).rotate(.018)
+ .color(.97,.97,.97,1)
+ .add(src(v),1).out(o0)
+]

@@ -1,0 +1,9 @@
+!t[Native · coupled and independent]
+# Independent sound starts at second 1.
+1s110:s55i2v3'10
+v[
+ # Audio and image share this generator, including its written 12 Hz.
+ 0s!12:s3i0>4v0>7>0'10
+ # Video only, synchronized with the independent 110 Hz sound at second 1.
+ 1s12:s3i0>4v0>7>0'10
+]

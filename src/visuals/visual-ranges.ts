@@ -4,7 +4,7 @@ import {worldRanges} from '../packages/world/ranges';
 
 export interface VisualRange {from:number;to:number;closed:boolean}
 
-/** Editor recognition for the native visual grammar draft, not a runtime parser.
+/** Shared lexical recognition for native visual blocks.
  * A statement-level v[] opens the visual domain. Attached audio volume controls,
  * scalar formulas and bare control references retain their existing meaning. */
 export function visualRanges(source:string):VisualRange[]{
@@ -23,8 +23,9 @@ export function visualRanges(source:string):VisualRange[]{
    }
    const closed=nested===0,body=source.slice(i+2,closed?end-1:end).replace(/#[^\n]*/g,'').trim();
    const reference=body.match(/^([a-z_][A-Za-z_0-9]*)(?:\s*;\s*[a-z_][A-Za-z_0-9]*)?$/);
-   const atom=/^[staqn](?:\d|\.\d)/.test(body);
-   const scalar=/^(?:=|[-+]?\d|\.\d)/.test(body)||!!reference&&(!atom||controls.has(reference[1]));
+   const atom=/^[staqnpb]!?(?:\d|\.\d)/.test(body);
+   const onsetAtom=/^(?:\d+(?:\.\d*)?|\.\d+)(?:[snpb]!?|[SMR])(?:\d|\.\d)/.test(body);
+   const scalar=!onsetAtom&&(/^(?:=|[-+]?\d|\.\d)/.test(body)||!!reference&&(!atom||controls.has(reference[1])));
    if(!scalar){ranges.push({from,to:end,closed});i=end-1;continue;}
   }
   if(source[i]==='[')depth++;else if(source[i]===']')depth=Math.max(0,depth-1);

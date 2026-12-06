@@ -1,3 +1,6 @@
+import {hasNativeHydra} from '../visuals/native-hydra';
+import {patchFromHash} from '../core/shared-patch';
+import type {NativeVisualMaster} from '../visuals/native-master';
 // SPDX-License-Identifier: 0BSD
 import {compile} from '../core/parser';
 import {activeHydraCue} from '../core/hydra';
@@ -10,24 +13,27 @@ import type {HydraRenderer} from '../visuals/hydra-frame';
 import './dome.css';
 
 const main=document.createElement('main');
-main.innerHTML=`<header><a href="/">syNo</a><span>Fulldome · exportación offline</span></header><p>Partitura fija · hemisfera 180° · frente abajo · audio L / R / C / LFE / Ls / Rs</p><label>Partitura .syn <input id="file" type="file" accept=".syn,.txt"></label><textarea id="score" aria-label="Partitura" spellcheck="false" placeholder="Abrí la partitura del piloto o pegá una partitura con spk5.1 y h[]."></textarea><div class="controls"><label>Tamaño <select id="size"><option>512</option><option>2048</option><option selected>4096</option></select></label><label>Fotograma <input id="index" type="number" min="0" value="0"></label><button id="preview">Ver fotograma</button><button id="png">Guardar PNG</button></div><p>La secuencia completa y los WAV se exportan con el comando local <code>npm run fulldome -- --help</code>.</p><output id="status" aria-live="polite">Listo para cargar.</output><div id="stage"></div>`;
+main.innerHTML=`<header><a href="/">syNo</a><span>Fulldome · exportación offline</span></header><p>Partitura fija · hemisfera 180° · frente abajo · audio L / R / C / LFE / Ls / Rs</p><label>Partitura .syn <input id="file" type="file" accept=".syn,.txt"></label><textarea id="score" aria-label="Partitura" spellcheck="false" placeholder="Abrí la partitura del piloto o pegá una partitura con spk5.1 y h[]."></textarea><div class="controls"><label>Tamaño <select id="size"><option>512</option><option>2048</option><option selected>4096</option></select></label><label>FPS <select id="fps"><option>30</option><option>60</option></select></label><label>Fotograma <input id="index" type="number" min="0" value="0"></label><button id="preview">Ver fotograma</button><button id="png">Guardar PNG</button></div><p>La secuencia completa y los WAV se exportan con el comando local <code>npm run fulldome -- --help</code>.</p><output id="status" aria-live="polite">Listo para cargar.</output><div id="stage"></div>`;
 document.body.append(main);
 const element=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const area=element<HTMLTextAreaElement>('score'),status=element<HTMLOutputElement>('status'),stage=element<HTMLDivElement>('stage');
+let native:NativeVisualMaster|undefined;
 let renderer:HydraRenderer|undefined,iframe:HTMLIFrameElement|undefined,canvas:HTMLCanvasElement|undefined,score:CompiledScore,options:DomeOptions,source='',time=0,nextFrame=0,channels:Float32Array[]|undefined,metadata:Record<string,unknown>;
 const base64=(blob:Blob)=>new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve((reader.result as string).split(',')[1]);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);});
-async function load(text:string,input:Partial<DomeOptions>={}){
- const nextScore=compile(text),settings=domeOptions({duration:nextScore.duration,...input});validateDomeScore(nextScore,settings);
- renderer?.dispose();renderer=undefined;iframe?.remove();stage.replaceChildren();channels=undefined;
+async function load(text:string,input:Partial<DomeOptions>={},seed=3181){
+ const nextScore=compile(text,seed),settings=domeOptions({duration:nextScore.duration,...input});validateDomeScore(nextScore,settings);
+ native?.dispose();native=undefined;renderer?.dispose();renderer=undefined;iframe?.remove();stage.replaceChildren();channels=undefined;
  source=text;score=nextScore;options=settings;time=0;nextFrame=0;area.value=text;
+ if(score.visual?.length){const {NativeVisualMaster}=await import('../visuals/native-master');native=new NativeVisualMaster(options.size,stage);await native.prepare(score);}else{
  iframe=document.createElement('iframe');iframe.src='/hydra.html';iframe.title='Motor visual';iframe.className='renderer';stage.append(iframe);
  await new Promise<void>((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Hydra frame did not load.')),30000);iframe!.onload=()=>{clearTimeout(timer);resolve();};iframe!.onerror=()=>{clearTimeout(timer);reject(Error('Hydra frame failed to load.'));};});
  const api=(iframe.contentWindow as unknown as {synoHydra:{start(fold:HTMLCanvasElement,read:(name:string)=>number,size:{width:number;height:number}):Promise<HydraRenderer>}}).synoHydra;
  const empty=document.createElement('canvas');empty.width=empty.height=2;
  renderer=await api.start(empty,name=>domeSignal(score,time,name),{width:options.size,height:options.size});
+ }
  canvas=document.createElement('canvas');canvas.width=canvas.height=options.size;canvas.setAttribute('aria-label','Domemaster, frente abajo');stage.append(canvas);
  const sourceHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))),b=>b.toString(16).padStart(2,'0')).join('');
- metadata={version:1,sourceHash,seed:score.seed,master:options.master,width:options.size,height:options.size,fps:options.fps,duration:options.duration,frames:Math.round(options.duration*options.fps),projection:'180-degree equidistant azimuthal fisheye',orientation:{front:'bottom',right:'right',zenith:'centre'},audio:{sampleRate:48000,bitDepth:24,channels:DOME_CHANNELS,channelMask:score.speakerLayout!.channelMask},colour:{encoding:'8-bit RGB PNG',transfer:'Hydra display RGB; venue colour validation pending'},diagnostic:!!options.diagnostic,venueValidated:false};
+ metadata={version:1,sourceHash,visualPipeline:hasNativeHydra(score)?'native→Hydra':score.visual?.length?'native':'Hydra',feedbackStepSeconds:score.hydra?.length?1/options.fps:undefined,seed:score.seed,master:options.master,width:options.size,height:options.size,fps:options.fps,duration:options.duration,frames:Math.round(options.duration*options.fps),projection:'180-degree equidistant azimuthal fisheye',orientation:{front:'bottom',right:'right',zenith:'centre'},audio:{sampleRate:48000,bitDepth:24,channels:DOME_CHANNELS,channelMask:score.speakerLayout!.channelMask},colour:{encoding:'8-bit RGB PNG',transfer:score.visual?.length?'Native display RGB; venue colour validation pending':'Hydra display RGB; venue colour validation pending'},diagnostic:!!options.diagnostic,venueValidated:false};
  status.textContent=`${options.duration}s · ${options.size} × ${options.size} · ${options.fps} fps · semilla ${score.seed}`;
  return metadata;
 }
@@ -42,12 +48,11 @@ function diagnostic(ctx:CanvasRenderingContext2D,index:number){
  if(sync){ctx.fillStyle='#b0b0b0';ctx.fillRect(size*.46,size*.46,size*.08,size*.08);}
 }
 function renderFrame(index:number){
- if(!renderer||!canvas)throw Error('Load a score before rendering.');
+ if((!renderer&&!native)||!canvas)throw Error('Load a score before rendering.');
  if(index!==nextFrame)throw Error(`Sequential render required: expected ${nextFrame}, got ${index}. Reload to restart feedback.`);
- time=frameTime(index,options);const cue=activeHydraCue(score.hydra,time)!;
- const failure=renderer.apply(cue.program);if(failure)throw Error(failure);
- renderer.frame(time,1000/options.fps,score.tempos?.[0]?.bpm??120);
- const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();ctx.drawImage(renderer.canvas,0,0);
+ time=frameTime(index,options);
+ if(native)native.renderFrame(score,index,options.fps);else{const cue=activeHydraCue(score.hydra,time)!;const failure=renderer!.apply(cue.program);if(failure)throw Error(failure);renderer!.frame(time,1000/options.fps,score.tempos?.[0]?.bpm??120);}
+ const ctx=canvas.getContext('2d')!;ctx.fillStyle='#000';ctx.fillRect(0,0,options.size,options.size);ctx.save();ctx.beginPath();ctx.arc(options.size/2,options.size/2,options.size/2,0,Math.PI*2);ctx.clip();ctx.drawImage(native?.canvas??renderer!.canvas,0,0);
  if(options.diagnostic)diagnostic(ctx,index);ctx.restore();nextFrame++;
  return canvas.toDataURL('image/png').split(',')[1];
 }
@@ -65,5 +70,8 @@ async function audioFile(index:number){
 const api={load,frame:renderFrame,audio,audioFile,metadata:()=>metadata};
 (window as unknown as {synoDome:typeof api}).synoDome=api;
 element<HTMLInputElement>('file').onchange=async event=>{const file=(event.target as HTMLInputElement).files?.[0];if(file)area.value=await file.text();};
-element<HTMLButtonElement>('preview').onclick=async()=>{try{const index=Number(element<HTMLInputElement>('index').value);await load(area.value,{size:Number(element<HTMLSelectElement>('size').value)});for(let i=0;i<=index;i++)renderFrame(i);}catch(error){status.textContent=String(error);}};
+element<HTMLButtonElement>('preview').onclick=async()=>{try{const index=Number(element<HTMLInputElement>('index').value);await load(area.value,{size:Number(element<HTMLSelectElement>('size').value),fps:Number(element<HTMLSelectElement>('fps').value)});for(let i=0;i<=index;i++)renderFrame(i);}catch(error){status.textContent=String(error);}};
 element<HTMLButtonElement>('png').onclick=()=>{if(!canvas)return;const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download=`dome_${String(Math.max(0,nextFrame-1)).padStart(6,'0')}.png`;a.click();};
+
+const requestedFps=new URL(location.href).searchParams.get('fps');if(requestedFps==='30'||requestedFps==='60')element<HTMLSelectElement>('fps').value=requestedFps;
+void patchFromHash(location.hash).then(async patch=>{if(!patch)return;area.value=patch.source;try{await load(patch.source,{size:512,fps:Number(element<HTMLSelectElement>('fps').value)},patch.seed);renderFrame(0);}catch(error){status.textContent=String(error);}}).catch(error=>{status.textContent=String(error);});

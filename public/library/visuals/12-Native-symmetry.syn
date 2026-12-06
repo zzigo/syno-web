@@ -1,0 +1,11 @@
+!t[Native · cyclic symmetry]
+# S6 folds the field into six equal sectors around the zenith.
+# R rotates the material inside those sectors; one field, not six audio voices.
+v[
+ S6(
+  R0>120(
+   p.025x.5v6'12
+   b.018,.14x.68v3'12
+  )
+ )
+]

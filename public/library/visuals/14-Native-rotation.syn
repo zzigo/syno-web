@@ -1,0 +1,10 @@
+!t[Native · one revolution]
+# Positive R angles turn counterclockwise in the master, around the zenith.
+# Point radius, bar width/height and x/y use the unit-radius master disc.
+v[
+ R0>360(
+  b.025,.18x.55v7'8
+  p.025x.7v4'8
+ )
+ p.012v2'8
+]

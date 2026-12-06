@@ -1,4 +1,6 @@
 <script lang="ts">
+  import VisualSurface from './VisualSurface.svelte';
+  import type {CompiledScore} from '../core/types';
   import {onMount,untrack} from 'svelte';
   import {session,replaceSource,updateSource,engine} from '../state.svelte';
   import {WORLD_EXAMPLE,type World} from '../packages/world/model';
@@ -20,7 +22,11 @@
   let canvas:HTMLCanvasElement,webglCanvas:HTMLCanvasElement,viewport:HTMLDivElement;
   let rendererMode=$state<'canvas'|'three'>('three'),fallback=$state(false);
   const canvasMode=$derived(rendererMode==='canvas'||fallback);
+  let visualScore=$state.raw<CompiledScore|undefined>();
+  let showVisual=$state(true);
   let world=$state.raw<World|undefined>();
+  const visualActive=$derived(!!visualScore?.visual?.length&&(!world||showVisual));
+
   let roomId=$state('');
   let speakers=$state<Speaker[]|undefined>();
   let camera:Camera|undefined;
@@ -50,6 +56,8 @@
     const score=session.score,activeDocument=session.activeDocumentId;
     if(score.diagnostics.length)return;
     untrack(()=>{
+      visualScore=score.visual?.length?score:undefined;
+      if(activeDocument!==documentId)showVisual=true;
       const next=score.world;
       const keepCamera=next&&world&&camera&&activeDocument===documentId&&
         JSON.stringify(next.player)===JSON.stringify(world.player)&&next.rooms.some(r=>r.id===roomId);
@@ -113,6 +121,7 @@
       const win=viewport.ownerDocument.defaultView??window;frameWindow=win;frame=win.requestAnimationFrame(draw);
       const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
       if(!viewport.checkVisibility()){keys.clear();showCaptions(false);return;}
+      if(visualActive){keys.clear();showCaptions(false);return;}
       showCaptions(!!world);
       const w=viewport.clientWidth,h=viewport.clientHeight,ratio=Math.min(2,win.devicePixelRatio||1);
       if(!world||!camera){ctx.clearRect(0,0,canvas.width,canvas.height);three?.renderer.clear();return;}
@@ -200,14 +209,16 @@
   function insertExample(){replaceSource(session.source.trim()?session.source+'\n'+WORLD_EXAMPLE:WORLD_EXAMPLE,session.title);}
 </script>
 <div class="world" bind:this={viewport} data-renderer={canvasMode?'canvas':'three'}>
-  <canvas hidden={!canvasMode} data-renderer="canvas" bind:this={canvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
-  <canvas hidden={canvasMode} data-renderer="three" bind:this={webglCanvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
-  {#if !canvasMode&&world}<span class="crosshair" aria-hidden="true"></span>{/if}
-  {#if world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>
+  <canvas hidden={visualActive||!canvasMode} data-renderer="canvas" bind:this={canvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
+  <canvas hidden={visualActive||canvasMode} data-renderer="three" bind:this={webglCanvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
+  {#if visualActive&&visualScore}<VisualSurface score={visualScore}/>{/if}
+  {#if visualScore&&world}<button class="source-toggle" onclick={()=>showVisual=!showVisual}>{visualActive?'Scene':'Visual'}</button>{/if}
+  {#if !visualActive&&!canvasMode&&world}<span class="crosshair" aria-hidden="true"></span>{/if}
+  {#if !visualActive&&world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>
   {#if world.camera}<button class="shot" class:free={!directed} onclick={toggleDirection} aria-label={directed?'Camera directed by cam[] · free camera':'Free camera · return to cam[] direction'} title="cam[] direction · C">{shotLabel}</button>{/if}
-  {:else}<div class="empty"><code>x[]</code><button onclick={insertExample} disabled={session.score.diagnostics.length>0}>Insert world example</button></div>{/if}
+  {:else if !visualActive}<div class="empty"><code>x[]</code><button onclick={insertExample} disabled={session.score.diagnostics.length>0}>Insert world example</button></div>{/if}
   <svg class="fx-defs" aria-hidden="true"><filter id={disruptId} x="-5%" y="-5%" width="110%" height="110%"><feTurbulence bind:this={turbulence} type="fractalNoise" baseFrequency="0.002 0.07" numOctaves="1" seed="1"/><feDisplacementMap bind:this={displacement} in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-  {#if creditFrame}{@const c=creditFrame.credits}{@const pages=c.mode==='scroll'?[c.pages.flatMap((page,i)=>i?[{title:''},...page]:page)]:[c.pages[creditFrame.page]]}
+  {#if !visualActive&&creditFrame}{@const c=creditFrame.credits}{@const pages=c.mode==='scroll'?[c.pages.flatMap((page,i)=>i?[{title:''},...page]:page)]:[c.pages[creditFrame.page]]}
     <div class="credits" class:scroll={c.mode==='scroll'} bind:clientHeight={creditsBox} aria-label="Credits">
       {#each pages as page}
         <div class="credits-page" bind:clientHeight={creditsContent}
@@ -222,10 +233,11 @@
       {/each}
     </div>
   {/if}
-  {#if lyric}<div class="lyric-cinema world-caption" aria-label="Lyric subtitles">{lyric}</div>{/if}
+  {#if !visualActive&&lyric}<div class="lyric-cinema world-caption" aria-label="Lyric subtitles">{lyric}</div>{/if}
   {#if session.score.diagnostics.length}<div class="warning" role="status">Invalid score · last valid world retained</div>{/if}
 </div>
 <style>
+ .source-toggle{position:absolute;bottom:40px;right:8px;z-index:3}
  .world{container-type:inline-size;position:relative;height:100%;min-height:0;background:#0b1011;color:#9db7a8;font:10px var(--mono)}
  canvas[hidden]{display:none}
  .crosshair{position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);pointer-events:none}.crosshair::before,.crosshair::after{content:"";position:absolute;background:#8da394}.crosshair::before{left:0;top:4px;width:8px;height:1px}.crosshair::after{left:4px;top:0;width:1px;height:8px}

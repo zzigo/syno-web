@@ -1,0 +1,12 @@
+!t[Native · symmetry lost and recovered]
+# M90 mirrors across the vertical master axis, sampling its left half.
+# Header i is coordinate-fold strength, 0 original to 1 exact symmetry.
+# The ordinary field i inside a body retains its spatial phase-depth meaning.
+v[
+ M90i0>1>0(
+  R-35>35(
+   p.035x-.45y.2v7'12
+   b.015,.15x-.65y.2v4'12
+  )
+ )
+]

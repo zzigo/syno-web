@@ -47,3 +47,9 @@ export function hydraFrame(now=performance.now()){
   return values;
 }
 export function readHydraSignal(name:string){return hydraFrame().get(name)??0;}
+
+/** Native fields follow the full written timeline in FOLD's live Hydra view too. */
+export function nativeHydraInput(freeTime:number){
+ const score=engine.running?(session.playbackScore??playingScore()):session.score;
+ return {score,time:engine.running?hydraScoreTime():score.duration>0?freeTime%score.duration:0};
+}

@@ -75,7 +75,7 @@ test('!vh is a view message and !mon declares monitor colour (default neutral)',
 });
 
 test('Visuals Library Hydra studies compile with cues and enter !vh',()=>{
-  const studies=libraryStudies.filter(s=>s.file.startsWith('visuals/'));
+  const studies=libraryStudies.filter(s=>s.file.startsWith('visuals/')&&!s.file.includes('-Native-'));
   assert.ok(studies.length>=4);
   for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.equal(score.visualization,'hydra',study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,'Visuals');}
 });

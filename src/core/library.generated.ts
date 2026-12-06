@@ -1660,6 +1660,105 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "Native · coupled and independent",
+    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
+    "file": "visuals/11-Native-audio-send.syn",
+    "code": "!t[Native · coupled and independent]\n# Independent sound starts at second 1.\n1s110:s55i2v3'10\nv[\n # Audio and image share this generator, including its written 12 Hz.\n 0s!12:s3i0>4v0>7>0'10\n # Video only, synchronized with the independent 110 Hz sound at second 1.\n 1s12:s3i0>4v0>7>0'10\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · cyclic symmetry",
+    "detail": "S6 sectors / nested rotation / localized points and bars",
+    "file": "visuals/12-Native-symmetry.syn",
+    "code": "!t[Native · cyclic symmetry]\n# S6 folds the field into six equal sectors around the zenith.\n# R rotates the material inside those sectors; one field, not six audio voices.\nv[\n S6(\n  R0>120(\n   p.025x.5v6'12\n   b.018,.14x.68v3'12\n  )\n )\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · feedback after the seed",
+    "detail": "A brief native injection / evolving digital image memory / independent sound",
+    "file": "visuals/18-Native-Hydra-seed.syn",
+    "code": "!t[Native · feedback after the seed]\nspk5.1\n# Injection ends at .15 s; the returned image continues evolving.\n# The silent zero-level point sets a four-second visual window.\n# This is digital image memory, not a physiological afterimage.\nv[b.025,.18x.28v8'0.15 p.001v0'4]\nh[\n src(o0).scale(1.008).rotate(.025)\n .color(.985,.985,.985,1)\n .add(src(v),1).out(o0)\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · flash-lag alignment",
+    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
+    "file": "visuals/15-Native-flash-lag.syn",
+    "code": "!t[Native · flash-lag alignment]\nspk5.1\n# Silent baseline. Export at 60 fps. Preview: choose 60 fps and step at t=1.\n# Inner bar: six continuous revolutions in six seconds.\n# Outer bar: one-frame flashes at 1, 3 and 5 seconds, with exact angular alignment.\n# '1/60 means one sixtieth of a second; the flash is not painted behind the mover.\n# The central point is a fixation reference, not gaze tracking.\nv[\n p.012v2'6\n R-90>2070(b.025,.12x.48v6'6)\n 1b.12,.025y-.64v6'1/60\n 3b.12,.025y-.64v6'1/60\n 5b.12,.025y-.64v6'1/60\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · Hydra feedback orbit",
+    "detail": "Previous-frame return / scale, rotation and gain / fixed-step replay",
+    "file": "visuals/17-Native-Hydra-feedback.syn",
+    "code": "!t[Native · Hydra feedback orbit]\nspk5.1\n# The native source stays compact. Hydra feeds its previous output back into itself.\n# The return is transformed and attenuated once per frame at the selected fps.\nv[R-90>630(p.025x.35v4'8)]\nh[\n src(o0).scale(1.012).rotate(.018)\n .color(.97,.97,.97,1)\n .add(src(v),1).out(o0)\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · Hydra wire",
+    "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
+    "file": "visuals/16-Native-Hydra-wire.syn",
+    "code": "!t[Native · Hydra wire]\nspk5.1\n# v[] is the generated source; h[] names the final visual pipeline explicitly.\n# src(v) keeps the front-at-bottom native orientation.\nv[R-90>630(b.025,.12x.48v6'6) p.012v2'6]\nh[src(v).out(o0)]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · one revolution",
+    "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
+    "file": "visuals/14-Native-rotation.syn",
+    "code": "!t[Native · one revolution]\n# Positive R angles turn counterclockwise in the master, around the zenith.\n# Point radius, bar width/height and x/y use the unit-radius master disc.\nv[\n R0>360(\n  b.025,.18x.55v7'8\n  p.025x.7v4'8\n )\n p.012v2'8\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · spatial carrier",
+    "detail": "v[] / sine field / angular density / WORLD dome and master",
+    "file": "visuals/08-Native-carrier.syn",
+    "code": "!t[Native · spatial carrier]\n# WORLD → Dome / Master. Play or scrub Time while stopped.\n# s12: twelve cycles across the 180-degree horizontal angular coordinate.\n# v is linear light, 0–9. The > path spans the written ten seconds.\nv[s12v2>6>2'10]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · spatial phase modulation",
+    "detail": "v[] / :s modulator / i depth in radians / zero-depth carrier",
+    "file": "visuals/09-Native-phase.syn",
+    "code": "!t[Native · spatial phase modulation]\n# :s3 bends the spatial phase of s12; i is depth in radians.\n# No temporal oscillator or automatic flicker: deformation follows this path.\nv[s12:s3i0>4>0v3>6>3'16]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · symmetry lost and recovered",
+    "detail": "M90 mirror / continuous fold strength / independent scope clocks",
+    "file": "visuals/13-Native-mirror.syn",
+    "code": "!t[Native · symmetry lost and recovered]\n# M90 mirrors across the vertical master axis, sampling its left half.\n# Header i is coordinate-fold strength, 0 original to 1 exact symmetry.\n# The ordinary field i inside a body retains its spatial phase-depth meaning.\nv[\n M90i0>1>0(\n  R-35>35(\n   p.035x-.45y.2v7'12\n   b.015,.15x-.65y.2v4'12\n  )\n )\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · threshold study",
+    "detail": "v[] and electroacoustic audio / three sections / independent 5.1 master",
+    "file": "visuals/10-Native-audiovisual.syn",
+    "code": "!t[Native · threshold study]\nspk5.1\n# Fixed audio master. The dome spectator camera never pans this sound.\n;<Carrier>\nv[s12v0>5>0'8]\ns110:s27.5i0>3v0>2>0'8e0\n;<Deformation>\nv[s12:s3i0>4>0v0>6>0'12]\ns110:s27.5i0>6>0v0>2>0'12e0\n;<Grain>\nv[n16:s2i0>2>0v0>4>0'10]\nn1f3>7>3v0>1>0'10e0\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Sound solids",
     "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
     "file": "Sound-solids.syn",
