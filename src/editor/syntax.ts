@@ -658,6 +658,17 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const cls = m.groups?.dval ? 'name' : role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
+  // Repository links on the right of = (alias definitions such as
+  // @br = yaxu/clean-breaks, quoted URLs and github:owner/repo shorthands).
+  // The generic tokenizer would otherwise paint them as a string of modifiers
+  // and atoms; one syno-repo span makes them read as a link.
+  for (const m of source.matchAll(/(?:=\s*"?)((?:https?:\/\/|github:)[^\s"'`]+|[A-Za-z][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]{2,}(?:\/[A-Za-z0-9_.-]+)*)/g)) {
+    const start = m.index! + m[0].length - m[1].length, end = start + m[1].length;
+    if (end <= fromOffset || start >= toOffset) continue;
+    const from = Math.max(fromOffset, start), to = Math.min(toOffset, end);
+    for (let i = spans.length - 1; i >= 0; i--) if (spans[i].from < to && spans[i].to > from) spans.splice(i, 1);
+    spans.push({ from, to, cls: 'syno-repo' });
+  }
   const musical=arpeggioSpans(source, splitByAxis(spans.filter(s=>!inVisual(s)).sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
   return [...musical.filter(s=>!inVisual(s)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to);
 }
