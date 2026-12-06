@@ -398,6 +398,7 @@ export class AudioEngine {
     return {state:this.context?.state??'idle',voices:this.voices.size,tails:this.tails.size,reverbs:[...this.sharedReverbs.values()].reduce((n,m)=>n+m.size,0),late:this.lateEvents,dropped:this.droppedVoices,peak:this.meterPeak,reduction:this.compressor?.reduction??0,invalid:this.badSamples,error:this.lastError};}
   private reverbSend(amount:number,roomSize:number|undefined,destination:AudioNode,end:number){let sends=this.sharedReverbs.get(destination);if(!sends){sends=new Map();this.sharedReverbs.set(destination,sends);}const key=`${this.score!.seed}:${amount}:${roomSize??''}`;let send=sends.get(key);if(!send){const input=this.context!.createGain(),reverb=this.context!.createConvolver();reverb.buffer=this.impulse(this.score!.seed,amount,roomSize);input.connect(reverb).connect(destination);send={input,nodes:[input,reverb],end};sends.set(key,send);}send.end=Math.max(send.end,end);return send.input;}
   private midiVoices=new Map<string,{source:OscillatorNode;gain:GainNode}>();
+  private midiTemplateVoices=new Map<string,{source:AudioScheduledSourceNode;nodes:AudioNode[]}[]>();
   /** Live MIDI note: a direct sine through the master bus. The score template
    *  (timbre, effects, arp) is a later stage; note-off releases the voice. */
   triggerMidi(note:number,velocity:number,channel=1){
@@ -405,6 +406,20 @@ export class AudioEngine {
     if(!ctx||!destination||!this.running)return;
     const key=`${channel}:${note}`;
     this.releaseMidi(note,channel);
+    const instrument=this.score?.midiInstruments?.find(item=>item.channel===channel);
+    if(instrument?.events.length){
+      const noteHz=440*2**((note-69)/12),level=Math.max(.0005,Math.min(1,velocity/127))*9;
+      const handles:{source:AudioScheduledSourceNode;nodes:AudioNode[]}[]=[];
+      for(const template of instrument.events){
+        const freqScale=noteHz/440,volumeScale=template.volume.start>.0001?level/template.volume.start:1;
+        const scaleRamp=(ramp:typeof template.freq,scale:number)=>({...ramp,start:ramp.start*scale,end:ramp.end*scale,...(ramp.points?{points:ramp.points.map(point=>({...point,value:point.value*scale}))}:{})});
+        const event:NoteEvent={...template,freq:scaleRamp(template.freq,freqScale),volume:instrument.velocityFromKey?scaleRamp(template.volume,volumeScale):template.volume};
+        const handle=this.schedule(event,ctx.currentTime+.006+template.t);
+        if(handle)handles.push(handle);
+      }
+      this.midiTemplateVoices.set(key,handles);
+      return;
+    }
     const at=ctx.currentTime+.006,peak=Math.max(.0005,Math.min(1,velocity/127))*.24;
     const source=ctx.createOscillator(),gain=ctx.createGain();
     source.type='sine';source.frequency.setValueAtTime(440*2**((note-69)/12),at);
@@ -413,7 +428,12 @@ export class AudioEngine {
     this.midiVoices.set(key,{source,gain});
   }
   releaseMidi(note:number,channel=1){
-    const key=`${channel}:${note}`,voice=this.midiVoices.get(key),ctx=this.context;
+    const key=`${channel}:${note}`,voice=this.midiVoices.get(key),ctx=this.context,templates=this.midiTemplateVoices.get(key);
+    if(templates){
+      this.midiTemplateVoices.delete(key);
+      const now=ctx?.currentTime??0;
+      for(const handle of templates){try{handle.source.stop(now+.08);}catch{};setTimeout(()=>{try{handle.source.disconnect();handle.nodes.forEach(node=>node.disconnect());}catch{}},160);}
+    }
     if(!voice)return;
     this.midiVoices.delete(key);
     if(!ctx){try{voice.source.stop()}catch{};return;}
@@ -422,7 +442,7 @@ export class AudioEngine {
     setTimeout(()=>{try{voice.source.disconnect();voice.gain.disconnect();}catch{}},160);
   }
   allMidiOff(){
-    for(const [key,voice] of [...this.midiVoices]){const [channel,note]=key.split(':').map(Number);this.releaseMidi(note,channel);}
+    for(const key of [...new Set([...this.midiVoices.keys(),...this.midiTemplateVoices.keys()])]){const [channel,note]=key.split(':').map(Number);this.releaseMidi(note,channel);}
   }
   get inputReady(){return !!this.inputStream;}
   private ensureContext(){
@@ -537,8 +557,8 @@ export class AudioEngine {
   }
   async captureAudio(){this.ensureContext();await this.context!.resume();const destination=this.context!.createMediaStreamDestination();this.analyser!.connect(destination);return {stream:destination.stream,dispose:()=>{this.analyser?.disconnect(destination);for(const track of destination.stream.getTracks())track.stop();}};}
   async start(score: CompiledScore) {
-    if (score.diagnostics.length || !score.events.length&&!score.visual?.length&&!hasHydraDirector(score)&&!score.world?.props.some(p=>p.kind==='sims')) throw new Error('Cannot play an invalid score.');
-    if(!score.events.length&&!score.visual?.length&&!hasHydraDirector(score))score={...score,duration:1};
+    if (score.diagnostics.length || !score.events.length&&!score.visual?.length&&!score.midiInstruments?.length&&!hasHydraDirector(score)&&!score.world?.props.some(p=>p.kind==='sims')) throw new Error('Cannot play an invalid score.');
+    if(!score.events.length&&!score.visual?.length&&!score.midiInstruments?.length&&!hasHydraDirector(score))score={...score,duration:1};
     this.stop();this.queuedScore=undefined; const requestVersion=this.startVersion;
     this.ensureContext();if(!this.context)throw Error('Audio context unavailable.');
     await this.context.resume();
@@ -701,7 +721,7 @@ if(this.randomSource&&!this.queuedScore){
     if(this.impulses.size>=16)this.impulses.delete(this.impulses.keys().next().value!);
     this.impulses.set(key,buffer); return buffer;
   }
-  private schedule(event: NoteEvent, at: number,destination:AudioNode|undefined=this.graph??this.master,age=0,cycle=this.cycle) {
+  private schedule(event: NoteEvent, at: number,destination:AudioNode|undefined=this.graph??this.master,age=0,cycle=this.cycle):{source:AudioScheduledSourceNode;nodes:AudioNode[]}|undefined {
     if(!destination)return;
     if(probabilisticSilence(event.restGates,this.score!.seed,cycle))return;
     if(event.waveOptions)event={...event,wave:timbreForCycle(event.waveOptions,this.score!.seed,event.id,cycle)};
@@ -1062,5 +1082,6 @@ if(this.randomSource&&!this.queuedScore){
     const voice={source,gain,nodes,event:original,at,age,cycle,instance:this.serial++,gateAt:(now:number)=>clocks.reduce((gain,clock)=>gain*clock.levelAt(now),1),update:(next:NoteEvent,now:number,age:number)=>{for(const apply of updates)apply(next,now,age);}};this.voices.add(voice);
     source.onended=()=>{this.voices.delete(voice);if(this.offline)return;if(!this.running){nodes.forEach(n=>n.disconnect());return;}this.tails.add(nodes);if(this.offline)return;setTimeout(()=>{source.disconnect();nodes.forEach(n=>n.disconnect());this.tails.delete(nodes);},((voice.event.roomSize??reverbSeconds(voice.event.reverb))+(voice.event.delay?echoTail(rampPeak(voice.event.delay)):0))*1000);};
     source.start(at);source.stop(end+.005);
+    return {source,nodes};
   }
 }

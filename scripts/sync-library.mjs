@@ -245,6 +245,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Feedback-two-bands.syn','No-input · two bands','Independent returns · drive · cross-coupled delays'],
  ['Feedback-output-bus.syn','Feedback · output reverb','Outer braces · shared post-chain processing'],
  ['Sound-solids.syn','Sound solids','Sphere · pyramid · ramp · cube · Perlin noise'],
+ ['visuals/19-Native-Hydra-scenes.syn','Native · Hydra scene director','Timed h[] / source, retained return and live crossfade / fixed 60 Hz simulation'],
+ ['visuals/20-Native-Hydra-clocks.syn','Native · scene clocks','Pure Hydra score / global $t, scene $e and phase $u / independent scene duration'],
  ['visuals/16-Native-Hydra-wire.syn','Native · Hydra wire','src(v) / native texture into Hydra / one circular master for WORLD and export'],
  ['visuals/17-Native-Hydra-feedback.syn','Native · Hydra feedback orbit','Previous-frame return / scale, rotation and gain / fixed-step replay'],
  ['visuals/18-Native-Hydra-seed.syn','Native · feedback after the seed','A brief native injection / evolving digital image memory / independent sound'],

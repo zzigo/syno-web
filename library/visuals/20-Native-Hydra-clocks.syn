@@ -1,0 +1,10 @@
+!t[Native · scene clocks]
+spk5.1
+# No sound or v[] is needed to own duration: each h[] advances the section clock.
+# Each scene repeats the same local gesture, despite different global start times.
+;<First>
+h[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0
+;<Again>
+h[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0
+;<Crossfade>
+h[osc(6,.1,0).rotate(-$e*.4).out(o0)]'4m0>1'2

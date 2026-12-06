@@ -1,18 +1,18 @@
-# MIDI IN · planned (not implemented)
+# MIDI IN · live instruments
 
-Planned syntax for bringing live MIDI into syNo. `!mlist` writes the input list
-into the patch as `#` comments, `!mdev` selects an input, and `m1…m16` now play
-a live default sine with note-on/velocity/note-off. A 5 px LED left of Play
-reports the last note, CC or sysex on hover. The fields `m1n/m1v/m1g` and the
-instrument templates are still pending. This folder documents the accepted
-design so the implementation can follow it. The executable arp today is the
-chord arp (`s[cm gm]'arp5s`).
+Live MIDI in syNo. `!mlist` writes the input list into the patch as `#`
+comments, `!mdev4` / `!mdev=4` selects an input, and `m1…m16` play a live
+default sine with note-on/velocity/note-off. A 5 px LED left of Play reports
+the last note, CC or sysex on hover. `instA=sm1nvm1v` plus a call `instA`
+creates a live template with that sound's wave, effects and arp; `m1n`, `m1v`
+and `m1g` are live, and note-off releases. The arp from a written note and the
+chord arp (`s[cm gm]'arp5s`) remain executable.
 
 ## Devices and channels
 
 ```
 !mlist                # write the MIDI input list as # comments under the command
-!mdev=1               # select device 1 from that list
+!mdev4  /  !mdev=4     # select device 4 from that list
 !mdev="Klais"         # or by a unique part of the device name
 !mdev=0               # no MIDI input (default)
 ```

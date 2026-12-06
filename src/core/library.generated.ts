@@ -1705,6 +1705,15 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Native · Hydra scene director",
+    "detail": "Timed h[] / source, retained return and live crossfade / fixed 60 Hz simulation",
+    "file": "visuals/19-Native-Hydra-scenes.syn",
+    "code": "!t[Native · Hydra scene director]\nspk5.1\n# v[] is a shared generated input for all three timed Hydra scenes.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# Feedback simulation runs at 60 Hz at both 30 and 60 output fps.\nv[S6(R-90>630(p.022x.45v4'12))]\n;<Source>\nh[src(v).out(o0)]'4m0\n;<Return>\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\n# A fresh incoming state fades in over two seconds. The outgoing return stays alive.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Native · Hydra wire",
     "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
     "file": "visuals/16-Native-Hydra-wire.syn",
@@ -1718,6 +1727,15 @@ export const libraryStudies = [
     "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
     "file": "visuals/14-Native-rotation.syn",
     "code": "!t[Native · one revolution]\n# Positive R angles turn counterclockwise in the master, around the zenith.\n# Point radius, bar width/height and x/y use the unit-radius master disc.\nv[\n R0>360(\n  b.025,.18x.55v7'8\n  p.025x.7v4'8\n )\n p.012v2'8\n]\n",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · scene clocks",
+    "detail": "Pure Hydra score / global $t, scene $e and phase $u / independent scene duration",
+    "file": "visuals/20-Native-Hydra-clocks.syn",
+    "code": "!t[Native · scene clocks]\nspk5.1\n# No sound or v[] is needed to own duration: each h[] advances the section clock.\n# Each scene repeats the same local gesture, despite different global start times.\n;<First>\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Again>\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Crossfade>\nh[osc(6,.1,0).rotate(-$e*.4).out(o0)]'4m0>1'2\n",
     "category": "Visuals",
     "loop": false,
     "seed": 3181

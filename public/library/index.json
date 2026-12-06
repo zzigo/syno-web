@@ -1480,6 +1480,14 @@
     "seed": 3181
   },
   {
+    "name": "Native · Hydra scene director",
+    "detail": "Timed h[] / source, retained return and live crossfade / fixed 60 Hz simulation",
+    "file": "visuals/19-Native-Hydra-scenes.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Native · Hydra wire",
     "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
     "file": "visuals/16-Native-Hydra-wire.syn",
@@ -1491,6 +1499,14 @@
     "name": "Native · one revolution",
     "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
     "file": "visuals/14-Native-rotation.syn",
+    "category": "Visuals",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Native · scene clocks",
+    "detail": "Pure Hydra score / global $t, scene $e and phase $u / independent scene duration",
+    "file": "visuals/20-Native-Hydra-clocks.syn",
     "category": "Visuals",
     "loop": false,
     "seed": 3181

@@ -1,3 +1,4 @@
+import {hydraSceneRanges} from '../core/hydra-scenes';
 import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
 import {worldRanges} from '../packages/world/ranges';
 import {visualRanges} from '../visuals/visual-ranges';
@@ -561,7 +562,12 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       visualSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:'syno-'+cls});
     }
   }
-  const customSpans = [...[...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...visualSpans];
+  const sceneSpans:SyntaxSpan[]=[];
+  for(const scene of hydraSceneRanges(source))if(scene.duration)for(const match of source.slice(scene.bodyTo,scene.to).matchAll(/(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_]+|[^\s]/g)){
+    const from=scene.bodyTo+match.index!,to=from+match[0].length;if(to<=fromOffset||from>=toOffset)continue;
+    sceneSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:/^[\d.]/.test(match[0])||match[0]==="'"?'syno-timeshift':'syno-hydra'});
+  }
+  const customSpans = [...[...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {

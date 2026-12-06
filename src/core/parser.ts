@@ -15,6 +15,7 @@ import {parseChord,chordFromFrequencies,voiceChord,albertiNotes,type Chord,type 
 import {readArpeggio,arpeggioPlan,arpeggioBase,arpeggioDraw,type ArpeggioSpec} from './arpeggio';
 import {parseArpNote,arpNoteOffsets,arpNoteUnitSeconds,type ArpNoteSpec} from './arp-note';
 import {normalizeScoreSeparators} from './score-separators';
+import {extractMidiInstrumentSources} from './midi-instruments';
 import {vowelsFromText,isVocalText} from './vocal-text';
 import {alignApomicticMotif} from './apomixis';
 import {speakerPreset} from './speaker-presets';
@@ -1507,8 +1508,7 @@ class Reader {
         else if(command==='mdev'){
           if(depth)this.error('MIDI device messages belong at score level.');
           while(/[ \t]/.test(this.peek()))this.p++;
-          if(this.peek()!=='=')this.error('Use !mdev=<0–16> or !mdev="device name".');
-          this.p++;while(/[ \t]/.test(this.peek()))this.p++;
+          if(this.peek()==='='){this.p++;while(/[ \t]/.test(this.peek()))this.p++;}
           let device:string|number;
           if(this.peek()==='"'){
             this.p++;const end=this.text.indexOf('"',this.p);
@@ -1518,7 +1518,7 @@ class Reader {
             device=name;
           }else{
             const index=this.number(false);
-            if(index===undefined||!Number.isInteger(index)||index<0||index>16)this.error('Use !mdev=<0–16> or !mdev="device name".');
+            if(index===undefined||!Number.isInteger(index)||index<0||index>16)this.error('Use !mdev4, !mdev=4 or !mdev="device name".');
             device=index!;
           }
           nodes.push({kind:'config',midiDevice:device,from,to:this.p});
@@ -2608,6 +2608,7 @@ export interface CompileTrace { sequenceDurations?: number[]; expandGroups?: { o
 export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, allowSilence = false, trace?: CompileTrace): CompiledScore {
   const stripped=stripScoreComments(normalizeScoreSeparators(source));
   const canonical = /!sx(?:\s|$)/.test(stripped)?stripped.trim():stripped.trim().replace(/\s+/g,' ');
+  const midiExtract=extractMidiInstrumentSources(normalizeScoreSeparators(source));
   const result: CompiledScore = { events: [], feedback:[], outputBuses:[], duration: 0, canonical, seed: seed >>> 0, generator: null, visualization:'cube', viewMessages:[], lSystems:[], diagnostics: [] };
   if (source.length > 262144) return { ...result, diagnostics: [{ from: 0, to: source.length, message: 'Score exceeds 262,144 characters.' }] };
   const defs = new Map<string, Ast & {kind:'definition'}>();
@@ -4056,7 +4057,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     return finish;
   };
   try {
-    const reader = new Reader(normalizeScoreSeparators(source), trace); reader.cycle=cycle; const ast = reader.nodes();
+    const reader = new Reader(midiExtract.source, trace); reader.cycle=cycle; const ast = reader.nodes();
     const worlds=ast.filter((n):n is Ast&{kind:'world'}=>n.kind==='world');if(worlds.length>1)fail(worlds[1],'Declare one x[] world per score.');if(worlds.length)result.world=worlds[0].world;
     const directors=ast.filter((n):n is Ast&{kind:'director'}=>n.kind==='director');if(directors.length>1)fail(directors[1],'Write one x&[] director per score.');
     // Before the director's first scene: an empty room at dawn. Its soundscape makes the score
@@ -4125,21 +4126,30 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       result.events=result.events.filter(e=>e.soli);
     }
     result.events.sort((a,b) => a.t - b.t || a.id - b.id);
+    for(const template of midiExtract.instruments){
+      const events=result.events.filter(e=>e.voiceName===template.name);
+      if(!events.length)continue;
+      const origin=Math.min(...events.map(e=>e.t));
+      result.events=result.events.filter(e=>e.voiceName!==template.name);
+      result.midiChannels=[...new Set([...(result.midiChannels??[]),template.channel])];
+      (result.midiInstruments??=[]).push({...template,events:events.map(e=>({...e,t:e.t-origin}))});
+    }
     if(result.period!==undefined){
+      if(result.hydra?.some(c=>c.dur!==undefined))fail({from:0,to:source.length},'Timed Hydra scenes need a finite score clock; use finite repeats inside sections rather than a recurring root period.');
       if(ast.filter(n=>!['view','hydra','visual','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
       if(result.events.reduce((sum,e)=>sum+Math.ceil((e.durationRange?.[1]??e.dur)/result.period!),0)>48)fail({from:0,to:source.length},'Recurring overlap exceeds 48 voices.');
     }
-    if (!result.events.length && !allowSilence && !result.world && !result.visual?.length && !result.hydra?.some(c=>c.dur!==undefined)) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
+    if (!result.events.length && !allowSilence && !result.world && !result.visual?.length && !result.hydra?.some(c=>c.dur!==undefined) && !result.midiInstruments?.length) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
     if(result.hydra?.some(c=>hydraReads(c.program,'v'))&&!result.visual?.length)throw new SyntaxIssue(0,Math.min(1,source.length),'src(v) needs native v[] material in the same score.');
     for(let i=0;i<(result.hydra?.length??0);i++){const cue=result.hydra![i],next=result.hydra![i+1];if(cue.transition&&next&&next.t<cue.t+cue.transition-1e-9)throw new SyntaxIssue(next.from,next.to,'Finish the scene crossfade before entering another Hydra cue.');}
     const visualBounds=(result.visual??[]).flatMap(e=>[{t:e.t,d:1},{t:e.t+e.dur,d:-1}]).sort((a,b)=>a.t-b.t||a.d-b.d);let visualCount=0;for(const b of visualBounds){visualCount+=b.d;if(visualCount>16)throw new SyntaxIssue(0,Math.min(1,source.length),'At most 16 simultaneous visual fields.');}
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
-    result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));
+    result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));if(result.midiInstruments?.length)result.duration=Math.max(result.duration,1);
     if(directors.length){
       if(!result.events.length)result.duration=Math.max(result.duration,8);
       const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:2});

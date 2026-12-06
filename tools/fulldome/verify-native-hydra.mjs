@@ -22,7 +22,7 @@ await withBrowser(async({evaluate,send,frameBytes,errors,url})=>{
   master.dispose();input.dispose();host.remove();return {identityError,identityMeanError,centroidDifference,identityPeak,feedbackPeak,nativePeak,replayEqual,pausedEqual,boundedFirstFrame:first.frame};
  })()`);// Canvas/GPU texture passes may resample antialiased edges; registration must remain subpixel.
  assert.ok(checks.centroidDifference<1,JSON.stringify(checks));assert.ok(checks.identityMeanError<.1,JSON.stringify(checks));assert.ok(checks.identityError<=32,JSON.stringify(checks));assert.ok(checks.identityPeak>100);assert.ok(checks.feedbackPeak>10);assert.equal(checks.nativePeak,0);assert.ok(checks.replayEqual);assert.ok(checks.pausedEqual);assert.equal(checks.boundedFirstFrame,2);
- const meta=await evaluate(`synoDome.load(${JSON.stringify(seed)},{size:256,fps:30,duration:4})`);assert.equal(meta.visualPipeline,'native→Hydra');assert.equal(meta.feedbackStepSeconds,1/30);
+ const meta=await evaluate(`synoDome.load(${JSON.stringify(seed)},{size:256,fps:30,duration:4})`);assert.equal(meta.visualPipeline,'native→Hydra');assert.equal(meta.feedbackStepSeconds,1/60);
  for(let i=0;i<=60;i++){const png=await frameBytes(i);if([0,15,60].includes(i))await writeFile(new URL(`frame-${i}.png`,output),png);}
  await evaluate('synoDome.audio()');assert.equal((await evaluate('synoDome.metadata()')).audioFrames,192000);
  await send('Page.navigate',{url:new URL('/',url).href});

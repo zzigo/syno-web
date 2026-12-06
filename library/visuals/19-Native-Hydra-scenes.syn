@@ -1,0 +1,16 @@
+!t[Native · Hydra scene director]
+spk5.1
+# v[] is a shared generated input for all three timed Hydra scenes.
+# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.
+# Feedback simulation runs at 60 Hz at both 30 and 60 output fps.
+v[S6(R-90>630(p.022x.45v4'12))]
+;<Source>
+h[src(v).out(o0)]'4m0
+;<Return>
+h[
+ src(o0).scale(1.008).rotate(.012)
+ .color(.98,.98,.98,1).add(src(v),1).out(o0)
+]'4m1
+;<Dissolve>
+# A fresh incoming state fades in over two seconds. The outgoing return stays alive.
+h[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2

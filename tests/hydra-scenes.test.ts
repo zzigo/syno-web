@@ -26,7 +26,7 @@ test('untimed cues keep their latch behaviour; timed scenes expire without reviv
  const legacy=compile("s110'4 h[osc().out()]");assert.deepEqual(legacy.diagnostics,[]);assert.equal(hydraSceneAt(legacy.hydra,3)!.index,0);assert.equal(hydraSceneClock(legacy.hydra,legacy.hydra![0],2,4).phase,.5);
 });
 test('invalid memory policies, outliving fades and overlapping transitions are rejected',()=>{
- for(const text of ["h[osc().out()]'0","h[osc().out()]'2m2","h[osc().out()]'2m1>1'1","h[osc().out()]'2m0>1'3","h[osc().out()]'2m0>1'0","h[osc().out()]'2m0>1'1 h[solid().out()]'1"]){assert.ok(compile(text).diagnostics.length,text);}
+ for(const text of ["h[osc().out()]'0","h[osc().out()]'2m2","h[osc().out()]'2m1>1'1","h[osc().out()]'2m0>1'3","h[osc().out()]'2m0>1'0","h[osc().out()]'2m0>1'1 h[solid().out()]'1", "(s110'1e0)'2 h[osc().out()]'4"]){assert.ok(compile(text).diagnostics.length,text);}
 });
 test('scene duration edits affect musical identity; memory edits and shader edits remain visual',()=>{
  const canonical=(s:string)=>musicalCanonical(s);

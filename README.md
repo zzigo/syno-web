@@ -1270,16 +1270,18 @@ ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses 
 </details>
 
 <details>
-<summary>MIDI IN · channels (planned) · arp from a note (executable)</summary>
+<summary>MIDI IN · live instruments · arp from a note</summary>
 
-<div class="eyebrow">LIVE SINE · NOTE FIELDS PLANNED</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) and instrument templates (<code>instA=sm1nvm1v</code>) are still planned. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+<div class="eyebrow">LIVE INSTRUMENTS · SCORE TIMBRE</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) work inside <code>instA=sm1nvm1v</code>: call <code>instA</code> once and each incoming note becomes a template with that sound's wave, effects and arp. Without a template, <code>m1</code> keeps the default sine. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
 # MIDI inputs · !mlist
 # 1 · Klais
 # /MIDI inputs
-!mdev=1
+!mdev4
+!mdev=4
 !mdev="Klais"
 !mdev=0
-instA=sm1nvm1v</pre><p><b>!mlist</b> writes the MIDI input devices into the patch as <code>#</code> comments when evaluated; <b>!mdev</b> selects device 1 by list number, by a unique part of its name, or 0 for none. <b>m1 … m16</b> are MIDI <b>channels</b> of the selected device. Fields use single-letter suffixes: <code>m1n</code> note (12-TET, A4=440 in a pitch position), <code>m1v</code> velocity as the 0–9 v scale (127 → 9), <code>m1g</code> held seconds. The instrument above is a sine at the note with velocity from the key.</p><h3>'arp from a note</h3><pre>'arp                  tap: the note, 3 times at half the parent
+instA=sm1nvm1v
+instA</pre><p><b>!mlist</b> writes the MIDI input devices into the patch as <code>#</code> comments when evaluated; <b>!mdev4</b>, <b>!mdev=4</b> or <b>!mdev"Klais"</b> selects a device; 0 selects none. <b>m1 … m16</b> are MIDI <b>channels</b> of the selected device. Fields use single-letter suffixes: <code>m1n</code> note (12-TET, A4=440 in a pitch position), <code>m1v</code> velocity as the 0–9 v scale (127 → 9), <code>m1g</code> held seconds. The template above keeps the written wave, effects and arp; its frequency comes from the key and its volume from velocity.</p><h3>'arp from a note</h3><pre>'arp                  tap: the note, 3 times at half the parent
 'arp7'/2)3            fifths: 0 +7 +14, each half the parent
 'arp5'/2)3            fourths
 'arp-12'/1)2          octave down
@@ -1296,19 +1298,20 @@ s[n 1 2 3 4]'n1                  one whole note for the phrase</pre><p><b>:</b> 
 <details>
 <summary>Input + MIDI · one page for both signal paths</summary>
 
-<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today. The MIDI input has <code>!mlist</code> comments, <code>!mdev</code> selection and a live <code>m1…m16</code> default sine; the fields <code>m1n/m1v/m1g</code> and instrument templates are planned and marked so in their section. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
+<h3>INPUT · audio and MIDI together</h3><p>The audio input <code>i</code> is executable today. The MIDI input has <code>!mlist</code> comments, <code>!mdev4</code> selection, a live <code>m1…m16</code> default sine, and <code>instA=sm1nvm1v</code> templates that use the score's timbre and effects. Both feed the same score: microphones and line inputs become an <b>i</b> voice with filters, chopper, delay and reverb; MIDI notes become instruments whose pitch and velocity come from the key.</p><pre>!i1=(0.9)
 ih3r3v3e0'30                     a mic or line input, chopped and reverberated
 
-instA=sm1nvm1v                  planned MIDI instrument: sine, note and velocity from the key
-instA'arp7'/2)3                 executable when instA is a written sound</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. While the MIDI path is not implemented, the same instrument can be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
+instA=sm1nvm1v                  live template: note and velocity from the key
+instA                           activate the template; every incoming note uses it</pre><p>Combined sketch: hold a microphone phrase as the room, and let a MIDI keyboard add the notes. The same instrument can also be written as an ordinary sound: <code>instA=s220v3</code>.</p><h3>Audio input today · i</h3><pre>i1h3r3v3e0'30                   channel 1 input, 30 s
 i2'8                            channel 2 (a second channel, not a second device)
-!i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · live m1, fields planned</h3><pre>!mlist                          list MIDI input devices when evaluated
-!mdev=1                         select device 1 (or "name")
+!i1=(0.9)                       input channel trim</pre><p>Microphone permission is requested by Play, never by loading. Stop releases the input. Each channel becomes one voice with the ordinary effect grammar: <code>f</code>, <code>fh</code>, <code>h</code>, <code>d</code>, <code>r</code>, <code>v</code>, envelope. See <code>library/Input-chop.syn</code>.</p><h3>MIDI today · live instruments</h3><pre>!mlist                          write MIDI input devices as # comments
+!mdev4  ·  !mdev=4              select device 4 (or "name")
 m1n  m1v  m1g                   note, velocity, gate of channel 1
-instA=sm1nvm1v                  sine at the note, volume from velocity
+instA=sm1nvm1v                  live template with the score's timbre
+instA                           activate it; notes follow the key
 'arp                            tap: the note, repeated
 'arp7'/2)3                      fifths as echoes, half the parent each
-s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> writes the inputs as <code>#</code> comments under the command and <code>!mdev</code> selects one. <code>m1…m16</code> play the default sine live; the field suffixes and instrument templates are still planned. The arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
+s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> writes the inputs as <code>#</code> comments under the command and <code>!mdev</code> selects one. <code>m1…m16</code> play the default sine live. With <code>instA=sm1nvm1v</code> and a call <code>instA</code>, each note uses that sound's wave, effects and arp; <code>m1n</code>, <code>m1v</code> and <code>m1g</code> are live and note-off releases. The arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full plan: <code>docs/midi-in/README.md</code>.</p>
 
 </details>
 
