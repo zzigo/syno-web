@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://33340d52.notation-review-27.pages.dev",
+  "deploymentUrl": "https://809ac2ea.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -21,9 +21,9 @@
     "verified": {
       "url": "https://syno.zztt.org",
       "index": 200,
-      "matchingBundle": "/assets/main-BUmYFTeM.js",
+      "matchingBundle": "/assets/main-BGLICOzW.js",
       "controlStudies": 8,
-      "libraryEntries": 279,
+      "libraryEntries": 280,
       "spaFallback": true,
       "pathCsp": true,
       "modelsApi": 200
@@ -33,15 +33,15 @@
     "sourceDirty": true
   },
   "deployedAt": "2026-12-04",
-  "deployedCommit": "2ae9f80",
+  "deployedCommit": "0043e22",
   "sourceDirty": true,
-  "release": "WSOLA and Paulstretch per scrub step; MIDI m1 pitch fix",
+  "release": "Stretch highlight plus current visual work",
   "verified": {
     "url": "https://notation-review-27.pages.dev",
     "index": 200,
-    "matchingBundle": "/assets/main-C0wIy1y3.js",
+    "matchingBundle": "/assets/main-BnrYe15w.js",
     "controlStudies": 8,
-    "libraryEntries": 279,
+    "libraryEntries": 280,
     "spaFallback": true,
     "pathCsp": true,
     "modelsApi": 200
