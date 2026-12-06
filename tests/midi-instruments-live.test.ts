@@ -14,8 +14,8 @@ test('a MIDI instrument definition and call become a live template, not a writte
  assert.equal(instrument.velocityFromKey,true);
  assert.equal(instrument.events.length,1);
  assert.equal(instrument.events[0].wave,'s');
- assert.equal(instrument.events[0].freq.start,440);
- assert.equal(instrument.events[0].volume.start,5);
+ assert.ok(instrument.fields.some(field=>field.field==='n'));
+ assert.ok(instrument.fields.some(field=>field.field==='v'));
 });
 
 test('a written arp inside the instrument template is preserved',()=>{

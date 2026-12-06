@@ -1,15 +1,17 @@
-/** Extract `instA=sm1nvm1v`-style live MIDI instrument definitions.
+/** Extract `instA=sm1.nvm1.v`-style live MIDI instrument templates.
  *
- * The parser already understands ordinary sounds. We replace the three live
- * fields with same-length placeholders (m1n → 440, m1v → 5, m1g → 1), compile
- * the definition as an ordinary named sound, then lift the events of its calls
- * into a live template. When a velocity field has no following gate, the
- * replacement also supplies the default `'1` duration that `'arp` needs. */
+ * Each field token is replaced by a same-length numeric sentinel valid in its
+ * parameter context. The parser compiles the definition as an ordinary sound;
+ * the engine later maps every sentinel to the value of that MIDI field at
+ * note-on. Same-length replacement keeps source offsets stable. */
+import type {MidiFieldBinding, MidiFieldName} from './midi-fields';
+
 export interface MidiInstrumentSource {
   name: string;
   channel: number;
   velocityFromKey: boolean;
   gateFromKey: boolean;
+  fields: MidiFieldBinding[];
 }
 
 export interface ExtractedMidiSource {
@@ -17,28 +19,71 @@ export interface ExtractedMidiSource {
   instruments: MidiInstrumentSource[];
 }
 
-const DEFINITION = /^([ \t]*)([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*([staq])[ \t]*m(\d{1,2})n((?:[ \t]*v[ \t]*m\4v)?)((?:[ \t]*'[ \t]*m\4g)?)(.*)$/gm;
+const DEFINITION = /^([ \t]*)([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*([staq])([^\n]*)$/gm;
+const FIELD = /m(\d{1,2})(?:\.(cc\d{1,3}|n|N|v|V|g|c|b|B|a|A|p)|(n|v|g))(!)?/g;
 
-function numeric(replacement: string, length: number): string {
-  return replacement.padStart(Math.max(0, length), '0');
+type Context = 'freq'|'volume'|'gate'|'pan'|'filter'|'reverb'|'delay'|'index'|'chop'|'value';
+const BASES: Record<Exclude<Context,'freq'>, number> = {volume:0,gate:1,pan:.2,filter:2,reverb:3,delay:4,index:5,chop:6,value:7};
+
+function contextAt(line: string, index: number): Context {
+  let at=index-1;
+  while(at>=0&&/[ \t]/.test(line[at]))at--;
+  const ch=line[at];
+  if(ch==="'")return 'gate';
+  if(ch==='v')return 'volume';
+  if('staq'.includes(ch))return 'freq';
+  if(ch==='p')return 'pan';
+  if(ch==='f')return 'filter';
+  if(ch==='r')return 'reverb';
+  if(ch==='d')return 'delay';
+  if(ch==='i')return 'index';
+  if(ch==='h')return 'chop';
+  return 'value';
+}
+
+function sentinel(context: Context, index: number, length: number): string {
+  if(context==='freq'){
+    if(length<=3)return String(300+index).slice(0,3);
+    const decimals=length-3;
+    return (30+index*10**(-decimals)).toFixed(decimals);
+  }
+  const decimals=Math.max(1,length-2);
+  return (BASES[context]+index*10**(-decimals)).toFixed(decimals);
+}
+
+function insideBrackets(line: string, index: number): boolean {
+  let depth=0;
+  for(let at=0;at<index;at++){if(line[at]==='[')depth++;else if(line[at]===']')depth--;}
+  return depth>0;
 }
 
 export function extractMidiInstrumentSources(source: string): ExtractedMidiSource {
   const instruments: MidiInstrumentSource[] = [];
-  const next = source.replace(DEFINITION, (line, _indent, name, _wave, channelText, velocityPart, gatePart, rest) => {
-    const channel = Number(channelText);
-    if (channel < 1 || channel > 16) return line;
-    const velocityFromKey = /m\d{1,2}v/.test(velocityPart);
-    const gateFromKey = /m\d{1,2}g/.test(gatePart);
-    const needsDuration = velocityFromKey && !gateFromKey && (rest.trim() === '' || /^\s*'arp/i.test(rest));
-    const fields = new RegExp(`m${channel}n|m${channel}v|m${channel}g`, 'g');
-    const replaced = line.replace(fields, (token) => {
-      if (token.endsWith('n')) return numeric('440', token.length);
-      if (token.endsWith('g')) return numeric('1.0', token.length);
-      return numeric(needsDuration ? "5'1" : '5.0', token.length);
+  const next = source.replace(DEFINITION, (line, _indent, name, _wave, rest) => {
+    const fields: MidiFieldBinding[] = [];
+    let channel: number | undefined;
+    let velocityFromKey=false,gateFromKey=false;
+    const replaced=line.replace(FIELD,(token,channelText,dotted,compact,bang,offset)=>{
+      if(insideBrackets(line,offset))return token;
+      const ch=Number(channelText);
+      if(ch<1||ch>16)return token;
+      if(channel===undefined)channel=ch;
+      if(channel!==ch)return token;
+      const field=(dotted??compact) as MidiFieldName;
+      const invert=bang==='!';
+      if(field==='v'||field==='V')velocityFromKey=true;
+      if(field==='g')gateFromKey=true;
+      const value=sentinel(contextAt(line,offset),fields.length,token.length);
+      fields.push({sentinel:Number(value),field,invert});
+      return value.padEnd(token.length,'0').slice(0,token.length);
     });
-    instruments.push({ name, channel, velocityFromKey, gateFromKey });
-    return replaced;
+    if(!fields.length||channel===undefined)return line;
+    instruments.push({name,channel,velocityFromKey,gateFromKey,fields});
+    // A live velocity field needs a default gate before 'arp; the written
+    // duration is optional in the source, so add the default one here.
+    const arpAt=rest.search(/'\s*arp/i);
+    const explicitBeforeArp=arpAt>=0&&/'\s*[0-9]/.test(rest.slice(0,arpAt));
+    return velocityFromKey&&!gateFromKey&&arpAt>=0&&!explicitBeforeArp?replaced.replace(/(\s*)'arp/i,"$1'1'arp"):replaced;
   });
-  return { source: instruments.length ? next : source, instruments };
+  return {source:instruments.length?next:source,instruments};
 }

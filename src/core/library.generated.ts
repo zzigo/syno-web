@@ -1240,6 +1240,27 @@ export const libraryStudies = [
     "category": "Inputs"
   },
   {
+    "name": "MIDI · cross-map note and velocity",
+    "detail": "m1.V pitch · m1.N volume",
+    "file": "inputs/05-MIDI-cross-map.syn",
+    "code": "# MIDI · cross-map note and velocity\n# Frequency comes from raw velocity (m1.V, 0–127);\n# volume comes from normalized note (m1.N, 0–9).\n!mdev1\ninstA=sm1.Vvm1.N\ninstA\n",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · invert the note",
+    "detail": "m1.n! · 127 − note",
+    "file": "inputs/04-MIDI-invert-note.syn",
+    "code": "# MIDI · invert the incoming note\n# m1.n is the MIDI note; ! inverts it inside 0–127.\n# note 60 becomes 67, note 69 becomes 58.\n!mdev1\ninstA=sm1.n!\ninstA\n",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · invert velocity",
+    "detail": "m1.v! · 9 − velocity",
+    "file": "inputs/06-MIDI-invert-velocity.syn",
+    "code": "# MIDI · invert velocity\n# m1.v is velocity in the 0–9 scale; ! makes 9 − v.\n!mdev1\ninstA=sm1.nvm1.v!\ninstA\n",
+    "category": "Inputs"
+  },
+  {
     "name": "MIDI · list and select an input",
     "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
     "file": "inputs/01-MIDI-list.syn",
@@ -1729,7 +1750,7 @@ export const libraryStudies = [
     "name": "Native · Hydra scene director",
     "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
     "file": "visuals/19-Native-Hydra-scenes.syn",
-    "code": "!t[Native · Hydra scene director]\nspk5.1\n# Three four-second scenes. Audio is independent of v[], with cues at 0, 4 and 8 s.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# R continues at 60 degrees/second across all three native source phrases.\n;<Source>\nv[R-90>150(S6(p.022x.45v4'4))]\ns880v.8'0.04e0\ns110:s27.5i0>2v0>1.8>0'4e0\nh[src(v).out(o0)]'4m0\n;<Return>\nv[R150>390(S6(p.022x.45v4'4))]\ns660v.8'0.04e0\ns110:s27.5i2>6v0>1.8'4e0\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\nv[R390>630(S6(p.022x.45v4'4))]\ns440v.8'0.04e0\n# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.\ns110:s27.5i6v1.8>0'2e0\na220f5v0>1.8>0'4e0\n# The visual crossfade also spans t=8..10, with both scene states evolving.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
+    "code": "!t[Native · Hydra scene director]\nspk5.1\n# Three four-second scenes. Audio is independent of v[], with cues at 0, 4 and 8 s.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# R continues at 60 degrees/second across all three native source phrases.\n;<Source>\nv[R-90>150(S6(p.022x.45v4'4))]\ns880'0.04v2.4>0e0\ns110:s27.5i0>2v0>1.8>0'4e0\nh[src(v).out(o0)]'4m0\n;<Return>\nv[R150>390(S6(p.022x.45v4'4))]\ns660'0.04v2.4>0e0\ns110:s27.5i2>6v0>1.8'4e0\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\nv[R390>630(S6(p.022x.45v4'4))]\ns440'0.04v2.4>0e0\n# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.\ns110:s27.5i6v1.8>0'2e0\na220f5v0>1.8>0'4e0\n# The visual crossfade also spans t=8..10, with both scene states evolving.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
     "category": "Visuals",
     "loop": false,
     "seed": 3181

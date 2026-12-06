@@ -84,6 +84,7 @@
     const handler=(event:{data:Uint8Array})=>{
       const info=midiMessageInfo(event.data);
       midiActivity(info);
+      engine.updateMidi(info);
       const playable=info.channel!==undefined&&channels.has(info.channel);
       if(playable&&info.kind==='noteon'&&info.data1!==undefined&&info.data2!==undefined)engine.triggerMidi(info.data1,info.data2,info.channel);
       else if(playable&&info.kind==='noteoff'&&info.data1!==undefined)engine.releaseMidi(info.data1,info.channel);

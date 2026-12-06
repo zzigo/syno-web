@@ -6,6 +6,7 @@ import {performedWorld} from '../packages/world/motion';
 /** Cents per unit of the 0–9 lowpass scale (40 Hz … 18 kHz, logarithmic). */
 const CENTS_PER_F=1200*Math.log2(18000/40)/9;
 import {lyricKey,lyricSpec,prosodyShape} from '../core/voices';
+import {emptyMidiState,mapMidiTemplate,type MidiState} from '../core/midi-fields';
 import {speechEnvelope} from './speech-envelope';
 import {pitchedBuffer,prosodyChain} from './lyric-prosody';
 import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer} from './sample-loader';
@@ -237,7 +238,7 @@ export class AudioEngine {
   /** Visual sync: onsets as scheduled (≈120 ms ahead), with written intensity, release and identity. */
   onsetLog:{at:number;id:number;name?:string;vel:number;tau:number;freq:number;wave:string}[]=[];
   /** Context seconds between scheduling a sample and hearing it. */
-  get outputDelay(){const c=this.context;if(!c||this.offline)return 0;try{const ts=c.getOutputTimestamp?.();if(ts&&ts.contextTime!==undefined&&ts.performanceTime){const heard=ts.contextTime+(performance.now()-ts.performanceTime)/1000;return Math.max(0,Math.min(.5,c.currentTime-heard));}}catch{}return Math.max(0,Math.min(.5,(c.outputLatency||0)+(c.baseLatency||0)));}
+  get outputDelay(){const c=this.context;if(!c||this.offline||this.score&&!this.score.events.length&&!this.score.world&&(!!this.score.visual?.length||hasHydraDirector(this.score)))return 0;try{const ts=c.getOutputTimestamp?.();if(ts&&ts.contextTime!==undefined&&ts.performanceTime){const heard=ts.contextTime+(performance.now()-ts.performanceTime)/1000;return Math.max(0,Math.min(.5,c.currentTime-heard));}}catch{}return Math.max(0,Math.min(.5,(c.outputLatency||0)+(c.baseLatency||0)));}
   /** Context time that is reaching the speakers now. */
   get audibleContextTime(){return (this.context?.currentTime??0)-this.outputDelay;}
   get audibleTime(){return this.running?Math.max(0,this.audibleContextTime-this.startedAt):0;}
@@ -399,8 +400,15 @@ export class AudioEngine {
   private reverbSend(amount:number,roomSize:number|undefined,destination:AudioNode,end:number){let sends=this.sharedReverbs.get(destination);if(!sends){sends=new Map();this.sharedReverbs.set(destination,sends);}const key=`${this.score!.seed}:${amount}:${roomSize??''}`;let send=sends.get(key);if(!send){const input=this.context!.createGain(),reverb=this.context!.createConvolver();reverb.buffer=this.impulse(this.score!.seed,amount,roomSize);input.connect(reverb).connect(destination);send={input,nodes:[input,reverb],end};sends.set(key,send);}send.end=Math.max(send.end,end);return send.input;}
   private midiVoices=new Map<string,{source:OscillatorNode;gain:GainNode}>();
   private midiTemplateVoices=new Map<string,{source:AudioScheduledSourceNode;nodes:AudioNode[]}[]>();
+  private midiState:MidiState=emptyMidiState();
   /** Live MIDI note: a direct sine through the master bus. The score template
    *  (timbre, effects, arp) is a later stage; note-off releases the voice. */
+  updateMidi(info:{kind:string;data1?:number;data2?:number;channel?:number}){
+    if(info.kind==='cc'&&info.data1!==undefined&&info.data2!==undefined){this.midiState.cc.set(info.data1,info.data2);this.midiState.lastCC=info.data2;}
+    else if(info.kind==='pitchbend'&&info.data1!==undefined&&info.data2!==undefined)this.midiState.bend=((info.data2<<7)|info.data1)-8192;
+    else if(info.kind==='aftertouch')this.midiState.aftertouch=info.data2??info.data1??0;
+    else if(info.kind==='program'&&info.data1!==undefined)this.midiState.program=info.data1;
+  }
   triggerMidi(note:number,velocity:number,channel=1){
     const ctx=this.context,destination=this.master;
     if(!ctx||!destination||!this.running)return;
@@ -408,12 +416,9 @@ export class AudioEngine {
     this.releaseMidi(note,channel);
     const instrument=this.score?.midiInstruments?.find(item=>item.channel===channel);
     if(instrument?.events.length){
-      const noteHz=440*2**((note-69)/12),level=Math.max(.0005,Math.min(1,velocity/127))*9;
       const handles:{source:AudioScheduledSourceNode;nodes:AudioNode[]}[]=[];
       for(const template of instrument.events){
-        const freqScale=noteHz/440,volumeScale=template.volume.start>.0001?level/template.volume.start:1;
-        const scaleRamp=(ramp:typeof template.freq,scale:number)=>({...ramp,start:ramp.start*scale,end:ramp.end*scale,...(ramp.points?{points:ramp.points.map(point=>({...point,value:point.value*scale}))}:{})});
-        const event:NoteEvent={...template,freq:scaleRamp(template.freq,freqScale),volume:instrument.velocityFromKey?scaleRamp(template.volume,volumeScale):template.volume};
+        const event=mapMidiTemplate(template,instrument.fields,note,velocity,channel,this.midiState);
         const handle=this.schedule(event,ctx.currentTime+.006+template.t);
         if(handle)handles.push(handle);
       }

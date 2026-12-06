@@ -48,6 +48,7 @@ export interface MidiInstrument {
   channel: number;
   velocityFromKey: boolean;
   gateFromKey: boolean;
+  fields: import('./midi-fields').MidiFieldBinding[];
   /** Relative event template: t starts at 0 for one incoming note. */
   events: NoteEvent[];
 }

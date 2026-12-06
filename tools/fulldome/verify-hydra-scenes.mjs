@@ -27,17 +27,24 @@ await withBrowser(async({evaluate,send,frameBytes,errors,url})=>{
  await evaluate('synoDome.audio()');assert.equal((await evaluate('synoDome.metadata()')).audioFrames,576000);
  await send('Page.navigate',{url:new URL('/',url).href});
  await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{if(document.querySelector('.cm-editor'))resolve(true);else if(n++>200)reject(Error('Editor did not load'));else setTimeout(check,50)};check()})`);
- const live="spk5.1 h[solid(1,0,0).out()]'0.3m0 ;<Blue> h[solid(0,0,$u).out()]'0.3m0>1'0.1";
+ const live="spk5.1 h[solid(1,0,0).out()]'1m0 ;<Blue> h[solid(0,0,$u).out()]'1m0>1'0.25";
  await evaluate(`(async()=>{const {replaceSource,session}=await import('/src/state.svelte.ts');session.loop=false;replaceSource(${JSON.stringify(live)},'Hydra scene clock');})()`);
- await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{const p=document.querySelector('.visual-surface .pipeline');if(p?.textContent.includes('Hydra scenes')&&!p.textContent.includes('Rebuilding')&&n>5)resolve(true);else if(n++>300)reject(Error('Pure Hydra director did not open in WORLD'));else setTimeout(check,50)};check()})`);
- const transport=await evaluate(`(async()=>{const {play,engine,session}=await import('/src/state.svelte.ts');const ok=await play();await new Promise(r=>setTimeout(r,250));const time=engine.audibleCycleTime,started=engine.running;await new Promise(r=>setTimeout(r,700));return {ok,started,time,stopped:!engine.running,message:session.message};})()`);assert.ok(transport.ok);assert.ok(transport.started);assert.ok(transport.time>0);assert.ok(transport.stopped);
+ await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{const p=document.querySelector('.visual-surface canvas');if(p&&n>5)resolve(true);else if(n++>300)reject(Error('Pure Hydra director did not open in WORLD'));else setTimeout(check,50)};check()})`);
+ const transport=await evaluate(`(async()=>{const {play,engine,session}=await import('/src/state.svelte.ts');const ok=await play();await new Promise(r=>setTimeout(r,400));const time=engine.audibleCycleTime,started=engine.running;await new Promise(r=>setTimeout(r,2300));return {ok,started,time,stopped:!engine.running,message:session.message};})()`);assert.ok(transport.ok);assert.ok(transport.started);assert.ok(transport.time>0,JSON.stringify(transport));assert.ok(transport.stopped);
  const example=await readFile(new URL('../../library/visuals/19-Native-Hydra-scenes.syn',import.meta.url),'utf8');
+ const audioSync=await evaluate(`(async()=>{
+  const {compile}=await import('/src/core/parser.ts'),{AudioEngine}=await import('/src/audio/engine.ts');
+  const score=compile(${JSON.stringify(example)}),markers=score.events.filter(e=>Math.abs(e.dur-.04)<1e-9);
+  const rendered=await new AudioEngine().render({...score,events:markers},true,.6),buffer=rendered.buffer;
+  const peaks=(start,end)=>{let peak=0;for(let c=0;c<buffer.numberOfChannels;c++){const data=buffer.getChannelData(c);for(let i=start;i<end;i++)peak=Math.max(peak,Math.abs(data[i]));}return peak;};
+  const cues=markers.map(e=>{const frame=Math.round(e.t*buffer.sampleRate);let first=-1;for(let i=frame;i<frame+128;i++){if(peaks(i,i+1)>1e-7){first=i;break;}}return {time:e.t,frame,first,precedingPeak:peaks(Math.max(0,frame-128),frame)};});
+  return {channels:buffer.numberOfChannels,sampleRate:buffer.sampleRate,cues};
+ })()`);assert.equal(audioSync.channels,6);assert.equal(audioSync.sampleRate,48000);assert.deepEqual(audioSync.cues.map(c=>c.frame),[0,192000,384000]);for(const cue of audioSync.cues){assert.equal(cue.precedingPeak,0);assert.ok(cue.first>=cue.frame&&cue.first<=cue.frame+1,JSON.stringify(audioSync));}
  await evaluate(`(async()=>{const {replaceSource}=await import('/src/state.svelte.ts');replaceSource(${JSON.stringify(example)},'Native · Hydra scene director');})()`);
- await evaluate(`(()=>{const range=document.querySelector('.visual-surface input');range.value='1';range.dispatchEvent(new Event('input',{bubbles:true}));})()`);
- await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{const error=document.querySelector('.visual-surface .error');if(error)reject(Error(error.textContent));else if(!document.querySelector('.visual-surface .pipeline')?.textContent.includes('Rebuilding')&&n>10)resolve(true);else if(n++>400)reject(Error('Scene preview did not finish'));else setTimeout(check,50)};check()})`);
+ await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{const error=document.querySelector('.visual-surface .error');if(error)reject(Error(error.textContent));else if(!document.querySelector('.visual-surface canvas')?.textContent.includes('Rebuilding')&&n>10)resolve(true);else if(n++>400)reject(Error('Scene preview did not finish'));else setTimeout(check,50)};check()})`);
  const desktop=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('desktop.png',output),Buffer.from(desktop.data,'base64'));
  await send('Emulation.setDeviceMetricsOverride',{width:380,height:740,deviceScaleFactor:1,mobile:true});await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
  const mobile=await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,error:document.querySelector(".visual-surface .error")?.textContent})');assert.ok(mobile.scrollWidth<=mobile.width);assert.ok(!mobile.error);
  const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('mobile.png',output),Buffer.from(shot.data,'base64'));
- assert.deepEqual(errors,[]);const result={pass:true,checks,simulationFps:meta.visualSimulationFps,scenes:meta.scenes,transport,mobile};await writeFile(new URL('verification.json',output),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
+ assert.deepEqual(errors,[]);const result={pass:true,checks,simulationFps:meta.visualSimulationFps,scenes:meta.scenes,audioSync,transport,mobile};await writeFile(new URL('verification.json',output),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 });

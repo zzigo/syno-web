@@ -1,0 +1,5 @@
+# MIDI · invert velocity
+# m1.v is velocity in the 0–9 scale; ! makes 9 − v.
+!mdev1
+instA=sm1.nvm1.v!
+instA

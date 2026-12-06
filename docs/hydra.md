@@ -88,13 +88,13 @@ h[
 ]
 ```
 
-The generated resource flows from native v[] into Hydra and then to a circular final master used by WORLD and the offline exporter. A bridge score is selected explicitly by src(v); an unrelated v[] plus h[] pair remains ambiguous for export and is rejected. Native generator audio sends remain independent of this image postprocessing.
+The generated resource flows from native v[] into Hydra and then to a circular final master used by WORLD and the offline exporter. A bridge score is selected explicitly by src(v); an unrelated untimed v[] plus h[] pair remains ambiguous for export and is rejected; timed Hydra scenes explicitly own the final output. Native generator audio sends remain independent of this image postprocessing.
 
-Hydra's existing output framebuffers supply a previous-image return, with its usual scale, rotation, colour and mix operations. This is a one-step image feedback loop: at 60 fps its step is 1/60 s, and at 30 fps it is 1/30 s. Return gain and transformations are applied per step. This does not yet implement an arbitrary delay in seconds or a native d/g feedback grammar. A future delay bank must keep authored time, frame quantization and GPU memory explicit. The scalar h chopper inside v[] is a separate pending operation; h[...] continues to name Hydra material.
+Hydra's existing output framebuffers supply a previous-image return, with its usual scale, rotation, colour and mix operations. This is a one-step image feedback loop: WORLD/export simulate at 60 Hz, so its step is 1/60 s at either 30 or 60 output fps. Return gain and transformations are applied per step. This does not yet implement an arbitrary delay in seconds or a native d/g feedback grammar. A future delay bank must keep authored time, frame quantization and GPU memory explicit. The scalar h chopper inside v[] is a separate pending operation; h[...] continues to name Hydra material.
 
-WORLD's NativeVisualMaster and the exporter use the same fixed-step render graph. Seeking backwards, changing source/seed/fps, or restarting a cycle clears all feedback buffers and replays from score time zero. Paused redraws do not advance history. UI replay is bounded per animation frame and displays Rebuilding feedback while catching up; Save PNG waits for completion. Selected-section playback prerolls the full written visual score to retain image history. A native source is distinct from the processed final master.
+WORLD's NativeVisualMaster and the exporter use the same fixed-step render graph. Seeking backwards, changing source/seed, or restarting a cycle clears all feedback buffers and replays from score time zero. Paused redraws do not advance history. UI replay is bounded per animation frame; offline export renders the complete history before writing each frame. The WORLD pipeline/status label and Save PNG control were removed in favour of E and the export modal. Selected-section playback prerolls the full written visual score to retain image history. A native source is distinct from the processed final master.
 
-The deterministic WORLD/export bridge accepts self-contained sources and $t/$b/$c/$s. Other live signals, camera/media and FOLD input must first be recorded for replay; they produce explicit diagnostics here. The established !vh/FOLD Hydra view remains a live instrument with its existing signals and external-source behaviour, and now also accepts src(v). Its free-running history is not the fixed-score export clock. WORLD spectator navigation never affects feedback state or audio.
+The deterministic WORLD/export bridge accepts self-contained sources and $t/$b/$c/$s/$e/$u. Other live signals, camera/media and FOLD input must first be recorded for replay; they produce explicit diagnostics here. The established !vh/FOLD Hydra view remains a live instrument with its existing signals and external-source behaviour, and now also accepts src(v). Untimed live material keeps its free-running history. Timed scene scores use the shared director in FOLD as well. WORLD spectator navigation never affects feedback state or audio.
 
 The iframe/CSP boundary remains in place: the score is parsed data and only whitelisted Hydra calls are invoked. Native uploads use Hydra's normal source orientation, accounting for its display pass; the internal source path uses high-precision shader coordinates. Texture and display passes can resample antialiased edges, so a passthrough is tested for registration and bounded pixel error rather than promised byte-identical to the source canvas. The final circular master is shared directly with export, avoiding a second circular-edge clip.
 
@@ -104,12 +104,32 @@ Library → Visuals includes Native · Hydra wire, Native · Hydra feedback orbi
 
 The author's reference [alexjball/video-feedback](https://github.com/alexjball/video-feedback) also explores render-target-backed portals and camera/space maps. This first bridge implements 2D image feedback with the existing Hydra engine; authored 3D scene/portal feedback and Hydra-output-to-native-input bindings remain future routes. No code from that reference project was copied.
 
-## Macroformal time: current behaviour and next contract
+## Macroformal time and independent audio
 
-The score owns the macro clock. Current h[] blocks are cues activated at the current section origin; native v[] and sounding events supply section duration. A later cue changes the program without automatically clearing its output buffers. A new program can continue reading an earlier o0 return, or replace it by writing a new source. NativeVisualMaster reconstructs that sequence when seeking.
+Implemented 2026-12-06. A scene can own duration without a sound or native field as a placeholder:
 
-The next design needs explicit cue-owned duration (for example h[...]'60, proposed only), scene elapsed time tau=T-T0 and normalized scene phase u=tau/D, alongside the global score time T. Native > paths already use event/scope durations; Hydra automation should bind to these authored clocks. Ordinary Hydra implicit time currently receives score time, not a newly implemented scene-local clock. No new local-time signal glyphs are allocated here.
+```syn
+spk5.1
+;<Source>
+v[R-90>150(S6(p.022x.45v4'4))]
+s880'0.04v2.4>0e0
+h[src(v).out(o0)]'4m0
+;<Return>
+v[R150>390(S6(p.022x.45v4'4))]
+s660'0.04v2.4>0e0
+h[src(o0).scale(1.008).add(src(v)).out(o0)]'4m1
+;<Dissolve>
+v[R390>630(S6(p.022x.45v4'4))]
+s440'0.04v2.4>0e0
+h[src(v).rotate($e*.3).out(o0)]'4m0>1'2
+```
 
-Scene entry and feedback memory are separate decisions: carry the return, reset it, or transition between two evolving scene states. Reset/carry/fade policies are not yet new notation. Live crossfades between independent evolving histories require two states, rather than an unlabelled frozen screenshot. Selected-section audition also needs an explicit history policy; current WORLD replay prerolls from score zero.
+The apostrophe sets scene duration; existing seconds, fractions, beat units and scalar aliases apply. `$t` is global score time, `$e` elapsed scene seconds, and `$u` elapsed/duration clamped to 0–1. Timed scenes also receive local elapsed time as Hydra's implicit `time`; untimed legacy cues keep global implicit time. Pure timed h[] scores open WORLD and advance transport without audio. Audio outside v[] remains independent: the three marker tones above share scene origins 0, 4 and 8 seconds without an audio send or pitch mapping.
 
-Current feedback cadence is one step per selected render frame, so changing fps changes the number of returns per second. For a robust long-form temporal model, author the simulation cadence or delay in time independently of output sampling. The present manifest reports its step; it does not claim fps-independent decay. Arbitrary-second d/g returns will require a bounded history store and explicit frame quantization. These timing decisions belong to the next grammar discussion, not to an implicit change in the existing Hydra language.
+`m1` carries feedback state (the default), `m0` clears it on entry, and `m0>1'2` starts a fresh incoming state and crossfades for two seconds. Both outgoing and incoming programs keep evolving during the fade, with independent local clocks and the current global native input. Outgoing phase clamps at 1 after its gate. A maximum of two processors are active. Fade duration cannot exceed the scene, and another scene cannot interrupt an unfinished fade. Memory modifiers require scene duration. A gap after scene expiry clears history and falls back to the native source, or black without v[]. A fade with no outgoing scene begins from that fallback.
+
+A semicolon advances to the latest end of **all** preceding material; a four-second h[] does not shorten a twelve-second v[] or sound. Write native phrases within their intended sections, as in the example. Timed scenes cannot accompany a recurring root period; finite groups inside sections remain available. Editing shader/memory preserves musical identity, while changing scene duration changes the authored timeline.
+
+WORLD, timed FOLD and export simulate feedback at 60 Hz. Output fps samples that history and no longer changes its decay or resets it. Output rates that do not divide 60 sample the most recent simulation state. Seeking reconstructs history from zero; selected-section audition prerolls the full visual score while its audio starts at the selected section. The manifest records simulation cadence, scene origins, durations, memory and transition times. Arbitrary-second d/g delay remains future work.
+
+Library → Visuals → **Native · Hydra scene director** is a twelve-second audiovisual study with seven independent audio events. Short marker tones enter at 0/4/8; the last scene's outgoing FM voice fades over 8–10 while a new voice rises to its peak at 10, matching the visual dissolve. **Native · scene clocks** is a pure Hydra study. `tests/hydra-scenes.test.ts` checks the compiled audio/video timeline; `node tools/fulldome/verify-hydra-scenes.mjs` checks live outgoing/incoming GPU states, local clocks, 30/60 fps history equality, seek replay, silent transport, six-channel PCM cue onsets and desktop/mobile layout. Physical projection/audio latency remains a venue measurement.

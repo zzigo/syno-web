@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyMidiState,invertMidiField,midiFieldValue} from '../src/core/midi-fields';
+
+test('n is the MIDI note; N is normalized; v and V are velocity scales',()=>{
+ const state=emptyMidiState();
+ assert.equal(midiFieldValue('n',69,100,1,state),69);
+ assert.equal(midiFieldValue('N',127,100,1,state),9);
+ assert.ok(Math.abs(midiFieldValue('v',60,127,1,state)-9)<1e-9);
+ assert.equal(midiFieldValue('V',60,127,1,state),127);
+ assert.equal(midiFieldValue('c',60,100,4,state),4);
+});
+
+test('! inverts inside each field domain',()=>{
+ assert.equal(invertMidiField('n',60),67);
+ assert.equal(invertMidiField('N',2),7);
+ assert.equal(invertMidiField('v',3),6);
+ assert.equal(invertMidiField('V',100),27);
+ assert.equal(invertMidiField('b',-.5),.5);
+});
+
+import {compile} from '../src/core/parser';
+import {mapMidiTemplate} from '../src/core/midi-fields';
+
+test('field templates map note/velocity and invert inside their domain',()=>{
+ const inverted=compile("instA=sm1.n!vm1.v!\ninstA").midiInstruments![0];
+ const mapped=mapMidiTemplate(inverted.events[0],inverted.fields,60,127,1,emptyMidiState());
+ assert.equal(mapped.freq.start,67);
+ assert.equal(mapped.volume.start,0);
+});
+
+test('n and N let the same definition cross-map note and velocity',()=>{
+ const cross=compile("instA=sm1.Vvm1.N\ninstA").midiInstruments![0];
+ const mapped=mapMidiTemplate(cross.events[0],cross.fields,60,100,1,emptyMidiState());
+ assert.equal(mapped.freq.start,100);
+ assert.ok(Math.abs(mapped.volume.start - 60/127*9) < 1e-9);
+});

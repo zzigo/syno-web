@@ -41,3 +41,9 @@ Ogg export uses the unmodified `dist/libvorbis.js` from vorbis-encoder-js1.0.2 a
 ## Three.js graphics
 
 Three.js 0.187.0 is pinned from the official npm package, used only for WORLD graphics/GLB loading and skin animation. Copyright © 2010–2026 three.js authors, MIT licence; full upstream notice in `vendor/THREE-LICENSE.txt` copied unchanged from the installed distribution and shipped as `/licenses/three-MIT.txt`. Three.PositionalAudio is not used. `@types/three` 0.187.0 is a development dependency with its upstream MIT notice retained in its package. Imported user GLBs retain their own rights; no third-party models or Karl Sims code are bundled.
+
+## Offline domemaster export
+
+Mediabunny 1.66.5 by Vanilagy and contributors (https://github.com/Vanilagy/mediabunny), MPL-2.0, is loaded on demand for browser H.264/HEVC/AAC encoding and MP4 muxing. The upstream package is unmodified; corresponding source is available in its npm distribution and upstream repository. Full licence is shipped at `/licenses/mediabunny-MPL-2.0.txt`.
+
+fflate 0.8.3 by Arjun Barrett (https://github.com/101arrowz/fflate), MIT, supplies the optional ZIP download when folder access is unavailable. Full notice is shipped at `/licenses/fflate-MIT.txt`.

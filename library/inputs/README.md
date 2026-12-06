@@ -22,17 +22,33 @@ chord arp (`s[cm gm]'arp5s`) remain executable.
 `m1` … `m16` are **MIDI channels** (1–16) of the selected device. The channel
 comes from the score, not from the device.
 
-## Fields · single-letter suffixes
+## Fields · dotted canonical
 
 ```
-m1n    note (MIDI number; in a pitch position, 12-TET with A4 = 440)
-m1v    velocity as the 0–9 v scale (127 → 9)
-m1g    gate: the held seconds
+m1.n   note (0–127; in a pitch position A4 = 440)
+m1.N   normalized note (0–9)
+m1.v   velocity (0–9)
+m1.V   raw velocity (0–127)
+m1.g   gate (held seconds; note-off releases)
+m1.c   channel (1–16)
+m1.b   pitch bend (−1…1)
+m1.B   raw pitch bend (−8192…8191)
+m1.a   aftertouch (0–9)
+m1.A   raw aftertouch (0–127)
+m1.p   program (0–127)
+m1.cc  last CC value (0–9)
+m1.cc74 CC 74 (0–9)
 ```
 
+The compact `m1n`, `m1v`, `m1g` remain aliases. `!` inverts inside the field's
+own domain: `m1.n!` is `127 − note`, `m1.v!` is `9 − velocity`, `m1.b!` is
+`−bend`.
+
 ```
-instA=sm1nvm1v        # sine at the note, volume from velocity
-instB=am1nvm1v        # ramp instead of sine
+instA=sm1.nvm1.v       # pitch from note, volume from velocity
+instB=sm1.Vvm1.N       # cross-map: pitch from raw velocity, volume from normalized note
+instC=sm1.n!           # inverted note
+instD=sm1.nvm1.v!      # pitch from note, volume from inverted velocity
 ```
 
 ## `'arp` from a note (single note or sequence cell)
@@ -74,12 +90,12 @@ single-event count, `*` stays arguments.
 
 ## Implemented so far
 
-- `!mlist` writes the MIDI input list as `#` comments; `!mdev` selects a Web MIDI input.
+- `!mlist` writes the MIDI input list as `#` comments; `!mdev4` / `!mdev=4` selects a Web MIDI input.
 - `m1…m16` listen on those channels and play a default sine; note-off releases. A 5 px LED left of Play shows the last MIDI message on hover.
 - `'arp` from a **single written tone** is executable: `s220'1'arp` (tap),
   `s220'1'arp7'/2)3` (fifths), `s220'1'arp[0 7 14 7 0]` (list).
-- Still planned: the MIDI note path (`m1…m16`, fields) and the per-cell local
-  form (`s[n3 1 2 3 4'arp5]'n1`).
+- Dotted fields (`m1.n`, `m1.v`, …), `!` inversion and cross-mapping are
+  executable. The per-cell local form (`s[n3 1 2 3 4'arp5]'n1`) remains planned.
 
 ## Limits of the plan
 

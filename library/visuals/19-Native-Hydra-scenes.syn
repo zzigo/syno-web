@@ -5,12 +5,12 @@ spk5.1
 # R continues at 60 degrees/second across all three native source phrases.
 ;<Source>
 v[R-90>150(S6(p.022x.45v4'4))]
-s880v.8'0.04e0
+s880'0.04v2.4>0e0
 s110:s27.5i0>2v0>1.8>0'4e0
 h[src(v).out(o0)]'4m0
 ;<Return>
 v[R150>390(S6(p.022x.45v4'4))]
-s660v.8'0.04e0
+s660'0.04v2.4>0e0
 s110:s27.5i2>6v0>1.8'4e0
 h[
  src(o0).scale(1.008).rotate(.012)
@@ -18,7 +18,7 @@ h[
 ]'4m1
 ;<Dissolve>
 v[R390>630(S6(p.022x.45v4'4))]
-s440v.8'0.04e0
+s440'0.04v2.4>0e0
 # The outgoing timbre fades for two seconds; the incoming one peaks at t=10.
 s110:s27.5i6v1.8>0'2e0
 a220f5v0>1.8>0'4e0

@@ -1,0 +1,6 @@
+# MIDI · cross-map note and velocity
+# Frequency comes from raw velocity (m1.V, 0–127);
+# volume comes from normalized note (m1.N, 0–9).
+!mdev1
+instA=sm1.Vvm1.N
+instA

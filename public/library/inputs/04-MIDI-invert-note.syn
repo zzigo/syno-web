@@ -1,0 +1,6 @@
+# MIDI · invert the incoming note
+# m1.n is the MIDI note; ! inverts it inside 0–127.
+# note 60 becomes 67, note 69 becomes 58.
+!mdev1
+instA=sm1.n!
+instA

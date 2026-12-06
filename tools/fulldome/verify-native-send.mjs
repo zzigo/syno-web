@@ -24,7 +24,6 @@ await withBrowser(async({evaluate,send,errors,url})=>{
  await evaluate(`(async()=>{const {replaceSource,session}=await import('/src/state.svelte.ts');session.loop=false;replaceSource(${JSON.stringify(source)},'Native · coupled and independent');})()`);
  await evaluate(`new Promise((resolve,reject)=>{let n=0;const check=()=>{if(document.querySelector('.visual-surface canvas'))resolve(true);else if(n++>200)reject(Error('WORLD did not open'));else setTimeout(check,50)};check()})`);
  const playback=await evaluate(`(async()=>{const {session,engine,play,stop}=await import('/src/state.svelte.ts');const ok=await play();await new Promise(r=>setTimeout(r,1400));const time=engine.audibleCycleTime;const voices=engine.visualEvents.map(e=>({frequency:e.freq.start,native:!!e.visualField}));stop();return {ok,time,voices,message:session.message}})()`);assert.ok(playback.ok);assert.ok(playback.time>1);assert.equal(playback.voices.length,2);
- await evaluate(`(()=>{const range=document.querySelector('.visual-surface input');range.value='5';range.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
  const highlight=await evaluate('!!document.querySelector(".syno-audio-send")');assert.ok(highlight);
  const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(new URL('desktop.png',output),Buffer.from(shot.data,'base64'));

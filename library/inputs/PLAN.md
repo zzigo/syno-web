@@ -44,30 +44,37 @@ default timbre (a sine, like `s`). It is not a number, so it does not collide
 with the numeric grammar. In a written score with no device it is silent (and
 `!mlist` tells you why).
 
-## 3. Field access — the open question
+## 3. Field access · dotted canonical
 
-The composer wants to map any relation between note and velocity, e.g.
-
-```
-instruA= s{midiNote}v{midiVelocity}
-```
-
-Dots are not syNo. Candidates:
-
-**Chosen: B — single-letter field suffixes.** The event fields are selected by
-one letter after the channel source, like every other one-character syNo value:
+The chosen syntax uses a dot between the channel and the field:
 
 ```
-m1n   note (MIDI number; in a pitch position it is the 12-TET frequency, A4=440)
-m1v   velocity as the 0–9 v scale (127 → 9)
-m1g   gate: the held seconds (note-on to note-off)
+m1.n   note (MIDI number; in a pitch position A4 = 440)
+m1.N   normalized note (0–9)
+m1.v   velocity (0–9)
+m1.V   raw velocity (0–127)
+m1.g   gate (held seconds; note-off releases)
+m1.c   channel (1–16)
+m1.b   pitch bend (−1…1)
+m1.B   raw pitch bend (−8192…8191)
+m1.a   aftertouch (0–9)
+m1.A   raw aftertouch (0–127)
+m1.p   program (0–127)
+m1.cc  last CC (0–9)
+m1.cc74 CC 74 (0–9)
 ```
 
+The compact `m1n`, `m1v`, `m1g` remain aliases. Fields can appear in any
+numeric parameter position (frequency, volume, gate, pan, filter, reverb,
+delay, index, chopper), so cross-mapping is deliberate:
+
 ```
-instA=sm1nvm1v          # sine at the note, volume from velocity
-instB=sm1nvm1vf6        # fixed filter; a velocity-driven filter is a later
-                        # rhythm/expression feature (see the rhythm plan)
+instA=sm1.nvm1.v        # pitch from note, volume from velocity
+instB=sm1.Vvm1.N        # pitch from raw velocity, volume from normalized note
 ```
+
+`!` inverts inside the field's domain: `m1.n!` = `127 − note`, `m1.v!` =
+`9 − velocity`, `m1.b!` = `−bend`. `+ - * /` and `sin/cos` are the next stage.
 
 ## 4. Instruments and live transforms (no `P`)
 

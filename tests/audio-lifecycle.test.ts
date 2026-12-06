@@ -61,3 +61,11 @@ test('intensity and panning schedule separate linear ramps on native AudioParams
     ctx.currentTime=7;(engine as any).tick();assert.equal(engine.running,false,'playback ends after the tail');
   }finally{engine.stop();globalThis.AudioContext=original;}
 });
+
+test('silent visual scene transport uses the context clock rather than an inactive output timestamp',()=>{
+ const engine=new AudioEngine(),visual=compile("h[solid().out()]'4");
+ const context={currentTime:2.5,outputLatency:.5,baseLatency:0,getOutputTimestamp:()=>({contextTime:0,performanceTime:performance.now()})};
+ Object.assign(engine,{context,score:visual,running:true,startedAt:2,windows:[{at:2,cycle:0,score:visual}]});
+ assert.equal(engine.outputDelay,0);assert.equal(engine.audibleCycleTime,.5);
+ const audio=compile("s110'4");Object.assign(engine,{score:audio});assert.equal(engine.outputDelay,.5);
+});

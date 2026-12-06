@@ -43,7 +43,7 @@ test('the director study aligns independent audio, video and live dissolve at 0,
  const score=compile(readFileSync('library/visuals/19-Native-Hydra-scenes.syn','utf8'));assert.deepEqual(score.diagnostics,[]);assert.equal(score.duration,12);
  assert.deepEqual(score.sections!.map(s=>s.t),[0,4,8]);assert.deepEqual(score.hydra!.map(c=>c.t),[0,4,8]);assert.deepEqual(score.visual!.map(e=>e.t),[0,4,8]);
  assert.ok(score.events.length>=7);assert.ok(score.events.every(e=>!e.visualField));assert.deepEqual([...new Set(score.events.map(e=>e.t))],[0,4,8]);
- const cues=score.events.filter(e=>e.dur===.04);assert.deepEqual(cues.map(e=>[e.t,e.freq.start]),[[0,880],[4,660],[8,440]]);
+ const cues=score.events.filter(e=>Math.abs(e.dur-.04)<1e-9);assert.deepEqual(cues.map(e=>[e.t,e.freq.start]),[[0,880],[4,660],[8,440]]);
  const outgoing=score.events.find(e=>e.t===8&&e.dur===2)!,incoming=score.events.find(e=>e.t===8&&e.dur===4)!;assert.equal(score.hydra![2].transition,2);assert.equal(rampValueAt(outgoing.volume,2),0);assert.equal(rampValueAt(incoming.volume,2),1.8);
  const audition=sectionScore(score,2);assert.equal(audition.playbackRange!.from,8);assert.equal(audition.duration,4);assert.ok(audition.events.every(e=>e.t===0));
 });

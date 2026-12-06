@@ -1068,6 +1068,24 @@
     "category": "Inputs"
   },
   {
+    "name": "MIDI · cross-map note and velocity",
+    "detail": "m1.V pitch · m1.N volume",
+    "file": "inputs/05-MIDI-cross-map.syn",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · invert the note",
+    "detail": "m1.n! · 127 − note",
+    "file": "inputs/04-MIDI-invert-note.syn",
+    "category": "Inputs"
+  },
+  {
+    "name": "MIDI · invert velocity",
+    "detail": "m1.v! · 9 − velocity",
+    "file": "inputs/06-MIDI-invert-velocity.syn",
+    "category": "Inputs"
+  },
+  {
     "name": "MIDI · list and select an input",
     "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
     "file": "inputs/01-MIDI-list.syn",
