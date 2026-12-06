@@ -177,6 +177,7 @@
      sections:c.sections.filter(s=>matchedTitles.has(s.title))
    })).filter(c=>c.sections.length>0);
  });
+ const sectionNumbers=new Map(helpChapters.flatMap(chapter=>chapter.sections.map((section,index)=>[section.title,`${chapter.num}.${index+1}`] as const)));
 </script>
 <div class="pod-body guide" bind:this={root}>
  <div class="help-search">
@@ -190,7 +191,7 @@
  {#each displayedChapters as chapter}
    <details class="help-chapter" open={!!query||openChapters[chapter.num]||undefined} ontoggle={(e)=>{if(!query)openChapters[chapter.num]=(e.currentTarget as HTMLDetailsElement).open;}}>
      <summary class="chapter-summary">
-       <span class="chapter-badge">#{chapter.num}</span>
+       <span class="chapter-badge">{chapter.num}</span>
        <span class="chapter-title">{chapter.title}</span>
        <span class="chapter-count">{chapter.sections.length}</span>
      </summary>
@@ -198,7 +199,7 @@
        {#each chapter.sections as section}
          <details class="help-section" data-help-section={section.title} class:focused={focused===section.title} tabindex="-1" aria-label={section.title} open={!!query || !!openSections[section.title]} ontoggle={(e)=>{if(!query)openSections[section.title]=(e.currentTarget as HTMLDetailsElement).open;}}>
            <summary class="section-summary">
-             <span class="heading-prefix">##</span>
+             <span class="heading-prefix">{sectionNumbers.get(section.title) ?? '##'}</span>
              <span class="section-summary-title">{section.title}</span>
              <span class="section-fold">›</span>
            </summary>
