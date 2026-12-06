@@ -21,7 +21,21 @@ export interface FeedbackCircuit extends Range { camMods?:import('./cam-signals'
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
 export interface FmOperator {wave:TonalWave;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
+/** A control written before `:` that a signal moves at audio rate: v p f d r. */
+export type ParamModTarget='volume'|'pan'|'filter'|'delay'|'reverb';
+/**
+ * One link of a modulation chain. `osc`: a periodic source whose own rate may be
+ * modulated by `next` (there `depth` is an FM index). `noise`: n1 white, n2 pink,
+ * n3 brown; with `hold` it is renewed on each edge of a pulse at that rate.
+ * `input`: a live input channel. On the first link `depth` is in the units of the target.
+ */
+export type ModLink=
+  |{kind:'osc';wave:TonalWave;rate:Ramp;depth:Ramp;next?:ModLink}
+  |{kind:'noise';color:1|2|3;depth:Ramp;hold?:Ramp}
+  |{kind:'input';channel:number;depth:Ramp};
+export interface ParamMod {target:ParamModTarget;link:ModLink}
 export interface NoteEvent extends Range {
+  paramMods?: ParamMod[];
   visualField?:{wave:VisualEvent['wave'];modulatorWave?:VisualEvent['wave'];phase?:Ramp;modPhase?:Ramp;age?:number};
   camMods?:import('./cam-signals').CamMod[];
   soli?: boolean;

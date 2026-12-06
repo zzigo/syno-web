@@ -1433,7 +1433,7 @@ h[src(o0).scale(1.012).rotate(.018).color(.97,.97,.97,1).add(src(v),1).out(o0)]<
 <details>
 <summary>Hydra scenes · duration · $e $u · memory</summary>
 
-<h3>Hydra scene director</h3><pre>h[osc(12,.1,0).rotate($u*3.14159).out()]'4m0
+<h3>Hydra scene director</h3><p>Numeric Hydra arguments accept syNo paths: domeRings(24,0&gt;-48) or modulate(voronoi(3&gt;9&gt;3,.04,0),0&gt;.12&gt;0). Paths interpolate 2–16 values once across the current scene duration using $u, with clamped endpoints. Arrays with smooth/ease remain cyclic and tempo-based. Library → Z-tunnel · six temporal studies compares both approaches over six eight-second sections. WORLD → Zenith view looks up; while stopped, the main section selector chooses the preview origin.</p><pre>h[osc(12,.1,0).rotate($u*3.14159).out()]'4m0
 ; h[src(o0).scale(1.008).out()]'4m1
 ; h[noise().out()]'4m0&gt;1'2</pre><p>A scene owns its quoted duration. $t is global score seconds; $e is elapsed scene seconds; $u is scene phase 0–1. Timed implicit Hydra time is local. m1 carries feedback, m0 resets it, and m0&gt;1 followed by a quoted duration fades two live states. Fade duration must fit the scene and cannot overlap another scene entry. A semicolon advances past all preceding material, including longer native or audio events.</p><p>WORLD, timed FOLD and export simulate at 60 Hz independently of output fps. Seek reconstructs history; selected sections preroll the full visual score. Pure timed Hydra works without sound. Library → Native · Hydra scene director adds independent audio at 0/4/8 seconds and a matching visual/sonic dissolve over 8–10. Native · scene clocks is silent. Audio outside v[] shares the score timeline without a generator audio send.</p>
 
@@ -1451,7 +1451,30 @@ v[s8v6'8 O0&gt;1&gt;0(b.35,1.8v0'8)]</pre><p>K(material)(mask) uses mask image l
 <details>
 <summary>Native visual displacement · W · coordinate fields</summary>
 
-<h3>Native coordinate displacement</h3><pre>v[(s12v6'8)W0&gt;.15&gt;0(R90(s2p0&gt;6.2831853072v9'8))]</pre><p>(A)W(amount)(B) is written (A)W.2(B): the complete receiver is resampled along the horizontal master axis. Strength is in disc radii, -1 to 1, default .1. All paths reuse &gt;. White pushes material right, black left, middle grey and transparent regions are neutral. The signed driver is 2*level-alpha using premultiplied image values. O attenuates the driver; v changes its level and centre.</p><p>W works on fields, marks, masks and complete difference/opacity compositions. R90((A)W.2(B)) rotates the displaced construction; (R90(A))W.2(B) displaces horizontally after rotation. The final master circle stays fixed; receiver samples outside its disc are transparent. W0 reuses the original image program. Both bodies still contribute to its clock, and subsequent suffixes use the accumulated duration.</p><p>W is visual. Explicit child ! audio retains its own field synthesis, without hidden resampling. Library → Native · coordinate displacement has three scenes with independent audio at 0/4/8 seconds. The prefix W.2(A)(B) is equivalent.</p>
+<h3>Native coordinate displacement</h3><pre>v[(s12v6'8)W0&gt;.15&gt;0(R90(s2p0&gt;6.2831853072v9'8))]</pre><p>(A)W.2(B): the complete receiver is resampled along the horizontal master axis. Strength is in disc radii, -1 to 1, default .1. All paths reuse &gt;. White pushes material right, black left, middle grey and transparent regions are neutral. The signed driver is 2*level-alpha using premultiplied image values. O attenuates the driver; v changes its level and centre.</p><p>W works on fields, marks, masks and complete difference/opacity compositions. R90((A)W.2(B)) rotates the displaced construction; (R90(A))W.2(B) displaces horizontally after rotation. The final master circle stays fixed; receiver samples outside its disc are transparent. W0 reuses the original image program. Both bodies still contribute to its clock, and subsequent suffixes use the accumulated duration.</p><p>W is visual. Explicit child ! audio retains its own field synthesis, without hidden resampling. Library → Native · coordinate displacement has three scenes with independent audio at 0/4/8 seconds. The prefix W.2(A)(B) is equivalent.</p>
+
+</details>
+
+<details>
+<summary>Samples · Strudel repos, aliases and /samples</summary>
+
+<h3>Samples · repos, aliases and local manifests</h3><pre>@pad = switchangel/pad
+s[@pad swpad:0]'4
+@v = /samples
+s[@v glass:0]'1
+s["/samples/glass.wav"]'1</pre><p><code>owner/repo</code> (or <code>github:owner/repo</code>) loads that repository's <code>strudel.json</code> from GitHub. <code>@name = target</code> defines an alias for a repository, a full URL, or a root-relative manifest served by syNo itself: <code>@v = /samples</code> reads <code>/samples/strudel.json</code>. <code>name:index</code> picks a file from a manifest entry; a quoted path plays one file directly. Samples load on the first Play; the first loop may still be fetching.</p><p>syNo ships one sample in <code>public/samples</code>: <code>glass</code>, a 0.089 s clink of two glasses (Library → Pieces → 2002 Trevor Wishart Imago). Add your own files there and list them in <code>public/samples/strudel.json</code>, in Strudel's format.</p>
+
+</details>
+
+<details>
+<summary>Scrub · positions, stretch, glides and chance</summary>
+
+<h3>Scrub · read a sample like tape</h3><pre>@v = /samples
+s[@v glass:0[0 (0)3 0:1.5 0:-1]]'1
+!stretch=paul
+s[@v glass:0[0~p140:0.5'4]]'4 s[@v glass:0[0~p140'4]]'4 s[@v glass:0[0~p140:2'4]]'4
+;
+(s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6p?)12</pre><p>A list after <code>name:index</code> reads the file from written positions, 0–1 of its length. Each step may combine these parts:</p><table><thead><tr><th>Step</th><th>Meaning</th></tr></thead><tbody><tr><td><code>p</code></td><td>play from position p</td></tr><tr><td><code>(p)N</code></td><td>repeat p N times</td></tr><tr><td><code>p'd</code></td><td>hold for d seconds (<code>'n4</code>, <code>'b1</code> musical)</td></tr><tr><td><code>p:s</code></td><td>speed s, −16…16; negative reverses; speed transposes</td></tr><tr><td><code>p:s&gt;e</code> · <code>p:s^e</code></td><td>speed glides from s to e across the step, linear · exponential (even in pitch)</td></tr><tr><td><code>p~f</code></td><td>pitch-preserving stretch by factor f; the source window is d/f</td></tr><tr><td><code>p~pf</code> · <code>p~wf</code></td><td>the same with Paulstretch · WSOLA for this step, overriding <code>!stretch</code></td></tr><tr><td><code>p~f:s</code></td><td>stretch, then transpose: <code>0~p140:2'4</code> is a freeze an octave up lasting 4 s</td></tr><tr><td><code>?[a:b]</code> · <code>?[a b c]</code></td><td>any position, hold, factor, speed or glide end drawn per event and loop</td></tr><tr><td><code>~</code></td><td>a silent slot</td></tr></tbody></table><p><code>!stretch=wsola</code> (default) suits moderate factors and keeps transients; <code>!stretch=paul</code> smears phases for extreme factors and freezes. A freeze at factor ≈ hold / 0.043 uses Paulstretch's full window. Random positions and holds are uniform; random factors and speeds are log-uniform. A glide or a random speed keeps one direction and excludes 0. Parallel lines with <code>~f:0.5</code>, <code>~f</code>, <code>~f:2</code> at one onset stack transposed freezes with synchronised attacks.</p><p>Library → Advanced: Scrub tape, Paulstretch, WSOLA stretch, Scrub · glides and chance.</p>
 
 </details>
 <!-- SYNO_HELP_END -->

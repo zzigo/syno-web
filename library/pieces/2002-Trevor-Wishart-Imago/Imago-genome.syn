@@ -1,0 +1,9 @@
+!t[Imago 2002 · genome]
+# Study after Trevor Wishart, Imago (2002): the whole piece grows from the clink of two glasses.
+# The genome: 0.089 s; partials 1762 and 1861 Hz, 3120 and 3356 Hz; 223 wavesets.
+# Proposed: W(glass) will analyse these wavesets and let them evolve.
+
+(s["/samples/glass.wav"]v9'0.6)4
+;
+# two clinks overlapping at 0.3 s: the start of a texture
+s["/samples/glass.wav"]v9'1 0.3s["/samples/glass.wav"]v7'1

@@ -22,3 +22,14 @@ test('Paulstretch is deterministic for one seed and differs for another',()=>{
  assert.deepEqual(Array.from(a.subarray(0,64)),Array.from(b.subarray(0,64)));
  assert.notDeepEqual(Array.from(a.subarray(0,64)),Array.from(c.subarray(0,64)));
 });
+
+test('Paulstretch phase amount, spread and freeze change the texture deterministically',()=>{
+ const sr=4000, input=new Float32Array(sr);
+ for(let i=0;i<input.length;i++)input[i]=Math.sin(2*Math.PI*110*i/sr);
+ const locked=paulStretchChannels([input],sr,sr*2,9,{phase:0,spread:0})[0];
+ const random=paulStretchChannels([input],sr,sr*2,9,{phase:9,spread:9})[0];
+ const frozenA=paulStretchChannels([input],sr,sr*2,9,{phase:9,freeze:true})[0];
+ const frozenB=paulStretchChannels([input],sr,sr*2,9,{phase:9,freeze:true})[0];
+ assert.notDeepEqual(Array.from(locked.subarray(0,64)),Array.from(random.subarray(0,64)));
+ assert.deepEqual(Array.from(frozenA.subarray(0,64)),Array.from(frozenB.subarray(0,64)));
+});

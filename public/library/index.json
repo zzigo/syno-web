@@ -1434,6 +1434,12 @@
     "seed": 3181
   },
   {
+    "name": "Dome song · melody, chords and taleas",
+    "detail": "Two minutes / Intro, Bridge, Lineup, Chorus, Coda / three marked staves / shared beat, scene paths, reverb and unmarked noise",
+    "file": "visuals/26-Dome-song-form.syn",
+    "category": "Visuals"
+  },
+  {
     "name": "Hydra · anticipation",
     "detail": "$a breathes in before each written onset / $o at the attack",
     "file": "visuals/02-Hydra-anticipation.syn",
@@ -1624,6 +1630,12 @@
     "category": "Visuals"
   },
   {
+    "name": "Z-tunnel · six temporal studies",
+    "detail": "48 seconds / six sections / > scene paths, $u curvature, Voronoi, eased arrays and carried feedback / synchronized independent audio",
+    "file": "visuals/25-Hydra-Z-tunnel.syn",
+    "category": "Visuals"
+  },
+  {
     "name": "friction · grasp and slide",
     "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
     "file": "simulation/01-Friction-grasp.syn",
@@ -1780,9 +1792,27 @@
     "seed": 3181
   },
   {
-    "name": "Imago · genoma",
-    "detail": "0,089 s de vidrio / 223 wavesets / el material de toda la pieza",
-    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genoma.syn",
+    "name": "Imago · genome",
+    "detail": "0.089 s of glass / 223 wavesets / the material of the whole piece",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genome.syn",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · paragraph 1",
+    "detail": "Six phrases in current syntax / motif, circling, accelerando, fugu, cauldron, birds",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-paragraph-1.syn",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · stretches",
+    "detail": "Paulstretch on the genome / progressive, bells, attack and tail, noise band",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-stretches.syn",
     "category": "Pieces",
     "group": "2002 Trevor Wishart Imago",
     "loop": false,
@@ -1890,6 +1920,12 @@
     "name": "Sample vocoder · break drives a carrier",
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "Scrub · glides and chance",
+    "detail": "speed glides > ^ / stretch+transpose ~f:s / per-step ~p ~w / seeded ?[...] / local /samples",
+    "file": "advanced/11-Scrub-glides-and-chance.syn",
     "category": "Advanced processing"
   },
   {

@@ -1,10 +1,12 @@
 # STRETCH · Paulstretch
 # Extreme spectral stretch: magnitude from the source, seeded random phases.
-# Each scrub step has its own factor; 0.3~24 = a short grain stretched 24×.
+# Each scrub step has its own factor; 0.3~p24 = a short grain stretched 24×.
+# .w window · .r phase randomization 0–9 · .s stereo spread · .f freeze.
+# All may use ?[...] brackets, so the texture changes per event and loop.
 !stretch=paul
 @pad = switchangel/pad
 !b72
 ;<frozen grain>
-s[@pad swpad:0[0.3~24'8]]'10v4
+s[@pad swpad:0[0.3~p24.w4096.r9.s3'8]]'10v4
 ;<moving grain>
-s[@pad swpad:1[0.5~8'4 0.7~12'4]]'9v3p0.4
+s[@pad swpad:1[0.5~p?[6:12].w?[1024:4096].r?[4:9]'4 0.7~p12.f'4]]'9v3p0.4

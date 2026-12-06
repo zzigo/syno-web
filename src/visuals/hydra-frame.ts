@@ -36,7 +36,7 @@ async function start(fold:HTMLCanvasElement,read:(name:string)=>number,fixedSize
       for(const statement of program.statements)if(statement.k==='source'){const sk=JSON.stringify(statement);if(sourceKeys[statement.id]!==sk){sourceKeys[statement.id]=sk;try{const src=synth[statement.id];if(statement.method==='initImage'||statement.method==='initVideo')src[statement.method](statement.arg);else src[statement.method](statement.arg!==undefined?Number(statement.arg):undefined);}catch{/* permission denied or unsupported */}}}
       const value=(arg:HydraArg):unknown=>{switch(arg.k){
         case 'num':return arg.v;
-        case 'sig':case 'bin':case 'neg':return ()=>evaluateHydraExpr(arg,read);
+        case 'sig':case 'bin':case 'neg':case 'path':return ()=>evaluateHydraExpr(arg,read);
         case 'arr':{let array:any=[...arg.values];for(const method of arg.methods)array=array[method.name](...method.args);return array;}
         case 'chain':return chain(arg.calls);
         case 'ref':return arg.name==='fold'?synth.s4:arg.name==='v'?synth.s5:synth[arg.name];}};

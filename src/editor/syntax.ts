@@ -66,7 +66,55 @@ function cellArpSpans(from: number, text: string): SyntaxSpan[] {
   if (text[i] === '?') { push(i, i + 1, 'syno-arp-random'); i++; }
   return spans;
 }
+/** True when `at` lies inside a sample scrub list: the nearest open [ follows name:index. */
+function inScrubList(source: string, at: number): boolean {
+  let depth = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    const ch = source[i];
+    if (ch === '\n') return false;
+    if (ch === ']') depth++;
+    else if (ch === '[') {
+      if (depth === 0) return /[A-Za-z0-9_.-]+:\d+$/.test(source.slice(Math.max(0, i - 64), i));
+      depth--;
+    }
+  }
+  return false;
+}
+
+/** Scrub lists (name:index[...]) get their own lexer: positions, holds, ~ stretch with p/w,
+ * : speed with > / ^ glides, and seeded ?[...] brackets for any of those parts. */
+function scrubRegions(source: string): { from: number; to: number }[] {
+  const regions: { from: number; to: number }[] = [];
+  for (const m of source.matchAll(/[A-Za-z0-9_.-]+:\d+\[/g)) {
+    const open = m.index! + m[0].length - 1;
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '\n') break;
+      if (source[i] === '[') depth++;
+      else if (source[i] === ']' && --depth === 0) { regions.push({ from: open + 1, to: i }); break; }
+    }
+  }
+  return regions;
+}
+function scrubSpans(source: string, from: number, to: number): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [];
+  const text = source.slice(from, to);
+  for (const m of text.matchAll(/(~)([pw])(?=[\d.?])|('[nb]?)|(-?(?:\d+(?:\.\d*)?|\.\d+))|([?])|([~:>^()\[\],])/g)) {
+    const at = from + m.index!;
+    const cls = m[2] ? 'syno-process' : m[3] ? 'syno-modifier' : m[4] ? 'syno-number' : m[5] ? 'syno-modifier' : 'syno-punctuation';
+    if (m[1]) { spans.push({ from: at, to: at + 1, cls: 'syno-punctuation' }); spans.push({ from: at + 1, to: at + 2, cls }); continue; }
+    spans.push({ from: at, to: at + m[0].length, cls });
+  }
+  return spans;
+}
 export function sequenceTokens(source: string): SyntaxSpan[] {
+  const regions = scrubRegions(source);
+  const base = sequenceTokensRaw(source);
+  if (!regions.length) return base;
+  const inside = (span: SyntaxSpan) => regions.some(r => span.from >= r.from && span.to <= r.to);
+  return [...base.filter(span => !inside(span)), ...regions.flatMap(r => scrubSpans(source, r.from, r.to))].sort((a, b) => a.from - b.from);
+}
+function sequenceTokensRaw(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const hydras = [...hydraRanges(source),...worldRanges(source),...visualRanges(source)];
   const controlNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m=>m[1]));
@@ -250,6 +298,20 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
       if (raw === '~') {
         spans.push({ from: tokenAt, to: tokenAt + 1, cls: 'syno-punctuation' });
         continue;
+      }
+      // Scrub step inside sample:index[...]: position, ~ stretch (optional p/w algorithm) or : speed, ' hold.
+      if (inScrubList(source, tokenAt)) {
+        const step = raw.match(/^(\d*\.?\d+)(?:(~)([pw])?(\d*\.?\d+))?(?:(:)(-?\d*\.?\d+)(?:([>^])(-?\d*\.?\d+))?)?(?:(')(\S+))?$/);
+        if (step) {
+          let at = tokenAt;
+          const put = (text: string | undefined, cls: string) => { if (!text) return; spans.push({ from: at, to: at + text.length, cls }); at += text.length; };
+          put(step[1], 'syno-number');
+          put(step[2], 'syno-punctuation'); put(step[3], 'syno-process'); put(step[4], 'syno-number');
+          put(step[5], 'syno-punctuation'); put(step[6], 'syno-number');
+          put(step[7], 'syno-punctuation'); put(step[8], 'syno-number');
+          put(step[9], 'syno-modifier'); put(step[10], 'syno-number');
+          continue;
+        }
       }
       const condArp = raw.match(/^(.+?)(\?\d*)$/);
       const condBase = condArp && /^\s*\[\s*'arp/i.test(afterBody) ? condArp[1] : undefined;
@@ -622,7 +684,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       }
       bodyStart = 2 + twoBracket[1].length;
     }
-    for (const m of body.slice(bodyStart).matchAll(/^h&?\[|^\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*/g)) {
+    for (const m of body.slice(bodyStart).matchAll(/^h&?\[|^\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*|>/g)) {
       const at = range.from + bodyStart + m.index!, token = m[0];
       if (at + token.length <= fromOffset || at >= toOffset) continue;
       if (token === 'h&[') {
@@ -631,7 +693,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
         spans.push({ from: Math.max(fromOffset, at + 2), to: Math.min(toOffset, at + 3), cls: 'syno-message' });
         continue;
       }
-      const cls = token === 'h[' || token === '[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
+      const cls = token === '>' ? 'punctuation' : token === 'h[' || token === '[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
       spans.push({ from: Math.max(fromOffset, at), to: Math.min(toOffset, at + token.length), cls: `syno-${cls}` });
     }
   }
@@ -668,7 +730,8 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   // @br = yaxu/clean-breaks, quoted URLs and github:owner/repo shorthands).
   // The generic tokenizer would otherwise paint them as a string of modifiers
   // and atoms; one syno-repo span makes them read as a link.
-  for (const m of source.matchAll(/(?:=\s*"?)((?:https?:\/\/|github:)[^\s"'`]+|[A-Za-z][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]{2,}(?:\/[A-Za-z0-9_.-]+)*)/g)) {
+  // Root-relative manifests served by syNo itself (@v = /samples) are links too, but only in alias definitions.
+  for (const m of [...source.matchAll(/(?:=\s*"?)((?:https?:\/\/|github:)[^\s"'`]+|[A-Za-z][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]{2,}(?:\/[A-Za-z0-9_.-]+)*)/g), ...source.matchAll(/@[A-Za-z0-9_-]+[ \t]*=[ \t]*"?(\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)]) {
     const start = m.index! + m[0].length - m[1].length, end = start + m[1].length;
     if (end <= fromOffset || start >= toOffset) continue;
     const from = Math.max(fromOffset, start), to = Math.min(toOffset, end);

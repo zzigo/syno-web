@@ -29,6 +29,7 @@ import {automateMapped,updateAutomation,automate,withAutomationSmoothing} from '
 import {createFeedbackCircuit} from './feedback';
 import {filterHz,filterFreq,VOWEL_FORMANTS,chopPeriod,chopCurve,echoTail,reverbSeconds,reverbMix} from './effects';
 import {stretchAudioSlice,stretchSampleBuffer} from './time-stretch';
+import {resolveScrubSteps} from '../core/scrub-random';
 import { rng } from '../vendor/fold-generators.js';
 import type { CompiledScore, FeedbackCircuit, FmOperator, NoteEvent, OutputBus, Ramp } from '../core/types';
 import {pulsePmFromTweet} from '../core/pulse-pm';
@@ -759,13 +760,14 @@ if(this.randomSource&&!this.queuedScore){
       const baseFreq=220;
       if(event.sample.scrub?.length){
         // Tape-loop scrub: play the file from each written position for its slice of the gate, at its own speed.
-        const steps=event.sample.scrub,bufDur=buffer.duration||0.05,gate=event.dur;
+        const steps=resolveScrubSteps(event.sample.scrub,this.score?.seed??3181,event.id,cycle),bufDur=buffer.duration||0.05,gate=event.dur;
         const autoN=steps.filter(s=>s.hold===undefined).length,held=steps.reduce((a,s)=>a+(s.hold??0),0);
         const autoDur=autoN>0?Math.max(0.01,(gate-held)/autoN):0;
         const out=ctx.createGain();nodes.push(out);const live:AudioBufferSourceNode[]=[];
         const proxy={
           connect:out.connect.bind(out),disconnect:out.disconnect.bind(out),onended:null as (()=>void)|null,
-          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const speed=st.speed??1,reverse=speed<0;let buf=buffer;if(st.stretch!==undefined){const algorithm=this.score?.stretch??'wsola';const sourceDur=Math.max(1/buffer.sampleRate,Math.min(bufDur,d/st.stretch));const startAt=Math.min(Math.max(0,st.pos*bufDur),Math.max(0,bufDur-sourceDur));const key=`${algorithm}:${st.pos.toFixed(6)}:${st.stretch}:${d.toFixed(6)}:${startAt.toFixed(6)}`;let cache=this.stretchedSampleCache.get(buffer);if(!cache){cache=new Map();this.stretchedSampleCache.set(buffer,cache);}let stretched=cache.get(key);if(!stretched){stretched=stretchSampleBuffer(ctx,buffer,startAt,sourceDur,d,algorithm,this.score?.seed??3181);if(cache.size>128)cache.clear();cache.set(key,stretched);}buf=stretched;src.buffer=buf;src.playbackRate.value=1;src.connect(out);try{src.start(when+c);src.stop(when+c+d);}catch{}live.push(src);c+=d;continue;}if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;src.playbackRate.value=Math.abs(speed)||1;src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
+          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const s0=st.speed??1,s1=st.speedEnd??s0,reverse=s0<0,r0=Math.abs(s0)||1,r1=Math.abs(s1)||1;const glide=(t:number)=>{src.playbackRate.setValueAtTime(r0,t);if(r1!==r0){if(st.speedCurve==='exp')src.playbackRate.exponentialRampToValueAtTime(r1,t+d);else src.playbackRate.linearRampToValueAtTime(r1,t+d);}};let buf=buffer;if(st.stretch!==undefined){const algorithm=st.stretchAlgorithm??this.score?.stretch??'wsola';const sourceDur=Math.max(1/buffer.sampleRate,Math.min(bufDur,d/st.stretch));const startAt=Math.min(Math.max(0,st.pos*bufDur),Math.max(0,bufDur-sourceDur));// A transposed stretch is rendered long enough for the fastest rate of its glide, then read at that rate.
+const target=d*Math.max(r0,r1);const paul={window:st.stretchWindow,phase:st.stretchPhase,spread:st.stretchSpread,freeze:st.stretchFreeze};const key=`${algorithm}:${st.pos.toFixed(6)}:${st.stretch}:${target.toFixed(6)}:${startAt.toFixed(6)}:${paul.window??''}:${paul.phase??''}:${paul.spread??''}:${paul.freeze?'f':''}`;let cache=this.stretchedSampleCache.get(buffer);if(!cache){cache=new Map();this.stretchedSampleCache.set(buffer,cache);}let stretched=cache.get(key);if(!stretched){stretched=stretchSampleBuffer(ctx,buffer,startAt,sourceDur,target,algorithm,this.score?.seed??3181,paul);if(cache.size>128)cache.clear();cache.set(key,stretched);}buf=reverse?reversedBuffer(ctx,stretched):stretched;src.buffer=buf;glide(when+c);src.connect(out);try{src.start(when+c);src.stop(when+c+d);}catch{}live.push(src);c+=d;continue;}if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;glide(when+c);src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
           stop:(when:number)=>{for(const s of live)try{s.stop(when);}catch{}}
         };
         source=proxy as unknown as AudioScheduledSourceNode;

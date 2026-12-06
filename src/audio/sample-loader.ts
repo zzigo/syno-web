@@ -24,7 +24,8 @@ export async function fetchManifest(repo: string): Promise<StrudelManifest | nul
   if (cached) return cached;
 
   // If repo starts with http, fetch directly
-  const manifestUrls = repo.startsWith('http://') || repo.startsWith('https://')
+  // A leading / is a manifest served by syNo itself, e.g. @v = /samples (public/samples/strudel.json).
+  const manifestUrls = repo.startsWith('http://') || repo.startsWith('https://') || repo.startsWith('/')
     ? [repo.endsWith('.json') ? repo : `${repo.replace(/\/$/, '')}/strudel.json`]
     : [
         `https://raw.githubusercontent.com/${repo}/main/strudel.json`,

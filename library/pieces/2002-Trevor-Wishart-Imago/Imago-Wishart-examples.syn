@@ -1,168 +1,168 @@
-!t[Imago 2002 · ejemplos de Wishart]
-# Los 41 ejemplos de Imago del disco 2 de Trevor Wishart, Sound Composition (2012), cap. 11, pp. 100–113.
-# Descripciones resumidas del capítulo. Solo local: los WAV viven en output/imago-2002/wishart-examples/.
-# Material protegido de estudio: no publicar. Cmd/Ctrl+[ y ] navegan las secciones.
+!t[Imago 2002 · Wishart's examples]
+# The 41 Imago examples on disc 2 of Trevor Wishart, Sound Composition (2012), ch. 11, pp. 100–113.
+# Descriptions summarised from the chapter. Local only: the WAVs live in output/imago-2002/wishart-examples/.
+# Protected study material: do not publish. Cmd/Ctrl+[ and ] move between sections.
 
 ;w01
-# Ejemplo 1 · El choque: dos vasos de whisky, menos de 1/10 s
+# Example 1 · The clink: two whisky glasses, under 1/10 s
 s["/output/imago-2002/wishart-examples/001_im_clink.wav"]v9'5.96
 
 ;w02
-# Ejemplo 2 · El motivo: el choque repetido rápido, subiendo
+# Example 2 · The motif: the clink rapidly repeated, rising
 s["/output/imago-2002/wishart-examples/002_im_motif.wav"]v9'5.63
 
 ;w03
-# Ejemplo 3 · Párrafo 1 completo: toda la agenda de la pieza
+# Example 3 · Paragraph 1 complete: the whole agenda of the piece
 s["/output/imago-2002/wishart-examples/003_im_paragraph1.wav"]v9'173.37
 
 ;w04
-# Ejemplo 4 · P1 frase 1: choque, repetición, motivo ascendente; plano, sin reverberación
+# Example 4 · P1 phrase 1: clink, repetition, rising motif; flat, no reverberation
 s["/output/imago-2002/wishart-examples/004_im_para1_phrase1.wav"]v9'14.65
 
 ;w05
-# Ejemplo 5 · Estiramiento progresivo: aparece el ataque inarmónico
+# Example 5 · Progressive time-stretch: the inharmonic attack appears
 s["/output/imago-2002/wishart-examples/005_im_clink_timestretched.wav"]v9'23.41
 
 ;w06
-# Ejemplo 6 · Generación de campanas: espectro congelado y transposiciones apiladas
+# Example 6 · Bell generation: frozen spectrum and stacked transpositions
 s["/output/imago-2002/wishart-examples/006_im_bell_generation.wav"]v9'74.2
 
 ;w07
-# Ejemplo 7 · Campanas grandes en la culminación de una frase
+# Example 7 · Big bells at the culmination of a phrase
 s["/output/imago-2002/wishart-examples/007_im_bigbels_in_phrase.wav"]v9'28.11
 
 ;w08
-# Ejemplo 8 · P1 frase 2: más lento, sube y baja, gira en el espacio
+# Example 8 · P1 phrase 2: slower, rising and falling, circling in space
 s["/output/imago-2002/wishart-examples/008_im_para1_phrase2.wav"]v9'16.09
 
 ;w09
-# Ejemplo 9 · P1 frase 3: accelerando tan rápido que se vuelve altura
+# Example 9 · P1 phrase 3: an accelerando so fast it becomes pitch
 s["/output/imago-2002/wishart-examples/009_im_para1_phrase3.wav"]v9'16.2
 
 ;w10
-# Ejemplo 10 · P1 frase 4, parte 1: nota repetida que abre registro y espacio
+# Example 10 · P1 phrase 4, part 1: repeated note spreading in register and space
 s["/output/imago-2002/wishart-examples/010_im_para1_phrase4.wav"]v9'34.01
 
 ;w11
-# Ejemplo 11 · P1 frase 4, parte 2: secuencia espectral, de altura a armonía
+# Example 11 · P1 phrase 4, part 2: spectral sequence from pitch to harmony
 s["/output/imago-2002/wishart-examples/011_im_para1_phrase4_part2.wav"]v9'15.49
 
 ;w12
-# Ejemplo 12 · Metamorfosis hacia tambor
+# Example 12 · Morph towards a drum
 s["/output/imago-2002/wishart-examples/012_im_morph_to_drum.wav"]v9'5.58
 
 ;w13
-# Ejemplo 13 · Secuencia espectral fusionada
+# Example 13 · Fused spectral sequence
 s["/output/imago-2002/wishart-examples/013_im_spectral_sequence_fused.wav"]v9'5.97
 
 ;w14
-# Ejemplo 14 · Secuencia fusionada con portamento ascendente
+# Example 14 · Fused sequence with rising portamento
 s["/output/imago-2002/wishart-examples/014_im_fused_sequence_rising.wav"]v9'6.06
 
 ;w15
-# Ejemplo 15 · Primer sonido fugu
+# Example 15 · First fugu sound
 s["/output/imago-2002/wishart-examples/015_im_first_fugu.wav"]v9'10.38
 
 ;w16
-# Ejemplo 16 · Ejemplos de fugu
+# Example 16 · Fugu examples
 s["/output/imago-2002/wishart-examples/016_im_fugu_examples.wav"]v9'6.87
 
 ;w17
-# Ejemplo 17 · P1 frase 5: el caldero espectral
+# Example 17 · P1 phrase 5: the spectral cauldron
 s["/output/imago-2002/wishart-examples/017_im_spectral_cauldron.wav"]v9'35.33
 
 ;w18
-# Ejemplo 18 · El dipper: hacia tambor y de vuelta, anacrusa de toda la pieza
+# Example 18 · The dipper: to a drum and back, anacrusis of the whole piece
 s["/output/imago-2002/wishart-examples/018_im_dipper.wav"]v9'7.07
 
 ;w19
-# Ejemplo 19 · P1 frase 6: la cola se desliza, alusión a pájaros
+# Example 19 · P1 phrase 6: the tail slides, bird allusion
 s["/output/imago-2002/wishart-examples/019_im_para1_phrase6_birds.wav"]v9'11.73
 
 ;w20
-# Ejemplo 20 · Bandada: textura, se borra, dos corrientes de impulsos, pulsado
+# Example 20 · Flock: texture, smearing, two impulse streams, plucked
 s["/output/imago-2002/wishart-examples/020_im_para1_birdflock.wav"]v9'51.27
 
 ;w21
-# Ejemplo 21 · Párrafo 2 completo
+# Example 21 · Paragraph 2 complete
 s["/output/imago-2002/wishart-examples/021_im_paragraph2.wav"]v9'122.36
 
 ;w22
-# Ejemplo 22 · La canica: cola que aletea girando en el espacio
+# Example 22 · The marble: a fluttering tail circling in space
 s["/output/imago-2002/wishart-examples/022_im_marble.wav"]v9'9.97
 
 ;w23
-# Ejemplo 23 · Sonido tipo clic por distorsión de wavesets
+# Example 23 · Click-like sound by waveset distortion
 s["/output/imago-2002/wishart-examples/023_im_clicklike_sound.wav"]v9'14.56
 
 ;w24
-# Ejemplo 24 · Gamelán gracioso: clic en loop, melodía torpe, riff de máquina
+# Example 24 · Funny gamelan: looping click, clunky melody, machine riff
 s["/output/imago-2002/wishart-examples/024_im_funny_gamelan.wav"]v9'31.51
 
 ;w25
-# Ejemplo 25 · Gamelán gracioso, recapitulación (riff primero)
+# Example 25 · Funny gamelan recapitulated (riff first)
 s["/output/imago-2002/wishart-examples/025_im_funny_gamelan_recap.wav"]v9'54.62
 
 ;w26
-# Ejemplo 26 · Dipper difuminado (blur espectral)
+# Example 26 · Smudged dipper (spectral blur)
 s["/output/imago-2002/wishart-examples/026_im_smudged_dipper.wav"]v9'7.68
 
 ;w27
-# Ejemplo 27 · Gamelán y dipper difuminados detrás del primer plano
+# Example 27 · Smudged gamelan and dipper behind the foreground
 s["/output/imago-2002/wishart-examples/027_im_smudged_gamelan_and_dipper.wav"]v9'84.19
 
 ;w28
-# Ejemplo 28 · El gamelán magnífico: el patito feo hecho cisne
+# Example 28 · The magnificent gamelan: the ugly duckling turned swan
 s["/output/imago-2002/wishart-examples/028_im_gamelan.wav"]v9'74.03
 
 ;w29
-# Ejemplo 29 · Fuentes del gamelán: gongs por apilado de octavas
+# Example 29 · Gamelan sources: gongs by octave stacking
 s["/output/imago-2002/wishart-examples/029_im_gamelan_sources.wav"]v9'10.75
 
 ;w30
-# Ejemplo 30 · Línea del gamelán: escala ni temperada ni de intervalos iguales
+# Example 30 · Gamelan line: a scale neither tempered nor equal-step
 s["/output/imago-2002/wishart-examples/030_im_gamelan_line.wav"]v9'17.2
 
 ;w31
-# Ejemplo 31 · Fuente estirada hasta banda de ruido
+# Example 31 · Source stretched into a noise band
 s["/output/imago-2002/wishart-examples/031_im_src_stretched_to_noisband.wav"]v9'10.24
 
 ;w32
-# Ejemplo 32 · Banda de ruido hasta temblor (shudder)
+# Example 32 · Noise band to shudder
 s["/output/imago-2002/wishart-examples/032_im_noiseband_to_shudder.wav"]v9'26.64
 
 ;w33
-# Ejemplo 33 · El oráculo: ruido, campana grave, abismo, metamorfosis vocal
+# Example 33 · The oracle: noise, deep bell, abyss, vocal metamorphosis
 s["/output/imago-2002/wishart-examples/033_im_oracle.wav"]v9'73.79
 
 ;w34
-# Ejemplo 34 · Ruido vocodificado con vocales
+# Example 34 · Noise vocoded with vowels
 s["/output/imago-2002/wishart-examples/034_im_vowel_vocoded_nois.wav"]v9'25.2
 
 ;w35
-# Ejemplo 35 · Contracción temporal por mezcla: granoso
+# Example 35 · Time contraction by mixing: gritty
 s["/output/imago-2002/wishart-examples/035_im_time_contract_by_mix.wav"]v9'7.5
 
 ;w36
-# Ejemplo 36 · Contracciones dentro de una frase
+# Example 36 · Contractions within a phrase
 s["/output/imago-2002/wishart-examples/036_im_contractions_in_phrse.wav"]v9'43.87
 
 ;w37
-# Ejemplo 37 · Fugu con altura, extendido
+# Example 37 · Pitched fugu, extended
 s["/output/imago-2002/wishart-examples/037_im_fugu_pitched.wav"]v9'7.36
 
 ;w38
-# Ejemplo 38 · Antes del mar, ejemplo 1
+# Example 38 · Before the sea, example 1
 s["/output/imago-2002/wishart-examples/038_im_pre_sea_example1.wav"]v9'12.2
 
 ;w39
-# Ejemplo 39 · Antes del mar, ejemplo 2: textura hiperactiva
+# Example 39 · Before the sea, example 2: hyperactive texture
 s["/output/imago-2002/wishart-examples/039_im_pre_sea_example2.wav"]v9'11.45
 
 ;w40
-# Ejemplo 40 · El mar y la apoteosis del fugu
+# Example 40 · The sea and the apotheosis of the fugu
 s["/output/imago-2002/wishart-examples/040_im_sea_and_bigfugu.wav"]v9'124.29
 
 ;w41
-# Ejemplo 41 · Recapitulación del gran fugu: el sonido sube al cielo
+# Example 41 · Recapitulation of the grand fugu: the sound rises to the heavens
 s["/output/imago-2002/wishart-examples/041_im_bigfugu_recap.wav"]v9'40.74

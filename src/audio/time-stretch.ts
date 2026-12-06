@@ -134,15 +134,23 @@ function mulberry32(seed: number): () => number {
 }
 
 /** Paulstretch for one or more channels, sharing phases so the stereo image holds. */
-export function paulStretchChannels(channels: Float32Array[], sampleRate: number, targetSamples: number, seed: number): Float32Array[] {
+export interface PaulOptions { window?: number; phase?: number; spread?: number; freeze?: boolean }
+
+export function paulStretchChannels(channels: Float32Array[], sampleRate: number, targetSamples: number, seed: number, options: PaulOptions = {}): Float32Array[] {
   const outLen = Math.max(1, Math.round(targetSamples));
   const inLen = channels[0]?.length ?? 0;
   if (!inLen) return channels.map(() => new Float32Array(outLen));
   if (outLen <= 4) return channels.map(source => { const out = new Float32Array(outLen); out.set(source.subarray(0, Math.min(inLen, outLen))); return out; });
-  const win = Math.min(2048, 2 ** Math.floor(Math.log2(Math.max(64, Math.min(inLen, 2048)))));
+  const requested = Math.max(64, Math.min(8192, options.window ?? 2048));
+  const maxWin = 2 ** Math.floor(Math.log2(Math.max(64, Math.min(inLen, 8192))));
+  const win = Math.max(64, Math.min(maxWin, 2 ** Math.round(Math.log2(requested))));
   const hop = Math.max(1, win >> 2);
   const alpha = outLen / inLen;
   const hopIn = Math.max(0.25, hop / Math.max(alpha, 0.0001));
+  const phaseAmount = Math.max(0, Math.min(1, (options.phase ?? 9) / 9));
+  const spread = Math.max(0, Math.min(1, (options.spread ?? 0) / 9));
+  const freeze = !!options.freeze;
+  const shortest = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d; };
   const hann = new Float32Array(win);
   for (let i = 0; i < win; i++) hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (win - 1)));
   const out = channels.map(() => new Float32Array(outLen));
@@ -150,11 +158,13 @@ export function paulStretchChannels(channels: Float32Array[], sampleRate: number
   const random = mulberry32(seed >>> 0);
   const frames = Math.ceil(outLen / hop) + 2;
   const re = channels.map(() => new Float32Array(win)), im = channels.map(() => new Float32Array(win));
-  const binPhases = new Float32Array(win / 2 + 1);
+  const sharedPhases = new Float32Array(win / 2 + 1);
+  const channelPhases = channels.map(() => new Float32Array(win / 2 + 1));
+  const originalPhases = channels.map(() => new Float32Array(win / 2 + 1));
   for (let frame = 0; frame < frames; frame++) {
     const outPos = frame * hop;
     if (outPos >= outLen) break;
-    const inPos = Math.round(frame * hopIn);
+    const inPos = freeze ? 0 : Math.round(frame * hopIn);
     for (let c = 0; c < channels.length; c++) {
       const source = channels[c];
       for (let i = 0; i < win; i++) {
@@ -164,14 +174,23 @@ export function paulStretchChannels(channels: Float32Array[], sampleRate: number
       }
       fft(re[c], im[c], false);
     }
-    for (let k = 0; k <= win / 2; k++) binPhases[k] = random() * Math.PI * 2;
+    for (let k = 0; k <= win / 2; k++) {
+      sharedPhases[k] = random() * Math.PI * 2;
+      for (let c = 0; c < channels.length; c++) {
+        channelPhases[c][k] = random() * Math.PI * 2;
+        originalPhases[c][k] = Math.atan2(im[c][k], re[c][k]);
+      }
+    }
     for (let c = 0; c < channels.length; c++) {
       for (let k = 0; k <= win / 2; k++) {
         const mirror = k === 0 || k === win / 2 ? k : win - k;
         const magnitude = Math.hypot(re[c][k], im[c][k]);
-        const phase = binPhases[k];
-        re[c][k] = magnitude * Math.cos(phase);
-        im[c][k] = magnitude * Math.sin(phase);
+        const spreadPhase = shortest(sharedPhases[k], channelPhases[c][k]);
+        const targetPhase = sharedPhases[k] + spread * (spreadPhase - sharedPhases[k]);
+        const phase = shortest(originalPhases[c][k], targetPhase);
+        const mixed = originalPhases[c][k] + phaseAmount * (phase - originalPhases[c][k]);
+        re[c][k] = magnitude * Math.cos(mixed);
+        im[c][k] = magnitude * Math.sin(mixed);
         if (mirror !== k) { re[c][mirror] = re[c][k]; im[c][mirror] = -im[c][k]; }
       }
       fft(re[c], im[c], true);
@@ -197,7 +216,8 @@ export function stretchSampleBuffer(
   sourceSeconds: number,
   targetSeconds: number,
   algorithm: 'wsola' | 'paul',
-  seed: number
+  seed: number,
+  options: PaulOptions = {}
 ): AudioBuffer {
   const sr = buffer.sampleRate;
   const start = Math.max(0, Math.min(buffer.length - 1, Math.floor(startSeconds * sr)));
@@ -206,7 +226,7 @@ export function stretchSampleBuffer(
   const channels: Float32Array[] = [];
   for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c).subarray(start, start + sourceLength));
   const stretched = algorithm === 'paul'
-    ? paulStretchChannels(channels, sr, targetSamples, seed)
+    ? paulStretchChannels(channels, sr, targetSamples, seed, options)
     : channels.map(channel => wsolaStretch(channel, sr, targetSamples));
   const out = ctx.createBuffer(buffer.numberOfChannels, targetSamples, sr);
   for (let c = 0; c < buffer.numberOfChannels; c++) out.getChannelData(c).set(stretched[c]);

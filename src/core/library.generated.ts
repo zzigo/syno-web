@@ -1653,6 +1653,13 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Dome song · melody, chords and taleas",
+    "detail": "Two minutes / Intro, Bridge, Lineup, Chorus, Coda / three marked staves / shared beat, scene paths, reverb and unmarked noise",
+    "file": "visuals/26-Dome-song-form.syn",
+    "code": "!t[Dome song · melody, chords and taleas]\n!b96\nspk5.1\n# Two minutes / 48 bars / D minor / three marked staves.\n# WORLD: Zenith view. SCORE: S (scroll), M (marked only).\n# _ sends notes to SCORE; named expressions keep Melody, Chords and Bass separate.\n# Noise is audible but unmarked. No samples, live inputs or audio sends from video.\n# Music and dome share section origins and the 96 BPM clock.\n# $b is beat phase; 1-$b gives a falling pulse. > follows each scene's duration.\n# Talea: X accent, x attack, . rest, _ tie. Its quoted span is one rhythm pass.\n# Pitch colour and talea cycle until both return; repeat whole phrases with )N.\n\n;<Intro>\n# 0–20 s / eight bars. Four pitches meet four attacks in each five-second talea.\nmelody=(s_[n4 d a f e]'[X . x _ x . x _]'5v1.25e0353p-.2)\nchords=(t_[dm bb f c]'[x _ _ _]'2.5v.5e1454p.3f1600)\nbass=(t_[n2 d bb1 f2 c2]'[X . . .]'2.5v1.4e0252p0f650)\n{ (melody)4 (chords)2 (bass)2\n  n1'20v0>.12>0e0fh1800p-1>1\n}r3,7\nh[\n domeRings(12>18,-$e*2).scale(1+(1-$b)*.02)\n .color(.15>.4,.3>.65,.8,1).brightness(-.2).out(o0)\n]'20m0\n\n;<Bridge>\n# 20–40 s / eight bars. Eight pitches need two passes of the four-attack talea.\nmelody=(s_[n4 e g bb d5 c5 a g e]'[x _ . x x . x _]'5v1.35e0353p.2)\nchords=(t_[gm dm bb a]'[x _ _ _]'2.5v.55e1454p-.3f1800)\nbass=(t_[n2 g d bb1 a1]'[X . . .]'2.5v1.5e0252p0f700)\n{ (melody)2 (chords)2 (bass)2\n  n1'20v0>.18>0e0fh2400p1>-1\n  15s1730:s231i0>7>0v0>.18>0'5e0p-.6>.6\n}r3.5,7\nh[\n voronoi(5>9,0,0).scale(.85>1.3)\n .modulate(domeRings(12,-$e*2),0>.05>0)\n .color(.8,.25>.5,.4,1).brightness(-.2).out(o0)\n]'20m0>1'2\n\n;<Lineup>\n# 40–60 s / eight bars. Eight pitches against six attacks: 24 notes over four passes.\nmelody=(s_[n4 d f a g f e c# d]'[X x . x X x . x]'5v1.5e0253p-.25>.25)\nchords=(t_[dm bb gm a]'[x _ _ _]'2.5v.6e1353p.3f2200)\nbass=(t_[n2 d d3 bb1 bb2 g2 g3 a2 a3]'[X . x .]'2.5v1.5e0252p0f800)\n{ melody (chords)2 (bass)2\n  n1'20v0>.22>.12e0fh2800h2>5p-1>1\n}r3,6\nh[\n domeRings(16>32,-$e*4).kaleid(4)\n .modulate(voronoi(6,.02,0),.02>.09)\n .scale(1+(1-$b)*.025).color(.3,.9,.65,1)\n .brightness(-.15).out(o0)\n]'20m0>1'2\n\n;<Chorus>\n# 60–100 s / sixteen bars. The eight-note hook now meets eight straight attacks.\nmelody=(s_[n4 d f a c5 a g f e]'[X x x x X x x x]'5v1.55e0253p-.15)\nchords=(t_[dm bb f c]'[x _ _ _]'2.5v.65e1353p.3f2400)\nbass=(t_[n2 d)4 bb1)4 f2)4 c2)4]'[X x x x]'2.5v1.5e0252p0f800)\n{ (melody)8 (chords)4 (bass)4\n  n1'40v.08>.18>.08e0fh3200h4p1>-1\n  10s1730:s231i0>5>0v0>.14>0'10e0p-.7>.7\n  30s1297:s173i0>5>0v0>.14>0'8e0p.7>-.7\n}r3,7\nh[\n domeRings(24>40>24,-$e*5)\n .add(osc(8,.03,0).kaleid(6),.1>.25>.1)\n .scale(1+(1-$b)*.045).color(.7,.45,1,1)\n .brightness(-.1).out(o0)\n]'40m0>1'2\n\n;<Coda>\n# 100–120 s / eight bars. Attacks stop early; the last bars contain the shared tail.\nmelody=(s_[n4 d c5 a g f e c# d]'[x _ x _ x _ x _]'5v1.2e0454p.2\n  10s_[n4 d a f d]'[x . x _]'2.5v.9e0454p0)\nchords=(t_[dm bb a dm]'[x _ _ _]'2.5v.5e1454p-.3f1400\n  10t_[dm]'pad'2.5v.4e1454p0f1100)\nbass=(t_[n2 d bb1 a1 d2]'[X . . .]'2.5v1.3e0252p0f600\n  10t_[n2 d]'2.5v1e0454p0f500)\n{ melody chords bass\n  n1'14v.12>0e0fh2200p-1>1\n}r3,7v9>9>9>0'20\nh[\n domeRings(24>8,-$e*1.5).modulate(voronoi(3,0,0),.04>0)\n .color(.4,.6,1,1).brightness(-.1)\n .mult(solid(1>1>1>0,1>1>1>0,1>1>1>0)).out(o0)\n]'20m0>1'3\n",
+    "category": "Visuals"
+  },
+  {
     "name": "Hydra · anticipation",
     "detail": "$a breathes in before each written onset / $o at the attack",
     "file": "visuals/02-Hydra-anticipation.syn",
@@ -1869,6 +1876,13 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "Z-tunnel · six temporal studies",
+    "detail": "48 seconds / six sections / > scene paths, $u curvature, Voronoi, eased arrays and carried feedback / synchronized independent audio",
+    "file": "visuals/25-Hydra-Z-tunnel.syn",
+    "code": "!t[Z-tunnel · six temporal studies]\n!b60\nspk5.1\n# One patch, six eight-second scenes. WORLD: choose Zenith view, or M for Master.\n# > is a one-shot path over the current h[] duration, with no automatic loop.\n# $u is scene phase 0..1; $e is scene seconds; $t is global score seconds.\n# Audio is independent: cues at 0 / 8 / 16 / 24 / 32 / 40 seconds.\n# These are radial-flow studies, not a calibrated 3D depth projection.\n;<01 Linear approach>\ns880'0.04v2.4>0e0\ns55:s13.75i0>3v0>2>0'8e0\nh[\n domeRings(24,0>-48)\n .color(.4,.7,1,1).brightness(-.15)\n .out(o0)\n]'8m0\n;<02 Accelerating phase>\ns784'0.04v2.4>0e0\ns55:s13.75i3>6v0>2>0'8e0\n# Quadratic phase: the angular motion accelerates continuously.\nh[\n domeRings(24,-48*$u*$u)\n .color(.3>.8,.6>.2,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<03 Cells approach>\ns660'0.04v2.4>0e0\ns82.5:s20.625i2>5v0>2>0p-.5>.5'8e0\n# The Voronoi texture itself expands from the image centre.\nh[\n voronoi(12,0,0).scale(.55>2.2)\n .modulate(domeRings(16,-$e*3),0>.035>0)\n .color(1,.35>.7,.12,1).brightness(-.1)\n .out(o0)\n]'8m0>1'1\n;<04 Cellular rings>\ns587.33'0.04v2.4>0e0\ns110:s27.5i0>5>1v0>2>0p.5>-.5'8e0\nh[\n domeRings(24>36>24,-$e*6)\n .modulate(voronoi(3>9>3,.04,0),0>.12>0)\n .mult(voronoi(8,.02,0).contrast(1.4))\n .color(.5,1,.6,1).brightness(-.08)\n .out(o0)\n]'8m0>1'1\n;<05 Breathing in beats>\ns523.25'0.04v2.4>0e0\ns82.5:s20.625i1>6>1v0>2>0'8e0\n# A cyclic, eased four-value array: one eight-second cycle at 60 BPM.\n# This deliberately breathes in/out, rather than moving only forwards.\nh[\n domeRings([16,24,40,24].fast(.5).smooth(1).ease(\"easeInOutQuad\").offset(.5),-$e*6)\n .scale(1>1.15>1).color(.4,.6,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<06 Forward memory>\ns440'0.04v2.4>0e0\ns55:s13.75i6>0v0>2>0'8e0\n# Carry the previous image, expand its return at fixed 60 Hz, and inject fresh rings.\n# $t keeps a global phase while the other paths follow this scene's local duration.\nh[\n src(o0).scale(1.006>1.018>1.006).color(.97,.97,.97,1)\n .blend(domeRings(24>12,-$t*5).modulate(voronoi(4,.02,0),0>.04>0).color(.7,.4,1,1),.06>.18>.06)\n .out(o0)\n]'8m1\n",
+    "category": "Visuals"
+  },
+  {
     "name": "friction · grasp and slide",
     "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
     "file": "simulation/01-Friction-grasp.syn",
@@ -2043,10 +2057,30 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
-    "name": "Imago · genoma",
-    "detail": "0,089 s de vidrio / 223 wavesets / el material de toda la pieza",
-    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genoma.syn",
-    "code": "!t[Imago 2002 · genoma]\n# Estudio tras Trevor Wishart, Imago (2002): toda la pieza nace de un choque de dos vasos.\n# El genoma: 0,089 s, parciales 1762 y 1861 Hz, 3120 y 3356 Hz; 223 wavesets.\n# Propuesta futura: W(vidrio) analiza estos wavesets y los hace evolucionar.\n\n(s[\"/samples/vidrio.wav\"]v9'0.6)4\n;\n# dos choques superpuestos a 0,3 s: el comienzo de una textura\ns[\"/samples/vidrio.wav\"]v9'1 0.3s[\"/samples/vidrio.wav\"]v7'1\n",
+    "name": "Imago · genome",
+    "detail": "0.089 s of glass / 223 wavesets / the material of the whole piece",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-genome.syn",
+    "code": "!t[Imago 2002 · genome]\n# Study after Trevor Wishart, Imago (2002): the whole piece grows from the clink of two glasses.\n# The genome: 0.089 s; partials 1762 and 1861 Hz, 3120 and 3356 Hz; 223 wavesets.\n# Proposed: W(glass) will analyse these wavesets and let them evolve.\n\n(s[\"/samples/glass.wav\"]v9'0.6)4\n;\n# two clinks overlapping at 0.3 s: the start of a texture\ns[\"/samples/glass.wav\"]v9'1 0.3s[\"/samples/glass.wav\"]v7'1\n",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · paragraph 1",
+    "detail": "Six phrases in current syntax / motif, circling, accelerando, fugu, cauldron, birds",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-paragraph-1.syn",
+    "code": "!t[Imago 2002 · paragraph 1]\n# Study of Imago's paragraph 1 with current syNo syntax (Wishart, Sound Composition,\n# ch. 11, pp. 101–108). Scrub speed p:s transposes, p~f stretches, pan paths circle.\n# p~f:s stretches and transposes in one step; p:s^e glides the speed (exponential glissando).\n# ?[...] inside a scrub step draws per event and loop. Still missing: W (wavesets).\n!stretch=paul\n@v = /samples\n!sa\n\n;<phrase 1>\n# the clink, its repetition and the rising motif; flat, no reverberation\ns[@v glass:0[0'0.5]]'0.5v5\n;\ns[@v glass:0[0'0.25 0'0.25]]'0.5v5\n;\ns[@v glass:0[0:1'0.08 0:1.06'0.08 0:1.12'0.08 0:1.19'0.08 0:1.26'0.6]]'1v5\n\n;<phrase 2>\n# slower, rising then falling on stable pitches, circling in space\ns[@v glass:0[0'0.6]]'0.6v5\n;\ns[@v glass:0[0:1'0.3 0:1.12'0.3 0:1.26'0.3 0:1.12'0.3 0:1'0.3 0:0.94'0.8]]'2.3v5p-1>1>-1>1'2.3r1\n\n;<phrase 3>\n# an accelerando so fast it becomes pitch; reverberation at the end\ns[@v glass:0[0'0.6]]'0.6v5\n;\ns[@v glass:0[0:1'0.1200 0:1'0.1032 0:1'0.0888 0:1'0.0763 0:1'0.0656 0:1'0.0565 0:1'0.0485 0:1'0.0418 0:1'0.0359 0:1'0.0309 0:1'0.0266 0:1'0.0228 0:1'0.0196 0:1'0.0169 0:1'0.0145 0:1'0.0125 0:1'0.0107 0:1'0.0092 0:1'0.0079 0:1'0.0068 0:1'0.0059 0:1'0.0051 0:1'0.0043 0:1'0.4]]'1.6v5r6\n\n;<phrase 4>\n# the motif, then a repeated note that spreads in register and space\ns[@v glass:0[0:1'0.08 0:1.06'0.08 0:1.12'0.08 0:1.19'0.08 0:1.26'0.6]]'1v5p-0.5\n;\ns[@v glass:0[0:0.980'0.09 0:1.040'0.09 0:0.940'0.09 0:1.080'0.09 0:0.900'0.09 0:1.120'0.09 0:0.860'0.09 0:1.160'0.09 0:0.820'0.09 0:1.200'0.09 0:0.780'0.09 0:1.240'0.09 0:0.740'0.09 0:1.280'0.09 0:0.700'0.09 0:1.320'0.09 0:0.660'0.09 0:1.360'0.09 0:0.620'0.09 0:1.400'0.09 0:0.580'0.09 0:1.440'0.09 0:0.540'0.09 0:1.480'0.09 0:0.500'0.09 0:1.520'0.09 0:0.460'0.09 0:1.560'0.09 0:0.420'0.09 0:1.600'0.09 0:0.380'0.09 0:1.640'0.09]]'2.9v4p0>-1>1>-0.8>0.8'2.9r2\n;\n# from one pitch to a harmony: fifth and octave enter on the same resonance (a mix, not yet W)\ns[@v glass:0[0~p70'3]]'3v4r3\n0.5s[@v glass:0[0~p70:1.5'2.5]]'2.5v0>3'2.5r3\n1s[@v glass:0[0~p70:2'2]]'2v0>2.5'2r3\n;\n# fugu: the reversed clink spliced onto the original\ns[@v glass:0[0:-1'0.09 0:1'0.09]]'0.18v5r4\n\n;<phrase 5 · cauldron>\n# bells: freezes stacked in octaves with synchronised attacks (Wishart's stack)\ns[@v glass:0[0~p140:0.5'4]]'4v4r5p-0.4\ns[@v glass:0[0~p140'4]]'4v3r5\ns[@v glass:0[0~p140:2'4]]'4v2r5p0.4\n1s[@v glass:0[0.5~p140:0.5'4]]'4v3r5p0.6\n;\n# the dipper: towards a drum and back, the anacrusis of the whole piece\ns[@v glass:0[0:1'0.12 0:0.7'0.12 0:0.5'0.12 0:0.35'0.12 0:0.25'0.12 0:0.35'0.12 0:0.5'0.12 0:0.7'0.12 0:1'0.12]]'1.1v5r2\n\n;<phrase 6 · birds>\n# the tail slides upwards (exponential glissando) and gathers into a flock;\n# every bird draws its own pitch, glide and timing (seeded ?[...] inside the scrub)\n(s[@v glass:0[0:?[0.94:1.08]'0.03 ?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35] 0.5:?[1.5:2]^?[1.3:1.7]'?[0.08:0.2]]]'0.6v4p?r3~?3)12\n;\n# two streams of impulses decelerating until they sound plucked\ns[@v glass:0[0:1'0.040 0:1'0.047 0:1'0.056 0:1'0.066 0:1'0.078 0:1'0.092 0:1'0.108 0:1'0.127 0:1'0.150 0:1'0.177 0:1'0.209 0:1'0.247 0:1'0.292 0:1'0.344 0:1'0.406 0:1'0.479]]'2.6v4p-0.7f6r3\ns[@v glass:0[0:1'0.040 0:1'0.047 0:1'0.056 0:1'0.066 0:1'0.078 0:1'0.092 0:1'0.108 0:1'0.127 0:1'0.150 0:1'0.177 0:1'0.209 0:1'0.247 0:1'0.292 0:1'0.344 0:1'0.406 0:1'0.479]]'2.6v4p0.7f7r3\n",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Imago · stretches",
+    "detail": "Paulstretch on the genome / progressive, bells, attack and tail, noise band",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-stretches.syn",
+    "code": "!t[Imago 2002 · stretches]\n# Wishart's stretches (Sound Composition, ch. 11). Global !stretch=paul;\n# ~w chooses WSOLA for a single step.\n# The genome lasts 0.089 s. Each step's source is hold/factor: around 0.043 s\n# Paulstretch uses its full window (2048 samples); shorter sources shrink the\n# window and blur the spectrum.\n!stretch=paul\n@v = /samples\n;<progressive stretch>\n# example 5: the inharmonic attack appears as the factor grows\ns[@v glass:0[0~2'0.18 0~6'0.6 0~20'2 0~60'5.3]]'8.2v4\n;<inharmonic bell>\n# freeze near the start: inharmonic spectrum (factor = 6 s / 0.043 s)\ns[@v glass:0[0~140'6]]'6.5v4r4p-0.3\n;<pitched bell>\n# freeze near the end: pitched spectrum\ns[@v glass:0[0.5~140'6]]'6.5v4r4p0.3\n;<attack and tail>\n# keep the attack (10 ms at speed 1) and stretch only the tail\ns[@v glass:0[0:1'0.01 0.12~100'5]]'5.5v4r3\n;<freeze and return>\n# a grain frozen with Paulstretch, then the same clink barely stretched with WSOLA\ns[@v glass:0[0~p140'6 0~w2'0.18]]'6.5v4r3\n;<noise band>\n# example 31: the whole clink x200; the attack dissolves into coloured noise\ns[@v glass:0[0~200'18]]'18v3r5\n",
     "category": "Pieces",
     "group": "2002 Trevor Wishart Imago",
     "loop": false,
@@ -2160,7 +2194,7 @@ export const libraryStudies = [
     "name": "Paulstretch · extreme spectral stretch",
     "detail": "!stretch=paul / per-step ~factor / seeded phases",
     "file": "advanced/09-Stretch-paul.syn",
-    "code": "# STRETCH · Paulstretch\n# Extreme spectral stretch: magnitude from the source, seeded random phases.\n# Each scrub step has its own factor; 0.3~24 = a short grain stretched 24×.\n!stretch=paul\n@pad = switchangel/pad\n!b72\n;<frozen grain>\ns[@pad swpad:0[0.3~24'8]]'10v4\n;<moving grain>\ns[@pad swpad:1[0.5~8'4 0.7~12'4]]'9v3p0.4\n",
+    "code": "# STRETCH · Paulstretch\n# Extreme spectral stretch: magnitude from the source, seeded random phases.\n# Each scrub step has its own factor; 0.3~p24 = a short grain stretched 24×.\n# .w window · .r phase randomization 0–9 · .s stereo spread · .f freeze.\n# All may use ?[...] brackets, so the texture changes per event and loop.\n!stretch=paul\n@pad = switchangel/pad\n!b72\n;<frozen grain>\ns[@pad swpad:0[0.3~p24.w4096.r9.s3'8]]'10v4\n;<moving grain>\ns[@pad swpad:1[0.5~p?[6:12].w?[1024:4096].r?[4:9]'4 0.7~p12.f'4]]'9v3p0.4\n",
     "category": "Advanced processing"
   },
   {
@@ -2168,6 +2202,13 @@ export const libraryStudies = [
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
     "code": "# SAMPLE VOCODER — a break drives a tuned carrier\n# s[...]:s220 feeds the sampled break in as the vocoder modulator; the carrier\n# (s/t/a/q at the given Hz) is the voiced bank. The break keeps its natural rate,\n# so you hear its rhythm on a pitched drone. w0..9 blends dry break to fully\n# vocoded (default 9). Works on synth drums offline; point it at a GitHub repo too.\n!b88\n@y = yaxu/clean-breaks\ns[@y amen think funkydrummer apache]:s110w7'[5 8]'0.5v3r5\ns[bd ~ sd ~ bd sd ~ hh]:t82.5w6:0.5v3r4\n",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "Scrub · glides and chance",
+    "detail": "speed glides > ^ / stretch+transpose ~f:s / per-step ~p ~w / seeded ?[...] / local /samples",
+    "file": "advanced/11-Scrub-glides-and-chance.syn",
+    "code": "# SCRUB · GLIDES AND CHANCE — one 0.089 s clink of two glasses, read like tape.\n# Every part of a scrub step combines: position, :speed (transposes), >/^ glides,\n# ~factor stretch with an optional p (Paulstretch) or w (WSOLA) for that step,\n# 'hold, and seeded ?[...] draws for any of them. Loop OFF.\n!stretch=paul\n@v = /samples\n!b72\n;<transpose and reverse>\n# speed transposes; a negative speed reads backwards\ns[@v glass:0[0:1'0.2 0:1.5'0.2 0:2'0.2 0:-1'0.3]]'0.9v5\n;<glides>\n# >: linear glide of the speed; ^: exponential, even in pitch\ns[@v glass:0[0.3:1>2'0.6 0.3:1^2'0.6 0.3:2^0.5'0.8]]'2v5r2\n;<stacked freezes>\n# ~f:s freezes and transposes; three lines at one onset share their attack\ns[@v glass:0[0~p140:0.5'5]]'5v4r5p-0.5\ns[@v glass:0[0~p140'5]]'5v3r5\ns[@v glass:0[0~p140:2'5]]'5v2r5p0.5\n;<freeze, then WSOLA>\n# p and w choose the algorithm per step\ns[@v glass:0[0~p140'4 0~w2'0.18]]'4.4v4r3\n;<flock>\n# every repetition draws its own position, speed, glide and hold\n(s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16\n",
     "category": "Advanced processing"
   },
   {

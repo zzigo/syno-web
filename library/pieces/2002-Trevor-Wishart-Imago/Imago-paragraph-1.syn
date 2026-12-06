@@ -1,0 +1,61 @@
+!t[Imago 2002 · paragraph 1]
+# Study of Imago's paragraph 1 with current syNo syntax (Wishart, Sound Composition,
+# ch. 11, pp. 101–108). Scrub speed p:s transposes, p~f stretches, pan paths circle.
+# p~f:s stretches and transposes in one step; p:s^e glides the speed (exponential glissando).
+# ?[...] inside a scrub step draws per event and loop. Still missing: W (wavesets).
+!stretch=paul
+@v = /samples
+!sa
+
+;<phrase 1>
+# the clink, its repetition and the rising motif; flat, no reverberation
+s[@v glass:0[0'0.5]]'0.5v5
+;
+s[@v glass:0[0'0.25 0'0.25]]'0.5v5
+;
+s[@v glass:0[0:1'0.08 0:1.06'0.08 0:1.12'0.08 0:1.19'0.08 0:1.26'0.6]]'1v5
+
+;<phrase 2>
+# slower, rising then falling on stable pitches, circling in space
+s[@v glass:0[0'0.6]]'0.6v5
+;
+s[@v glass:0[0:1'0.3 0:1.12'0.3 0:1.26'0.3 0:1.12'0.3 0:1'0.3 0:0.94'0.8]]'2.3v5p-1>1>-1>1'2.3r1
+
+;<phrase 3>
+# an accelerando so fast it becomes pitch; reverberation at the end
+s[@v glass:0[0'0.6]]'0.6v5
+;
+s[@v glass:0[0:1'0.1200 0:1'0.1032 0:1'0.0888 0:1'0.0763 0:1'0.0656 0:1'0.0565 0:1'0.0485 0:1'0.0418 0:1'0.0359 0:1'0.0309 0:1'0.0266 0:1'0.0228 0:1'0.0196 0:1'0.0169 0:1'0.0145 0:1'0.0125 0:1'0.0107 0:1'0.0092 0:1'0.0079 0:1'0.0068 0:1'0.0059 0:1'0.0051 0:1'0.0043 0:1'0.4]]'1.6v5r6
+
+;<phrase 4>
+# the motif, then a repeated note that spreads in register and space
+s[@v glass:0[0:1'0.08 0:1.06'0.08 0:1.12'0.08 0:1.19'0.08 0:1.26'0.6]]'1v5p-0.5
+;
+s[@v glass:0[0:0.980'0.09 0:1.040'0.09 0:0.940'0.09 0:1.080'0.09 0:0.900'0.09 0:1.120'0.09 0:0.860'0.09 0:1.160'0.09 0:0.820'0.09 0:1.200'0.09 0:0.780'0.09 0:1.240'0.09 0:0.740'0.09 0:1.280'0.09 0:0.700'0.09 0:1.320'0.09 0:0.660'0.09 0:1.360'0.09 0:0.620'0.09 0:1.400'0.09 0:0.580'0.09 0:1.440'0.09 0:0.540'0.09 0:1.480'0.09 0:0.500'0.09 0:1.520'0.09 0:0.460'0.09 0:1.560'0.09 0:0.420'0.09 0:1.600'0.09 0:0.380'0.09 0:1.640'0.09]]'2.9v4p0>-1>1>-0.8>0.8'2.9r2
+;
+# from one pitch to a harmony: fifth and octave enter on the same resonance (a mix, not yet W)
+s[@v glass:0[0~p70'3]]'3v4r3
+0.5s[@v glass:0[0~p70:1.5'2.5]]'2.5v0>3'2.5r3
+1s[@v glass:0[0~p70:2'2]]'2v0>2.5'2r3
+;
+# fugu: the reversed clink spliced onto the original
+s[@v glass:0[0:-1'0.09 0:1'0.09]]'0.18v5r4
+
+;<phrase 5 · cauldron>
+# bells: freezes stacked in octaves with synchronised attacks (Wishart's stack)
+s[@v glass:0[0~p140:0.5'4]]'4v4r5p-0.4
+s[@v glass:0[0~p140'4]]'4v3r5
+s[@v glass:0[0~p140:2'4]]'4v2r5p0.4
+1s[@v glass:0[0.5~p140:0.5'4]]'4v3r5p0.6
+;
+# the dipper: towards a drum and back, the anacrusis of the whole piece
+s[@v glass:0[0:1'0.12 0:0.7'0.12 0:0.5'0.12 0:0.35'0.12 0:0.25'0.12 0:0.35'0.12 0:0.5'0.12 0:0.7'0.12 0:1'0.12]]'1.1v5r2
+
+;<phrase 6 · birds>
+# the tail slides upwards (exponential glissando) and gathers into a flock;
+# every bird draws its own pitch, glide and timing (seeded ?[...] inside the scrub)
+(s[@v glass:0[0:?[0.94:1.08]'0.03 ?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35] 0.5:?[1.5:2]^?[1.3:1.7]'?[0.08:0.2]]]'0.6v4p?r3~?3)12
+;
+# two streams of impulses decelerating until they sound plucked
+s[@v glass:0[0:1'0.040 0:1'0.047 0:1'0.056 0:1'0.066 0:1'0.078 0:1'0.092 0:1'0.108 0:1'0.127 0:1'0.150 0:1'0.177 0:1'0.209 0:1'0.247 0:1'0.292 0:1'0.344 0:1'0.406 0:1'0.479]]'2.6v4p-0.7f6r3
+s[@v glass:0[0:1'0.040 0:1'0.047 0:1'0.056 0:1'0.066 0:1'0.078 0:1'0.092 0:1'0.108 0:1'0.127 0:1'0.150 0:1'0.177 0:1'0.209 0:1'0.247 0:1'0.292 0:1'0.344 0:1'0.406 0:1'0.479]]'2.6v4p0.7f7r3

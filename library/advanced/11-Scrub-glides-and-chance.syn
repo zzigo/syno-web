@@ -1,0 +1,24 @@
+# SCRUB · GLIDES AND CHANCE — one 0.089 s clink of two glasses, read like tape.
+# Every part of a scrub step combines: position, :speed (transposes), >/^ glides,
+# ~factor stretch with an optional p (Paulstretch) or w (WSOLA) for that step,
+# 'hold, and seeded ?[...] draws for any of them. Loop OFF.
+!stretch=paul
+@v = /samples
+!b72
+;<transpose and reverse>
+# speed transposes; a negative speed reads backwards
+s[@v glass:0[0:1'0.2 0:1.5'0.2 0:2'0.2 0:-1'0.3]]'0.9v5
+;<glides>
+# >: linear glide of the speed; ^: exponential, even in pitch
+s[@v glass:0[0.3:1>2'0.6 0.3:1^2'0.6 0.3:2^0.5'0.8]]'2v5r2
+;<stacked freezes>
+# ~f:s freezes and transposes; three lines at one onset share their attack
+s[@v glass:0[0~p140:0.5'5]]'5v4r5p-0.5
+s[@v glass:0[0~p140'5]]'5v3r5
+s[@v glass:0[0~p140:2'5]]'5v2r5p0.5
+;<freeze, then WSOLA>
+# p and w choose the algorithm per step
+s[@v glass:0[0~p140'4 0~w2'0.18]]'4.4v4r3
+;<flock>
+# every repetition draws its own position, speed, glide and hold
+(s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16

@@ -11,7 +11,8 @@ export type HydraExpr =
   | {k:'num';v:number}
   | {k:'sig';name:string;from:number;to:number}
   | {k:'bin';op:'+'|'-'|'*'|'/';a:HydraExpr;b:HydraExpr}
-  | {k:'neg';a:HydraExpr};
+  | {k:'neg';a:HydraExpr}
+  | {k:'path';points:HydraExpr[]};
 export type HydraArg =
   | HydraExpr
   | {k:'arr';values:number[];methods:{name:string;args:(number|string)[]}[]}
@@ -97,21 +98,22 @@ export function hydraRanges(source:string):HydraRange[]{
   return ranges;
 }
 
-type Token={t:'id'|'num'|'sig'|'op';v:string;from:number;to:number;space:boolean};
+type Token={t:'id'|'num'|'sig'|'op';v:string;from:number;to:number;space:boolean;separator:boolean};
 function tokenize(text:string,offset:number):Token[]{
-  const tokens:Token[]=[];let i=0,space=true;
+  const tokens:Token[]=[];let i=0,space=true,separator=false;
   while(i<text.length){
     const c=text[i];
-    if(/\s/.test(c)||c===','||c===';'){space=true;i++;continue;}
+    if(/\s/.test(c)){space=true;i++;continue;}
+    if(c===','||c===';'){space=true;separator=true;i++;continue;}
     if(c==='#'||(c==='/'&&text[i+1]==='/')){while(i<text.length&&text[i]!=='\n')i++;space=true;continue;}
     const from=i;let m:RegExpMatchArray|null;
-    if((m=text.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)/))){tokens.push({t:'num',v:m[0],from:offset+from,to:offset+from+m[0].length,space});i+=m[0].length;}
-    else if(c==='$'){m=text.slice(i+1).match(/^(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])/);if(!m)throw new HydraError(offset+i,offset+i+1,'A $ signal needs a name: $o, $x, $f3 or $bass.o.');tokens.push({t:'sig',v:m[0],from:offset+from,to:offset+from+1+m[0].length,space});i+=1+m[0].length;}
-    else if((m=text.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/))){tokens.push({t:'id',v:m[0],from:offset+from,to:offset+from+m[0].length,space});i+=m[0].length;}
-    else if('().[]+-*/='.includes(c)){tokens.push({t:'op',v:c,from:offset+from,to:offset+from+1,space});i++;}
-    else if(c==='"'||c==="'"){const end=text.indexOf(c,i+1);if(end<0)throw new HydraError(offset+i,offset+i+1,'Close the easing name quote.');tokens.push({t:'id',v:text.slice(i+1,end),from:offset+from,to:offset+end+1,space});i=end+1;}
+    if((m=text.slice(i).match(/^(?:\d+(?:\.\d*)?|\.\d+)/))){tokens.push({t:'num',v:m[0],from:offset+from,to:offset+from+m[0].length,space,separator});i+=m[0].length;}
+    else if(c==='$'){m=text.slice(i+1).match(/^(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])/);if(!m)throw new HydraError(offset+i,offset+i+1,'A $ signal needs a name: $o, $x, $f3 or $bass.o.');tokens.push({t:'sig',v:m[0],from:offset+from,to:offset+from+1+m[0].length,space,separator});i+=1+m[0].length;}
+    else if((m=text.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/))){tokens.push({t:'id',v:m[0],from:offset+from,to:offset+from+m[0].length,space,separator});i+=m[0].length;}
+    else if('().[]+-*/=>'.includes(c)){tokens.push({t:'op',v:c,from:offset+from,to:offset+from+1,space,separator});i++;}
+    else if(c==='"'||c==="'"){const end=text.indexOf(c,i+1);if(end<0)throw new HydraError(offset+i,offset+i+1,'Close the easing name quote.');tokens.push({t:'id',v:text.slice(i+1,end),from:offset+from,to:offset+end+1,space,separator});i=end+1;}
     else throw new HydraError(offset+i,offset+i+1,`Unexpected '${c}' in h[]. Hydra chains, numbers, [arrays] and $signals only.`);
-    space=false;
+    space=false;separator=false;
   }
   return tokens;
 }
@@ -124,7 +126,7 @@ export function parseHydra(text:string,offset=0):HydraProgram{
   const isOp=(v:string,token=tokens[p])=>token?.t==='op'&&token.v===v;
   const fold=(e:HydraExpr):HydraExpr=>{if(e.k==='neg'&&e.a.k==='num')return {k:'num',v:-e.a.v};if(e.k==='bin'&&e.a.k==='num'&&e.b.k==='num'){const a=e.a.v,b=e.b.v;return {k:'num',v:e.op==='+'?a+b:e.op==='-'?a-b:e.op==='*'?a*b:b===0?0:a/b};}return e;};
   // A space before a sign that touches its digit starts a new argument: osc(30 -0.1) has two arguments.
-  const binary=(ops:string)=>{const token=tokens[p];if(token?.t!=='op'||!ops.includes(token.v))return undefined;const next=tokens[p+1];if(token.space&&next&&!next.space&&token.v==='-')return undefined;return token.v as '+'|'-'|'*'|'/';};
+  const binary=(ops:string)=>{const token=tokens[p];if(token?.t!=='op'||token.separator||!ops.includes(token.v))return undefined;const next=tokens[p+1];if(token.space&&next&&!next.space&&token.v==='-')return undefined;return token.v as '+'|'-'|'*'|'/';};
   function primary():HydraExpr{
     const token=tokens[p];
     if(!token)fail(token,'Expected a value in h[].');
@@ -135,7 +137,13 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     return fail(token,`Expected a number or $signal, found '${token!.v}'.`);
   }
   function term():HydraExpr{let a=primary();for(let op=binary('*/');op;op=binary('*/')){p++;a=fold({k:'bin',op,a,b:primary()});}return a;}
-  function expr():HydraExpr{let a=term();for(let op=binary('+-');op;op=binary('+-')){p++;a=fold({k:'bin',op,a,b:term()});}return a;}
+  function sum():HydraExpr{let a=term();for(let op=binary('+-');op;op=binary('+-')){p++;a=fold({k:'bin',op,a,b:term()});}return a;}
+  function expr():HydraExpr{
+    const first=sum();if(!isOp('>')||tokens[p].separator)return first;const points=[first];
+    while(isOp('>')&&!tokens[p].separator){p++;if(tokens[p]?.separator)fail(tokens[p],'Write a path value after > before separating arguments.');points.push(sum());if(points.length>16)fail(tokens[p-1],'Hydra paths accept at most 16 values.');}
+    if(points.some(e=>e.k==='num'&&!Number.isFinite(e.v)))fail(tokens[p-1],'Hydra path values must be finite.');
+    signals.add('u');return {k:'path',points};
+  }
   function array():HydraArg{
     expect('[');const values:number[]=[];
     while(tokens[p]&&!isOp(']')){const e=expr();if(e.k!=='num')fail(tokens[p-1],'Hydra arrays hold numbers; place $signals outside the array.');values.push((e as {v:number}).v);if(values.length>64)fail(tokens[p],'At most 64 array values.');}
@@ -194,9 +202,9 @@ export function parseHydra(text:string,offset=0):HydraProgram{
   return {statements,signals:[...signals],text};
 }
 
-/** Constant part of an expression for previews; signals read as zero. */
+/** Evaluate data-only expressions; signal values and the path clock come from the caller. */
 export function evaluateHydraExpr(e:HydraExpr,read:(name:string)=>number):number{
-  switch(e.k){case 'num':return e.v;case 'sig':return read(e.name);case 'neg':return -evaluateHydraExpr(e.a,read);
+  switch(e.k){case 'path':{const phase=Math.max(0,Math.min(1,read('u')))*(e.points.length-1),index=Math.min(e.points.length-2,Math.floor(phase)),a=evaluateHydraExpr(e.points[index],read),b=evaluateHydraExpr(e.points[index+1],read);return a+(b-a)*(phase-index);}case 'num':return e.v;case 'sig':return read(e.name);case 'neg':return -evaluateHydraExpr(e.a,read);
     default:{const a=evaluateHydraExpr(e.a,read),b=evaluateHydraExpr(e.b,read);return e.op==='+'?a+b:e.op==='-'?a-b:e.op==='*'?a*b:b===0?0:a/b;}}
 }
 export function activeHydraCue(cues:HydraCue[]|undefined,time:number){if(!cues?.length)return undefined;let active=cues[0];for(const cue of cues)if(cue.t<=time+1e-9)active=cue;return active;}

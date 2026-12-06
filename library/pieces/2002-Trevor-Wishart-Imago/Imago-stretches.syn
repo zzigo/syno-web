@@ -1,0 +1,26 @@
+!t[Imago 2002 · stretches]
+# Wishart's stretches (Sound Composition, ch. 11). Global !stretch=paul;
+# ~w chooses WSOLA for a single step.
+# The genome lasts 0.089 s. Each step's source is hold/factor: around 0.043 s
+# Paulstretch uses its full window (2048 samples); shorter sources shrink the
+# window and blur the spectrum.
+!stretch=paul
+@v = /samples
+;<progressive stretch>
+# example 5: the inharmonic attack appears as the factor grows
+s[@v glass:0[0~2'0.18 0~6'0.6 0~20'2 0~60'5.3]]'8.2v4
+;<inharmonic bell>
+# freeze near the start: inharmonic spectrum (factor = 6 s / 0.043 s)
+s[@v glass:0[0~140'6]]'6.5v4r4p-0.3
+;<pitched bell>
+# freeze near the end: pitched spectrum
+s[@v glass:0[0.5~140'6]]'6.5v4r4p0.3
+;<attack and tail>
+# keep the attack (10 ms at speed 1) and stretch only the tail
+s[@v glass:0[0:1'0.01 0.12~100'5]]'5.5v4r3
+;<freeze and return>
+# a grain frozen with Paulstretch, then the same clink barely stretched with WSOLA
+s[@v glass:0[0~p140'6 0~w2'0.18]]'6.5v4r3
+;<noise band>
+# example 31: the whole clink x200; the attack dissolves into coloured noise
+s[@v glass:0[0~200'18]]'18v3r5

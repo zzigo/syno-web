@@ -1,0 +1,65 @@
+!t[Z-tunnel · six temporal studies]
+!b60
+spk5.1
+# One patch, six eight-second scenes. WORLD: choose Zenith view, or M for Master.
+# > is a one-shot path over the current h[] duration, with no automatic loop.
+# $u is scene phase 0..1; $e is scene seconds; $t is global score seconds.
+# Audio is independent: cues at 0 / 8 / 16 / 24 / 32 / 40 seconds.
+# These are radial-flow studies, not a calibrated 3D depth projection.
+;<01 Linear approach>
+s880'0.04v2.4>0e0
+s55:s13.75i0>3v0>2>0'8e0
+h[
+ domeRings(24,0>-48)
+ .color(.4,.7,1,1).brightness(-.15)
+ .out(o0)
+]'8m0
+;<02 Accelerating phase>
+s784'0.04v2.4>0e0
+s55:s13.75i3>6v0>2>0'8e0
+# Quadratic phase: the angular motion accelerates continuously.
+h[
+ domeRings(24,-48*$u*$u)
+ .color(.3>.8,.6>.2,1,1).brightness(-.15)
+ .out(o0)
+]'8m0>1'1
+;<03 Cells approach>
+s660'0.04v2.4>0e0
+s82.5:s20.625i2>5v0>2>0p-.5>.5'8e0
+# The Voronoi texture itself expands from the image centre.
+h[
+ voronoi(12,0,0).scale(.55>2.2)
+ .modulate(domeRings(16,-$e*3),0>.035>0)
+ .color(1,.35>.7,.12,1).brightness(-.1)
+ .out(o0)
+]'8m0>1'1
+;<04 Cellular rings>
+s587.33'0.04v2.4>0e0
+s110:s27.5i0>5>1v0>2>0p.5>-.5'8e0
+h[
+ domeRings(24>36>24,-$e*6)
+ .modulate(voronoi(3>9>3,.04,0),0>.12>0)
+ .mult(voronoi(8,.02,0).contrast(1.4))
+ .color(.5,1,.6,1).brightness(-.08)
+ .out(o0)
+]'8m0>1'1
+;<05 Breathing in beats>
+s523.25'0.04v2.4>0e0
+s82.5:s20.625i1>6>1v0>2>0'8e0
+# A cyclic, eased four-value array: one eight-second cycle at 60 BPM.
+# This deliberately breathes in/out, rather than moving only forwards.
+h[
+ domeRings([16,24,40,24].fast(.5).smooth(1).ease("easeInOutQuad").offset(.5),-$e*6)
+ .scale(1>1.15>1).color(.4,.6,1,1).brightness(-.15)
+ .out(o0)
+]'8m0>1'1
+;<06 Forward memory>
+s440'0.04v2.4>0e0
+s55:s13.75i6>0v0>2>0'8e0
+# Carry the previous image, expand its return at fixed 60 Hz, and inject fresh rings.
+# $t keeps a global phase while the other paths follow this scene's local duration.
+h[
+ src(o0).scale(1.006>1.018>1.006).color(.97,.97,.97,1)
+ .blend(domeRings(24>12,-$t*5).modulate(voronoi(4,.02,0),0>.04>0).color(.7,.4,1,1),.06>.18>.06)
+ .out(o0)
+]'8m1
