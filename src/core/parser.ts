@@ -3573,7 +3573,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
               const tones = [...new Set([...voicing.left, ...voicing.right])].sort((a, b) => a - b);
               const bpm = [...(result.tempos ?? [])].filter(x => x.t <= base + n.offset + time + 1e-9).at(-1)?.bpm ?? 60;
               const draw = arpeggioDraw((result.seed ^ Math.imul(cycle + 1, 0x9e3779b9) ^ Math.imul((chordLeaf?.from ?? 0) + 1, 0x85ebca6b) ^ Math.imul(tones.length, 0xc2b2ae35)) >>> 0);
-              const plan = arpeggioPlan(arpSpec, chordSpan, bpm, draw);
+              const plan = arpeggioPlan(arpSpec, chordSpan, bpm, draw, !!n.gateExplicit);
               const attackGate = chordSpan / plan.length;
               for (let attack = 0; attack < plan.length; attack++) {
                 const index = plan[attack];

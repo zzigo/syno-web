@@ -10,8 +10,11 @@
  * seeded random tones from the span. A written order without an explicit span
  * takes its span from the order itself: 'arpl012345 = 0 1 2 3 4 5 4 3 2 1 0.
  *
- * The chord gate is divided into sixteenth-note attacks at the written tempo,
- * so `s[cm gm fm]'arp5s` at 60 BPM plays sixteen attacks per bar.
+ * With no written gate the chord gate is divided into sixteenth-note attacks
+ * at the written tempo. With an explicit gate ('n4, :n4, seconds) the number is
+ * the attack count and the gate is divided evenly; a written order contributes
+ * one attack per number. `s[cm gm fm]'arp5s` at 60 BPM therefore plays sixteen
+ * attacks per bar, while `s[cm gm fm]'arp5l'n4` plays five per quarter.
  */
 export interface ArpeggioSpec {
   span: number;
@@ -19,6 +22,8 @@ export interface ArpeggioSpec {
   order?: number[];
   obbligato?: number;
   random: boolean;
+  /** The span was written explicitly (digits after arp). */
+  explicitSpan?: boolean;
 }
 
 export const ARPEGGIO_MAX_SPAN = 15;
@@ -58,17 +63,28 @@ export function readArpeggio(text: string, at = 0): { spec: ArpeggioSpec; end: n
   const span = explicitSpan ?? (order?.length ? Math.max(...order) : resolvedMode === 'd' ? ARPEGGIO_DEFAULT_DOWN : ARPEGGIO_DEFAULT_STRAIGHT);
   if (order?.some(value => value > span)) throw new Error(`Arpeggio order uses indices 0–${span}.`);
   if (i < text.length) throw new Error("Arpeggio takes span, s/d/l, a written order and ?, e.g. 'arp5s, 'arp5l, 'arp5s014235, 'arp5s15?, 'arp5s?.");
-  return { spec: { span, mode: resolvedMode, order, obbligato, random }, end: i };
+  return { spec: { span, mode: resolvedMode, order, obbligato, random, explicitSpan: explicitSpan !== undefined }, end: i };
+}
+
+/** Number of attacks when an explicit gate commands the arp: the written
+ *  number, the written order's length, or the documented default. */
+export function arpeggioExplicitCount(spec: ArpeggioSpec): number {
+  if (spec.order?.length) return Math.min(ARPEGGIO_MAX_ATTACKS, spec.order.length);
+  const fallback = spec.mode === 'd' ? 5 : spec.mode === 'l' ? 6 : 4;
+  const base = spec.explicitSpan ? Math.max(1, spec.span) : fallback;
+  const obbligato = spec.random && spec.obbligato !== undefined ? Math.min(ARPEGGIO_MAX_ATTACKS, spec.obbligato + 1) : 0;
+  return Math.max(1, Math.min(ARPEGGIO_MAX_ATTACKS, Math.max(base, obbligato)));
 }
 
 /** One cycle of the order: up, down or looped up–down. */
-export function arpeggioBase(spec: ArpeggioSpec): number[] {
+export function arpeggioBase(spec: ArpeggioSpec, count?: number): number[] {
   if (spec.order) {
     const order = [...spec.order];
     // Looped written order: up the order, then back down without repeating the ends.
     return spec.mode === 'l' ? [...order, ...order.slice(1, -1).reverse()] : order;
   }
-  const up = Array.from({ length: spec.span + 1 }, (_, index) => index);
+  const length = count ?? spec.span + 1;
+  const up = Array.from({ length: Math.max(1, length) }, (_, index) => index);
   if (spec.mode === 's') return up;
   if (spec.mode === 'd') return up.reverse();
   return [...up, ...up.slice(1, -1).reverse()];
@@ -85,16 +101,20 @@ export function arpeggioDraw(seed: number): () => number {
   };
 }
 
-/** Number of sixteenth-note attacks across a chord gate at a tempo. */
+/** Number of sixteenth-note attacks across a chord gate at a tempo (no explicit gate). */
 export function arpeggioAttacks(gate: number, bpm: number): number {
   const step = 60 / bpm / 4;
   return Math.max(1, Math.min(ARPEGGIO_MAX_ATTACKS, Math.round(gate / step)));
 }
 
 /** The chord-tone index played by every attack of one chord. */
-export function arpeggioPlan(spec: ArpeggioSpec, gate: number, bpm: number, draw: () => number): number[] {
-  const attacks = arpeggioAttacks(gate, bpm);
-  const base = arpeggioBase(spec);
+export function arpeggioPlan(spec: ArpeggioSpec, gate: number, bpm: number, draw: () => number, explicitGate = false): number[] {
+  const count = explicitGate ? arpeggioExplicitCount(spec) : undefined;
+  const attacks = count ?? arpeggioAttacks(gate, bpm);
+  // A written order keeps its own pitch sequence; an explicit count without an
+  // order uses exactly that many chord-tone positions. Random attacks keep the
+  // span-based cycle for their obbligato prefix.
+  const base = spec.random ? arpeggioBase(spec) : arpeggioBase(spec, count);
   const plan: number[] = [];
   for (let i = 0; i < attacks; i++) {
     const fixed = !spec.random || (spec.obbligato !== undefined && i < spec.obbligato);

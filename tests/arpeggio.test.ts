@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {compile} from '../src/core/parser';
-import {readArpeggio,arpeggioBase,arpeggioAt,arpeggioAttacks} from '../src/core/arpeggio';
+import {readArpeggio,arpeggioBase,arpeggioAt,arpeggioAttacks,arpeggioExplicitCount} from '../src/core/arpeggio';
 
 const pitches=(source:string)=>compile(source).events.map(event=>Number(event.freq.start.toFixed(2)));
 
@@ -55,7 +55,27 @@ test('arpeggio attacks follow the tempo and the written gate', () => {
   assert.equal(arpeggioAttacks(4, 60), 16);
   assert.equal(arpeggioAttacks(2, 120), 16);
   assert.equal(compile("!b120\ns[cm]'arp5s").events.length, 16);
-  assert.equal(compile("!b60\ns[cm]'arp5s'8").events.length, 32); // eight beats is two bars: 32 sixteenths
+  assert.equal(compile("!b60\ns[cm]'arp5s'8").events.length, 5); // an explicit gate makes 5 the attack count
+});
+
+test('an explicit gate makes the written number the attack count', () => {
+  const five = compile("!b60\ns[cm]'arp5l'n4").events;
+  assert.equal(five.length, 5);
+  assert.equal(five[0].dur, 0.2);
+  const three = compile("!b60\ns[cm]'arp3l'n4").events;
+  assert.equal(three.length, 3);
+  assert.ok(Math.abs(three[0].dur - 1 / 3) < 1e-9);
+  const order = compile("!b60\ns[cm]'arp3s021012'n1").events;
+  assert.equal(order.length, 6, 'the written order contributes one attack per number');
+  assert.ok(Math.abs(order[0].dur - 4 / 6) < 1e-9);
+  const grid = compile("!b60\ns[cm]'arp5l").events;
+  assert.equal(grid.length, 16, 'without a gate the sixteenth grid still rules');
+  assert.equal(grid[0].dur, 0.25);
+  assert.equal(arpeggioExplicitCount(readArpeggio('arp5l').spec), 5);
+  assert.equal(arpeggioExplicitCount(readArpeggio('arp3s021012').spec), 6);
+  assert.equal(arpeggioExplicitCount(readArpeggio('arp').spec), 4);
+  assert.equal(arpeggioExplicitCount(readArpeggio('arpd').spec), 5);
+  assert.equal(arpeggioExplicitCount(readArpeggio('arpl').spec), 6);
 });
 
 test('the header preview finds the operator under the caret', () => {

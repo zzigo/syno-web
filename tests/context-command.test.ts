@@ -13,3 +13,14 @@ test('growth, complete XYZ maps, tempo, tuning, inputs, FM and section punctuati
 test('musical duration transitions retain one time target rather than exposing n as noise',()=>{const source="s[220 330]'n8>n16";assert.equal(at(source,'n16',1)?.name,'Duration / musical figure');});
 
 test('group and named-expression Help discusses repetition rather than runtime scope',()=>{for(const [source,token]of [["(s220'1)4",')4'],["phrase=(s220'1) phrase",'phrase']])assert.equal(at(source,token)?.section,'Groups · finite repetition and names');});
+
+test('chord arp, note arp and colon/quote durations are detected',()=>{
+ const chord="s[cm dm fm7 g7]'arp5l'n4";
+ assert.equal(at(chord,"'arp")?.section,"Arpeggio · 'arp chord-tone orders");
+ assert.equal(at(chord,"'n4")?.name,'Duration / musical figure');
+ const colon="s[cm dm fm7 g7]'arp5l:n4";
+ assert.equal(at(colon,"'arp")?.section,"Arpeggio · 'arp chord-tone orders");
+ assert.equal(at(colon,":n4")?.name,'Duration / musical figure');
+ const note="s220'1'arp7'/2)3";
+ assert.equal(at(note,"'arp")?.section,'MIDI IN · channels (planned) · arp from a note (executable)');
+});

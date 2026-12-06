@@ -29,6 +29,8 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
   else if(message){at+=message[0].length;const command=message[0].match(/^![a-z]+/)![0];
    if(command==='!spk'||command==='!speakers'||command==='!room'||command==='!r'){while(/\s/.test(source[at]??''))at++;if(source[at]==='[')at=bracket(at);}
    [name,section]=command==='!xcanvasmode'||command==='!xthreemode'?['WORLD renderer','WORLD · x[] spatial material']:command==='!spk'||command==='!speakers'||command==='!room'||command==='!r'?['Speaker layout / spatial view','Spatial output · raw speakers · !spk · !vs']:command==='!b'?['Tempo · beats per minute','Sequences · totals, cells, groups and arps']:command==='!tts'?['Speech engine for later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!mood'?['Prosody of later lyrics','Prosody · l[@/whisper …] · !mood']:command==='!lang'||command==='!voice'?[command==='!lang'?'Language of later lyrics':'Voice of later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!f'?['Future phrase rotation','Future · a named phrase shifts over time']:command==='!i'?['Input channel trim','Input · i, channel trim, mic and effects']:(command.startsWith('!v')||command==='!st'||command==='!stocky')?['Visual mode','Visual messages']:[{'!sc':'Continuous sequence','!sa':'Articulated default (deprecated no-op)','!sx':'Spatial sequence'}[command]??'Message','Sequences · totals, cells, groups and arps'];
+  }else if(c===':'&&/^:[nb](?:\d|\.)/.test(rest)&&/(?:'arp[^\s:]*|\])\s*$/.test(source.slice(lineFrom,from))){
+   at+=rest.match(/^:[nb][\d.]*/)![0].length;name='Duration / musical figure';section='Time · duration, onset and pulse';
   }else if(c==='@'){
    const map=rest.match(/^@[pofvrhdig_]{3}(?:\/(?:born|dfs|bfs|nnb))?/);
    if(map){at+=map[0].length;name='XYZ parameter routing';section='Compact growth · XYZ routing';}
@@ -36,6 +38,13 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
   }else if(c==='l'&&/^l_?\[/.test(source.slice(at))){at=bracket(at+(source[at+1]==='_'?2:1));name='Lyrics / voice';section='Lyrics · l[text] · voice and vocoder';
   }else if(c==='u'&&/^u(?:[A-Z]|\d|\[)/.test(rest)){
    at++;at=source[at]==='['?bracket(at):at+(source.slice(at,end).match(/^(?:[A-Z]{3}\d*|\d+)/)?.[0].length??0);if(source[at]===':')at=valueEnd(at+1);name='Tuning / intonation';section='Tuning · cents, ratios, periods';
+  }else if(c==="'"&&/^'arp/i.test(rest)){
+   const token=rest.match(/^'arp\d*[sdl]?\d*\??/i)?.[0]??rest.match(/^'arp[^\s;]*/i)![0];
+   at+=token.length;
+   const tail=source.slice(at);
+   const noteArp=/^'\//.test(tail)||/^'[nb][\d.]+\)/.test(tail)||/^\[/.test(tail);
+   name=noteArp?'Arp from a note / local arp':'Arpeggio · chord-tone orders';
+   section=noteArp?'MIDI IN · channels (planned) · arp from a note (executable)':"Arpeggio · 'arp chord-tone orders";
   }else if(c==="'"){
    at++;if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);while(/[nb]/.test(source[at]??'')&&/[<>]/.test(source[at-1]??''))at=valueEnd(at+1);name='Duration / musical figure';section='Time · duration, onset and pulse';
   }else if(c===';'){
