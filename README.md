@@ -1050,7 +1050,7 @@ s220'2v4x6
 ;0.1
 s220'2v4x6,2
 ;0.1
-a110'2v4x8,5,8,6,4</pre><p>Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong> compares the curves; <strong>22-mt · classic heavy metal solo</strong> runs its palm mutes, chords and lead through the amp and its dive through the fuzz.</p>
+a110'2v4x8,5,8,6,4</pre><p>Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong> compares the curves; <strong>22-mt · classic heavy metal solo</strong> runs its palm mutes, chords and lead through the amp and its dive through the fuzz.</p><h3>Spectral · X · freeze, blur, stack, morph, scatter</h3><pre>s220'4X9,4,2,1,3</pre><p><code>X</code> places a 1024-point STFT (hop 256, Hann analysis and synthesis, overlap-add) before the voice envelope. Five 0–9 amounts follow, in order: <b>freeze</b>, <b>blur</b>, <b>stack</b>, <b>morph</b>, <b>scatter</b>. Bare <code>X</code> freezes the first full spectrum; <code>X9,4</code> freezes and blurs; <code>X0</code> keeps the STFT but processes nothing. <b>freeze</b> holds magnitude and advances phase; <b>blur</b> smooths magnitude over frames; <b>stack</b> phase-locks the last 1–4 frames; <b>morph</b> smooths the spectral envelope; <b>scatter</b> randomizes bin phases for diffusion. It is a voice processor: no bus version, no second-spectrum morph target and no per-bin editing yet; amounts are static per event.</p>
 
 </details>
 
@@ -2097,6 +2097,121 @@ s220o:[=12*sin(tau*.2*$t)+3*sin(tau*2*$t)],1'5v2e0
  q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p1
 }dc.27,2
 ;2.27
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 10 · Breathing symmetry</summary>
+
+<h3>10 · Breathing symmetry</h3><p>Library → Perception. Start with the six-point study. $t is global score time; &gt; still writes the radial and angular paths. Change only the function rate.</p><pre>!t[Perception · breathing symmetry]
+spk5.1
+# 1. One named function controls six points' intensity on the global score clock.
+# 2. Numeric &gt; paths still own radial motion and rotation over twenty seconds.
+# 3. Change the .1 Hz function rate, leaving the written &gt; paths untouched.
+breath=[=.5+.5*sin(tau*.1*$t)]
+v[
+ S6(R0&gt;360(p.025x.3&gt;.7&gt;.3v[=2+5*breath]'20))
+ p.012v2'20
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 11 · Phase functions</summary>
+
+<h3>11 · Phase functions</h3><p>Library → Perception. Field phase remains radians. $e is elapsed owner time, restarting with each field; bracketed names read functions declared before v[].</p><pre>!t[Perception · phase functions]
+spk5.1
+# 1. $e is elapsed time inside the field. Phase stays in radians.
+# 2. Each section changes which generator reads the temporal function.
+# 3. Compare carrier motion, modulator motion and opposite phase trajectories.
+phase=[=tau*.15*$e]
+;&lt;Carrier&gt;
+v[s12p[phase]:s3i3v4'6]
+;&lt;Modulator&gt;
+v[s12:s3p[phase]i3v4'6]
+;&lt;Relative&gt;
+v[s12p[phase]:s3p[=-phase]i3v4'6]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 12 · Global and local clocks</summary>
+
+<h3>12 · Global and local clocks</h3><p>Library → Perception. Compare the inner global-clock bar with the outer elapsed-clock bar. Process clocks span all their children, including delayed onsets. Selected sections preserve the originally resolved trajectories.</p><pre>!t[Perception · global and local clocks]
+spk5.1
+# 1. Inner bar uses global $t; outer bar uses owner elapsed $e.
+# 2. Both turn at 60 degrees per second.
+# 3. In section Two the global bar continues its written phase; elapsed time restarts.
+# 4. $u always spans 0–1 across its owning event or complete process.
+;&lt;One&gt;
+v[
+ R[=60*$t](b.04,.15x.4v5'8)
+ R[=60*$e](b.04,.15x.65v5'8)
+ p.012v2'8
+]
+;&lt;Two&gt;
+v[
+ R[=60*$t](b.04,.15x.4v5'8)
+ R[=60*$e](b.04,.15x.65v5'8)
+ p.012v2'8
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 13 · Contrast function</summary>
+
+<h3>13 · Contrast function</h3><p>Library → Perception. O changes pattern contrast around computational midpoint .5, while the left reference stays fixed. This is a rendered stimulus, without a response log or measured threshold.</p><pre>!t[Perception · contrast function]
+spk5.1
+# 1. The left contrast stays fixed. The right contrast oscillates at .1 Hz.
+# 2. O composites both fields around computational midpoint .5.
+# 3. Change only the function rate or amplitude; keep reference and masks fixed.
+# This schedules a stimulus. It does not record responses or estimate a threshold.
+contrast=[=.06+.06*sin(tau*.1*$e)]
+v[
+ b2,2v4.5'20
+ (s12p1.5707963268v9'20)K(b.7,1.2x-.45v9'20)O.12
+ (s12p1.5707963268v9'20)K(b.7,1.2x.45v9'20)O[contrast]
+ p.012v2'20
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 14 · One function, independent generators</summary>
+
+<h3>14 · One function, independent generators</h3><p>Library → Perception. Image and audio use the same named global function and duration, with independent scales and generators. Edit the function first, then change only one mapping.</p><pre>!t[Perception · one function, independent generators]
+spk5.1
+# 1. Image and sound read the same global .1 Hz control for twenty seconds.
+# 2. The visual points and the audio oscillator remain independent generators.
+# 3. Compare the visual intensity/radius maximum with the sonic intensity/index maximum.
+# 4. Edit only the shared function, then only one destination's scale.
+breath=[=.5+.5*sin(tau*.1*$t)]
+v[
+ S6(R0&gt;360(p.025x[=.3+.2*breath]v[=2+5*breath]'20))
+ p.012v2'20
+]
+s110:s27.5i[=1+3*breath]v[=.5+1.5*breath]'20e0
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 15 · Marked phase function</summary>
+
+<h3>15 · Marked phase function</h3><p>Library → Perception. The marked field sends its own generator to audio at the written frequencies. Both paths use the same resolved control curves. Geometry/composition remain visual; this is not XY vector synthesis.</p><pre>!t[Perception · marked phase function]
+spk5.1
+# 1. s! sends this actual field generator to audio at its written frequencies.
+# 2. Carrier phase, PM depth and intensity reuse the resolved visual control curves.
+# 3. This differs from lesson 14, which shares a control across independent generators.
+# 4. Geometry and masks remain visual transformations, without implicit audio processing.
+breath=[=.5+.5*sin(tau*.2*$e)]
+v[s!110p[=sin(tau*.2*$e)]:s27.5i[=1+3*breath]v[=1+2*breath]'12]
 </pre>
 
 </details>
