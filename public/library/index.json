@@ -2410,6 +2410,14 @@
     "seed": 3181
   },
   {
+    "name": "Linaje · one cell, a swarm, a family",
+    "detail": "72 s · cell → 24-node swarm @pov>mj_ ^[f r] → five forms → resonator coda · loop off",
+    "file": "pieces/2026-syNo-Linaje/Linaje.syn",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Oneiric · full yaxu breaks",
     "detail": "2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once",
     "file": "pieces/2026-syNo-Oneiric-yaxu/Oneiric-yaxu.syn",

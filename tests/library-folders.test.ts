@@ -23,7 +23,8 @@ test('Pieces shows the current collapsible subfolders and the rest as direct ent
   assert.ok(direct.includes('Reich · future'));
   assert.ok(direct.includes('Kunstfigur · a small film'));
   assert.ok(direct.includes('LATENSAL · a film'));
-  assert.equal(direct.length,9);
+  assert.ok(direct.includes('Linaje · one cell, a swarm, a family'));
+  assert.equal(direct.length,10);
 });
 
 test('Growth groups operator studies and the Advanced series',()=>{

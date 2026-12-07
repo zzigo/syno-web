@@ -259,6 +259,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
  ['Growth-compact.syn','Growth writing','Compact and precise controls · XYZ routing · DFS / BFS'],
  ['L-compact.syn','L · compact','Three digits · generations / angle / taper'],
+ ['pieces/2026-syNo-Linaje/Linaje.syn','Linaje · one cell, a swarm, a family','72 s · cell → 24-node swarm @pov>mj_ ^[f r] → five forms → resonator coda · loop off'],
  ['pieces/2026-syNo-Confluencias/Confluencias.syn','Confluencias','Six parts · 4:00 · 3–10 voices · play once'],
  ['pieces/2026-syNo-Corte-cero/Corte-cero.syn','Corte Cero','2:00 · 160 BPM · evolving feedback / sub pressure · play once'],
  ['pieces/2026-syNo-Oneiric-yaxu/Oneiric-yaxu.syn','Oneiric · full yaxu breaks','2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once'],
