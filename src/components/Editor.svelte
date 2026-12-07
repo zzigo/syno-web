@@ -13,6 +13,7 @@
   import {scoreColors as colors} from '../editor/syntax';
   import Navigator from './Navigator.svelte';
   import { registerEditor, changeNumber } from '../editor/controller';
+  import { activeRanges, type ActiveRange } from '../editor/active-ranges';
   let {documentId='editor'}:{documentId?:string}=$props();
   const active=$derived(session.activeDocumentId===documentId);
   const file=$derived(session.editorFiles.find(f=>f.id===documentId));
@@ -20,14 +21,14 @@
   let root:HTMLDivElement;let host: HTMLDivElement; let view: EditorView | undefined;
   const wrapping=new Compartment();const wrapMode=$derived(session.wrapMode);
   $effect(()=>{const mode=session.wrapMode;if(view){view.dispatch({effects:wrapping.reconfigure(mode?EditorView.lineWrapping:[])});view.requestMeasure();}});
-  const activeEffect=StateEffect.define<{from:number;to:number}[]>();
+  const activeEffect=StateEffect.define<ActiveRange[]>();
   const activeField=StateField.define<DecorationSet>({
     create:()=>Decoration.none,
     update(value,tr) {
       value=value.map(tr.changes);
       for(const effect of tr.effects) if(effect.is(activeEffect)) {
         const ranges=effect.value.filter(r=>r.to>r.from&&r.to<=tr.state.doc.length);
-        value=Decoration.set(ranges.map(r=>Decoration.mark({class:'syno-sounding'}).range(r.from,r.to)),true);
+        value=Decoration.set(ranges.map(r=>Decoration.mark({class:r.kind==='call'?'syno-calling':'syno-sounding'}).range(r.from,r.to)),true);
       }
       return tr.docChanged?Decoration.none:value;
     },
@@ -147,8 +148,8 @@
   });
   $effect(()=>{
     const ids=session.activeIds;const score=session.applied;const dirty=session.dirty;const running=session.playing&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
-    if(view){const ranges=running&&!(active&&dirty)&&score?score.events.filter(e=>ids.includes(e.id)).flatMap(e=>e.traces):[];
-      const unique=[...new Map(ranges.map(r=>[`${r.from}:${r.to}`,r])).values()];view.dispatch({effects:activeEffect.of(unique)});}
+    if(view){const ranges=running&&!(active&&dirty)&&score?activeRanges(score,ids):[];
+      view.dispatch({effects:activeEffect.of(ranges)});}
   });
   let followed=-1;
   $effect(()=>{const enabled=session.followTime,running=session.playing,ids=session.activeIds,score=session.applied;if(!enabled||!running){followed=-1;return;}if(!view||session.playbackDocumentId!==documentId||!score||active&&session.dirty)return;const event=score.events.find(e=>ids.includes(e.id));if(!event)return;const from=Math.min(event.from,view.state.doc.length),line=view.state.doc.lineAt(from).number;if(line!==followed){followed=line;view.dispatch({effects:EditorView.scrollIntoView(from,{y:'center',yMargin:50})});}});
