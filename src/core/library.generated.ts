@@ -2767,7 +2767,7 @@ export const libraryStudies = [
     "name": "Linaje · one cell, a swarm, a family",
     "detail": "72 s · cell → 24-node swarm @pov>mj_ ^[f r] → five forms → resonator coda · loop off",
     "file": "pieces/2026-syNo-Linaje/Linaje.syn",
-    "code": "# LINAJE — a single cell is exposed, grows into a swarm, returns as a family of\n# forms and ends in the resonator. One timbre, inherited and transformed.\n!t[Linaje]\n!vc\ncell=s*'*:s*1i4fb700,9j[110 164.8:0.6:4 220:0.4:2],0.6r3e0255\nbright=cell[f7 '6]\ndark=cell[f1 r7 d0.3 p0.7 '9]\nglass=cell[f5 d0.04 p-0.3 '4]\nfifth=bright[t7]\n;cell\ncell110,8\n;swarm\nG613@pov>mj_,0.45,0.2^[f r] (\n  s[=110*2^(1.5*$born)]v3f[=2+5*$born]j[220 607 1189],0.7'0.9e1354r[=1+3*$born]\n  M60(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v2.2e0r[=1+3*$born]\n)\n;family\n0bright110,6\n3dark82.5,7\n6glass165,4\n9fifth110,6\n12dark55,9\n;coda\ncell55,12\n",
+    "code": "# LINAJE — a single cell is exposed, grows into a swarm, returns as a family of\n# forms and ends in the resonator. One timbre, inherited and transformed.\n!t[Linaje]\n!vc\ncell=s*'*:s*1i4fb700,9j[110 164.8:0.6:4 220:0.4:2],0.6r3v2e0255\nbright=cell[f7 '6]\ndark=cell[f1 r5 d0.3 p0.7 '9]\nglass=cell[f5 d0.04 p-0.3 '4]\nfifth=bright[t7]\n;cell\ncell110,8\n;swarm\nG613@pov>mj_,0.45,0.2^[f r] (\n  s[=110*2^(1.5*$born)]v1.2f[=2+5*$born]j[220 607 1189],0.7'0.9e1354r[=1+3*$born]\n  M45(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v0.7e0r[=1+3*$born]\n)\n;family\n0bright110,6\n3dark82.5,7\n6glass165,4\n9fifth110,6\n12dark55,9\n;coda\ncell55,12\n",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
