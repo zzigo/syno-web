@@ -1,5 +1,20 @@
 # Score pod and performance techniques
 
+Update 2026-12-06: the transparent footer reserves space for visible **− / +**
+zoom controls (also keyboard − / +, 0 to reset). A left connector and shared
+barlines join simultaneous staves in every system. Narrow panels use fewer
+bars per system. Note underlines retain absolute beat positions across bars
+and selected-section playback.
+
+**Ctrl+Shift+Z** now cycles seven views. **Ctrl+6** selects WORLD MASTER;
+**Ctrl+7** selects WORLD MASTER + SCORE. The latter places the marked score
+at the bottom, across the full viewport, with white ink and CSS
+`mix-blend-mode: difference`. It shows one current system, follows playback
+and stopped section selection, and retains its own zoom. The existing five
+views and their direct shortcuts remain in their original order. Esc returns
+to the normal workspace; docked pods retain their state. This is a live
+presentation overlay; the dome media exporter still renders the clean master.
+
 Status 2026-12-02: **first version implemented.** The pod exists (`SCORE`,
 Cmd/Ctrl+3), renders with VexFlow and has the two requested modes, toggled from
 a bare bottom-left letter bar: **E** (one event at a time, pitch information

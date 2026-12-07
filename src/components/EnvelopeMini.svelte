@@ -1,7 +1,7 @@
 <script lang="ts">
  import {session} from '../state.svelte';
  import {compile} from '../core/parser';
- import {cursorEvent,previewEnvelope,adsrPoints} from '../core/envelope';
+ import {cursorEvent,previewEnvelope,adsrPoints,isWindow,WINDOWS} from '../core/envelope';
  import {arpeggioAt,arpeggioBase} from '../core/arpeggio';
  const source=$derived(session.envelopeOwner==='agent'?session.envelopeAgentSource:session.source);
  const score=$derived(session.envelopeOwner==='agent'?compile(source,session.seed):session.score);
@@ -31,6 +31,7 @@
   if(arp)return `${arpLabel} · order ${arpOrder.join(' ')}${arp.spec.random?(arp.spec.obbligato?` · first ${arp.spec.obbligato} fixed, rest seeded random`:' · seeded random'):''} · ${arpOrder.length} steps per cycle`;
   if(!event)return 'Envelope at cursor · place the cursor in a sound expression';
   if(event.envelope==='off')return `e0 · intensity contour · T ${time} · ADSR bypassed`;
+  if(isWindow(event.envelope))return `e${event.envelope} · ${WINDOWS[event.envelope]} window · T ${time}`;
   const p=adsrPoints(event.envelope,event.dur);return `e${event.envelope} · A ${((p[1].time-p[0].time)*1000).toFixed(1)} ms · D ${((p[2].time-p[1].time)*1000).toFixed(1)} ms · S ${(p[2].value*100).toFixed(0)}% · R ${((p[4].time-p[3].time)*1000).toFixed(1)} ms · T ${time}`;
  });
 </script>

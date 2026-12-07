@@ -1,0 +1,16 @@
+# FILTER DRIFT AND HELD NOISE — `:` after f moves the cutoff, in f units (0–9).
+# n1 n2 n3 drive it with white, pink or brown noise. n1:q4 holds a new value on
+# each edge of a 4 Hz pulse: the book's LFNoise0, or TRand clocked by Impulse
+# (figs. 1.4, 1.24), written as notation.
+!t[Filter drift and held noise]
+;<slow sweep>
+n2f5:s0.3i2'8v4
+;<brown drift>
+n2f5:n3i2'8v4
+;<held steps>
+a110f5:n1:q4i3'8v3
+;<accelerating steps>
+# the clock sweeps from 2 to 24 Hz; the steps fuse into a granular texture
+a110f5:n1:q2^24'10i3'10v3
+;<three colours held>
+a55f4:n1:q3i3'6v2p-0.6 a82.5f4:n2:q3i3'6v2 a110f4:n3:q3i3'6v2p0.6

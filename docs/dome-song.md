@@ -42,11 +42,11 @@ Scenes 2–4 dissolve for two seconds; Coda dissolves for three. These visual
 dissolves overlap musical phrase changes, while reverb tails overlap the
 same boundaries.
 
-Each section has one shared reverb bus. In Coda, `v9>9>9>0'20` follows the
-reverb in the processing chain and fades the complete result during the
-last 6⅔ seconds. Its explicit twenty-second duration preserves the intended
-macroform. Image brightness follows the same three-segment fade. The final
-five seconds contain no fresh musical attacks.
+Each section has one shared reverb bus with a 1.8-second room. In Coda,
+`v9>9>9>0'20` follows the reverb in the processing chain and fades the complete
+result during the last 6⅔ seconds. Its explicit twenty-second duration
+preserves the macroform. Image brightness follows the same three-segment
+fade. The final five seconds contain no fresh musical attacks.
 
 Run the browser verification and optional complete audiovisual review:
 

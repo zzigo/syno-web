@@ -23,7 +23,7 @@
 #   @cam.above   how high you fly over it
 # The same phrase can be played: it is a sound and a land at once.
 
-cerros=(s24v4p.15 s70v1.6p-.55:s20i3 s190v.5p.8x2 n2v.6f1)
+cerros=(s24v4p.15 s70:s20i3v1.6p-.55 s190v.5p.8x2 n2v.6f1)
 # hear the land: the same phrase, two octaves up an audible register
 eco=(s96'60v.4e1193 s280'60v.2e1193r2)
 # walking: the ground under you is the pitch, the slope opens the filter

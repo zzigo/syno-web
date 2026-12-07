@@ -1,0 +1,14 @@
+# CHAINS — each further `:` moves the rate of the source before it.
+# v3:s4:s0.1 is a tremolo whose speed wanders with a 0.1 Hz sine; i on a chained
+# link is an FM index, as on the carrier: deviation = i × that link's rate.
+# The depth of a link comes before the next colon: f5:s2i3:s0.25i6.
+# Chains have no length limit. They may saturate; the output limiter catches it.
+!t[Chains]
+;<wandering tremolo>
+s220v3:s4:s0.1i20'10
+;<three levels>
+s220v3:s4:s0.5i8:a0.05i4'12
+;<wobbling filter>
+a55f5:s2i3:s0.25i6'10v3
+;<rough pan>
+n2p:s0.3:s7i3'8v3

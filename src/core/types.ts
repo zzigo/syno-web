@@ -15,7 +15,7 @@ export type TonalWave = 's' | 't' | 'a' | 'q';
 export interface ModalMode {ratio:number;amp:number;decay:number}
 export interface Ramp { start: number; end: number; duration: number; exponential?:boolean;step?:boolean; points?:{time:number;value:number;step?:boolean;exponential?:boolean}[] }
 export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;capsule?:import('./apomixis').Capsule;trajectory?:{x:number;y:number;z:number}[] }
-export interface BusEffect {spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
+export interface BusEffect {mod?:ModLink;spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
 export interface OutputBus extends Range {worldProp?:number;worldPart?:number;id:number;t:number;dur:number;tail:number;effects:BusEffect[];volume:Ramp;parent?:number}
 export interface FeedbackCircuit extends Range { camMods?:import('./cam-signals').CamMod[];id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
@@ -27,15 +27,27 @@ export type ParamModTarget='volume'|'pan'|'filter'|'delay'|'reverb';
  * One link of a modulation chain. `osc`: a periodic source whose own rate may be
  * modulated by `next` (there `depth` is an FM index). `noise`: n1 white, n2 pink,
  * n3 brown; with `hold` it is renewed on each edge of a pulse at that rate.
- * `input`: a live input channel. On the first link `depth` is in the units of the target.
+ * `input`: a live input channel. `voice`: the waveform of every event of a named expression,
+ * one audio block late. `midi`: a live controller (m1.b bend, m1.cc74, m1.a aftertouch, m1.v, m1.n),
+ * −1…1 around the written value, 0 until the first message. On the first link `depth` is in the units of the target.
  */
 export type ModLink=
   |{kind:'osc';wave:TonalWave;rate:Ramp;depth:Ramp;next?:ModLink}
   |{kind:'noise';color:1|2|3;depth:Ramp;hold?:Ramp}
-  |{kind:'input';channel:number;depth:Ramp};
+  |{kind:'input';channel:number;depth:Ramp}
+  |{kind:'voice';name:string;depth:Ramp}
+  |{kind:'midi';channel:number;field:string;depth:Ramp};
 export interface ParamMod {target:ParamModTarget;link:ModLink}
+/** M<density>(<grain>): a microsound cloud. `grain` is the written body, compiled once;
+ *  every grain draws its own values from it. `async` (M?) spaces onsets at random. */
+export interface CloudSpec {density:Ramp;async:boolean;grain:NoteEvent}
 export interface NoteEvent extends Range {
   paramMods?: ParamMod[];
+  cloud?: CloudSpec;
+  /** Moving random bounds inside a cloud grain, read at each grain's place in the cloud (0–1). */
+  rangePaths?: Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',import('./random-brackets').RangePath>>;
+  /** 'o20: the gate lasts this many periods of the sounding frequency, resolved per draw. */
+  durationPeriods?: number;
   visualField?:{wave:VisualEvent['wave'];modulatorWave?:VisualEvent['wave'];phase?:Ramp;modPhase?:Ramp;age?:number};
   camMods?:import('./cam-signals').CamMod[];
   soli?: boolean;
@@ -66,5 +78,5 @@ export interface MidiInstrument {
   /** Relative event template: t starts at 0 for one incoming note. */
   events: NoteEvent[];
 }
-export interface CompiledScore {visual?:VisualEvent[]; worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; midiChannels?:number[]; midiInstruments?:MidiInstrument[]; stretch?:'wsola'|'paul'; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
+export interface CompiledScore {midiControls?:number[]; visual?:VisualEvent[]; worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; midiChannels?:number[]; midiInstruments?:MidiInstrument[]; stretch?:'wsola'|'paul'; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
 export type PodId = 'editor' | 'fold' | 'score' | 'events' | 'agents' | 'help' | 'world';

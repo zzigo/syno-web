@@ -1,0 +1,12 @@
+# GLISSONS — grains that glide. A ramp inside the body spans each grain.
+# s2000^200'0.08 falls from 2000 to 200 Hz in 80 ms; ?…>?… draws both ends.
+!t[Glissons]
+;<falling>
+M?20(s2000^200'0.08eH)'4v3
+;<random glides>
+M?60(s?[200:3000]>?[200:3000]'0.1eH)'6v2r3
+;<converging>
+# every grain ends near 1000 Hz: the cloud contracts onto a pitch
+M?80(s?[200:4000]^?[950:1050]'0.15eG)'6v2r3
+;<diverging>
+M?80(s?[950:1050]^?[200:4000]'0.15eG)'6v2r3

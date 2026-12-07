@@ -1,0 +1,15 @@
+# PAN, DELAY, REVERB — the same `:` on the spatial controls.
+# p:t0.1 sweeps the stereo field every ten seconds (depth 1 by default).
+# d0.01:s0.2i0.005 moves a 10 ms delay by ±5 ms: a flanger (ch. 25 of the book).
+# r3:s0.2i2 makes the room breathe between r1 and r5. Pan modulation is stereo;
+# with a !spk layout the speakers keep the written position.
+!t[Pan, delay, reverb]
+;<stereo orbit>
+s220p:t0.1'10v3 s330p:t0.13'10v2
+;<flanger>
+n1d0.01:s0.2i0.005'10v2
+;<vibrato from a delay>
+# a fast, shallow delay sweep bends the pitch
+s440d0.005:s6i0.002'5v3
+;<breathing room>
+s[220 277 330 415]'8v3r3:s0.2i2

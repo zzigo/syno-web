@@ -1,8 +1,20 @@
 [
   {
-    "name": "00 · syNo in one page",
-    "detail": "The whole language in one runnable score: cells, gate, chord arp and bass",
-    "file": "00-start/One-page.syn",
+    "name": "01 · White belt · a piano of sound",
+    "detail": "One letter sounds / pitch, volume, pan, onset / chance / echo / paths / colours / a melody",
+    "file": "00-start/01-White-belt.syn",
+    "category": "Start here"
+  },
+  {
+    "name": "02 · Brown belt · scales, chords, rhythm",
+    "detail": "Modes and Bohlen–Pierce / chord arps / euclid and talea / drums / struck body / voice / FM / modulation / chance",
+    "file": "00-start/02-Brown-belt.syn",
+    "category": "Start here"
+  },
+  {
+    "name": "03 · Black belt · grows, listens, illudes",
+    "detail": "L-system / growth / forest / formulas / Shepard descent / a clink made bell / clink flock / everything moving / feedback / Hydra",
+    "file": "00-start/03-Black-belt.syn",
     "category": "Start here"
   },
   {
@@ -342,6 +354,78 @@
     "detail": "!t title / ;intro / Cmd brackets / Stocky score / F follow",
     "file": "Named-sections.syn",
     "category": "Synthesis"
+  },
+  {
+    "name": "01 · Tremolo to timbre",
+    "detail": "v3:s4i2 tremolo / full depth / rate crossing 20 Hz / AM sidebands",
+    "file": "modulation/01-Tremolo-to-timbre.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "02 · Filter drift and held noise",
+    "detail": "f5:s0.3i2 sweep / f5:n3 drift / f5:n1:q4i3 held steps",
+    "file": "modulation/02-Filter-drift-and-held-noise.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "03 · Pan, delay, reverb",
+    "detail": "p:t0.1 orbit / d0.01:s0.2i0.005 flanger / r3:s0.2i2 breathing",
+    "file": "modulation/03-Pan-delay-reverb.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "04 · Chains",
+    "detail": "v3:s4:s0.1 wandering rate / three-level chains / FM index on links",
+    "file": "modulation/04-Chains.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "05 · Player as modulator",
+    "detail": "v:i1 ring modulation / f5:i1,3 filter played by the input",
+    "file": "modulation/05-Player-as-modulator.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "06 · Voices reading voices",
+    "detail": "f5:roll,3 / a silent conductor / a two-voice ring, one block late",
+    "file": "modulation/06-Voices-reading-voices.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "07 · Live MIDI",
+    "detail": "}r2fm1.b wheel on a bus filter / f5:m1.cc74,2 knob / v3:m1.a,2 pressure",
+    "file": "modulation/07-Live-MIDI.syn",
+    "category": "Modulation"
+  },
+  {
+    "name": "01 · The Gabor grain",
+    "detail": "'o20 periods / the pitch threshold / windows eG eH eX eR",
+    "file": "microsound/01-Gabor-grain.syn",
+    "category": "Microsound"
+  },
+  {
+    "name": "02 · Clouds",
+    "detail": "M40 synchronous / M?40 asynchronous / density 5→400 / band / suffix shaping",
+    "file": "microsound/02-Clouds.syn",
+    "category": "Microsound"
+  },
+  {
+    "name": "03 · Glissons",
+    "detail": "falling grains / random glides / converging and diverging clouds",
+    "file": "microsound/03-Glissons.syn",
+    "category": "Microsound"
+  },
+  {
+    "name": "04 · Pulsars",
+    "detail": "fundamental = density / formant = grain / masking ~? / vowels of trains",
+    "file": "microsound/04-Pulsars.syn",
+    "category": "Microsound"
+  },
+  {
+    "name": "05 · Grain matter",
+    "detail": "FM grains / noise rain and sand / a breathing cloud / a cloud reading a voice",
+    "file": "microsound/05-Grain-matter.syn",
+    "category": "Microsound"
   },
   {
     "name": "PM 01 · pulses and carrier",
@@ -1092,8 +1176,14 @@
     "category": "Inputs"
   },
   {
+    "name": "MIDI · live controllers",
+    "detail": "}r2fm1.b wheel / f5:m1.b,2 / m1.cc74 knob / m1.a pressure / m1.v / m1.n",
+    "file": "inputs/07-MIDI-live-controllers.syn",
+    "category": "Inputs"
+  },
+  {
     "name": "MIDI · score-timbre instrument",
-    "detail": "instA=sm1nvm1v · call instA · note/velocity/note-off",
+    "detail": "instA=sm1nvm1v · call instA · note/velocity · 'm1g holds while the key is down",
     "file": "inputs/02-MIDI-instrument.syn",
     "category": "Inputs"
   },
@@ -1636,9 +1726,39 @@
     "category": "Visuals"
   },
   {
+    "name": "bubbles · water column",
+    "detail": "moving band-pass water / rising sine grains / random size",
+    "file": "simulation/04-Bubble-column.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "fire · lapping, hiss and crackle",
+    "detail": "low-pass body / high-pass gas / short noise grains",
+    "file": "simulation/03-Fire-lapping.syn",
+    "category": "Simulation"
+  },
+  {
     "name": "friction · grasp and slide",
     "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
     "file": "simulation/01-Friction-grasp.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "insects · field chirps",
+    "detail": "high wing haze / bright chirps / random positions",
+    "file": "simulation/05-Insect-field.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "rain · drops on glass",
+    "detail": "filtered noise bed / water chopper / 24 scattered resonant drops",
+    "file": "simulation/02-Rain-on-glass.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "wind · around a corner",
+    "detail": "band-pass gusts / high edge / low pressure thumps",
+    "file": "simulation/06-Wind-around-a-corner.syn",
     "category": "Simulation"
   },
   {

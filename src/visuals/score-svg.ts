@@ -3,7 +3,7 @@
  * One staff per lane: a voice with overlapping lines simply gets more staves,
  * which keeps formatting predictable. The pod owns scrolling and the playhead.
  */
-import VexFlow, { Renderer, Stave, StaveNote, Voice, Formatter, Accidental, Dot, StaveTie, Barline } from 'vexflow';
+import VexFlow, { Renderer, Stave, StaveConnector, StaveNote, Voice, Formatter, Accidental, Dot, StaveTie, Barline } from 'vexflow';
 import { splitBeats, type NotationModel, type NotatedNote, type NotatedStaff, type Spelling } from '../core/notation';
 
 export interface DrawnNote { x: number; y: number; ys: number[]; beat: number; beats: number; eventIds: number[] }
@@ -114,6 +114,7 @@ export async function drawNotation(host: HTMLDivElement, model: NotationModel, o
       ctx.setFont('Helvetica', 9, 600).setFillStyle('#c9b483').fillText(section.name.slice(0, 14), x + 3, systemY - 5);
     }
     let rowTop = systemY;
+    const systemStaves: Stave[][] = [];
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       const row = rows[rowIndex];
       const { staff } = row;
@@ -129,6 +130,7 @@ export async function drawNotation(host: HTMLDivElement, model: NotationModel, o
         const clef = plan.clef;
         const shift = plan.shift;
         const stave = new Stave(x, staffY, measureWidth);
+        (systemStaves[measure] ??= []).push(stave);
         const clefChanged = !previousPlan || previousPlan.clef !== plan.clef || previousPlan.marking !== plan.marking;
         if (measure === 0 || clefChanged) {
           stave.addClef(clef, 'default', plan.marking);
@@ -178,11 +180,20 @@ export async function drawNotation(host: HTMLDivElement, model: NotationModel, o
         for (const note of owners.keys()) {
           const owner = owners.get(note)!;
           const noteYs = (note as unknown as { getYs?: () => number[] }).getYs?.() ?? [staffY + 20];
-          drawnNotes.push({ x: note.getAbsoluteX(), y: noteYs[0], ys: noteYs, beat: barStart + owner.beat, beats: owner.beats, eventIds: owner.eventIds });
+          drawnNotes.push({ x: note.getAbsoluteX(), y: noteYs[0], ys: noteYs, beat: owner.beat, beats: owner.beats, eventIds: owner.eventIds });
         }
       }
       rowTop += row.height + LANE_GAP;
     }
+    // Shared barlines identify the simultaneous staves as one musical system.
+    ctx.openGroup('system-connectors');
+    for (let measure = 0; measure < systemStaves.length; measure++) {
+      const staves = systemStaves[measure];
+      if (staves.length < 2) continue;
+      if (measure === 0) new StaveConnector(staves[0], staves.at(-1)!).setType('singleLeft').setContext(ctx).draw();
+      new StaveConnector(staves[0], staves.at(-1)!).setType('singleRight').setContext(ctx).draw();
+    }
+    ctx.closeGroup();
   }
   // VexFlow draws stems, clefs and staff lines in its own black; the pod is dark,
   // so repaint every glyph with the paper colour (noteheads already inherit it).

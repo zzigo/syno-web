@@ -4,9 +4,10 @@
  import {session,engine} from '../state.svelte';
  import DomeExport from './DomeExport.svelte';
  import type {CompiledScore} from '../core/types';
- let {score}:{score:CompiledScore}=$props();
+ let {score,viewMode='dome',presentation=false}:{score:CompiledScore;viewMode?:'flat'|'dome';presentation?:boolean}=$props();
  let container:HTMLDivElement,flat:HTMLCanvasElement,dome:HTMLCanvasElement;
  let mode=$state<'flat'|'dome'>('dome'),error=$state(''),seat=$state<number|'zenith'>(0),fps=$state(60),exportOpen=$state(false),resetVersion=0;
+ $effect(()=>{mode=viewMode;});
  const playing=()=>session.playing&&engine.running&&session.playbackDocumentId===session.activeDocumentId&&session.playbackOwner==='editor';
  onMount(()=>{
   let disposed=false,frame=0,cleanup=()=>{};
@@ -38,12 +39,12 @@
  });
 </script>
 <div class="visual-surface" bind:this={container}>
- <div class="toolbar" aria-label="Visual preview">
+ {#if !presentation}<div class="toolbar" aria-label="Visual preview">
   <button onclick={()=>mode=mode==='dome'?'flat':'dome'} aria-label={mode==='dome'?'Switch to master':'Switch to dome'} title={mode==='dome'?'Dome · switch to master':'Master · switch to dome'}>{mode==='dome'?'D':'M'}</button>
   {#if mode==='dome'}<select aria-label="Spectator seat" bind:value={seat}><option value={0}>Centre seat</option><option value={-1}>Left seat</option><option value={1}>Right seat</option><option value="zenith">Zenith view</option></select><button onclick={()=>resetVersion++} title="Reset spectator camera">R</button>{/if}
   <select aria-label="Preview frame rate" bind:value={fps}><option value={60}>60 fps</option><option value={30}>30 fps</option></select>
   <button onclick={()=>exportOpen=true} title="Export domemaster" aria-label="Export domemaster">E</button>
- </div>
+ </div>{/if}
  <div class="picture"><canvas class:hide={mode!=='flat'} class="master" bind:this={flat} aria-label="Native visual domemaster, front at bottom"></canvas><canvas class:hide={mode!=='dome'} bind:this={dome} aria-label="Virtual dome spectator preview. Drag to look around."></canvas></div>
  {#if error}<div class="error" role="alert">{error}</div>{/if}
 </div>

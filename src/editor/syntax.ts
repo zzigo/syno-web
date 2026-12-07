@@ -629,6 +629,11 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const from=scene.bodyTo+match.index!,to=from+match[0].length;if(to<=fromOffset||from>=toOffset)continue;
     sceneSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:/^[\d.]/.test(match[0])||match[0]==="'"?'syno-timeshift':'syno-hydra'});
   }
+  // M40(…) · M?40>200'8(…): cloud density in grains per second; 'o20: a gate counted in periods.
+  for(const match of source.matchAll(/(?<![A-Za-z0-9_])M\??((?:\d+(?:\.\d*)?|\.\d+)(?:[>^](?:\d+(?:\.\d*)?|\.\d+))*)/g)){if(inCommentAt(source,match.index!))continue;let at=match.index!+match[0].length-match[1].length;for(const part of match[1].split(/([>^])/)){if(part)expressionSpans.push({from:at,to:at+part.length,cls:/[>^]/.test(part)?'syno-punctuation':'syno-number'});at+=part.length;}}
+  for(const match of source.matchAll(/'o((?:\d+(?:\.\d*)?|\.\d+))/g)){const at=match.index!+2;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+match[1].length,cls:'syno-number'});}
+  // v:i1 · f5:i1,2 — an input after a control's colon is a source atom, not the FM index i.
+  for(const match of source.matchAll(/[vpfdr][hb]?[-\d.>^']*:(i)(?=[1-8])/g)){const at=match.index!+match[0].length-1;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+1,cls:'syno-atom'});}
   const customSpans = [...[...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.

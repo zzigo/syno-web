@@ -41,10 +41,10 @@ export function drawVocalTract(ctx: CanvasRenderingContext2D, width: number, hei
   // Labels.
   ctx.fillStyle = '#7f9a8a';
   const labelY = mid + half + 18;
-  ctx.fillText('glotis', left + 20, labelY);
-  ctx.fillText('lengua', left + (right - left) * (0.25 + targets.tongueIndex * 0.5), labelY + 14);
-  ctx.fillText('velo', x(18), labelY - 24);
-  ctx.fillText('labios', right - 24, labelY);
+  ctx.fillText('glottis', left + 20, labelY);
+  ctx.fillText('tongue', left + (right - left) * (0.25 + targets.tongueIndex * 0.5), labelY + 14);
+  ctx.fillText('velum', x(18), labelY - 24);
+  ctx.fillText('lips', right - 24, labelY);
   ctx.textAlign = 'left';
   ctx.fillStyle = DIM; ctx.font = '10px monospace';
   ctx.fillText('VOCAL TRACT · ' + TRACT_SECTIONS + ' tubes', 12, 18);

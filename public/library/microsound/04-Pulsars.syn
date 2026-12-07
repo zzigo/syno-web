@@ -1,0 +1,19 @@
+# PULSARS — pulsar synthesis (Roads) as a synchronous cloud.
+# The density is the fundamental, the grain frequency the formant, and 'o the
+# pulsaret length in cycles: M110(s880'o4eG) has a 110 Hz pitch with a formant
+# near 880 Hz. ~?N removes grains at random: stochastic masking (ch. 16, figs. 16.16–16.18).
+!t[Pulsars]
+;<one pulsar train>
+M110(s880'o4eG)'3v4
+;<three formants, one pitch>
+M110(s440'o4eG)'2v4 2M110(s880'o4eG)'2v4 4M110(s1760'o4eG)'2v4
+;<the pitch falls, the formant stays>
+M220^55'6(s1320'o3eG)v4
+;<masked>
+# 30% of the pulsarets vanish; the pitch roughens
+M110(s880'o4eG~?3)'4v4
+;<a vowel of three trains>
+M110(s700'o4eG)'5v4 M110(s1200'o4eG)'5v3 M110(s2600'o4eG)'5v2
+;<sub-audio pulsars>
+# under 20 per second the train is a rhythm again
+M8^60'8(s1500'o6eX)v4r3

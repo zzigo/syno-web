@@ -1,0 +1,12 @@
+# PLAYER AS MODULATOR — an input channel is a source like any other.
+# v:i1 multiplies the voice by the microphone: ring modulation with whoever plays.
+# f5:i1,2 opens and closes the filter with the input, depth 2 after the comma.
+# Allow the microphone (Inputs in the Library) before Play; without it these stay
+# at their written centre.
+!t[Player as modulator]
+;<ring>
+s440v:i1'12
+;<filter played by the voice>
+a110f5:i1,3'12v3
+;<both>
+s220v3:i1,3f4:i1,3'12

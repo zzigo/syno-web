@@ -1,0 +1,14 @@
+# VOICES READING VOICES — the source after : may be another named voice.
+# f5:roll,2 opens the filter with the waveform of every event of roll, depth 2
+# after the comma. The signal arrives one audio block late (128 samples, 2.7 ms):
+# that delay lets voices read each other in a ring, which Web Audio would
+# otherwise silence, and it becomes part of the sound.
+!t[Voices reading voices]
+;<one reads another>
+roll=(q30v1'8e0) roll s220v3f5:roll,3'8e0
+;<a silent conductor>
+# v0: the conductor is not heard, only read
+pulse=(q25v0'6e0) pulse s440v3:pulse,3'6e0
+;<a ring>
+# each voice modulates the other's volume: a two-body ring modulation
+aa=(s220v3:bb,3'8e0) bb=(s331v3:aa,3'8e0) aa bb

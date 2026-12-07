@@ -1,6 +1,8 @@
 # MIDI · score-timbre instrument
 # instA=sm1nvm1v defines the instrument; the call instA activates it.
-# m1n is the key, m1v its velocity, m1g its gate; note-off releases.
+# m1n is the key, m1v its velocity. Without a gate the written duration plays out
+# after note-off; write 'm1g as the duration to hold the note while the key is down,
+# then release with its envelope: instA=sm1nvm1v'm1g. A repeated key fades in 12 ms.
 # The template keeps this sound's wave, effects and arp, not a generic sine.
 !mdev1
 instA=sm1nvm1v

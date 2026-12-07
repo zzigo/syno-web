@@ -7,7 +7,9 @@ comments, `!mdev4` / `!mdev=4` selects an input, and `m1…m16` play a live
 default sine with note-on/velocity/note-off. A 5 px LED left of Play reports
 the last note, CC or sysex on hover. `instA=sm1nvm1v` plus a call `instA`
 creates a live template with that sound's wave, effects and arp; `m1n`, `m1v`
-and `m1g` are live, and note-off releases. The arp from a written note and the
+and `m1g` are read at note-on. Without a gate the written duration plays out
+after note-off; `instA=sm1nvm1v'm1g` holds the note while the key is down and
+releases with its envelope. The arp from a written note and the
 chord arp (`s[cm gm]'arp5s`) remain executable.
 
 ## Devices and channels
@@ -104,3 +106,20 @@ single-event count, `*` stays arguments.
 - A live take cannot be rendered offline; the plan includes a freeze that writes
   the take as ordinary events.
 - `hold` (arpeggiating the currently sounding notes) is a later phase.
+
+## Live controllers · outside instruments
+
+After any control of a sound (`v p f d r`) or of a `{…}` bus, `m<channel>.<field>`
+is read live, not per note (Library → Inputs → MIDI · live controllers):
+
+```
+{…}r2fm1.b          # the bend wheel owns the whole bus filter (centre 4.5, 0…9)
+{…}r2f5:m1.b,2      # the filter rests at 5 and moves 5 ± 2 with the wheel
+a55'12f5:m1.cc74,3  # a knob (CC 74)
+s220'12v3:m1.a,3    # aftertouch deepens a tremolo
+```
+
+Sources: `m1.b` bend, `m1.ccN` any CC, `m1.a` aftertouch, `m1.v` last velocity,
+`m1.n` last note; all map to −1…1 around the written value and glide in ~10 ms.
+Feedback circuits with `g` do not take them yet.
+

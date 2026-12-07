@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { session } from '../state.svelte';
+  import { scoreSections } from '../core/sections';
   import { notationOf, notatable, beatAt, spellHz, type NotationModel } from '../core/notation';
   import { drawNotation, drawSingleChord, playheadGeometry, type ScoreLayout } from '../visuals/score-svg';
   import { jumpEditorTo, focusEditor } from '../editor/controller';
+  let {overlay=false}:{overlay?:boolean}=$props();
 
   let mode=$state<'event'|'scroll'>('scroll');
   let scope=$state<'marked'|'all'>('marked');
@@ -56,20 +58,20 @@
         return;
       }
       note='';staticNotes=[];
-      const next=notationOf(session.score,{markedOnly:useMarks});
+      const next=notationOf(session.score,{markedOnly:useMarks,beatsPerSystem:Math.max(4,Math.min(16,Math.floor((width()-86)/190)*4))});
       if(!next.staves.length){layout=undefined;model=undefined;host.innerHTML='';return;}
       const drawn=await drawNotation(host,next,{width:width()});
       if(current!==generation)return;
-      layout=drawn;
+      model=next;layout=drawn;
     }catch(cause){error=String(cause instanceof Error?cause.message:cause);}
   }
 
   $effect(()=>{void session.score;void mode;void scope;void staticIndex;void session.codeRevision;void render();});
 
   function currentBeat(){
-    if(!session.playing)return undefined;
+    if(!session.playing&&!overlay)return undefined;
     const score=stored;
-    return beatAt(score,session.time+(score.playbackRange?.from??0));
+    return beatAt(score,session.playing?session.time+(score.playbackRange?.from??session.applied?.playbackRange?.from??0):(scoreSections(score)[session.selectedSection]?.t??0));
   }
 
   const playhead=$derived.by(()=>{
@@ -80,8 +82,11 @@
   });
 
   $effect(()=>{
-    const point=playhead;if(!point||!scroll)return;
-    scroll.scrollTo({top:Math.max(0,(point.y-scroll.clientHeight*0.35)*zoom),behavior:'smooth'});
+    const point=overlay&&layout&&model?playheadGeometry(model,layout,currentBeat()??0):playhead;
+    if(!point||!scroll)return;
+    // The overlay shows one complete system; the pod retains its scrolling margin.
+    const top=overlay?(point.y-10)*zoom:(point.y-scroll.clientHeight*.35)*zoom;
+    scroll.scrollTo({top:Math.max(0,top),behavior:overlay?'instant':'smooth'});
   });
 
   // Sounding-note highlight: overlays follow the transport without re-engraving.
@@ -115,6 +120,7 @@
   }
 
   function activate(event:MouseEvent){
+    if(overlay)return;
     if(mode==='event'){
       const list=staticEvents();
       if(list.length>1){staticIndex=(staticIndex+1)%list.length;void render();}
@@ -143,7 +149,7 @@
     if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event as unknown as MouseEvent);}
   }
 </script>
-<div class="score-pod">
+<div class="score-pod" class:overlay style:height={overlay&&layout?`${((layout.systems[0]?.height??240)+28)*zoom+32}px`:undefined}>
   <div class="score-scroll" bind:this={scroll} role="button" tabindex="0" aria-label="Staff notation. Click to step through marked events, or click a note to jump to its syNo notation." onclick={activate} onkeydown={keyboard}>
     <div class="score-sheet" style={`width:${sheetWidth??0}px;height:${sheetHeight??0}px`}>
       <div class="score-host" bind:this={host} style={`transform:scale(${zoom})`}></div>
@@ -155,20 +161,23 @@
     {#if mode==='event'&&note}<p class="score-note score-pitch">{note}</p>{/if}
     {#if mode==='scroll'&&!markedEvents&&scope==='marked'}<p class="score-note">Nothing is notated yet: send a line with s_ / k_ / gt_.</p>{/if}
   </div>
-  <div class="score-bar" role="group" aria-label="Score modes">
+  <div class="score-controls">
+  {#if !overlay}<div class="score-bar" role="group" aria-label="Score modes">
     <button class:on={mode==='event'} title="One event at a time (E)" onclick={()=>mode='event'}>E</button>
     <button class:on={mode==='scroll'} title="Scroll the notated piece (S)" onclick={()=>mode='scroll'}>S</button>
     <span class="gap"></span>
     <button class:on={scope==='marked'} title="Only marked lines (M)" onclick={()=>scope='marked'}>M</button>
     <button class:on={scope==='all'} title="Every pitched line (A)" onclick={()=>scope='all'}>A</button>
-  </div>
+  </div>{/if}
   <div class="score-zoom" role="group" aria-label="Zoom">
-    <button title="Zoom out (−)" onclick={()=>stepZoom(-1)}>−</button>
-    <button title="Zoom in (+)" onclick={()=>stepZoom(1)}>+</button>
+    <button title="Zoom out (−)" aria-label="Zoom out" disabled={zoom<=.5} onclick={()=>stepZoom(-1)}>−</button>
+    <button title="Zoom in (+)" aria-label="Zoom in" disabled={zoom>=2.4} onclick={()=>stepZoom(1)}>+</button>
+  </div>
   </div>
 </div>
 <style>
   .score-pod{position:relative;height:100%;min-height:0;display:flex;flex-direction:column;background:transparent;outline:none}
+  .score-pod.overlay{max-height:65dvh}
   .score-scroll{flex:1;min-height:0;overflow:auto;padding:0;margin:0;outline:none}
   .score-sheet{position:relative;min-width:100%}
   .score-host{transform-origin:0 0}
@@ -176,10 +185,13 @@
   .score-glow{position:absolute;border-radius:1px;background:#c2fbaa;box-shadow:0 0 5px #b6f29a99;pointer-events:none}
   .score-note{margin:6px 12px 8px;font:10px ui-monospace,monospace;letter-spacing:.04em;color:#7d9486}
   .score-pitch{margin-top:0;color:#a8bda9}
-  .score-bar{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:10px;font:11px ui-monospace,monospace;letter-spacing:.12em;user-select:none}
+  .score-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:30px;padding:0 8px;flex-shrink:0;z-index:2}
+  .score-bar{display:flex;align-items:center;gap:10px;font:11px ui-monospace,monospace;letter-spacing:.12em;user-select:none}
   .score-bar .gap{width:10px}
   .score-bar button,.score-zoom button{all:unset;cursor:pointer;color:#4f6659;padding:2px 0}
   .score-bar button:hover,.score-zoom button:hover{color:#9fc0a8}
   .score-bar button.on{color:#d7f0c8}
-  .score-zoom{position:absolute;right:8px;bottom:6px;display:flex;gap:8px;font:11px ui-monospace,monospace;user-select:none}
+  .score-zoom{display:flex;gap:8px;margin-left:auto;font:16px ui-monospace,monospace;user-select:none}
+  .score-zoom button{width:26px;height:26px;text-align:center;color:#c8d8ca}
+  .score-zoom button:disabled{opacity:.35;cursor:default}
 </style>

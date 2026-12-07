@@ -1,6 +1,20 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
  const entries=[
-  ['00-start/One-page.syn','00 · syNo in one page','The whole language in one runnable score: cells, gate, chord arp and bass'],
+  ['00-start/01-White-belt.syn','01 · White belt · a piano of sound','One letter sounds / pitch, volume, pan, onset / chance / echo / paths / colours / a melody'],
+  ['00-start/02-Brown-belt.syn','02 · Brown belt · scales, chords, rhythm','Modes and Bohlen–Pierce / chord arps / euclid and talea / drums / struck body / voice / FM / modulation / chance'],
+  ['00-start/03-Black-belt.syn','03 · Black belt · grows, listens, illudes','L-system / growth / forest / formulas / Shepard descent / a clink made bell / clink flock / everything moving / feedback / Hydra'],
+  ['modulation/01-Tremolo-to-timbre.syn','01 · Tremolo to timbre','v3:s4i2 tremolo / full depth / rate crossing 20 Hz / AM sidebands'],
+  ['modulation/02-Filter-drift-and-held-noise.syn','02 · Filter drift and held noise','f5:s0.3i2 sweep / f5:n3 drift / f5:n1:q4i3 held steps'],
+  ['modulation/03-Pan-delay-reverb.syn','03 · Pan, delay, reverb','p:t0.1 orbit / d0.01:s0.2i0.005 flanger / r3:s0.2i2 breathing'],
+  ['modulation/04-Chains.syn','04 · Chains','v3:s4:s0.1 wandering rate / three-level chains / FM index on links'],
+  ['modulation/05-Player-as-modulator.syn','05 · Player as modulator','v:i1 ring modulation / f5:i1,3 filter played by the input'],
+  ['modulation/06-Voices-reading-voices.syn','06 · Voices reading voices','f5:roll,3 / a silent conductor / a two-voice ring, one block late'],
+  ['modulation/07-Live-MIDI.syn','07 · Live MIDI','}r2fm1.b wheel on a bus filter / f5:m1.cc74,2 knob / v3:m1.a,2 pressure'],
+  ['microsound/01-Gabor-grain.syn','01 · The Gabor grain','\'o20 periods / the pitch threshold / windows eG eH eX eR'],
+  ['microsound/02-Clouds.syn','02 · Clouds','M40 synchronous / M?40 asynchronous / density 5→400 / band / suffix shaping'],
+  ['microsound/03-Glissons.syn','03 · Glissons','falling grains / random glides / converging and diverging clouds'],
+  ['microsound/04-Pulsars.syn','04 · Pulsars','fundamental = density / formant = grain / masking ~? / vowels of trains'],
+  ['microsound/05-Grain-matter.syn','05 · Grain matter','FM grains / noise rain and sand / a breathing cloud / a cloud reading a voice'],
   ['control-functions/01-Independent.syn','01 · Independent grains','Independent random draws / per-event duration / probability rests'],
   ['control-functions/02-Correlated.syn','02 · One accent, three consequences','One seeded accent per candidate / correlated gain, filter and pan'],
   ['control-functions/03-Two-waves.syn','03 · Two slow waves','Event-index pitch offset / continuous envelope / GEN composition'],
@@ -141,11 +155,12 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['Input-delay.syn', 'Input · delay', 'i = i1 · input trim · 30-second microphone study'],
  ['Input-chop.syn', 'Input · chopper', 'ih3 · channel 1 · gated input and reverb'],
  ['inputs/01-MIDI-list.syn', 'MIDI · list and select an input', '!mlist comments · !mdev4 / !mdev=4 · activity LED'],
- ['inputs/02-MIDI-instrument.syn', 'MIDI · score-timbre instrument', 'instA=sm1nvm1v · call instA · note/velocity/note-off'],
+ ['inputs/02-MIDI-instrument.syn', 'MIDI · score-timbre instrument', 'instA=sm1nvm1v · call instA · note/velocity · \'m1g holds while the key is down'],
  ['inputs/03-MIDI-arp.syn', 'MIDI · arpeggiated instrument', 'arp inside the definition · live template'],
  ['inputs/04-MIDI-invert-note.syn', 'MIDI · invert the note', 'm1.n! · 127 − note'],
  ['inputs/05-MIDI-cross-map.syn', 'MIDI · cross-map note and velocity', 'm1.V pitch · m1.N volume'],
  ['inputs/06-MIDI-invert-velocity.syn', 'MIDI · invert velocity', 'm1.v! · 9 − velocity'],
+ ['inputs/07-MIDI-live-controllers.syn', 'MIDI · live controllers', '}r2fm1.b wheel / f5:m1.b,2 / m1.cc74 knob / m1.a pressure / m1.v / m1.n'],
 
  ["A234-starter.syn","A234 · first compact growth","Three digits = N/U/D · exact equivalences in comments"],
  ["Compact-forest.syn","Compact forest · A234 G442 H532","Three tuning scopes · compact growth controls"],
@@ -216,6 +231,11 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['rhythms/06-Nested-randoms.syn','nested randoms · a local surprise','?N[…] is conditional on slots / seeded / cannot change how many slots exist'],
   ['rhythms/07-Hyper-speculation.syn','hyper-speculation · ruin the scale','euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded'],
   ['simulation/01-Friction-grasp.syn','friction · grasp and slide','custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes'],
+  ['simulation/02-Rain-on-glass.syn','rain · drops on glass','filtered noise bed / water chopper / 24 scattered resonant drops'],
+  ['simulation/03-Fire-lapping.syn','fire · lapping, hiss and crackle','low-pass body / high-pass gas / short noise grains'],
+  ['simulation/04-Bubble-column.syn','bubbles · water column','moving band-pass water / rising sine grains / random size'],
+  ['simulation/05-Insect-field.syn','insects · field chirps','high wing haze / bright chirps / random positions'],
+  ['simulation/06-Wind-around-a-corner.syn','wind · around a corner','band-pass gusts / high edge / low pressure thumps'],
   ['pulse-modulation/01-Pulses.syn','PM 01 · pulses and carrier','z[rates] / one to eight trains / no pulses / stereo pairs'],
   ['pulse-modulation/02-Jump.syn','PM 02 · the jump','j signed ±Hz per pulse / defaults with and without pulses'],
   ['pulse-modulation/03-Memory.syn','PM 03 · the memory','y T60 seconds / y~ follows the loop / feeds the jump'],
@@ -300,13 +320,13 @@ const pieceGroupFor=file=>{const folder=file.startsWith('pieces/')?file.split('/
 // The orchestral library mirrors the composer's own instrument folders.
 const ORCHESTRAL_LABELS={'06-plunged':'06 plunged','20-string':'20 string'};
 const orchestralGroupFor=file=>{const folder=file.split('/')[1];return ORCHESTRAL_LABELS[folder]??folder;};
-const categoryFor=file=>file.startsWith('00-start/')?'Start here':file.startsWith('control-functions/')?'Control functions':file.startsWith('pulse-modulation/')?'Pulse modulation':file.startsWith('world/')?'World':file.startsWith('orchestral/')?'Orchestral instruments':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('simulation/')?'Simulation':file.startsWith('rhythms/')?'Rhythms':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('physics/')?'Physical models':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('inputs/')||file.startsWith('Input-')?'Inputs':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+const categoryFor=file=>file.startsWith('00-start/')?'Start here':file.startsWith('control-functions/')?'Control functions':file.startsWith('modulation/')?'Modulation':file.startsWith('microsound/')?'Microsound':file.startsWith('pulse-modulation/')?'Pulse modulation':file.startsWith('world/')?'World':file.startsWith('orchestral/')?'Orchestral instruments':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('simulation/')?'Simulation':file.startsWith('rhythms/')?'Rhythms':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('physics/')?'Physical models':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('inputs/')||file.startsWith('Input-')?'Inputs':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
 for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...(category==='Pieces'?{group:pieceGroupFor(file)}:category==='Orchestral instruments'?{group:orchestralGroupFor(file)}:{}),...((file.startsWith('visuals/')&&file.includes('-Native-')||file==='control-functions/07-Cycle-garden.syn'||category==='World'||category==='Orchestral instruments'||category==='Physical models'||category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn'||file==='advanced/07-Feedback-PM.syn'||file==='advanced/08-Metal-solo.syn'||file.startsWith('pulse-modulation/'))?{loop:category==='World'?!['world/01-First-world.syn','world/07-Canvas-mode.syn'].includes(file):file==='pieces/2026-syNo-Reich-future/Reich-future.syn'||file==='pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn'||file==='control-functions/07-Cycle-garden.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
 const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
-const CATEGORY_ORDER=['Start here','Arpeggiators & sequences','Rhythms','Rhythms / Talea','Chords','Chords / Vogler','Chords / Macroharmony','Synthesis','Pulse modulation','Physical models','Orchestral instruments','Effects','Buses & chains','Feedback & buses','Growth','Randomness','Conditional randomness','Autocode','Control functions','Tunings','Inputs','Lyrics & voice','Spatial output','World','Visuals','Simulation','Pieces','Advanced processing'];
+const CATEGORY_ORDER=['Start here','Arpeggiators & sequences','Rhythms','Rhythms / Talea','Chords','Chords / Vogler','Chords / Macroharmony','Synthesis','Modulation','Microsound','Pulse modulation','Physical models','Orchestral instruments','Effects','Buses & chains','Feedback & buses','Growth','Randomness','Conditional randomness','Autocode','Control functions','Tunings','Inputs','Lyrics & voice','Spatial output','World','Visuals','Simulation','Pieces','Advanced processing'];
  const categoryRank=category=>{const at=CATEGORY_ORDER.indexOf(category);return at<0?CATEGORY_ORDER.length:at;};
  presets.sort((a,b)=>categoryRank(a.category||'')-categoryRank(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');

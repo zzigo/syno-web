@@ -3,11 +3,14 @@ import {createSpatialPanner} from './spatial';
 import type {Speaker,Room} from '../core/spatial';
 import {chopClock} from './chop-clock';
 import {createEcho} from './delay';
-import type {OutputBus,Ramp} from '../core/types';
+import type {BusEffect,OutputBus,Ramp} from '../core/types';
+/** Connects an effect's `:` modulation (live MIDI, oscillators, noise…) to one of its AudioParams. */
+export type BusModulate=(effect:BusEffect,param:AudioParam,scale:number,nodes:AudioNode[])=>void;
+const CENTS_PER_F=1200*Math.log2(18000/40)/9;
 import {automateMapped,automate,updateAutomation} from './automation';
 import {chopCurve,chopPeriod,reverbMix,filterFreq,VOWEL_FORMANTS} from './effects';
 /** Every effect consumes the previous stage, preserving source order. */
-function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer){
+function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,modulate?:BusModulate){
  const input=ctx.createGain(),volume=ctx.createGain(),nodes:AudioNode[]=[input,volume];let tail:AudioNode=input;
  const clocks:ReturnType<typeof chopClock>[]=[];
  const updates:((value:Ramp,now:number,age:number)=>void)[]=[];const stops:AudioBufferSourceNode[]=[];
@@ -18,12 +21,15 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
    tail.connect(dry).connect(sum);tail.connect(reverb).connect(wet).connect(sum);
    const update=(value:Ramp,now:number,age=0)=>{const peak=rampPeak(value);if(peak){const next=impulse(peak,effect.roomSize);if(reverb.buffer!==next)reverb.buffer=next;}automateMapped(dry.gain,value,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,value,v=>reverbMix(v).wet,now,age);};
    update(ramp,at);updates.push(update);tail=sum;
+   if(effect.mod&&modulate){const r=ramp.start,slope=reverbMix(Math.min(9,r+.5)).wet-reverbMix(Math.max(0,r-.5)).wet;modulate(effect,wet.gain,slope,nodes);}
   }else if(effect.kind==='volume'){
    const gain=ctx.createGain();nodes.push(gain);tail.connect(gain);tail=gain;
    automate(gain.gain,ramp,at,1/9);updates.push((value,now,age)=>updateAutomation(gain.gain,value,now,age,1/9));
+   if(effect.mod&&modulate)modulate(effect,gain.gain,1/9,nodes);
   }else if(effect.kind==='pan'){
    const pan=ctx.createStereoPanner();nodes.push(pan);tail.connect(pan);tail=pan;
    automate(pan.pan,ramp,at);updates.push((value,now,age)=>updateAutomation(pan.pan,value,now,age));
+   if(effect.mod&&modulate)modulate(effect,pan.pan,1,nodes);
   }else if(effect.kind==='filter'&&effect.vowels?.length){
    const steps=effect.vowels,stepDur=(bus.dur||steps.length)/steps.length,sum=ctx.createGain();nodes.push(sum);
    const bands=[0,1,2].map(k=>{const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=8;const g=ctx.createGain();g.gain.value=[1,.55,.3][k];tail.connect(bp);bp.connect(g).connect(sum);nodes.push(bp,g);return bp;});
@@ -33,8 +39,10 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
    const filter=ctx.createBiquadFilter();filter.type=effect.filterType??'lowpass';filter.Q.value=effect.filterType==='bandpass'?(effect.filterQ??2):.707;nodes.push(filter);tail.connect(filter);tail=filter;
    const map=(v:number)=>filterFreq(v,ctx.sampleRate);
    automateMapped(filter.frequency,ramp,map,at);updates.push((value,now,age)=>automateMapped(filter.frequency,value,map,now,age));
+   if(effect.mod&&modulate){if(ramp.start>=20)modulate(effect,filter.frequency,1,nodes);else modulate(effect,filter.detune,CENTS_PER_F,nodes);}
   }else if(effect.kind==='delay'){
    const echo=createEcho(ctx,ramp,at);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
+   if(effect.mod&&modulate)modulate(effect,echo.delayTime,1,nodes);
   }else{
    const chopper=ctx.createGain(),gate=ctx.createBufferSource(),curve=chopCurve(),buffer=ctx.createBuffer(1,curve.length,ctx.sampleRate);
    nodes.push(chopper,gate);buffer.getChannelData(0).set(curve);gate.buffer=buffer;gate.loop=true;chopper.gain.value=0;
@@ -53,8 +61,8 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
 }
 
 /** Spatial buses preserve discrete lanes through effects; pan deliberately gathers a shared emitter. */
-export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,speakers?:Speaker[],room?:Room){
- if(!speakers)return ordinaryBus(ctx,bus,at,destination,impulse);
+export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,speakers?:Speaker[],room?:Room,modulate?:BusModulate){
+ if(!speakers)return ordinaryBus(ctx,bus,at,destination,impulse,modulate);
  const n=speakers.length,input=ctx.createGain();input.channelCount=n;input.channelCountMode='explicit';input.channelInterpretation='discrete';
  const nodes:AudioNode[]=[input],parts:ReturnType<typeof ordinaryBus>[]=[],panners:ReturnType<typeof createSpatialPanner>[]=[];
  let tail:AudioNode=input;
@@ -65,7 +73,7 @@ export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,des
    const split=ctx.createChannelSplitter(n),merge=ctx.createChannelMerger(n);nodes.push(split,merge);tail.connect(split);
    for(let ch=0;ch<n;ch++){
     const mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';nodes.push(mono);mono.connect(merge,0,ch);
-    const part=ordinaryBus(ctx,{...bus,effects:[effect],volume:{start:9,end:9,duration:0}},at,mono,impulse);split.connect(part.input,ch);parts.push(part);
+    const part=ordinaryBus(ctx,{...bus,effects:[effect],volume:{start:9,end:9,duration:0}},at,mono,impulse,modulate);split.connect(part.input,ch);parts.push(part);
    }tail=merge;
   }
  }

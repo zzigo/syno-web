@@ -1,0 +1,23 @@
+# MIDI · live controllers — a wheel, knob or pressure moves a running control.
+# Outside instrument lines, m<channel>.<field> after a control is read live, not per note:
+#   m1.b  pitch-bend wheel        m1.cc74  any CC (here 74)     m1.a  aftertouch
+#   m1.v  last velocity           m1.n     last note
+# fm1.b      the controller owns the whole range of f (centre 4.5, 0…9)
+# f5:m1.b,2  the filter stays at 5 until you move the wheel, then 5 ± 2
+# Before the first message a control rests at its written value; values glide in ~10 ms.
+# Works on sounds (v p f d r) and on {…} buses; not yet on feedback circuits with g.
+# !mlist lists the devices, !mdev picks one; without !mdev the first input is used.
+!mdev1
+!b120
+;<the wheel opens a drum bus>
+{s[. . oh . . . . . . . . . . . . . ]:n16 s[hh hh . . hh . hh . hh . hh . hh . hh .]:n16 s[bd . . . . . . bd . . bd . . . . bd]:n16}r2fm1.b
+;<around a written value>
+{s[bd . . bd . . bd .]:n16 a55'2v2}r2f5:m1.b,2
+;<a knob on a drone>
+a55'12v3f5:m1.cc74,3r2
+;<pressure deepens a tremolo>
+s220'12v3:m1.a,3
+;<velocity colours the next sound>
+t330'12v3f4:m1.v,3
+;<the last key places a sound in stereo>
+s440'12v2p:m1.n,1

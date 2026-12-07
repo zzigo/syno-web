@@ -1,0 +1,44 @@
+# BLACK BELT · notation that grows, listens and illudes
+# Here syNo stops being a score and becomes an instrument that makes instruments:
+# phrases that grow like plants, controls driven by functions, perceptual
+# illusions, a recorded clink turned into a bell, a circuit that feeds itself.
+# Each line still plays alone: it carries its own tuning and samples.
+# cmd+enter plays the whole belt (about two minutes).
+!t[Black belt · grows, listens, illudes]
+;<a rewriting tree>
+# An L-system: every F becomes F[+F]F[-F]F, three times; each branch is a breath of noise.
+bark=(n2v0>0.3>0'0.3f3>7'0.3e0'0.3) L322:F F>F[+F]F[-F]F @F=bark
+;<a phrase that grows>
+# G grows the phrase like a phyllotaxis: 32 nodes, each a variation in pitch and time.
+# Naming it (bloom=) keeps the growth inside the name.
+uJMA o110 bloom=(G N32 U0.08 D1 s110v3e0254'0.32 t220v1e0153'0.16) bloom
+;<a forest>
+# Three growth species, each with its own sound body, share one clearing.
+canopy=(G N24 U0.06 D0.85 s110:t27.5i0.2>4'0.42v0>0.7>0'0.42e0p-0.7r3h0.3>1'0.42'0.42) roots=(K N24 U0.12 D1.1 n3v0>0.32>0'0.55e0f2>5'0.55p0r2h3>0.4'0.55'0.55) canopy roots
+;<functions instead of notes>
+# [=...] are formulas: $n counts the events, $u runs from 0 to 1 inside each one.
+(s[=220+20sin($n*.3)+15cos($n*.7)]v[=.7sin(pi*$u)]p[=.6sin($n*.2)]e0'.3)40
+;<the endless descent>
+# A Shepard–Risset glissando: six falls of five octaves, each entering 3.33 s after the
+# last, loud in the middle and silent at both ends. The ear follows the fall, never the floor.
+fall=(s3520^55'20v0>0.2>1.5>3>1.5>0.2>0'20e0) fall 3.33fall 6.67fall 10fall 13.33fall 16.67fall
+;<one clink, three bells>
+# 0.089 s of two glasses (Wishart, Imago), frozen 140 times with Paulstretch and
+# transposed an octave down, at pitch, an octave up: a bell made of a clink.
+@v = /samples s[@v glass:0[0~p140:0.5'5]]'5v4r5p-0.5 s[@v glass:0[0~p140'5]]'5v3r5 s[@v glass:0[0~p140:2'5]]'5v2r5p0.5
+;<a flock of clinks>
+# Every repetition reads the glass from a drawn position, at a drawn speed that glides.
+@v = /samples (s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16
+;<everything moves>
+# One sine. Its FM index rises; its volume trembles faster and faster; its filter
+# jumps on a clock that accelerates; it orbits; its room breathes.
+s110:s110i0>8'12v3:s0.5^40'12i3f5:n1:q2^20'12i3p:t0.1r3:s0.2i2'12
+;<a circuit that feeds itself>
+# { } sends a short sound into a feedback loop: g is the gain, f the filter inside.
+{s220v3e0254'0.15}g0.6f8v4'4
+;<accented chance>
+# Drums whose cells are drawn, echoed and transposed by their own probabilities.
+s[bd sn.d.2 hh cb]'[(x [x. ?])2]?4[d0.24p-0.75]?2[o*1.5r5]v3.2
+;<sound and image>
+# h[...] is Hydra: the image reads the same score ($o follows the onsets).
+!vh h[osc(18 .04 1.4).kaleid(5).scale($o*.7+1).color(.8 .4 $o+.3).out()] s[220 330 ~ 440 330 ~ 275 ~]v3e0254:n8r2

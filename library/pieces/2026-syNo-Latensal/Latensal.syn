@@ -32,7 +32,7 @@
 !tts say
 
 # ---------------------------------------------------------------- the land
-aliasmark=(s24v4p.15 s70v1.6p-.55:s20i3 s190v.5p.8x2 n2v.6f1)
+aliasmark=(s24v4p.15 s70:s20i3v1.6p-.55 s190v.5p.8x2 n2v.6f1)
 # the sky's own soundscapes are silenced: every sound of this film is written
 sunset=(s20v0'1)
 sunshine=(s20v0'1)

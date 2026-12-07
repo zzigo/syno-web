@@ -1,0 +1,13 @@
+# LIVE MIDI — a controller moves any running control, on a sound or a bus.
+# fm1.b: the pitch-bend wheel of channel 1 owns the whole filter range (centre 4.5).
+# f5:m1.b,2: the wheel moves the filter 5 ± 2; at rest it stays where it is written.
+# Sources: m1.b bend, m1.cc74 any CC, m1.a aftertouch, m1.v last velocity, m1.n last note.
+# Values glide in about 10 ms. Choose the device with !mlist and !mdev.
+!t[Live MIDI]
+!b120
+;<the wheel opens the drums>
+{s[bd . . . . . . bd . . bd . . . . bd]:n16 s[hh hh . . hh . hh . hh . hh . hh . hh .]:n16}r2fm1.b
+;<a knob around a written value>
+a55'8v3f5:m1.cc74,2r2
+;<pressure as tremolo depth>
+s220'8v3:m1.a,2

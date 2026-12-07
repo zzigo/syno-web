@@ -50,7 +50,7 @@ test('intensity and panning schedule separate linear ramps on native AudioParams
     engine.stop();ctx.gains.length=0;
     await engine.start(compile("s220v0'1000>1'100>0'1000e0"));
     assert.ok(ctx.gains.some(g=>JSON.stringify(g.gain.calls)===JSON.stringify([{kind:'set',value:0,time:.06},{kind:'ramp',value:.16/9,time:1000.06},{kind:'ramp',value:.16/9,time:1100.06},{kind:'ramp',value:0,time:2100.06}])));
-    assert.ok(ctx.gains.some(g=>JSON.stringify(g.gain.calls)===JSON.stringify([{kind:'set',value:1,time:.06}])));
+    assert.ok(ctx.gains.some(g=>JSON.stringify(g.gain.calls.map(c=>[c.kind,c.value]))===JSON.stringify([['set',0],['ramp',1],['set',1],['ramp',0]])&&Math.abs(g.gain.calls[1].time-.063)<1e-9&&Math.abs(g.gain.calls[3].time-2100.06)<1e-6),'e0 keeps 3 ms edges against clicks');
     engine.stop();await engine.start(compile("s220f2>7'10h0.1e0"));
     assert.equal(ctx.filters[0].frequency.calls[0].kind,'set');assert.equal(ctx.filters[0].frequency.calls[1].kind,'exp');
     assert.equal(ctx.filters[0].frequency.calls[1].time,10.06);

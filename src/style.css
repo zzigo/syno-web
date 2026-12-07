@@ -241,6 +241,11 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .zen-code .cm-content{text-shadow:0 0 3px #000,0 0 8px #000c}
 .zen-world{position:fixed;inset:0;z-index:0;background:#000}
 .zen-world>*{position:absolute;inset:0}
+.zen-score{position:fixed;left:0;right:0;bottom:0;z-index:42;mix-blend-mode:difference;background:transparent;color:#fff}
+.zen-score .score-host svg text{fill:#fff!important;stroke:none!important}
+.zen-score .score-host svg path,.zen-score .score-host svg rect,.zen-score .score-host svg line,.zen-score .score-host svg polygon{fill:#fff!important;stroke:#fff!important}
+.zen-score .score-playhead,.zen-score .score-glow{background:#fff!important;box-shadow:none!important}
+.zen-score .score-zoom button{color:#fff!important}
 .zen-update{position:fixed;left:10px;bottom:8px;z-index:50;background:none;border:0;color:#9edbd8;opacity:.5;font:600 13px var(--mono);cursor:pointer;padding:2px 4px}
 .zen-update:hover{opacity:.9}
 .zen-exit{opacity:.25}.zen-exit:hover{opacity:.9}.zen-update.pending{color:#f3b37a}
@@ -254,3 +259,9 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .midi-led{width:5px;height:5px;border-radius:50%;background:#779785;opacity:.18;transition:opacity .12s,background .12s,box-shadow .12s}
 .midi-led.active{opacity:1;background:var(--lime);box-shadow:0 0 7px #b6f29aaa}
 @media(max-width:480px){.midi-led-slot{width:30px;min-width:30px;height:30px;flex-basis:30px}.midi-led{width:4px;height:4px}}
+
+/* Busy wheel: a thin arc circling Play while voices, samples, stretches or renders are prepared. */
+.play-button{position:relative}
+.busy-wheel{position:absolute;inset:3px;border-radius:50%;border:1.5px solid transparent;border-top-color:currentColor;border-right-color:color-mix(in srgb,currentColor 30%,transparent);opacity:.7;animation:busy-wheel .9s linear infinite;pointer-events:none}
+@keyframes busy-wheel{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy-wheel{animation-duration:2.4s}}

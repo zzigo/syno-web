@@ -13,6 +13,7 @@
   import EnvelopeMini from './components/EnvelopeMini.svelte';
   import AudioRender from './components/AudioRender.svelte';
   import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';import WorldStage from './components/World.svelte';
+  import Score from './components/Score.svelte';
   import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleMixer,toggleLoop,navigateSection,toggleFollowTime,toggleNavigator,chooseVisualization } from './state.svelte';
   import { emptyEditorShortcut } from './core/editor-files';
   import { mixerShortcut } from './core/mixer';
@@ -95,10 +96,10 @@
   $effect(()=>{
     const score=session.score;
     if(!score)return;
-    const signature=`${!!score.midiList}|${score.midiDevice??''}|${(score.midiChannels??[]).join(',')}`;
+    const signature=`${!!score.midiList}|${score.midiDevice??''}|${(score.midiChannels??[]).join(',')}|${(score.midiControls??[]).join(',')}`;
     if(signature===midiSignature)return;
     midiSignature=signature;
-    if(!score.midiList&&score.midiDevice===undefined&&!(score.midiChannels?.length)){detachMidiInput();return;}
+    if(!score.midiList&&score.midiDevice===undefined&&!(score.midiChannels?.length)&&!(score.midiControls?.length)){detachMidiInput();return;}
     detachMidiInput();
     const writeMidiComments=(block:string)=>{
       const next=upsertMidiListComments(session.source,block);
@@ -119,7 +120,7 @@
         const wanted=score.midiDevice;
         const picked=wanted===0?undefined:wanted===undefined?inputs[0]:typeof wanted==='number'?inputs[wanted-1]:inputs.find(input=>input.name===wanted)??inputs.find(input=>input.name?.toLowerCase().includes(String(wanted).toLowerCase()));
         const channels=new Set(score.midiChannels??[]);
-        if(picked&&(channels.size||wanted!==undefined)){
+        if(picked&&(channels.size||wanted!==undefined||score.midiControls?.length)){
           attachMidiInput(picked,channels);
           session.message=channels.size?`MIDI input: ${picked.name??'input'} · channels ${[...channels].join(', ')}`:`MIDI input: ${picked.name??'input'}`;
         }else if(wanted!==undefined&&wanted!==0){
@@ -249,8 +250,8 @@
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
     {name:'Cycle word wrap · 100 / 70 / 30%',key:'Ctrl Z',run:()=>session.wrapMode=(session.wrapMode+1)%3},
-    {name:'Cycle zen states 1–5 · normal / fold / fold+code / world / world+code',key:'Ctrl ⇧ Z',run:toggleInfo},
-    ...['normal editor','FOLD full screen','FOLD + code','WORLD full screen','WORLD + code'].map((name,i)=>({name:`View ${i+1} · ${name}`,key:`Ctrl ${i+1}`,run:()=>setZen(i)})),
+    {name:'Cycle zen states 1–7 · normal / fold / fold+code / world / world+code / master / master+score',key:'Ctrl ⇧ Z',run:toggleInfo},
+    ...['normal editor','FOLD full screen','FOLD + code','WORLD full screen','WORLD + code','WORLD MASTER','WORLD MASTER + SCORE'].map((name,i)=>({name:`View ${i+1} · ${name}`,key:`Ctrl ${i+1}`,run:()=>setZen(i)})),
     {name:'Toggle fullscreen',key:'Ctrl F',run:()=>void toggleFullscreen()},
     {name:'Focus editor',key:'⌘ ⇧ F',run:()=>workspace?.focus()},
     {name:'Help for command under cursor',key:'Ctrl H',run:openContextHelp},
@@ -277,8 +278,8 @@
   $effect(()=>{if((session.score.visual?.length||hasHydraDirector(session.score))&&!session.score.diagnostics.length&&visualDocument!==session.activeDocumentId){visualDocument=session.activeDocumentId;workspace?.open('world');}});
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
-  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden])')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
-  function toggleInfo(){setZen(((session.zenPhase??0)+1)%5);}
+  function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===6)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-score .score-scroll')?.focus());else if(phase>=3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden]):not(.hide)')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
+  function toggleInfo(){setZen(((session.zenPhase??0)+1)%7);}
   async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{session.message='Fullscreen is unavailable in this browser window.';}}
   function save(){download(session.fileName,session.source,'text/plain');session.message='Score downloaded';}
   function togglePalette(){palette=!palette;query='';if(!libraryPinned)library=false;}
@@ -290,7 +291,7 @@
     if(mod&&['p','k'].includes(e.key.toLowerCase())){e.preventDefault();togglePalette();}
     else if(mod&&e.key==='.'){e.preventDefault();stop();}
     else if(mod&&e.key==='Enter'&&!e.altKey){e.preventDefault();void play();}
-    // Ctrl+1…5 are the five view states (handled earlier, before the editor); pods open with Alt+1…6 (Cmd+1…6 where the browser lets it).
+    // Ctrl+1…7 select view states; pods open with Alt+1…6 (Cmd+1…6 where the browser lets it).
     else if((e.metaKey&&!e.ctrlKey||e.altKey&&!e.ctrlKey&&!e.metaKey)&&!e.shiftKey&&/^Digit[1-6]$/.test(e.code)){e.preventDefault();workspace?.open(podActions[Number(e.code.slice(5))-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();save();}
@@ -319,8 +320,8 @@
       if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='h'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)openContextHelp();return;}
       const emptyMode=emptyEditorShortcut(e);
       if(emptyMode){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;workspace?.openEmptyEditor(emptyMode);}return;}
-      // Ctrl+1…5 (and Ctrl+Shift+1…5): the five view states directly (1 normal · 2 FOLD · 3 FOLD+code · 4 WORLD · 5 WORLD+code).
-      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&/^Digit[1-5]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setZen(Number(e.code.slice(5))-1);return;}
+      // Ctrl+1…7 (also with Shift): normal, FOLD, FOLD+code, WORLD, WORLD+code, MASTER, MASTER+SCORE.
+      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&/^Digit[1-7]$/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setZen(Number(e.code.slice(5))-1);return;}
       if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.shiftKey&&(e.code==='KeyZ'||e.key.toLowerCase()==='z')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;toggleInfo();}return;}
       const mixAction=mixerShortcut(e);
       if(mixAction){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){palette=false;if(mixAction==='mixer')toggleMixer();else toggleInfo();}return;}
@@ -381,7 +382,7 @@
 <svelte:window onkeydown={keydown}/>
 <div class="app-shell" class:embed-mode={embed.enabled} class:visuals-only={session.infoHidden} data-zen={session.zenPhase||undefined}>
   {#if session.zenPhase===2||session.zenPhase===4}<button type="button" class="zen-update" class:pending={session.pendingHotEdit} onclick={cycleUpdateMode} aria-label={`Update mode: ${session.updateMode}`} title={UPDATE_INFO[session.updateMode].title}>U{UPDATE_INFO[session.updateMode].mark.toLowerCase()}</button>{/if}
-  {#if session.zenPhase}<button type="button" class="zen-exit" onclick={()=>setZen(0)} style="position:fixed;right:10px;bottom:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase+1}/5 · Esc</button>{/if}
+  {#if session.zenPhase}<button type="button" class="zen-exit" onclick={()=>setZen(0)} style="position:fixed;right:10px;top:10px;z-index:50;background:#0d1613;color:#9edbd8;border:1px solid #2d3e33;border-radius:3px;padding:4px 8px;font:10px var(--mono);cursor:pointer" title="Leave zen">ZEN {session.zenPhase+1}/7 · Esc</button>{/if}
   <header class="masthead">
     <div class="brand" title="synthetic Notation"><span class="brand-mark">sy<span>N</span>o</span></div>
     <EnvelopeMini/>
@@ -391,7 +392,7 @@
     </div>
     <div class="transport">
       {#if headerScore.midiChannels?.length || midiLed.active}<span class="midi-led-slot" role="status" aria-label={midiLed.text} title={midiLed.text}><span class="midi-led" class:active={midiLed.active} aria-hidden="true"></span></span>{/if}
-      <button class:running={session.playing} class="play-button" onclick={()=>{if(session.playing)stop();else void play();}} title="Play / apply: Cmd/Ctrl+Enter · Stop: Cmd/Ctrl+." aria-label={session.playing?'Stop playback':'Play score'}>{#if session.playing}<Square size={14} fill="currentColor"/>{:else}<Play size={15} fill="currentColor"/>{/if}</button>
+      <button class:running={session.playing} class="play-button" onclick={()=>{if(session.playing)stop();else void play();}} title="Play / apply: Cmd/Ctrl+Enter · Stop: Cmd/Ctrl+." aria-label={session.playing?'Stop playback':'Play score'}>{#if session.playing}<Square size={14} fill="currentColor"/>{:else}<Play size={15} fill="currentColor"/>{/if}{#if session.busy>0}<span class="busy-wheel" role="status" aria-label={`Preparing · ${session.message}`} title={session.message}></span>{/if}</button>
       <button class="icon-button" class:enabled={loopEnabled} aria-pressed={loopEnabled} onclick={toggleLoop} title="Loop score (Cmd+L)" aria-label="Loop score"><Repeat2 size={17}/></button>
       <span class="timecode" title={directing?'x& performance time (each scene is one loop)':undefined}>{Math.floor(shownTime/60).toString().padStart(2,'0')}:{(shownTime%60).toFixed(1).padStart(4,'0')}</span>
       {#if headerTempo!==undefined}<span class="tempo-readout" title="Written tempo · !b" aria-label="Tempo">{headerTempo}<small>BPM</small></span>{/if}
@@ -411,7 +412,8 @@
       </div>
       <div class="ribbon-bottom"><button class="ribbon-button" onclick={()=>workspace?.focus()} title="Focus editor (Cmd+Shift+F)" aria-label="Focus editor"><Focus size={19}/></button><button class="ribbon-button" onclick={togglePalette} title="Commands (Cmd+P)" aria-label="Commands"><Command size={18}/></button><button class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,'help')} ondragend={endPodDrag} onclick={()=>togglePod('help')} title="Language & shortcuts · drag to dock" aria-label="Language and shortcuts"><CircleHelp size={19}/></button></div>
     </nav>
-    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase===3||session.zenPhase===4}<div class="zen-world"><WorldStage/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
+    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase>=3}<div class="zen-world"><WorldStage visualMode={session.zenPhase>=5?'flat':'dome'} presentation={session.zenPhase>=5}/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
+      {#if session.zenPhase===6}<div class="zen-score" aria-label="Score over WORLD master"><Score overlay/></div>{/if}
       {#if session.infoHidden}<button type="button" class="scene-orbit-zone interactive" use:orbitDrag tabindex="0" aria-label="Orbit the biological growth view" title="Drag to orbit · pinch to zoom · Shift+drag to pan"></button>{/if}
       {#if embed.enabled&&embedReady}
         {#if embed.code}<pre class="embed-code" aria-label="Embedded score code">{session.source}</pre>{/if}

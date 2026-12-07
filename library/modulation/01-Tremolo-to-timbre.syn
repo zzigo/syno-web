@@ -1,0 +1,19 @@
+# TREMOLO TO TIMBRE — `:` after v moves the volume with a signal.
+# v3:s4i2 · centre 3, depth 2: v swings between 1 and 5, four times per second.
+# Without i the depth equals the centre: full amplitude modulation.
+# A sine over 20 Hz no longer sounds as a pulse but as sidebands (Roads, Microsound;
+# The SuperCollider Book, ch. 16): s100v:s300 adds 200 and 400 Hz to the 100 Hz carrier.
+!t[Tremolo to timbre]
+;<tremolo>
+s220v3:s4i2'4e0
+;<full depth>
+s220v:s4'4e0
+;<the threshold>
+# the rate climbs from 0.5 to 60 Hz: pulse, flutter, roughness, then a new pitch
+s220v3:s0.5^60'14i3'14e0
+;<sidebands>
+s100v:s300'3e0
+s100v'3e0
+;<square gate>
+# a square modulator is an on/off gate; a sawtooth a ramp of accents
+s330v3:q6'3e0 s330v3:a6'3e0

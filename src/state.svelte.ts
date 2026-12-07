@@ -16,6 +16,7 @@ import { compile } from './core/parser';
 import { musicalCanonical, setViewMessage, type VisualMode } from './core/visualization';
 import { presets } from './core/presets';
 import type { CompiledScore,NoteEvent } from './core/types';
+import {eventUsesInput} from './audio/param-mod';
 function savedSource() { const fallback=()=> (presets.find(p=>p.file==='G-phyllotaxis.syn')??presets[0]).code;if(embedded)return fallback();try {let source=localStorage.getItem('syno.lab.source');if(source&&localStorage.getItem('syno.lab.grammar')!=='2'){source=migrateRandomRanges(source);localStorage.setItem('syno.lab.source',source);localStorage.setItem('syno.lab.grammar','2');}localStorage.setItem('syno.lab.grammar','2');return source||fallback();} catch { return fallback(); } }
 let editorUpdateTimer:ReturnType<typeof setTimeout>|undefined;
 function cancelEditorTimer(){clearTimeout(editorUpdateTimer);editorUpdateTimer=undefined;}
@@ -23,6 +24,8 @@ const initialFiles=embedded||typeof localStorage==='undefined'?[]:readEditorFile
 const initialFile=initialFiles.find(f=>{try{return f.id===localStorage.getItem('syno.lab.activeFile');}catch{return false;}});
 const initialSource=initialFile?.source??savedSource();
 export const session = $state({
+  /** Running preparations: voices, samples, stretches, renders. Drives the wheel by Play. */
+  busy:0,
   editorFiles:initialFiles as EditorFile[],activeDocumentId:initialFile?.id??'editor',fileName:initialFile?.name??'score.syn',playbackDocumentId:'editor',playbackFileName:'score.syn',playbackScore:undefined as CompiledScore|undefined,selectedSection:-1,pendingSection:undefined as string|undefined,
   contextCommand:undefined as ContextCommand|undefined,helpFocus:undefined as {section:string;request:number}|undefined,
   followTime:false,performanceMode:false,performanceAnchor:0,performancePulse:-1,
@@ -48,6 +51,9 @@ export const session = $state({
 });
 export const engine = new AudioEngine();
 engine.onVoiceStatus=message=>session.message=message;
+engine.onBusy=count=>session.busy=count;
+/** Show the busy wheel while any long preparation runs, including renders made by other engines. */
+export const trackBusy=<T>(work:Promise<T>)=>engine.track(work);
 export function updateSource(source: string) {
   cancelEditorTimer();
   const previous=session.score,next=compile(source,session.seed,0,0,true);
@@ -86,7 +92,7 @@ export async function play(source?: string, offset=0, scope:'line'|'selection'='
 export async function applyHotEdit(){
  const next=session.score;if(next.diagnostics.length)return;
  session.visualization=next.visualization;
- if(engine.running){engine.hotEditSeconds=session.hotEditSeconds;const applied=await engine.hotUpdate(next);session.playbackOwner='editor';if(applied){session.pendingHotEdit=false;session.applied=engine.currentScore??next;session.playbackScore=next;session.dirty=false;session.message=`Hot edit · ${session.hotEditSeconds}s glide`;}else if(engine.queuedScore){session.pendingHotEdit=true;session.dirty=true;session.message=next.events.some(e=>e.inputChannel)&&!engine.inputReady?'Press Play to enable microphone input':session.loop?'Edit queued · next loop':'Edit queued · next Play (Loop is off)';}}
+ if(engine.running){engine.hotEditSeconds=session.hotEditSeconds;const applied=await engine.hotUpdate(next);session.playbackOwner='editor';if(applied){session.pendingHotEdit=false;session.applied=engine.currentScore??next;session.playbackScore=next;session.dirty=false;session.message=`Hot edit · ${session.hotEditSeconds}s glide`;}else if(engine.queuedScore){session.pendingHotEdit=true;session.dirty=true;session.message=next.events.some(eventUsesInput)&&!engine.inputReady?'Press Play to enable microphone input':session.loop?'Edit queued · next loop':'Edit queued · next Play (Loop is off)';}}
 }
 
 export function togglePerformance(){session.performanceMode=!session.performanceMode;session.message=session.performanceMode?"PLAY · Q/A … [/' control values from the cursor":'EDIT · text keyboard restored';if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:performance-toggle'));}

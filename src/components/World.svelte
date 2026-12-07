@@ -2,6 +2,7 @@
   import {hasHydraDirector} from '../core/hydra-scenes';
   import VisualSurface from './VisualSurface.svelte';
   import type {CompiledScore} from '../core/types';
+  let {visualMode='dome',presentation=false}:{visualMode?:'flat'|'dome';presentation?:boolean}=$props();
   import {onMount,untrack} from 'svelte';
   import {session,replaceSource,updateSource,engine} from '../state.svelte';
   import {WORLD_EXAMPLE,type World} from '../packages/world/model';
@@ -212,7 +213,7 @@
 <div class="world" bind:this={viewport} data-renderer={canvasMode?'canvas':'three'}>
   <canvas hidden={visualActive||!canvasMode} data-renderer="canvas" bind:this={canvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
   <canvas hidden={visualActive||canvasMode} data-renderer="three" bind:this={webglCanvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
-  {#if visualActive&&visualScore}<VisualSurface score={visualScore}/>{/if}
+  {#if visualActive&&visualScore}<VisualSurface score={visualScore} viewMode={visualMode} {presentation}/>{/if}
   {#if visualScore&&world}<button class="source-toggle" onclick={()=>showVisual=!showVisual}>{visualActive?'Scene':'Visual'}</button>{/if}
   {#if !visualActive&&!canvasMode&&world}<span class="crosshair" aria-hidden="true"></span>{/if}
   {#if !visualActive&&world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>

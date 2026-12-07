@@ -1,0 +1,18 @@
+# THE GABOR GRAIN — duration counted in periods, and four windows.
+# 'o20 makes a gate last twenty periods of its own frequency (Gabor; The SuperCollider
+# Book, ch. 16, fig. 16.1). Twenty periods still sound as a pitch; two sound as a
+# coloured click: the pitch needs time to exist.
+# e takes a window instead of four ADSR digits: eG gauss, eH hann, eX expodec
+# (sharp attack, long decay), eR rexpodec (the reverse). They work on any sound.
+!t[The Gabor grain]
+;<twenty periods>
+s440'o20eG 0.5s440'o20eG 1s440'o20eG
+;<two periods>
+s440'o2eG 0.5s440'o2eG 1s440'o2eG
+;<the threshold>
+# 40, 20, 10, 5, 2 periods: listen for the moment the pitch dissolves
+s880'o40eG 0.4s880'o20eG 0.8s880'o10eG 1.2s880'o5eG 1.6s880'o2eG
+;<four windows on one second>
+s330'1eG 1.2s330'1eH 2.4s330'1eX 3.6s330'1eR
+;<four windows on one grain>
+s1320'o30eG 0.3s1320'o30eH 0.6s1320'o30eX 0.9s1320'o30eR

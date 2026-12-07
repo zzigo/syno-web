@@ -1,0 +1,15 @@
+# GRAIN MATTER — FM grains, noise grains, and clouds moved by other signals.
+# The grain body takes one FM modulator; noise grains are n1 white, n2 pink, n3 brown.
+!t[Grain matter]
+;<FM grains>
+M?30(s?[200:800]:s110i4'0.12eH)'6v3r3
+;<rain>
+M?300(n1'0.006eX)'6v2f6r4
+;<sand>
+M?900(n2'0.002eG)'6v2f4>9
+;<a breathing cloud>
+# the cloud's volume trembles at 0.5 Hz and its filter jumps on a held clock
+M?150(t?[300:1500]'o10eG)'10v3:s0.5i2f5:n1:q3i2r3
+;<a cloud reading a voice>
+# a slow bass voice opens and closes the cloud's filter
+bass=(a55v2'10e0) bass M?200(s?[600:3000]'o8eG)'10v2f4:bass,3r3

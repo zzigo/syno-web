@@ -61,7 +61,7 @@
   let zenBusy=false;
   let zenGroups:HTMLElement[]=[];
   const zenForget=()=>{for(const element of zenGroups)element.classList.remove('zen-none','zen-full','zen-code');zenGroups=[];};
-  /** Zen states: 1 normal · 2 FOLD alone · 3 code over the FOLD · 4 WORLD alone · 5 code over the WORLD.
+  /** Zen states: 1 normal · 2 FOLD · 3 FOLD+code · 4 WORLD · 5 WORLD+code · 6 MASTER · 7 MASTER+SCORE.
    *  The app chrome hides (App's data-zen); WORLD draws in its own full-screen stage (App), so it does not
    *  matter where its pod is docked; the editor group is lifted over everything, transparent. */
   export function zen(phase:number){

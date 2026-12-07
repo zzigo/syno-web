@@ -37,7 +37,7 @@ export function midiFieldValue(field: MidiFieldName, note: number, velocity: num
   if (field === 'N') return NORM_NOTE(note);
   if (field === 'v') return NORM_VELOCITY(velocity);
   if (field === 'V') return RAW_VELOCITY(velocity);
-  if (field === 'g') return 1; // held gate is note-off; the template duration is one second
+  if (field === 'g') return 60; // held gate: the voice sustains until note-off (at most a minute), then releases
   if (field === 'c') return channel;
   if (field === 'b') return state.bend / 8192;
   if (field === 'B') return state.bend;

@@ -1,0 +1,46 @@
+# WHITE BELT · a piano of sound
+# syNo is played like an instrument. Put the cursor on a line and press
+# alt+enter (or ctrl+alt+enter): that line sounds. Select several lines to play
+# them together. cmd+enter plays the whole page, one section after another;
+# cmd+. stops. No setup, no imports, no instrument to declare: a letter sounds.
+!t[White belt · a piano of sound]
+;<the c4 of syNo>
+# One letter is a whole instrument: a sine at 440 Hz, average volume, one second.
+s
+;<a number is a pitch>
+s100
+;<letters are knobs>
+# v is volume (0–9), p is pan (−1 left … 1 right): 300 Hz, soft, left speaker.
+s300v.1p-1
+;<a number before is time>
+# The 1 in front delays it: the same sound, one second later.
+1s300v.1p-1
+;<chance>
+# ? draws a frequency, here at second 2. The draw is seeded: same score, same tone,
+# until you change the seed. Chance in syNo is written, not improvised.
+2s?
+;<an echo>
+# d is a delay: one repetition every second.
+s?d1
+;<a line in time>
+# > draws a path across the sound: the echo fades out.
+s?d1v1>0
+;<ping-pong>
+# Paths go anywhere: the echo shortens from 1 to 0.1 s while the sound
+# travels centre → right → centre.
+s?d1>.1p0>1>0
+;<five colours>
+# s sine, t triangle, a saw, q square, n2 pink noise. A space means together.
+s220 t220 a220 q220 n2
+;<duration and shape>
+# ' is duration. e0254 writes an envelope in four digits: attack, decay,
+# sustain, release.
+s220'4e0254
+;<glissando>
+s220>880'4
+;<filter and room>
+# f opens a filter from dark (0) to bright (9); r places it in a room.
+a110f2>9'4r5
+;<a melody>
+# Brackets are a sequence; :n8 gives every cell an eighth note at 120 bpm.
+s[220 275 330 440 330 275]:n8

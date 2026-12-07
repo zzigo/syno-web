@@ -1,6 +1,6 @@
 <script lang="ts">
  import {onMount} from 'svelte';
- import {session} from '../state.svelte';
+ import {session,trackBusy} from '../state.svelte';
  import {compile} from '../core/parser';
  import {sectionScore} from '../core/sections';
  import {AudioEngine} from '../audio/engine';
@@ -16,7 +16,7 @@
   if(score.diagnostics.length){status=score.diagnostics[0].message;return;}
   const spatial=output==='spatial',type=format;controller=new AbortController();const current=controller;busy=true;status='Preparing audio…';
   try {
-   const {buffer,tailSeconds}=await new AudioEngine().render(score,spatial,volume,message=>{if(!current.signal.aborted)status=message;});
+   const {buffer,tailSeconds}=await trackBusy(new AudioEngine().render(score,spatial,volume,message=>{if(!current.signal.aborted)status=message;}));
    if(current.signal.aborted)return;
    const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>new Float32Array(buffer.getChannelData(i))),protection=protectPeak(channels);
    status='Encoding…';await new Promise(resolve=>setTimeout(resolve,0));

@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 export async function withBrowser(run,{watch=false}={}){
  const root=fileURLToPath(new URL('../../',import.meta.url));
  // A render must retain its loaded modules while builds or other sessions edit files.
- const server=await createServer({root,server:{host:'127.0.0.1',port:0,strictPort:false,watch:watch?{}:null},logLevel:'error'});
+ const server=await createServer({root,server:{host:'127.0.0.1',port:0,strictPort:false,watch:watch?{}:null,hmr:watch},logLevel:'error'});
  const profile=await mkdtemp(join(tmpdir(),'syno-dome-'));let child,ws;
  try{
   await server.listen();const address=server.httpServer.address();const url=`http://127.0.0.1:${address.port}/fulldome.html`;

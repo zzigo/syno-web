@@ -1,0 +1,14 @@
+# SIMULATION 06 — wind around a corner
+# A band-passed noise body supplies the moving air, a high-passed layer adds
+# the thin edge of the gust, and sparse low sine thumps suggest pressure on a
+# structure. The filter follows a slow contour; the thumps draw new positions.
+# Loop OFF.
+!b66
+;wind
+gustf=[0:250 0.3:900 0.6:450 1:1200]
+n1'16v1.2fb[gustf]e0345r4
+n1'16v0.55fh7000e0245r3
+
+# gust accents
+thump=s?[40:90]'?[0.08:0.3]v?[1:2.5]e0131r3p?
+0.8thump 2.1thump 3.6thump 5.4thump 7.3thump 9.5thump 11.9thump 14.4thump
