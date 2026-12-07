@@ -688,7 +688,23 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   for(const match of source.matchAll(/'o((?:\d+(?:\.\d*)?|\.\d+))/g)){const at=match.index!+2;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+match[1].length,cls:'syno-number'});}
   // v:i1 · f5:i1,2 — an input after a control's colon is a source atom, not the FM index i.
   for(const match of source.matchAll(/[vpfdr][hb]?[-\d.>^']*:(i)(?=[1-8])/g)){const at=match.index!+match[0].length-1;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+1,cls:'syno-atom'});}
-  const customSpans = [...[...seqSpans.filter(span=>!resonatorRanges.some(r=>span.from>=r.from&&span.to<=r.to)), ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
+  // Named Forms: `child = base[f6 r2]` — the bracket body is a suffix, so its
+  // letters are modifiers and its values are numbers, not a sequence or a name.
+  const formSpans: SyntaxSpan[] = [], formBodies: {from:number;to:number}[] = [];
+  for (const m of source.matchAll(/(?:^|[\n;])[ \t]*[a-z_][A-Za-z_]+[ \t]*=[ \t]*[a-z_][A-Za-z_]+[ \t]*\[([^\]\n]*)\]/g)) {
+    const open = m.index! + m[0].lastIndexOf('['), close = open + 1 + m[1].length;
+    formBodies.push({from:open,to:close+1});
+    formSpans.push({from:open,to:open+1,cls:'syno-punctuation'});
+    for (const t of m[1].matchAll(/@[A-Za-z_][A-Za-z0-9_]*|'|[A-Za-z]|\d+(?:\.\d*)?|\.\d+|[><^%]|\s+/g)) {
+      const text=t[0], from=open+1+t.index!;
+      if (/^\s+$/.test(text)) continue;
+      const cls = text[0] === '@' ? 'syno-variable' : text === 'v' ? 'syno-intensity' : /^[A-Za-z]$/.test(text) ? 'syno-modifier' : /^[\d.]/.test(text) ? 'syno-number' : 'syno-punctuation';
+      formSpans.push({from,to:from+text.length,cls});
+    }
+    formSpans.push({from:close,to:close+1,cls:'syno-punctuation'});
+  }
+  const outsideForms = (span:SyntaxSpan) => !formBodies.some(r => span.from >= r.from && span.to <= r.to);
+  const customSpans = [...[...seqSpans.filter(span=>!resonatorRanges.some(r=>span.from>=r.from&&span.to<=r.to)&&outsideForms(span)), ...articSpans.filter(outsideForms), ...expressionSpans.filter(outsideForms), ...formSpans, ...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
