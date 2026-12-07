@@ -272,6 +272,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['advanced/12-Inversion.syn','Inversion · one gesture on any structure','! flips polarity of a sound, sample, cloud, group or named call; two inversions restore'],
  ['advanced/13-Forms.syn','Forms · inheritance with slot overrides','child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias'],
  ['advanced/14-Form-family.syn','Form family · one phrase, five preparations','one phrase inherited by forms with filter, space, gate and pan overrides; t7/t12 transpose the family, then one form grows into a lineage'],
+ ['advanced/15-Form-instrument.syn','Form instrument · a parameterized voice','base=s*\'*; bright=base[f7] plays bright220,0.5 at any pitch and gate; t composes'],
  ['advanced/05-Convolution.syn','Convolution · the colon mirror','s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM'],
  ['advanced/06-Filters.syn','Filters · f / fh / fb + vowels','low/high/band-pass, 0..9 or Hz, sequenceable / f[a e i o u] formant filter'],
  ['advanced/07-Feedback-PM.syn','z · pulse PM and x · distortion','the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet'],

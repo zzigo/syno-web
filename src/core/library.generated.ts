@@ -2863,6 +2863,13 @@ export const libraryStudies = [
     "category": "Advanced processing"
   },
   {
+    "name": "Form instrument · a parameterized voice",
+    "detail": "base=s*'*; bright=base[f7] plays bright220,0.5 at any pitch and gate; t composes",
+    "file": "advanced/15-Form-instrument.syn",
+    "code": "# FORM INSTRUMENT — a parameterized voice becomes a Form. The child inherits the\n# parameters and the identity; each call supplies pitch and gate, and t transposes.\n# bright220,0.5 is the bright form at 220 Hz for half a second.\n!t[Form instrument]\n!vc\nbase=s*'*f2r3e0133\nbright=base[f7 r1 p-0.7]\ndark=base[f1 r6 d0.25 p0.7]\nfifth=bright[t7]\n;calls\n0bright220,0.5\n0.6bright330,0.25\n1.0dark165,1.2\n2.2fifth220,0.5\n;line\n0bright110,0.4\n0.25dark220,0.4\n0.5bright440,0.2\n0.75fifth330,0.4\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Forms · inheritance with slot overrides",
     "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
     "file": "advanced/13-Forms.syn",

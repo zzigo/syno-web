@@ -493,9 +493,12 @@ unlisted slot is inherited and a listed one is defined. A form also transposes
 the whole phrase with `t`: `fifth=base[t7]`, `low=base[t-5]`, `micro=base[t0.5]`;
 the carrier and its FM modulators move together. This is the first
 definition-level Form: base and child are still separate names, and the base
-must be defined first and take no arguments in this slice. Tests:
-`tests/forms.test.ts`; studies: Advanced processing → `13-Forms` (simple) and
-`14-Form-family` (a five-form canon and a lineage).
+must be defined first. Parameters pass through the form: `base=s*'*f2r3`,
+`bright=base[f7]`, then `bright220,0.5` is the bright identity at 220 Hz for half
+a second; defaults on the base are inherited, and `t` composes with the call.
+Tests: `tests/forms.test.ts`; studies: Advanced processing → `13-Forms`
+(simple), `14-Form-family` (a five-form canon and a lineage) and
+`15-Form-instrument` (a parameterized form played as an instrument).
 
 ### 6.4 Perceptual selection
 

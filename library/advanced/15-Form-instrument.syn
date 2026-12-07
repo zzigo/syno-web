@@ -1,0 +1,19 @@
+# FORM INSTRUMENT — a parameterized voice becomes a Form. The child inherits the
+# parameters and the identity; each call supplies pitch and gate, and t transposes.
+# bright220,0.5 is the bright form at 220 Hz for half a second.
+!t[Form instrument]
+!vc
+base=s*'*f2r3e0133
+bright=base[f7 r1 p-0.7]
+dark=base[f1 r6 d0.25 p0.7]
+fifth=bright[t7]
+;calls
+0bright220,0.5
+0.6bright330,0.25
+1.0dark165,1.2
+2.2fifth220,0.5
+;line
+0bright110,0.4
+0.25dark220,0.4
+0.5bright440,0.2
+0.75fifth330,0.4

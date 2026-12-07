@@ -332,7 +332,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting;modAst?:ModLinkAst;resonatorAst?:ResonatorAst})[];volume?:Setting;duration?:number}
   | {kind:'feedback';camMods?:CamMod[];nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
   | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; row?:number[]; control?:ControlExpr; points?:{t:number;v:number}[]; scalar?:ScalarDef }
-  | { kind: 'call'; name: string; args: (number|undefined)[];offset?:number; suffix?:CallSuffix; invert?:boolean; scoreMark?:boolean }
+  | { kind: 'call'; name: string; args: (number|undefined)[];offset?:number; suffix?:CallSuffix; invert?:boolean; scoreMark?:boolean; forwardArgs?:boolean }
   | { kind: 'control'; operator: string; value?: number; boids?: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number;sepR?:number;aliR?:number;cohR?:number;fov?:number;vmin?:number;force?:number;drag?:number;target?:number;obstacle?:number;wander?:number} }
 );
 /** `!` on a structure: toggle polarity on every sound inside, recursing through groups and calls. */
@@ -376,6 +376,7 @@ class Reader {
   aliases = new Map<string, string>();
   scalars = new Map<string,ScalarDef>();
   paramDefaults:(number|undefined)[]=[];
+  definitionParams=new Map<string,{parameters:number;defaults:(number|undefined)[]}>();
   sampleDefs = new Map<string, string[]>();
   constructor(private text: string, public trace?: CompileTrace) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
@@ -2144,7 +2145,9 @@ class Reader {
                 if(!suffix||reader.p!==compact.length)this.error('Form overrides use modifiers: child = base[f6 r2 d0.2].');
               }
               this.p=close+1;
-              nodes.push({kind:'definition',from,to:this.p,name,nodes:[{kind:'call',name:baseName,args:[],...(suffix?{suffix}:{}),from:open,to:this.p}],parameters:0});
+              const baseInfo=this.definitionParams.get(baseName);
+              nodes.push({kind:'definition',from,to:this.p,name,nodes:[{kind:'call',name:baseName,args:[],forwardArgs:true,...(suffix?{suffix}:{}),from:open,to:this.p}],parameters:baseInfo?.parameters??0,defaults:baseInfo?.defaults});
+              this.definitionParams.set(name,{parameters:baseInfo?.parameters??0,defaults:baseInfo?.defaults??[]});
               this.spaces();continue;
             }
             if(/^\[=/.test(this.text.slice(this.p))){const control=this.controlBracket(true);this.controlNames.add(name);nodes.push({kind:'definition',from,to:this.p,name,nodes:[],parameters:0,control});this.spaces();continue;}
@@ -2180,6 +2183,7 @@ class Reader {
             }
             const parameters = this.parameter; const defaults = this.paramDefaults; this.parameter = before;
             nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters, defaults, collection });
+            this.definitionParams.set(name,{parameters,defaults:[...defaults]});
           } else {
             const callMark=this.peek()==='_';
             if(callMark)this.p++;
@@ -3902,7 +3906,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if (n.args.length > def!.parameters) fail(n, `${n.name} takes ${def!.parameters} arguments; ${n.args.length} were written.`);
         const callArgs:number[]=[];
         for(let index=0;index<def!.parameters;index++){
-          const written=n.args[index];
+          const written=n.forwardArgs?args[index]:n.args[index];
           if(written!==undefined)callArgs.push(written);
           else if(def!.defaults?.[index]!==undefined)callArgs.push(def!.defaults[index]!);
           else fail(n,`${n.name} expects ${def!.parameters} arguments; argument ${index+1} has no default.`);

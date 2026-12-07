@@ -2498,6 +2498,12 @@
     "category": "Advanced processing"
   },
   {
+    "name": "Form instrument · a parameterized voice",
+    "detail": "base=s*'*; bright=base[f7] plays bright220,0.5 at any pitch and gate; t composes",
+    "file": "advanced/15-Form-instrument.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Forms · inheritance with slot overrides",
     "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
     "file": "advanced/13-Forms.syn",
