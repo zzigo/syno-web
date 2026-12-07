@@ -2,7 +2,7 @@
 
 72 seconds. One cell is exposed, grows into a swarm, returns as a family of forms
 and ends in the resonator. The cell is `s*'*:s*1i4f[a]j[…]`: a carrier with a
-1:1 FM modulator, a high-Q band-pass formant, a three-mode resonator, reverb and a slow
+1:1 FM modulator, a low-pass filter, a three-mode resonator, reverb and a slow
 envelope. Every later sound is that cell, inherited or prepared.
 
 - `0–8 s` · **cell**: 110 Hz, exposed, with its resonator.

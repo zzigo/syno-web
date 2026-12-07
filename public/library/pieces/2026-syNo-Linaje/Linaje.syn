@@ -2,7 +2,7 @@
 # forms and ends in the resonator. One timbre, inherited and transformed.
 !t[Linaje]
 !vc
-cell=s*'*:s*1i4fb700,9j[110 164.8:0.6:4 220:0.4:2],0.6r3v2e0255
+cell=s*'*:s*1i4f6j[110 164.8:0.6:4 220:0.4:2],0.6r3v3e0255
 bright=cell[f7 '6]
 dark=cell[f1 r5 d0.3 p0.7 '9]
 glass=cell[f5 d0.04 p-0.3 '4]
