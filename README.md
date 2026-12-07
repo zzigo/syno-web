@@ -93,6 +93,7 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `b` | Feedback band-pass center frequency, optionally paired. In a time token, beats; in `!b`, BPM. | `{n1}g1.1b145,620`; `'b2`; `!b100` |
 | `k` | Feedback saturation/drive. | `{n1}g1.1b220k4` |
 | `x` | Feedback cross-coupling. In a p vector, marks XYZ coordinates. | `{n1}g1.1x0.35`; `p[x 0 0 1]` |
+| `X` | Spectral STFT processor: freeze, blur, stack, morph, scatter (0–9 each). | `s220'4X9,4,2,1,3` |
 | `c` | At the start of a sound list, selects named chords and two-hand Alberti performance. Not a system message or a standalone sound. | `s[c c f g7 c]`; `se1322[c db g7/f]` |
 | `u` | Tuning: equal division, named scale, cents/ratios, or absolute frequency table. | `u31`; `uJMA`; `u[f 110 165 220]` |
 
@@ -2018,6 +2019,84 @@ q[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0
 # This is an original native study of the synthesis relationships, not a bit-exact port.
 q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-.6
 q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p.6
+</pre>
+
+</details>
+
+<details>
+<summary>Sources 13 · Timed comb</summary>
+
+<h3>13 · Timed comb</h3><p>Library → Modulation. Play the three sections with Loop off. Change only the decay after the comma. dc is an undamped, noninterpolating comb with no dry feed-through; d retains the existing mixed echo. Delay is 0.001–9 seconds; scalar decay is -60–60 seconds, default 1. A negative decay reverses feedback polarity and zero silences the return. Voices, named-call suffixes, conditional transformations and ordered plain buses accept dc. Put it on an outer plain bus when processing an explicit feedback circuit.</p><pre>!t[Timed comb · hear the returns]
+# 1. A short sine burst makes separate returns easy to hear.
+# 2. dc.2,1 has a 200 ms period and a one-second T60.
+# 3. The next section changes only T60; the final section reverses feedback polarity.
+# 4. dc has no dry path. Compare with ordinary d.2, which keeps the existing echo mix.
+# Explicit waits let each return decay before the next example.
+;&lt;Short return&gt;
+s440'0.03e0v3dc.2,1
+;1.3
+;&lt;Long return&gt;
+s440'0.03e0v3dc.2,3
+;3.3
+;&lt;Alternating polarity&gt;
+s440'0.03e0v3dc.2,-1
+;1.3
+</pre>
+
+</details>
+
+<details>
+<summary>Sources 14 · Exponential pitch</summary>
+
+<h3>14 · Exponential pitch</h3><p>Library → Modulation. o:source adds sample-rate exponential pitch modulation to a plain s/t/a/q carrier. Each source contributes its signal times its written depth in semitones; the default depth is one semitone. Up to eight independent sources sum before conversion: frequency = nominal frequency × 2^(sum/12). Inputs, named voice taps, noise, periodic sources and audio formulas reuse the existing colon-source grammar. A named voice tap retains its one-block delay. This is distinct from ordinary linear FM after the carrier colon and from numeric o, which sets frequency. Samples, lyrics, cloud grains and native v[] are outside this pitch-source route.</p><pre>!t[Exponential pitch · semitone sources]
+# 1. o: moves frequency exponentially; i is depth in semitones, default 1.
+# 2. Two independent o: sources add their pitch offsets.
+# 3. The formula version is another sample-rate source, not a 100 Hz control curve.
+# 4. Ordinary s220:s55 remains linear FM; s110o220 still sets frequency to 220 Hz.
+;&lt;One slow source&gt;
+s220o:s.2i12'5v2e0
+;&lt;Two sources&gt;
+s220o:s.2i12o:s2i3'5v2e0
+;&lt;Formula source&gt;
+s220o:[=12*sin(tau*.2*$t)+3*sin(tau*2*$t)],1'5v2e0
+</pre>
+
+</details>
+
+<details>
+<summary>Sources 15 · Bubble motion</summary>
+
+<h3>15 · Bubble motion</h3><p>Library → Modulation. Begin with the exponential-pitch lesson, then add the two faster trajectories. Both slow oscillators are duplicated with the same deterministic start time. Compare the different fast rates in the left and right channels. The bus applies the comb after panning, preserving separate channel histories. Native oscillator antialiasing, gain and phase conventions remain those of syNo; this is not a bit-identical SAPF render. The final written wait preserves the return tail within fixed-duration audiovisual exports.</p><pre>!t[Bubble motion · two exponential trajectories]
+# 1. Both carriers start at 880 Hz, MIDI note 81.
+# 2. A shared .4 Hz saw trajectory covers two octaves either side of the centre.
+# 3. Independent 8 / 7.23 Hz saw trajectories add three semitones of motion.
+# 4. The final bus has a 200 ms undamped comb, T60 four seconds, no dry signal.
+# Native oscillators, levels and phase conventions remain those of syNo.
+{
+ s880o:a.4i24o:a8i3'12v2e0p-1
+ s880o:a.4i24o:a7.23i3'12v2e0p1
+}dc.2,4
+# Keep the written transport open for the final comb tail, including dome exports.
+;4.2
+</pre>
+
+</details>
+
+<details>
+<summary>Sources 16 · Pulse, filter and comb</summary>
+
+<h3>16 · Pulse, filter and comb</h3><p>Library → Modulation. This completes the earlier pulse-filter study with dc.27,2. Keep the two twelve-second phrases continuous, then listen through the final written wait. Change the comb decay independently of the delay period. The pulse and filter retain their native syNo implementations and deterministic phases; no random initial phases are added. Export timing belongs to the written score, so retain the final wait when the full return tail matters.</p><pre>!t[Pulse, resonant filter and timed comb]
+!sc
+# 1. Each frequency lasts four seconds; !sc keeps oscillator and LFO phase running.
+# 2. The channels are separated by .5 Hz, with .2 Hz PWM from .01 to .99.
+# 3. The .14 Hz filter sweep covers about 100–6000 Hz with ordinary Q 10.
+# 4. dc.27,2 gives a 270 ms undamped comb return with T60 two seconds.
+# Phases are deterministic. PWM and filter use syNo's native implementations.
+{
+ q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-1
+ q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p1
+}dc.27,2
+;2.27
 </pre>
 
 </details>

@@ -456,7 +456,7 @@ export const helpSections: HelpSection[] = [
     "chapter": 7,
     "chapterTitle": "Timbre & effects",
     "title": "Distortion · x",
-    "html": "<h3>One letter, a whole waveshaper family</h3><pre>s220'2x6v4\ns220'2x6,2v3\nsoundA220x8,1\ns110'2x2&gt;8v4\na110'2x8,5v4\na110'2x8,5,8,6,4v4</pre><p><code>x</code> is the drive, 0–9, and an optional second number selects the curve: 0 soft (SuperCollider’s <code>x/(1+|x|)</code>), 1 tanh, 2 hard clip, 3 wavefold, 4 wrap, 5 amp, 6 fuzz, 7 octave. Omitted curve means 0. It sits between the source (or the convolution) and the amplitude envelope, with a makeup gain so the level stays comparable. It applies to sounds and to named calls, and accepts a ramp such as <code>x2&gt;8</code>. A per-cell list is rejected: articulate the cells when the drive must move.</p><p>Extended form <code>x&lt;drive&gt;,&lt;curve&gt;,&lt;tone&gt;,&lt;tight&gt;,&lt;bias&gt;,&lt;mix&gt;</code>, each 0–9. <b>tone</b> is a cabinet after the clipper: thump at 110 Hz, a mid scoop at 550 Hz, top roll-off from 1.8 to 9 kHz; 0 = no cabinet. <b>tight</b> high-passes before the clipper (20–900 Hz) so palm mutes and low riffs stay hard. <b>bias</b> shifts the operating point: asymmetric clipping, even harmonics. <b>mix</b> is dry/wet, 9 = all wet. Curve 5 is a stacked amp: mid push at 720 Hz, an asymmetric stage, then a tanh stage (defaults tone 5, tight 4, bias 2). Curve 6 is an asymmetric fuzz (bias 6), curve 7 a full-wave octave fuzz. Extended chains oversample 4×; curves 0–4 without the extra fields keep their original sound.</p><pre>!b96\ns220'2v4\n;0.1\ns220'2v4x6\n;0.1\ns220'2v4x6,2\n;0.1\na110'2v4x8,5,8,6,4</pre><p>Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong> compares the curves; <strong>22-mt · classic heavy metal solo</strong> runs its palm mutes, chords and lead through the amp and its dive through the fuzz.</p>"
+    "html": "<h3>One letter, a whole waveshaper family</h3><pre>s220'2x6v4\ns220'2x6,2v3\nsoundA220x8,1\ns110'2x2&gt;8v4\na110'2x8,5v4\na110'2x8,5,8,6,4v4</pre><p><code>x</code> is the drive, 0–9, and an optional second number selects the curve: 0 soft (SuperCollider’s <code>x/(1+|x|)</code>), 1 tanh, 2 hard clip, 3 wavefold, 4 wrap, 5 amp, 6 fuzz, 7 octave. Omitted curve means 0. It sits between the source (or the convolution) and the amplitude envelope, with a makeup gain so the level stays comparable. It applies to sounds and to named calls, and accepts a ramp such as <code>x2&gt;8</code>. A per-cell list is rejected: articulate the cells when the drive must move.</p><p>Extended form <code>x&lt;drive&gt;,&lt;curve&gt;,&lt;tone&gt;,&lt;tight&gt;,&lt;bias&gt;,&lt;mix&gt;</code>, each 0–9. <b>tone</b> is a cabinet after the clipper: thump at 110 Hz, a mid scoop at 550 Hz, top roll-off from 1.8 to 9 kHz; 0 = no cabinet. <b>tight</b> high-passes before the clipper (20–900 Hz) so palm mutes and low riffs stay hard. <b>bias</b> shifts the operating point: asymmetric clipping, even harmonics. <b>mix</b> is dry/wet, 9 = all wet. Curve 5 is a stacked amp: mid push at 720 Hz, an asymmetric stage, then a tanh stage (defaults tone 5, tight 4, bias 2). Curve 6 is an asymmetric fuzz (bias 6), curve 7 a full-wave octave fuzz. Extended chains oversample 4×; curves 0–4 without the extra fields keep their original sound.</p><pre>!b96\ns220'2v4\n;0.1\ns220'2v4x6\n;0.1\ns220'2v4x6,2\n;0.1\na110'2v4x8,5,8,6,4</pre><p>Library → Advanced processing → <strong>z · pulse PM and x · distortion</strong> compares the curves; <strong>22-mt · classic heavy metal solo</strong> runs its palm mutes, chords and lead through the amp and its dive through the fuzz.</p><h3>Spectral · X · freeze, blur, stack, morph, scatter</h3><pre>s220'4X9,4,2,1,3</pre><p><code>X</code> places a 1024-point STFT (hop 256, Hann analysis and synthesis, overlap-add) before the voice envelope. Five 0–9 amounts follow, in order: <b>freeze</b>, <b>blur</b>, <b>stack</b>, <b>morph</b>, <b>scatter</b>. Bare <code>X</code> freezes the first full spectrum; <code>X9,4</code> freezes and blurs; <code>X0</code> keeps the STFT but processes nothing. <b>freeze</b> holds magnitude and advances phase; <b>blur</b> smooths magnitude over frames; <b>stack</b> phase-locks the last 1–4 frames; <b>morph</b> smooths the spectral envelope; <b>scatter</b> randomizes bin phases for diffusion. It is a voice processor: no bus version, no second-spectrum morph target and no per-bin editing yet; amounts are static per event.</p>"
   },
   {
     "chapter": 7,
@@ -898,6 +898,76 @@ export const helpSections: HelpSection[] = [
     "chapterTitle": "Timbre & effects",
     "title": "PWM 12 · Pulse-filter study",
     "html": "<h3>12 · Pulse-filter study</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[Pulse-filter study]\n!sc\n# 1. Two continuous voices step every four seconds, separated by .5 Hz.\n# 2. Both share deterministic .2 Hz PWM and .14 Hz filter motion.\n# 3. In the perceptual f scale these centre/depth values give about 100–6000 Hz.\n# 4. The low-pass has Q 10. No comb or random initial phase is included.\n# This is an original native study of the synthesis relationships, not a bit-exact port.\nq[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-.6\nq[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p.6\n</pre>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Timbre & effects",
+    "domain": "Audio",
+    "title": "Sources 13 · Timed comb",
+    "html": "<h3>13 · Timed comb</h3><p>Library → Modulation. Play the three sections with Loop off. Change only the decay after the comma. dc is an undamped, noninterpolating comb with no dry feed-through; d retains the existing mixed echo. Delay is 0.001–9 seconds; scalar decay is -60–60 seconds, default 1. A negative decay reverses feedback polarity and zero silences the return. Voices, named-call suffixes, conditional transformations and ordered plain buses accept dc. Put it on an outer plain bus when processing an explicit feedback circuit.</p><pre>!t[Timed comb · hear the returns]\n# 1. A short sine burst makes separate returns easy to hear.\n# 2. dc.2,1 has a 200 ms period and a one-second T60.\n# 3. The next section changes only T60; the final section reverses feedback polarity.\n# 4. dc has no dry path. Compare with ordinary d.2, which keeps the existing echo mix.\n# Explicit waits let each return decay before the next example.\n;&lt;Short return&gt;\ns440'0.03e0v3dc.2,1\n;1.3\n;&lt;Long return&gt;\ns440'0.03e0v3dc.2,3\n;3.3\n;&lt;Alternating polarity&gt;\ns440'0.03e0v3dc.2,-1\n;1.3\n</pre>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Timbre & effects",
+    "domain": "Audio",
+    "title": "Sources 14 · Exponential pitch",
+    "html": "<h3>14 · Exponential pitch</h3><p>Library → Modulation. o:source adds sample-rate exponential pitch modulation to a plain s/t/a/q carrier. Each source contributes its signal times its written depth in semitones; the default depth is one semitone. Up to eight independent sources sum before conversion: frequency = nominal frequency × 2^(sum/12). Inputs, named voice taps, noise, periodic sources and audio formulas reuse the existing colon-source grammar. A named voice tap retains its one-block delay. This is distinct from ordinary linear FM after the carrier colon and from numeric o, which sets frequency. Samples, lyrics, cloud grains and native v[] are outside this pitch-source route.</p><pre>!t[Exponential pitch · semitone sources]\n# 1. o: moves frequency exponentially; i is depth in semitones, default 1.\n# 2. Two independent o: sources add their pitch offsets.\n# 3. The formula version is another sample-rate source, not a 100 Hz control curve.\n# 4. Ordinary s220:s55 remains linear FM; s110o220 still sets frequency to 220 Hz.\n;&lt;One slow source&gt;\ns220o:s.2i12'5v2e0\n;&lt;Two sources&gt;\ns220o:s.2i12o:s2i3'5v2e0\n;&lt;Formula source&gt;\ns220o:[=12*sin(tau*.2*$t)+3*sin(tau*2*$t)],1'5v2e0\n</pre>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Timbre & effects",
+    "domain": "Audio",
+    "title": "Sources 15 · Bubble motion",
+    "html": "<h3>15 · Bubble motion</h3><p>Library → Modulation. Begin with the exponential-pitch lesson, then add the two faster trajectories. Both slow oscillators are duplicated with the same deterministic start time. Compare the different fast rates in the left and right channels. The bus applies the comb after panning, preserving separate channel histories. Native oscillator antialiasing, gain and phase conventions remain those of syNo; this is not a bit-identical SAPF render. The final written wait preserves the return tail within fixed-duration audiovisual exports.</p><pre>!t[Bubble motion · two exponential trajectories]\n# 1. Both carriers start at 880 Hz, MIDI note 81.\n# 2. A shared .4 Hz saw trajectory covers two octaves either side of the centre.\n# 3. Independent 8 / 7.23 Hz saw trajectories add three semitones of motion.\n# 4. The final bus has a 200 ms undamped comb, T60 four seconds, no dry signal.\n# Native oscillators, levels and phase conventions remain those of syNo.\n{\n s880o:a.4i24o:a8i3'12v2e0p-1\n s880o:a.4i24o:a7.23i3'12v2e0p1\n}dc.2,4\n# Keep the written transport open for the final comb tail, including dome exports.\n;4.2\n</pre>"
+  },
+  {
+    "chapter": 7,
+    "chapterTitle": "Timbre & effects",
+    "domain": "Audio",
+    "title": "Sources 16 · Pulse, filter and comb",
+    "html": "<h3>16 · Pulse, filter and comb</h3><p>Library → Modulation. This completes the earlier pulse-filter study with dc.27,2. Keep the two twelve-second phrases continuous, then listen through the final written wait. Change the comb decay independently of the delay period. The pulse and filter retain their native syNo implementations and deterministic phases; no random initial phases are added. Export timing belongs to the written score, so retain the final wait when the full return tail matters.</p><pre>!t[Pulse, resonant filter and timed comb]\n!sc\n# 1. Each frequency lasts four seconds; !sc keeps oscillator and LFO phase running.\n# 2. The channels are separated by .5 Hz, with .2 Hz PWM from .01 to .99.\n# 3. The .14 Hz filter sweep covers about 100–6000 Hz with ordinary Q 10.\n# 4. dc.27,2 gives a 270 ms undamped comb return with T60 two seconds.\n# Phases are deterministic. PWM and filter use syNo's native implementations.\n{\n q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-1\n q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p1\n}dc.27,2\n;2.27\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 10 · Breathing symmetry",
+    "html": "<h3>10 · Breathing symmetry</h3><p>Library → Perception. Start with the six-point study. $t is global score time; &gt; still writes the radial and angular paths. Change only the function rate.</p><pre>!t[Perception · breathing symmetry]\nspk5.1\n# 1. One named function controls six points' intensity on the global score clock.\n# 2. Numeric &gt; paths still own radial motion and rotation over twenty seconds.\n# 3. Change the .1 Hz function rate, leaving the written &gt; paths untouched.\nbreath=[=.5+.5*sin(tau*.1*$t)]\nv[\n S6(R0&gt;360(p.025x.3&gt;.7&gt;.3v[=2+5*breath]'20))\n p.012v2'20\n]\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 11 · Phase functions",
+    "html": "<h3>11 · Phase functions</h3><p>Library → Perception. Field phase remains radians. $e is elapsed owner time, restarting with each field; bracketed names read functions declared before v[].</p><pre>!t[Perception · phase functions]\nspk5.1\n# 1. $e is elapsed time inside the field. Phase stays in radians.\n# 2. Each section changes which generator reads the temporal function.\n# 3. Compare carrier motion, modulator motion and opposite phase trajectories.\nphase=[=tau*.15*$e]\n;&lt;Carrier&gt;\nv[s12p[phase]:s3i3v4'6]\n;&lt;Modulator&gt;\nv[s12:s3p[phase]i3v4'6]\n;&lt;Relative&gt;\nv[s12p[phase]:s3p[=-phase]i3v4'6]\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 12 · Global and local clocks",
+    "html": "<h3>12 · Global and local clocks</h3><p>Library → Perception. Compare the inner global-clock bar with the outer elapsed-clock bar. Process clocks span all their children, including delayed onsets. Selected sections preserve the originally resolved trajectories.</p><pre>!t[Perception · global and local clocks]\nspk5.1\n# 1. Inner bar uses global $t; outer bar uses owner elapsed $e.\n# 2. Both turn at 60 degrees per second.\n# 3. In section Two the global bar continues its written phase; elapsed time restarts.\n# 4. $u always spans 0–1 across its owning event or complete process.\n;&lt;One&gt;\nv[\n R[=60*$t](b.04,.15x.4v5'8)\n R[=60*$e](b.04,.15x.65v5'8)\n p.012v2'8\n]\n;&lt;Two&gt;\nv[\n R[=60*$t](b.04,.15x.4v5'8)\n R[=60*$e](b.04,.15x.65v5'8)\n p.012v2'8\n]\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 13 · Contrast function",
+    "html": "<h3>13 · Contrast function</h3><p>Library → Perception. O changes pattern contrast around computational midpoint .5, while the left reference stays fixed. This is a rendered stimulus, without a response log or measured threshold.</p><pre>!t[Perception · contrast function]\nspk5.1\n# 1. The left contrast stays fixed. The right contrast oscillates at .1 Hz.\n# 2. O composites both fields around computational midpoint .5.\n# 3. Change only the function rate or amplitude; keep reference and masks fixed.\n# This schedules a stimulus. It does not record responses or estimate a threshold.\ncontrast=[=.06+.06*sin(tau*.1*$e)]\nv[\n b2,2v4.5'20\n (s12p1.5707963268v9'20)K(b.7,1.2x-.45v9'20)O.12\n (s12p1.5707963268v9'20)K(b.7,1.2x.45v9'20)O[contrast]\n p.012v2'20\n]\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 14 · One function, independent generators",
+    "html": "<h3>14 · One function, independent generators</h3><p>Library → Perception. Image and audio use the same named global function and duration, with independent scales and generators. Edit the function first, then change only one mapping.</p><pre>!t[Perception · one function, independent generators]\nspk5.1\n# 1. Image and sound read the same global .1 Hz control for twenty seconds.\n# 2. The visual points and the audio oscillator remain independent generators.\n# 3. Compare the visual intensity/radius maximum with the sonic intensity/index maximum.\n# 4. Edit only the shared function, then only one destination's scale.\nbreath=[=.5+.5*sin(tau*.1*$t)]\nv[\n S6(R0&gt;360(p.025x[=.3+.2*breath]v[=2+5*breath]'20))\n p.012v2'20\n]\ns110:s27.5i[=1+3*breath]v[=.5+1.5*breath]'20e0\n</pre>"
+  },
+  {
+    "chapter": 12,
+    "chapterTitle": "Perception",
+    "domain": "Visual",
+    "title": "Perception 15 · Marked phase function",
+    "html": "<h3>15 · Marked phase function</h3><p>Library → Perception. The marked field sends its own generator to audio at the written frequencies. Both paths use the same resolved control curves. Geometry/composition remain visual; this is not XY vector synthesis.</p><pre>!t[Perception · marked phase function]\nspk5.1\n# 1. s! sends this actual field generator to audio at its written frequencies.\n# 2. Carrier phase, PM depth and intensity reuse the resolved visual control curves.\n# 3. This differs from lesson 14, which shares a control across independent generators.\n# 4. Geometry and masks remain visual transformations, without implicit audio processing.\nbreath=[=.5+.5*sin(tau*.2*$e)]\nv[s!110p[=sin(tau*.2*$e)]:s27.5i[=1+3*breath]v[=1+2*breath]'12]\n</pre>"
   }
 ];
 
