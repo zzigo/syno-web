@@ -6,6 +6,8 @@ order:
 
 ```syno
 s220'4X9,4,2,1,3
+s220'4X0>9                 # freeze opens across the gate
+{s220'4}X9>0               # the same on a plain output bus
 ```
 
 | Amount | 0 | 9 |
@@ -34,8 +36,10 @@ phase per bin per frame, the usual decorrelation move.
 
 ## Limits of this slice
 
-- Voice only: no plain-bus `{…}X`, no call suffix, no cloud bus.
-- Amounts are static per event; they are not AudioParams and do not ramp yet.
+- Voice and plain `{…}` bus; no call suffix and no cloud bus.
+- Each amount accepts `>` (or `<`/`^`) and ramps linearly across the event or
+  bus gate: `X0>9`, `X9,0>6`, `X9>0,0,0,0>8`. The amounts are AudioParams but
+  there are no arbitrary multi-point contours yet.
 - There is no second input to morph between. Morph changes the spectral
   envelope of one sound; a true A/B spectral morph needs two spectra.
 - No FFT size choice, no bin editing, no freeze of a selected band.

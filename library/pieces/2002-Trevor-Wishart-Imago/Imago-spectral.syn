@@ -1,0 +1,18 @@
+# IMAGO 2002 · SPECTRAL — the glass genome through the new X processor.
+# Freeze holds the clink; blur smears the sea; stack and scatter diffuse the metal.
+# A bus X0>9 opens the freeze slowly instead of switching it on.
+!t[Imago 2002 · spectral]
+@v = /samples
+!sa
+;<clink>
+s[@v glass:0]'0.5v6
+;<freeze>
+s[@v glass:0]'4v6X9
+;<blur>
+0.5s[@v glass:0]'4v5X9,0>6
+;<stack>
+1s[@v glass:0[0~p140:0.5'3]]'3v5X8,2,0>4
+;<scatter>
+1.5s[@v glass:0]'3v4X9,0,0,0,0>8
+;<bus freeze>
+{2.5s[@v glass:0]'3v4}X0>9

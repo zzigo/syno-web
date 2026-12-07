@@ -43,14 +43,13 @@ class FFT {
 }
 
 class SynoSpectral extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return ['freeze', 'blur', 'stack', 'morph', 'scatter'].map(name => ({name, defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate'}));
+  }
   constructor(options) {
     super();
     const spec = options.processorOptions || {};
-    this.freeze = Math.max(0, Math.min(1, Number(spec.freeze) || 0));
-    this.blur = Math.max(0, Math.min(1, Number(spec.blur) || 0));
-    this.stack = Math.max(0, Math.min(1, Number(spec.stack) || 0));
-    this.morph = Math.max(0, Math.min(1, Number(spec.morph) || 0));
-    this.scatter = Math.max(0, Math.min(1, Number(spec.scatter) || 0));
+    this.freeze = 0; this.blur = 0; this.stack = 0; this.morph = 0; this.scatter = 0;
     this.seed = (Number(spec.seed) >>> 0) || 1;
     this.fft = new FFT(N);
     this.win = new Float32Array(N);
@@ -183,7 +182,10 @@ class SynoSpectral extends AudioWorkletProcessor {
     this.outPos = (this.outPos + 1) % N;
     return value;
   }
-  process(inputs, outputs) {
+  process(inputs, outputs, parameters) {
+    if (parameters) {
+      this.freeze = parameters.freeze[0]; this.blur = parameters.blur[0]; this.stack = parameters.stack[0]; this.morph = parameters.morph[0]; this.scatter = parameters.scatter[0];
+    }
     const input = inputs[0] && inputs[0][0];
     const output = outputs[0] && outputs[0][0];
     if (!output) return true;

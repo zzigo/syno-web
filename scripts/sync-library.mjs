@@ -167,6 +167,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['pieces/1977-John-Chowning-Stria/examples/10-Quadraphony-stereo.syn','10 · Stereo fallback','The same two golden modulators without a speaker layout'],
  ['pieces/1977-John-Chowning-Stria/Stria-CCRMA.syn','Complete reconstruction · 383 elements / 949 s','383 elements · 949 s · four raw outputs · the full piece'],
  ['pieces/2002-Trevor-Wishart-Imago/Imago-genome.syn','Imago · genome','0.089 s of glass / 223 wavesets / the material of the whole piece'],
+ ['pieces/2002-Trevor-Wishart-Imago/Imago-spectral.syn','Imago · spectral','glass genome through X: freeze, blur, stack, scatter and a bus freeze ramp'],
  ['pieces/2002-Trevor-Wishart-Imago/Imago-stretches.syn','Imago · stretches','Paulstretch on the genome / progressive, bells, attack and tail, noise band'],
  ['pieces/2002-Trevor-Wishart-Imago/Imago-paragraph-1.syn','Imago · paragraph 1','Six phrases in current syntax / motif, circling, accelerando, fugu, cauldron, birds'],
  ['tunings/16-Absolute-Hz.syn','Absolute Hz · one table','u[f ...] / exact discrete frequencies / indexed voices / growth'],

@@ -93,7 +93,7 @@ These are implemented meanings, not a complete alphabet of hypothetical operatio
 | `b` | Feedback band-pass center frequency, optionally paired. In a time token, beats; in `!b`, BPM. | `{n1}g1.1b145,620`; `'b2`; `!b100` |
 | `k` | Feedback saturation/drive. | `{n1}g1.1b220k4` |
 | `x` | Feedback cross-coupling. In a p vector, marks XYZ coordinates. | `{n1}g1.1x0.35`; `p[x 0 0 1]` |
-| `X` | Spectral STFT processor: freeze, blur, stack, morph, scatter (0–9 each). | `s220'4X9,4,2,1,3` |
+| `X` | Spectral STFT processor: freeze, blur, stack, morph, scatter (0–9 each), with `>` ramps; voice or `{…}` bus. | `s220'4X0>9`; `{s220'4}X9>0` |
 | `c` | At the start of a sound list, selects named chords and two-hand Alberti performance. Not a system message or a standalone sound. | `s[c c f g7 c]`; `se1322[c db g7/f]` |
 | `u` | Tuning: equal division, named scale, cents/ratios, or absolute frequency table. | `u31`; `uJMA`; `u[f 110 165 220]` |
 

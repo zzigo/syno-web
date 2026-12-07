@@ -5,6 +5,7 @@ import type {Speaker,Room} from '../core/spatial';
 import {chopClock} from './chop-clock';
 import {createEcho} from './delay';
 import {createResonator} from './resonator';
+import {createSpectral} from './spectral';
 import type {BusEffect,OutputBus,Ramp} from '../core/types';
 /** Connects an effect's `:` modulation (live MIDI, oscillators, noise…) to one of its AudioParams. */
 export type BusModulate=(effect:BusEffect,param:AudioParam,scale:number,nodes:AudioNode[])=>void;
@@ -44,6 +45,9 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
    if(effect.mod&&modulate){if(ramp.start>=20)modulate(effect,filter.frequency,1,nodes);else modulate(effect,filter.detune,CENTS_PER_F,nodes);}
   }else if(effect.kind==='resonator'&&effect.resonator){
    const res=createResonator(ctx,effect.resonator,at,at+bus.dur+bus.tail);nodes.push(...res.nodes);tail.connect(res.input);tail=res.output;updates.push(()=>{});
+  }else if(effect.kind==='spectral'&&effect.spectral){
+   const spectral=createSpectral(ctx,effect.spectral,((bus.id+1)*2654435761)>>>0,at,bus.dur+bus.tail);
+   if(spectral){nodes.push(spectral.node);tail.connect(spectral.input);tail=spectral.output;updates.push(()=>{});}
   }else if(effect.kind==='delay'){
    const echo=createEcho(ctx,ramp,at);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
    if(effect.mod&&modulate)modulate(effect,echo.delayTime,1,nodes);

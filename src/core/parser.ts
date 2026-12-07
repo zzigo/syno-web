@@ -38,7 +38,7 @@ import {parseWorld,WorldError,type World} from '../packages/world/model';
 import { createGenerator, rng } from '../vendor/fold-generators.js';
 import {modalSpec,isModalMaterial,isBowed,naturalModeCount,DEFAULT_STRIKE,type ModalMaterial} from './modal';
 import type { MutationAlgorithm, MutationRegion, MutationTarget } from './mutation';
-import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, FmOperator, NoteEvent, Ramp, Range, TonalWave, Wave } from './types';
+import type { CompiledScore, Diagnostic, BusEffect, FeedbackCircuit, FmOperator, NoteEvent, Ramp, Range, SpectralSpec, TonalWave, Wave } from './types';
 
 /** Growth axis targets: the letters allowed in @xyz and in the second half of @xyz>abc. */
 const MAP_TARGETS = 'pofvrhdigmwjt';
@@ -512,6 +512,17 @@ class Reader {
     const amp=out.curve!==undefined&&out.curve>=5;
     if(rest.length||amp)out.amp={tone:rest[0]??(amp?5:0),tight:rest[1]??(amp?4:0),bias:rest[2]??(out.curve===6?6:amp?2:0),mix:rest[3]??9};
     return out;
+  }
+  /** X amounts: five 0–9 values (freeze blur stack morph scatter) with optional > end. */
+  spectralSpec():SpectralSpec{
+    const keys=['freeze','blur','stack','morph','scatter'] as const;
+    const read=(label:string)=>{const value=this.number(false);if(value===undefined||value<0||value>9)this.error(`Spectral ${label} is 0–9: X9,4,2,1,3.`);return value!/9;};
+    const parse=(label:string)=>{let start=read(label),end:number|undefined;const direction=this.peek();if(direction==='>'||direction==='<'||direction==='^'){this.p++;end=read(label);if(direction==='<')[start,end]=[end,start];}return {start,end};};
+    const values:{start:number;end?:number}[]=[];
+    values.push(this.peek()===''||this.peek()===','||!/[-.\d]/.test(this.peek())?{start:1}:parse(keys[0]));
+    while(values.length<5&&this.peek()===','){this.p++;values.push(parse(keys[values.length]));}
+    if(this.peek()===',')this.error('Spectral X takes freeze, blur, stack, morph, scatter: X9,4,2,1,3.');
+    return {freeze:values[0].start,blur:values[1]?.start??0,stack:values[2]?.start??0,morph:values[3]?.start??0,scatter:values[4]?.start??0,freezeEnd:values[0].end,blurEnd:values[1]?.end,stackEnd:values[2]?.end,morphEnd:values[3]?.end,scatterEnd:values[4]?.end};
   }
   number(required = true): number | undefined {
     if (this.peek() === '@' && /^[a-zA-Z0-9_-]/.test(this.text[this.p + 1] ?? '')) {
@@ -1941,6 +1952,7 @@ class Reader {
           else if(op==='h')add('chop',this.value(1));
           else if(op==='p'){if(/^\[\s*(?:(?:xyz|x|o)(?:[\s,])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p)))effects.push({kind:'pan',value:0,spatialSetting:this.spatialValue()});else add('pan',this.value(0,undefined,[-1,1]));}
           else if(op==='d'){circuit.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);add('delay',circuit.delay);if(this.peek()===','){requiresReturn=true;this.p++;circuit.delayRight=this.value(.029,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);}}
+          else if(op==='X'){effects.push({kind:'spectral',value:0,spectral:this.spectralSpec()});}
           else if(op==='g'){hasReturn=true;circuit.gain=this.value(.85,undefined,[0,1.5]);if(this.peek()===','){this.p++;circuit.gainRight=this.value(.68,undefined,[0,1.5]);}}
           else if(op==='b'){requiresReturn=true;const left=this.value(220,undefined,[40,8000]);let right=left;if(this.peek()===','){this.p++;right=this.value(880,undefined,[40,8000]);}circuit.band=[left,right];}
           else if(op==='q'){requiresReturn=true;const left=this.value(.25,undefined,[.01,1]);let right=left;if(this.peek()===','){this.p++;right=this.value(.2,undefined,[.01,1]);}circuit.rq=[left,right];}
@@ -2759,15 +2771,7 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
           {const tail=this.distortionTail();if(tail.curve!==undefined)result.distortCurve=tail.curve;if(tail.amp)result.distortAmp=tail.amp;}
         }
       }
-      else if(op==='X'){
-        const values:number[]=[];
-        const read=(label:string)=>{const v=this.number(false);if(v===undefined||v<0||v>9)this.error(`Spectral ${label} is 0–9: X9,4,2,1,3.`);return v!/9;};
-        values.push(this.peek()===''||this.peek()===','||!/[-.\d]/.test(this.peek())?1:read('freeze'));
-        const labels=['freeze','blur','stack','morph','scatter'];
-        while(values.length<5&&this.peek()===','){this.p++;values.push(read(labels[values.length]));}
-        if(this.peek()===',')this.error('Spectral X takes freeze, blur, stack, morph, scatter: X9,4,2,1,3.');
-        result.spectral={freeze:values[0]??1,blur:values[1]??0,stack:values[2]??0,morph:values[3]??0,scatter:values[4]??0};
-      }
+      else if(op==='X'){result.spectral=this.spectralSpec();}
       else if(op==='p'&&/^\[\s*(?:(?:xyz|x|o)(?:[\s,*])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p))){result.spatial=this.spatialValue();result.panExplicit=true;}
       else if (op === 'p') {if(this.peek()==='&'){captureParamAgent('pan');result.pan={value:0};result.panExplicit=true;}else{const pan=this.panValue();result.pan=pan.setting;result.panRandom=pan.random;result.panExplicit=true;if('paths' in pan&&pan.paths?.some(Boolean)){const rp=(result.rangePaths??={});if(pan.paths[0])rp.panStart=pan.paths[0];if(pan.paths[1])rp.panEnd=pan.paths[1];}}}
       else if (op === "'") {
@@ -3772,7 +3776,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
         const busControl=activeControl;
-        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
+        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.kind==='spectral'&&e.spectral)return {kind:'spectral',value:0,spectral:e.spectral};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
           if(e.kind==='filter'&&e.setting?.sequence){const cells=e.setting.sequence.cells;if(cells.some(c=>c.children||c.random||c.rest||c.chord||c.chordRef||c.chordExpression||c.parameter!==undefined||typeof c.value!=='number'))fail(n,'A bus filter sequence is a flat list of cutoff values, e.g. f[400 800 1600].');const vals=cells.map(c=>c.value as number);const points=vals.map((v,i)=>({time:vals.length>1?i/vals.length:0,value:v}));points.push({time:1,value:vals.at(-1)!});return {kind:'filter',value:vals[0],ramp:stepped(points,1),...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};}
           const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize,...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};});
         if(effects.some(e=>e.vowels?false:[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:e.kind==='filter'?v<0||v>20000:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h must be 0–9; f is 0–9 or 20–20000 Hz; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
