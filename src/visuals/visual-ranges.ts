@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 import {lyricRanges} from '../core/lyrics';
 import {worldRanges} from '../packages/world/ranges';
+import {isMusicalSharp} from '../core/chords';
 
 export interface VisualRange {from:number;to:number;closed:boolean}
 
@@ -14,7 +15,7 @@ export function visualRanges(source:string):VisualRange[]{
  for(let i=0;i<source.length;i++){
   const protectedRange=protectedRanges.find(r=>i>=r.from&&i<r.to);
   if(protectedRange){i=protectedRange.to-1;continue;}
-  if(source[i]==='#'){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
+  if(source[i]==='#'&&!isMusicalSharp(source,i,depth>0)){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
   if(!depth&&source.startsWith('v[',i)&&(i===0||/[\s;\\=]/.test(source[i-1]))){
    const from=i;let end=i+2,nested=1;
    for(;end<source.length;end++){

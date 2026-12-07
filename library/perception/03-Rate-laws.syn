@@ -1,0 +1,21 @@
+!t[Perception · rate laws]
+spk5.1
+# 1. Compare consecutive rates with odd rates. All other settings stay fixed.
+# 2. Both ensembles return after 8 seconds inside each section.
+# 3. At 4 seconds the odd ensemble aligns on the opposite ray.
+;<Consecutive>
+v[
+ R-90>630(p.025x.26v6'16)
+ R-90>1350(p.025x.40v6'16)
+ R-90>2070(p.025x.54v6'16)
+ R-90>2790(p.025x.68v6'16)
+ p.012v2'16
+]
+;<Odd>
+v[
+ R-90>630(p.025x.26v6'16)
+ R-90>2070(p.025x.40v6'16)
+ R-90>3510(p.025x.54v6'16)
+ R-90>4950(p.025x.68v6'16)
+ p.012v2'16
+]

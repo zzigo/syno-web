@@ -1,0 +1,18 @@
+!t[Perception · shared clock, independent sound]
+spk5.1
+# 1. Repeat lesson 02, now with independent audio cues on the same score clock.
+# 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.
+# 3. 440 Hz marks the split at 4 and 12 seconds.
+# 4. Move an audio onset to compare coincidence with deliberate offset.
+# The points do not generate this audio; there is no pitch-to-radius mapping.
+v[
+ R-90>630(p.025x.26v6'16)
+ R-90>1350(p.025x.40v6'16)
+ R-90>2070(p.025x.54v6'16)
+ R-90>2790(p.025x.68v6'16)
+ p.012v2'16
+]
+s880'0.08v1>0e0r2
+4s440'0.08v1>0e0r2
+8s880'0.08v1>0e0r2
+12s440'0.08v1>0e0r2

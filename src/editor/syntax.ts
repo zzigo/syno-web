@@ -1,3 +1,4 @@
+import {SIGNAL_FUNCTION_NAMES} from '../core/signal-functions';
 import {hydraSceneRanges} from '../core/hydra-scenes';
 import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
 import {worldRanges} from '../packages/world/ranges';
@@ -114,9 +115,11 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
   const inside = (span: SyntaxSpan) => regions.some(r => span.from >= r.from && span.to <= r.to);
   return [...base.filter(span => !inside(span)), ...regions.flatMap(r => scrubSpans(source, r.from, r.to))].sort((a, b) => a.from - b.from);
 }
+const formulaBuiltins=new Set(SIGNAL_FUNCTION_NAMES);
 function sequenceTokensRaw(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const hydras = [...hydraRanges(source),...worldRanges(source),...visualRanges(source)];
+  const userNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)[ \t]*=/g)].map(m=>m[1]));
   const controlNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m=>m[1]));
   let depth = 0, start = -1;
   const processBracket = (bStart: number, bEnd: number, hasClosingBracket: boolean) => {
@@ -130,7 +133,10 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
     if(isControl){
       spans.push({from:bStart,to:bStart+1,cls:'syno-punctuation'});
       for(const m of rawBody.matchAll(/\$[a-z][A-Za-z_0-9]*|[a-z_][A-Za-z_0-9]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
-        const from=bStart+1+m.index!,token=m[0];spans.push({from,to:from+token.length,cls:token[0]==='$'?'syno-hydra-signal':/^[a-z_]/.test(token)?'syno-name':/^[\d.]/.test(token)?'syno-number':'syno-punctuation'});
+        const from=bStart+1+m.index!,token=m[0];
+        const builtin=formulaBuiltins.has(token)&&!userNames.has(token)&&/^\s*\(/.test(rawBody.slice(m.index!+token.length));
+        const cls=token[0]==='$'?'syno-hydra-signal':builtin?'syno-builtin':/^[+*/^|\-]$/.test(token)?'syno-math-operator':token==='pi'||token==='tau'?'syno-number':/^[a-z_]/.test(token)?'syno-name':/^[\d.]/.test(token)?'syno-number':'syno-punctuation';
+        spans.push({from,to:from+token.length,cls});
       }
       if(hasClosingBracket)spans.push({from:bEnd,to:bEnd+1,cls:'syno-punctuation'});
       return;
@@ -629,12 +635,60 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     const from=scene.bodyTo+match.index!,to=from+match[0].length;if(to<=fromOffset||from>=toOffset)continue;
     sceneSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:/^[\d.]/.test(match[0])||match[0]==="'"?'syno-timeshift':'syno-hydra'});
   }
+  // j[220 607:0.5 1189:0.3:2],4 · jc[110 165],3 · j[n1 3 5]: resonator modes, freq:amp:ring.
+  const resonatorRanges:{from:number;to:number}[]=[];
+  for(const match of source.matchAll(/(?<![A-Za-z])(jc?)\[((?:[^\[\]\n]|\[[^\]\n]*\])*)\]/g)){
+    const at=match.index!;if(inCommentAt(source,at))continue;
+    resonatorRanges.push({from:at,to:at+match[0].length});
+    expressionSpans.push({from:at,to:at+match[1].length,cls:'syno-modifier'});
+    const body=match[2],start=at+match[1].length+1,degrees=/^\s*n(?=[\s\d?])/.test(body);
+    let level=0,colons=0;
+    for(const t of body.matchAll(/\?|\[|\]|:|n(?=[\s\d?])|\s+|[^\s:\[\]?]+/g)){
+      const text=t[0],from=start+t.index!,to=from+text.length;
+      if(/^\s+$/.test(text)){if(!level)colons=0;continue;}
+      if(text==='?'){expressionSpans.push({from,to,cls:'syno-modifier'});continue;}
+      if(text==='['){level++;expressionSpans.push({from,to,cls:'syno-punctuation'});continue;}
+      if(text===']'){level--;expressionSpans.push({from,to,cls:'syno-punctuation'});continue;}
+      if(text===':'){if(!level)colons++;expressionSpans.push({from,to,cls:'syno-punctuation'});continue;}
+      if(text==='n'){expressionSpans.push({from,to,cls:'syno-clef'});continue;}
+      expressionSpans.push({from,to,cls:colons>0&&!level?'syno-number':degrees?'syno-pitch':'syno-frequency'});
+    }
+  }
+  // W345<!?(…)3/2~?3:s[1 2 3]%50: waveset genome head (N U D, flags) and its mutation tail.
+  for(const match of source.matchAll(/(?<![A-Za-z0-9_])W([\d<!\-?]*)\(/g)){
+    const at=match.index!;if(inCommentAt(source,at))continue;
+    expressionSpans.push({from:at,to:at+1,cls:'syno-process'});
+    [...match[1]].forEach((c,i)=>expressionSpans.push({from:at+1+i,to:at+2+i,cls:/\d/.test(c)?'syno-number':'syno-modifier'}));
+    let level=0,close=-1;for(let k=at+match[0].length-1;k<source.length;k++){const c=source[k];if(c==='(')level++;else if(c===')'){level--;if(!level){close=k;break;}}else if(c==='\n')break;}
+    if(close<0)continue;
+    const tail=source.slice(close+1).match(/^(?:\d+|\/\d+|~\?\d*|:[staq](?![\d.?&])|\[[\d\s,]*\]|%\d+(?:\.\d*)?)*/)![0];let x=close+1;resonatorRanges.push({from:close+1,to:close+1+tail.length});
+    for(const t of tail.matchAll(/\d+(?:\.\d*)?|\/|~\?|:|[staq]|\[|\]|%|[\s,]+/g)){const text=t[0],from=close+1+t.index!;
+      const cls=/^[\s,]+$/.test(text)?'':/^\d/.test(text)?'syno-number':text==='~?'||text==='%'?'syno-modifier':/^[staq]$/.test(text)?'syno-atom':'syno-punctuation';
+      if(cls)expressionSpans.push({from,to:from+text.length,cls});x=from+text.length;}
+  }
+  // [pc 4 5 7 …] · konzert<!+7: pitch-class rows (0–11, t e), row names and their forms.
+  for(const match of source.matchAll(/\[(\s*)(pc\d?)(?=[\s\]])/g)){
+    const at=match.index!;if(inCommentAt(source,at))continue;
+    let level=0,close=-1;for(let k=at;k<source.length;k++){const c=source[k];if(c==='[')level++;else if(c===']'&&!--level){close=k;break;}}
+    if(close<0)continue;
+    resonatorRanges.push({from:at,to:close+1});
+    const head=at+1+match[1].length;
+    expressionSpans.push({from:at,to:at+1,cls:'syno-punctuation'},{from:head,to:head+match[2].length,cls:'syno-clef'},{from:close,to:close+1,cls:'syno-punctuation'});
+    const body=source.slice(head+match[2].length,close),offset=head+match[2].length;
+    for(const t of body.matchAll(/([+-]+)?([a-z_][A-Za-z_]+)(<!|!<|<|!)?([+-](?:\d{1,2}|[te]))?|([+-]+)?([0-9te]+)(?![A-Za-z_\d])|[?~\[\]]|'[\d.]+|\)\d+/g)){
+      const from=offset+t.index!;let x=from;
+      const push=(text:string|undefined,cls:string)=>{if(!text)return;expressionSpans.push({from:x,to:x+text.length,cls});x+=text.length;};
+      if(t[2]){push(t[1],'syno-punctuation');push(t[2],'syno-name');push(t[3],'syno-modifier');push(t[4],'syno-number');}
+      else if(t[6]){push(t[5],'syno-punctuation');push(t[6],'syno-pitch');}
+      else push(t[0],t[0]==='?'?'syno-clef':/^['\)]/.test(t[0])?'syno-number':'syno-punctuation');
+    }
+  }
   // M40(…) · M?40>200'8(…): cloud density in grains per second; 'o20: a gate counted in periods.
   for(const match of source.matchAll(/(?<![A-Za-z0-9_])M\??((?:\d+(?:\.\d*)?|\.\d+)(?:[>^](?:\d+(?:\.\d*)?|\.\d+))*)/g)){if(inCommentAt(source,match.index!))continue;let at=match.index!+match[0].length-match[1].length;for(const part of match[1].split(/([>^])/)){if(part)expressionSpans.push({from:at,to:at+part.length,cls:/[>^]/.test(part)?'syno-punctuation':'syno-number'});at+=part.length;}}
   for(const match of source.matchAll(/'o((?:\d+(?:\.\d*)?|\.\d+))/g)){const at=match.index!+2;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+match[1].length,cls:'syno-number'});}
   // v:i1 · f5:i1,2 — an input after a control's colon is a source atom, not the FM index i.
   for(const match of source.matchAll(/[vpfdr][hb]?[-\d.>^']*:(i)(?=[1-8])/g)){const at=match.index!+match[0].length-1;if(!inCommentAt(source,at))expressionSpans.push({from:at,to:at+1,cls:'syno-atom'});}
-  const customSpans = [...[...seqSpans, ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
+  const customSpans = [...[...seqSpans.filter(span=>!resonatorRanges.some(r=>span.from>=r.from&&span.to<=r.to)), ...articSpans, ...expressionSpans,...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
@@ -715,7 +769,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
+  const regex = new RegExp(`§|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {

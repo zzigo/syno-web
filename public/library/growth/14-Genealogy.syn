@@ -1,0 +1,10 @@
+# GENEALOGY — $gen, $born and $energy are readable inside a growth.
+# The lineage climbs two octaves with its depth, shortens its gate as it is born
+# later, and turns tropism's energy (how close a tip is to the light) into intensity.
+# The second section lets apomixis expose its lineage sectors as $kin.
+!t[Genealogy]
+!vc
+;<lineage>
+R444@___ (s[=110*2^(2*$gen)]v[=clip(.3+2.5*$energy,.2,3)]'[=clip(.9-.5*$born,.35,.9)]e1354r2)
+;<colonies>
+A584@___ (s[=110*2^($kin+.5)]v[=clip(.6+.8*$energy,.3,2.4)]'0.3e1355r3)

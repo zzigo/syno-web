@@ -1,0 +1,13 @@
+!t[Perception · visibility sweep]
+spk5.1
+# 1. Left contrast stays fixed; right contrast rises and falls over 12 seconds.
+# 2. Both patterns are composited over a fixed computational midpoint of 0.5.
+# 3. K limits their area; O changes contrast around that midpoint.
+# 4. Change only the right O path. Do not replace it with a v fade.
+# No response log or threshold estimation is implemented: this is a stimulus sweep.
+v[
+ b2,2v4.5'12
+ (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12
+ (s12p1.5707963268v9'12)K(b.7,1.2x.45v9'12)O0>.02>.2>.02>0
+ p.012v2'12
+]

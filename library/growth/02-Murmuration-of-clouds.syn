@@ -1,0 +1,10 @@
+# MURMURATION OF CLOUDS — Reynolds' flock, where every bird is a cloud of grains.
+# The fifth Boids digit (speed) makes each agent travel during its sound, so the map
+# @pof becomes a trajectory: pan and filter follow the bird while its grains fall.
+# Separation, alignment and cohesion shape the flock; the cloud keeps its own density.
+!t[Murmuration of clouds]
+!vc
+;<loose · strong separation>
+B95346@pof (M?60(s?[600:4000]'o12eH)'1.5v2e0)
+;<tight · strong cohesion, glissons>
+B90196@pof (M?40(s?[200:2000]>?[200:2000]'0.08eH)'1.5v2e0)

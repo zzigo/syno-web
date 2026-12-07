@@ -1,0 +1,13 @@
+!t[Perception · motion adaptation]
+spk5.1
+# 1. The adaptor drifts through six phase cycles over 12 seconds.
+# 2. A 2-second uniform rest precedes an 8-second stationary grating.
+# 3. The test uses the adaptor's final phase; no reverse motion is drawn.
+# 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.
+# Auditioning Test alone skips the adapting exposure.
+;<Adapt>
+v[s12p0>37.6991118431v6'12 p.012v2'12]
+;<Rest>
+v[b2,2v3'2 p.012v2'2]
+;<Test>
+v[s12p37.6991118431v6'8 p.012v2'8]

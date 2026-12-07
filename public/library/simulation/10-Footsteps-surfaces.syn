@@ -1,0 +1,15 @@
+!t[Footsteps · timber and gravel]
+# The same gait and heel/toe timing read two material definitions.
+# Gait is written; foot load, contact area and body weight are not simulated.
+step=(heel 0.075toe)
+gait=(step 0.55step 1.1step 1.65step 2.2step 2.75step)
+;<timber>
+heel=n1'0.004v5eXj[190 510:0.45:0.1 1030:0.18:0.06],0.16,0.1
+toe=M?45(n1'?[0.003:0.009]eX)'0.12v2e0fb1400,1.8
+gait
+;0.65
+;<gravel>
+heel=n2'0.015v4eXfb250,1.2
+toe=M?140(n1'?[0.001:0.006]eX)'0.14v3e0fb3200,1.4
+gait
+;0.65

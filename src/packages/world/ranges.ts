@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 import {lyricRanges} from '../../core/lyrics';
-import {chordRanges} from '../../core/chords';
+import {chordRanges,isMusicalSharp} from '../../core/chords';
 /** Spatial declarations are a typed domain, not musical numeric controls.
  * Keep incomplete blocks selectable while ignoring literals, samples and comments. */
 export function worldRanges(source:string):{from:number;to:number}[]{
@@ -9,7 +9,7 @@ export function worldRanges(source:string):{from:number;to:number}[]{
   for(let i=0;i<source.length;i++){
     const literal=protectedRanges.find(r=>i>=r.from&&i<r.to);
     if(literal){i=literal.to-1;continue;}
-    if(source[i]==='#'){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
+    if(source[i]==='#'&&!isMusicalSharp(source,i,depth>0)){const end=source.indexOf('\n',i);if(end<0)break;i=end;continue;}
     if(!depth&&source.startsWith('x[',i)&&!/[A-Za-z0-9_]/.test(source[i-1]??'')){
       const from=i;let nested=1;i+=2;
       for(;i<source.length;i++){

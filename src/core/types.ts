@@ -14,15 +14,15 @@ export type TonalWave = 's' | 't' | 'a' | 'q';
 /** A struck body's modes, relative to the sounding f0 and to the event gate. */
 export interface ModalMode {ratio:number;amp:number;decay:number}
 export interface Ramp { start: number; end: number; duration: number; exponential?:boolean;step?:boolean; points?:{time:number;value:number;step?:boolean;exponential?:boolean}[] }
-export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;capsule?:import('./apomixis').Capsule;trajectory?:{x:number;y:number;z:number}[] }
-export interface BusEffect {mod?:ModLink;spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter';value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
+export interface GrowthNode { id: number; parent: number | null; x: number; y: number; z: number; kind: string;born?:number;energy?:number;capsule?:import('./apomixis').Capsule;trajectory?:{x:number;y:number;z:number}[] }
+export interface BusEffect {mod?:ModLink;spatial?:import('./spatial').SpatialPan;kind:'reverb'|'chop'|'delay'|'volume'|'pan'|'filter'|'resonator';resonator?:ResonatorSpec;value:number;ramp?:Ramp;roomSize?:number;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[]}
 export interface OutputBus extends Range {worldProp?:number;worldPart?:number;id:number;t:number;dur:number;tail:number;effects:BusEffect[];volume:Ramp;parent?:number}
 export interface FeedbackCircuit extends Range { camMods?:import('./cam-signals').CamMod[];id:number;t:number;dur:number;outputBus?:number;delay:Ramp;delayRight?:Ramp;gain:Ramp;gainRight?:Ramp;filter:Ramp;volume:Ramp;cross:number;crossRamp?:Ramp;band?:{frequency:[Ramp,Ramp];rq:[number,number];rqRamps?:[Ramp,Ramp];drive:Ramp} }
 export interface PanRandom {start?:[number,number];end?:[number,number];sweep:boolean;followDuration:boolean}
 /** One oscillator in a recursive FM graph. Its own frequency may be modulated by `modulators`. */
 export interface FmOperator {wave:TonalWave;freq:Ramp;index:Ramp;modulators?:FmOperator[]}
-/** A control written before `:` that a signal moves at audio rate: v p f d r. */
-export type ParamModTarget='volume'|'pan'|'filter'|'delay'|'reverb';
+/** A control written before `:` that a signal moves at audio rate: v p f d r, and q's width w. */
+export type ParamModTarget='volume'|'pan'|'filter'|'delay'|'reverb'|'pulseWidth';
 /**
  * One link of a modulation chain. `osc`: a periodic source whose own rate may be
  * modulated by `next` (there `depth` is an FM index). `noise`: n1 white, n2 pink,
@@ -36,14 +36,29 @@ export type ModLink=
   |{kind:'noise';color:1|2|3;depth:Ramp;hold?:Ramp}
   |{kind:'input';channel:number;depth:Ramp}
   |{kind:'voice';name:string;depth:Ramp}
-  |{kind:'midi';channel:number;field:string;depth:Ramp};
+  |{kind:'midi';channel:number;field:string;depth:Ramp}
+  |{kind:'formula';expression:import('./control-functions').ControlExpr;inputs:SignalInput[];depth:Ramp};
+export type SignalInput={kind:'voice';name:string}|{kind:'input';channel:number};
+export interface SignalPlotTrace {label:string;link:Extract<ModLink,{kind:'formula'}>}
+export interface SignalPlotSpec {traces:SignalPlotTrace[]}
 export interface ParamMod {target:ParamModTarget;link:ModLink}
+/** One resonant mode: frequency in Hz, gain, and the time it takes to fall 60 dB. */
+/** `freqRange`/`freqChoices`: j[220 ?] — the mode is redrawn per event and loop; `freq` is a placeholder. */
+/** `source` is syNo text rendered offline into the genome; generation k plays on loop k (up to N). */
+export interface WavesetSpec {source:string;ops:import('./wavesets').WavesetOps;generations:number;gateExplicit:boolean;morph?:Record<string,number>}
+export interface ResonatorMode {freq:number;amp:number;ring:number;freqRange?:[number,number];freqChoices?:number[]}
+/** j[…] modal bank (Klank/Ringz) or jc[…] combs (a pitch made of a delay); `dry` keeps part of the exciter. */
+export interface ResonatorSpec {kind:'modal'|'comb';modes:ResonatorMode[];dry:number}
 /** M<density>(<grain>): a microsound cloud. `grain` is the written body, compiled once;
  *  every grain draws its own values from it. `async` (M?) spaces onsets at random. */
 export interface CloudSpec {density:Ramp;async:boolean;grain:NoteEvent}
 export interface NoteEvent extends Range {
+  pulseWidth?: Ramp;
   paramMods?: ParamMod[];
   cloud?: CloudSpec;
+  resonator?: ResonatorSpec;
+  /** W(…): a sound rendered once, cut into wavesets, and mutated generation after generation. */
+  waveset?: WavesetSpec;
   /** Moving random bounds inside a cloud grain, read at each grain's place in the cloud (0–1). */
   rangePaths?: Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',import('./random-brackets').RangePath>>;
   /** 'o20: the gate lasts this many periods of the sounding frequency, resolved per draw. */
@@ -59,7 +74,7 @@ export interface NoteEvent extends Range {
   lyrics?:{text:string;vocoder:boolean;captions?:boolean;from?:number;to?:number;voice?:string;lang?:import('./voices').VoiceLang;prosody?:import('./voices').Prosody[];tts?:import('./voices').VoiceEngine};
   inputChannel?:number;sequence?:{mode:'continuous'|'articulated'|'spatial';step:number;length:number;slot?:number;name?:string};gateLevel?:number;panRandom?:PanRandom;soundRange?:Range;exprRange?:Range;
   feedbackBus?:number;outputBus?:number;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationChoices?:number[];originId?:number;
-  axisMap?:string;axisHolds?:string[];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
+  invert?:boolean;axisMap?:string;axisMapB?:string;axisHolds?:string[];axisHoldsB?:string[];axisAt?:[number,number];generatorMix?:number;growthInstance?:number; lSegment?:number; lSegmentArgs?:number[]; symbol?:string; generation?:number; symbolIndex?:number; lSystemIndex?:number;
   voiceName?:string;
   /** Marked with a trailing _ : include this statement in the score pod. */
   scoreMark?:boolean;
@@ -78,5 +93,5 @@ export interface MidiInstrument {
   /** Relative event template: t starts at 0 for one incoming note. */
   events: NoteEvent[];
 }
-export interface CompiledScore {midiControls?:number[]; visual?:VisualEvent[]; worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; midiChannels?:number[]; midiInstruments?:MidiInstrument[]; stretch?:'wsola'|'paul'; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
+export interface CompiledScore {signalPlot?:SignalPlotSpec;midiControls?:number[]; visual?:VisualEvent[]; worldRenderer?:'canvas'|'three'; midiList?:boolean; midiDevice?:string|number; midiChannels?:number[]; midiInstruments?:MidiInstrument[]; stretch?:'wsola'|'paul'; world?:import('../packages/world/model').World; hydra?:import('./hydra').HydraCue[]; monitor?:boolean; agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}; speakerLayout?:{key:string;name:string;family:string;channelMask:number}; room?:import('./spatial').Room; speakers?:import('./spatial').Speaker[]; scoreMarks?:Range[]; title?:string; sections?:ScoreSection[]; tempos?:ScoreTempo[]; playbackRange?:{index:number;from:number;to:number}; events: NoteEvent[]; mutations?:import('./mutation').MutationRegion[];inputGains?:Record<number,number>;randomTimeSource?:string; feedback:FeedbackCircuit[];outputBuses:OutputBus[]; period?:number; duration: number; canonical: string; seed: number; generator: string | null; visualization: VisualMode; viewMessages: Range[]; lSystems: (LSystemTrace & Range)[]; diagnostics: Diagnostic[] }
 export type PodId = 'editor' | 'fold' | 'score' | 'events' | 'agents' | 'help' | 'world';

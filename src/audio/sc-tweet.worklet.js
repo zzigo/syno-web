@@ -56,7 +56,9 @@ class PulsePm extends AudioWorkletProcessor {
     this.write = 0;
     this.ready = false;
     this.stopAt = Infinity;
-    this.port.onmessage = ({ data }) => { if (data && Number.isFinite(data.stopAt)) this.stopAt = data.stopAt; };
+    // The node exists before its onset (lookahead, offline renders): it stays silent until startAt.
+    this.startAt = options.processorOptions?.startAt ?? 0;
+    this.port.onmessage = ({ data }) => { if (data && Number.isFinite(data.stopAt)) this.stopAt = data.stopAt; if (data && Number.isFinite(data.startAt)) this.startAt = data.startAt; };
   }
 
   read(param) { return param[0]; }
@@ -65,6 +67,7 @@ class PulsePm extends AudioWorkletProcessor {
 
   process(inputs, outputs, params) {
     if (currentFrame >= this.stopAt) return false;
+    if (currentFrame + outputs[0][0].length <= this.startAt) return true;
     const out = outputs[0], left = out[0], right = out[1] ?? out[0], frames = left.length, sr = sampleRate;
     const base = this.read(params.base), jump = this.read(params.jump), leak = this.read(params.leak);
     const beta = this.read(params.beta), fb = this.read(params.feedback), drive = this.read(params.drive);

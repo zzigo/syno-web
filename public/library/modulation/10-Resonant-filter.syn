@@ -1,0 +1,12 @@
+!t[Resonant filter · compare Q]
+# 1. The cutoff stays at 1000 Hz; only resonance changes.
+# 2. The comma sets ordinary Q, not reciprocal Q and not decibels.
+# 3. Compare the sharper emphasis at the same input level.
+;<Q 0.707>
+q110w.35f1000,.707v1'4e0
+;<Q 2>
+q110w.35f1000,2v1'4e0
+;<Q 10>
+q110w.35f1000,10v1'4e0
+;<Shared filter>
+{q110w.35v1'4e0 q165w.35v1'4e0}f1000,4

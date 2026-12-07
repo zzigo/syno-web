@@ -1,0 +1,10 @@
+!t[Rotor · open and screened]
+# One shared speed trajectory sets the blade-pass modulation and motor pitch.
+# It shares a control shape, not a single phase accumulator between both sources.
+rpm=[0:0.25 0.25:0.4 0.6:1 0.85:0.7 1:0.25]
+rotor=(n1'8e0fb1000,1.2v2.7:s24[rpm]i2.5 a240[rpm]'8v0.6e0f1800)
+;<open air>
+{rotor}v0>9>9>0'8
+;0.5
+;<behind a panel>
+{rotor}f1100r2,0.7v0>9>9>0'8

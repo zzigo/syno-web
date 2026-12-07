@@ -1,0 +1,11 @@
+!t[Signals 08 · crossings become releases]
+wave=[=sin(tau*0.8*$t)]
+pulse=[=edge(wave,0.5,0)]
+release=[=e(pulse,0.08)]
+longRelease=[=decay(pulse,0.08)]
+!vplot[wave pulse release longRelease]
+# edge(signal,high,low): fire at high; rearm at low. Keep low < high.
+# One sample per crossing. The plot preserves peaks when reducing the data.
+# e(trigger,seconds) = decay(trigger,seconds): reset to 1, then decay exponentially.
+# The two release rows coincide; score eX keeps its existing meaning.
+s220'8v0:[=release],3e0

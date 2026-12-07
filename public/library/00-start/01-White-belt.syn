@@ -2,7 +2,7 @@
 # syNo is played like an instrument. Put the cursor on a line and press
 # alt+enter (or ctrl+alt+enter): that line sounds. Select several lines to play
 # them together. cmd+enter plays the whole page, one section after another;
-# cmd+. stops. No setup, no imports, no instrument to declare: a letter sounds.
+# cmd+. stops. 
 !t[White belt · a piano of sound]
 ;<the c4 of syNo>
 # One letter is a whole instrument: a sine at 440 Hz, average volume, one second.

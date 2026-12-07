@@ -1,0 +1,9 @@
+!t[Perception · one orbit]
+spk5.1
+# 1. Play in WORLD Master. A point makes one revolution every 8 seconds.
+# 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.
+# 3. Change only the final R angle, then compare the return time.
+v[
+ R-90>630(p.025x.55v6'16)
+ p.012v2'16
+]

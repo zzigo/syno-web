@@ -1,4 +1,8 @@
 <script lang="ts">
+  import SignalPlot from './SignalPlot.svelte';
+  import type {SignalPlotData} from '../audio/signal-plot';
+  import {drawSignalPlot} from '../visuals/signal-plot';
+  import {signalPlotView} from '../visuals/signal-plot-view.svelte';
   import {drawApomixis} from '../visuals/apomixis';
   import {drawSpatial,spatialAspect} from '../visuals/spatial';
   import {visualDrag as orbitDrag,stockyCamera} from '../visuals/interaction.svelte';
@@ -21,6 +25,7 @@
   let { background = false }: { background?: boolean } = $props();
   let canvas: HTMLCanvasElement;let pod:HTMLDivElement;
   // !vh enters Hydra only when the score holds h[] material; otherwise the view stays on FOLD.
+  $effect(()=>{if(session.visualization==='plot')signalPlotView.freeze=false;});
   const hydraLive=$derived(session.visualization==='hydra'&&!!hydraCues()?.length);
   const displayedScore=$derived(session.playing&&session.applied?session.applied:session.score);
   const axes=$derived(cubeAxes(displayedScore.events));
@@ -32,6 +37,7 @@
     const schedule=()=>{frameWindow=canvas.ownerDocument.defaultView??window;frame=frameWindow.requestAnimationFrame(draw);};
     let yaw=camera.yaw,pitch=camera.pitch,fromYaw=yaw,fromPitch=pitch,toYaw=yaw,toPitch=pitch,changedAt=0;
     let cachedEvents:NoteEvent[]|undefined,cachedMode:VisualMode|undefined,points:VisualPoint[]=[];
+    let frozenPlot:SignalPlotData[]|undefined;
     let layer:HydraLayer|undefined,hydraClock=0,hydraWall=0,hydraFailure='';
     const hydra=(cues:ReturnType<typeof hydraCues>,now:number)=>{
       if(!cues?.length){if(layer){layer.dispose();layer=undefined;}if(background)canvas.ownerDocument.documentElement.removeAttribute('data-hydra');return;}
@@ -52,7 +58,12 @@
       yaw=fromYaw+(toYaw-fromYaw)*ease;pitch=fromPitch+(toPitch-fromPitch)*ease;
       const phase=orbitPhase();
       const angle=yaw+(session.visualization!=='lsystem'?phase:0);
-      schedule();hydra(session.visualization==='hydra'?hydraCues():undefined,now);ctx.clearRect(0,0,width,height);if(!width||!height)return;
+      schedule();hydra(session.visualization==='hydra'?hydraCues():undefined,now);
+      if(session.visualization==='plot'){
+        if(signalPlotView.freeze){frozenPlot??=engine.signalPlots.map(trace=>({...trace,points:trace.points.slice()}));}else frozenPlot=undefined;
+        if(width&&height)drawSignalPlot(ctx,width,height,frozenPlot??engine.signalPlots,(displayedScore.signalPlot?.traces??[]).map(t=>t.label),signalPlotView.seconds,background,session.infoHidden||session.zenPhase===2);return;
+      }
+      ctx.clearRect(0,0,width,height);if(!width||!height)return;
       const playing=engine.running,time=engine.cycleTime,totalTime=engine.time,visualEvents=playing?engine.visualEvents:[],activeSourceIds=playing?engine.activeSourceIds:[];
       const score=playing?(engine.currentScore??session.applied??session.score):session.score;
       if(session.visualization==='vocalTract'){drawVocalTract(ctx,width,height,score,playing?time:0,background);return;}
@@ -166,6 +177,9 @@
   });
 </script>
 <div bind:this={pod} class:background class="growth-pod" data-hydra={hydraLive?'on':undefined} data-axis-x={physicalDisplay?'X · RIGHT':axes.labels[0]} data-axis-y={physicalDisplay?'Y · UP':axes.labels[1]} data-axis-z={physicalDisplay?'Z · DEPTH':axes.labels[2]} data-visualization={session.visualization}>
-  <canvas class="fold-canvas" bind:this={canvas} use:orbitDrag tabindex={background?-1:0} aria-label={physicalDisplay?'Spatial speaker positions and source trajectories. X right, Y up, Z depth. Camera movement does not change audio.':session.visualization==='stocky'?'Stocky score. Frequency bands in Hz above; intensity envelopes in dB below. Playhead follows transport.':session.visualization==='vocalTract'?'Vocal tract: the 44 tube sections from glottis to lips, shaped by the vowels of the y[] voice at the playhead.':session.visualization==='lsystem'?'L-system branches. Timed trunk, forks and veins; noise and complex sound bodies. Drag to orbit.':soundTrajectories?'Sound trajectories. X pan, Y frequency, Z intensity. One moving point per voice. Drag to orbit.':session.visualization==='phyllotaxis'?'Phyllotaxis points. One point per note; golden-angle event layout. Drag to orbit.':`FOLD growth cube. ${axes.labels.join('; ')}. Drag to orbit; three-finger touch or trackpad drag. Arrow keys rotate the view.`}></canvas>
-  {#if !background&&session.visualization!=='stocky'}<div class="growth-caption"><span>{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
+  <canvas class="fold-canvas" bind:this={canvas} use:orbitDrag tabindex={background?-1:0} aria-label={session.visualization==='plot'?'Signal plot: separate measured waveform rows over time. '+(displayedScore.signalPlot?.traces.map(t=>t.label).join(', ')??''):physicalDisplay?'Spatial speaker positions and source trajectories. X right, Y up, Z depth. Camera movement does not change audio.':session.visualization==='stocky'?'Stocky score. Frequency bands in Hz above; intensity envelopes in dB below. Playhead follows transport.':session.visualization==='vocalTract'?'Vocal tract: the 44 tube sections from glottis to lips, shaped by the vowels of the y[] voice at the playhead.':session.visualization==='lsystem'?'L-system branches. Timed trunk, forks and veins; noise and complex sound bodies. Drag to orbit.':soundTrajectories?'Sound trajectories. X pan, Y frequency, Z intensity. One moving point per voice. Drag to orbit.':session.visualization==='phyllotaxis'?'Phyllotaxis points. One point per note; golden-angle event layout. Drag to orbit.':`FOLD growth cube. ${axes.labels.join('; ')}. Drag to orbit; three-finger touch or trackpad drag. Arrow keys rotate the view.`}></canvas>
+  {#if !background&&session.visualization==='plot'}<div class="fold-plot-controls"><SignalPlot/></div>{/if}
+  {#if !background&&session.visualization!=='stocky'&&session.visualization!=='plot'}<div class="growth-caption"><span>{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
 </div>
+
+<style>.fold-plot-controls{position:absolute;bottom:8px;right:12px}</style>

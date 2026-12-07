@@ -1,0 +1,17 @@
+# COMBS — jc[…]: each mode is a delay of one period that feeds back on itself,
+# a string in the Karplus–Strong sense: the pitch is the length of the delay.
+# High partials die first. Combs of 110 and 165 Hz meet on a 55 Hz fundamental.
+!t[Combs]
+;<a plucked string>
+n1'0.01v4jc[110],3
+;<three strings, one strike>
+n1'0.01v4jc[110 165 220],4
+;<strings in a scale>
+uDOR o110 n1'0.008v4jc[n1],2 0.5n1'0.008v4jc[n3],2 1n1'0.008v4jc[n5],2 1.5n1'0.008v4jc[n8],3
+;<bowed string>
+# a long, soft noise keeps the comb sounding: a bowed or blown pitch
+n2'4v2e1454jc[82.5],3
+;<a tuned kit>
+{s[bd . . bd . . bd . hh hh hh hh . . sd .]:n16}jc[55 82.5],1,0.5v5
+;<a cloud of plucks>
+M?12(n1'0.008eX)'6v3jc[110 146.8 220],2

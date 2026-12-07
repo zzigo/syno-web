@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: 0BSD
+/** Help descriptions for existing native syntax, scoped strictly to the Visual domain. */
+export const VISUAL_COMMAND_INFO:Record<string,string>={
+ 'v[]':'Schedules native visual material on the score clock.',
+ s:'Generates a spatial sine field; its frequency counts angular cycles.',
+ n:'Generates a deterministic seeded spatial noise field.',
+ p:'Creates a point; after a field generator, sets phase position in radians.',
+ b:'Creates a rectangular mark with full width and height.',
+ x:'Positions a mark horizontally in the unit-radius master disc.',
+ y:'Positions a mark vertically in the unit-radius master disc.',
+ v:'Sets native grayscale level from zero to nine.',
+ ':':'Applies spatial phase modulation using another field generator.',
+ i:'Sets phase modulation depth; on S or M, sets folding strength.',
+ R:'Rotates a body around the zenith; angles are degrees.',
+ S:'Repeats coordinates with cyclic symmetry around the zenith.',
+ M:'Reflects coordinates across the written mirror angle.',
+ K:'Masks material using another field’s coverage and level.',
+ D:'Computes absolute image difference with combined coverage.',
+ O:'Scales premultiplied level and coverage for source-over compositing.',
+ W:'Displaces horizontal sampling coordinates using a signed driver field.',
+ '>':'Interpolates numeric waypoints over the owning event or process duration.',
+ "'":'Sets event duration in seconds; fractional seconds are supported.',
+ ';':'Advances the visual origin to the latest preceding event end.',
+ '!':'Sends the marked s or n generator to audio at its written frequencies.',
+};

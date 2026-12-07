@@ -1,0 +1,7 @@
+# GENOMES PER NODE — W inside a growth. The waveset source reads the node's $y, so
+# every node renders a different genome: the organism becomes a population of
+# instruments instead of one instrument placed many times. Generation 2 evolves each
+# genome once per loop; the engine caches each node's genome separately.
+!t[Genomes per node]
+!vc
+G444@___ (W(s[=180+820*(($y+1)/2)]'0.6)2v1.4r2.5)

@@ -1,0 +1,13 @@
+!t[Signals 06 · low and high frequency]
+# Call one silent expression containing low and high components.
+roll=(s110v0e0'8 s1760v0e0'8)
+low=[=f($roll,300)]
+lowLong=[=lp($roll,300)]
+high=[=fh($roll,300)]
+highLong=[=hp($roll,300)]
+!vplot[low lowLong high highLong]
+# $roll reads its raw post-envelope/pre-volume waveform, 128 samples late.
+# f/lp and fh/hp are identical one-pole filters with cutoff in literal Hz.
+# Each short/long pair should coincide. These aliases live inside formulas.
+roll s220'8v0:[=low],2e0
+# Select a 20 ms or 100 ms plot span to inspect individual oscillations.

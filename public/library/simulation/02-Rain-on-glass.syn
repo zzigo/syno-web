@@ -1,20 +1,9 @@
-# SIMULATION 02 — rain on glass
-# A weather texture made from a filtered noise bed with a slow water chopper,
-# plus short resonant drops scattered in time.
-# The drops are not a sample; each call draws a new pitch, length and pan.
-# Loop OFF.
+!t[Rain · drops on glass]
+# Own procedural model: brief broadband impacts excite a persistent glass body.
+# Two independent asynchronous arrival streams replace pitched sine pips and h gates.
+# Grain duration and location vary; the pane's resonances stay fixed. Loop OFF.
 !b84
-
-;<rain bed>
-rainf=[0:3000 0.4:7000 1:4200]
-rainbed=n1'14v1.1fh[rainf]h5e0245r3
-rainbed
-
-# drops
-drop=s?[900:5200]'?[0.01:0.05]v?[1.2:3.4]e0121r2p?
-# close streak
-0.15drop 0.38drop 0.66drop 0.94drop 1.28drop 1.61drop 1.93drop 2.27drop
-# middle
-2.66drop 3.08drop 3.51drop 3.96drop 4.44drop 4.93drop 5.45drop 5.99drop
-# far
-6.55drop 7.14drop 7.75drop 8.39drop 9.06drop 9.76drop 10.49drop 11.25drop
+;<glass shower>
+M?22>65>28'14(n1'?[0.001:0.004]eXp?[-0.8:0.8])v4e0j[1480 3870:0.45:0.1 7010:0.12:0.04],0.14,0.08
+# The distant layer is a finer spray, darker and quieter than the close impacts.
+M?160(n1'?[0.001:0.002]eXp?[-1:1])'14v1.2e0fb4200,0.8

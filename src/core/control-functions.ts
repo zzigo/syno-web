@@ -46,7 +46,7 @@ export function parseControl(text: string, offset = 0): ControlExpr {
             at++;
             continue;
         }
-        const m = text.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^\$[a-z][A-Za-z_0-9]*|^[a-z_][A-Za-z_0-9]*|^[+\-*/^(),?:\[\]]/);
+        const m = text.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^\$[a-z][A-Za-z_0-9]*|^[a-z_][A-Za-z_0-9]*|^[+\-*/^(),?:\[\]|]/);
         if (!m)
             throw new ControlError(`Invalid control expression at ${offset + at}: '${text[at]}'.`);
         tokens.push({ value: m[0], at: offset + at });
@@ -54,7 +54,7 @@ export function parseControl(text: string, offset = 0): ControlExpr {
         if (tokens.length > 1024)
             throw new ControlError('Control expressions have at most 1024 tokens.');
     }
-    let i = 0, depth = 0;
+    let i = 0, depth = 0, bars = 0;
     const peek = () => tokens[i]?.value ?? '', take = () => tokens[i++]?.value ?? '', need = (s: string) => { if (take() !== s)
         throw new ControlError(`Expected '${s}' in control expression.`); };
     const atom = (): ControlExpr => {
@@ -70,6 +70,13 @@ export function parseControl(text: string, offset = 0): ControlExpr {
         else if (s === '(') {
             value = binary(0);
             need(')');
+        }
+        else if (s === '|') {
+            bars++;
+            const inner = binary(0);
+            need('|');
+            bars--;
+            value = {kind:'call',name:'abs',args:[inner]};
         }
         else if (s === '?') {
             let low: ControlExpr = { kind: 'number', value: 0 }, high: ControlExpr = { kind: 'number', value: 1 };
@@ -113,7 +120,8 @@ export function parseControl(text: string, offset = 0): ControlExpr {
     };
     const precedence: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3 };
     function binary(min: number): ControlExpr { let left = atom(); while (i < tokens.length) {
-        const s = peek(), implicit = /^(?:\d|\.|\$|[a-z_]|\(|\?)/.test(s), op = implicit ? '*' : s, p = precedence[op];
+        if (peek()==='|' && bars>0) break;
+        const s = peek(), implicit = /^(?:\d|\.|\$|[a-z_]|\(|\?|\|)/.test(s), op = implicit ? '*' : s, p = precedence[op];
         if (p === undefined || p < min)
             break;
         if (!implicit)

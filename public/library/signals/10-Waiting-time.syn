@@ -1,0 +1,10 @@
+!t[Signals 10 · elapsed time and intervals]
+# Increasing phase speed produces progressively shorter waiting intervals.
+pulse=[=edge(sin(tau*(0.2*$t+0.05*$t^2)),0.5,0)]
+elapsed=[=since(pulse)]
+intervals=[=interval(pulse)]
+energy=[=clip(intervals,0.1,1)]
+!vplot[pulse elapsed intervals energy]
+# since: seconds since the last trigger, zero before the first.
+# interval: completed interval, held until the next trigger; zero until the second.
+s220'8v0:[=decay(pulse,0.06)*energy],3e0

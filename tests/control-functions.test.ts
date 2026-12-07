@@ -92,7 +92,7 @@ test('formula syntax highlighting names functions and temporal sources as comple
  const {sequenceTokens}=await import('../src/editor/syntax');
  const text='pitch=[=20sin($n*.03)+15cos($t*.07)]';
  const spans=sequenceTokens(text);
- assert.ok(spans.some(s=>text.slice(s.from,s.to)==='sin'&&s.cls==='syno-name'));
+ assert.ok(spans.some(s=>text.slice(s.from,s.to)==='sin'&&s.cls==='syno-builtin'));
  assert.ok(spans.some(s=>text.slice(s.from,s.to)==='$n'&&s.cls==='syno-hydra-signal'));
  assert.ok(!spans.some(s=>s.cls==='syno-pitch'||s.cls==='syno-atom'));
 });

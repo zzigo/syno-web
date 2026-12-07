@@ -1,0 +1,13 @@
+!t[Perception · differential ensemble]
+spk5.1
+# 1. Four points share one clock, with rates 1:2:3:4.
+# 2. Each rate is revolutions per 8 seconds, not audio frequency.
+# 3. Watch the split at 4 seconds and the common return at 8 seconds.
+# 4. Keep radii and levels fixed while editing one R endpoint.
+v[
+ R-90>630(p.025x.26v6'16)
+ R-90>1350(p.025x.40v6'16)
+ R-90>2070(p.025x.54v6'16)
+ R-90>2790(p.025x.68v6'16)
+ p.012v2'16
+]

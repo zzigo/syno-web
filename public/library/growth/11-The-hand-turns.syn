@@ -1,0 +1,10 @@
+# THE HAND TURNS — one organism changes which parameters it grows into.
+# @pvf>mjr routes X, Y and Z to pan, intensity and filter at the base, and
+# crossfades toward density, resonator stretch and reverb at the apex: the trunk
+# moves in space and brightness, the branches thicken and ring. The written
+# fraction sets where the turn happens (0.45 of the birth span), and the last
+# number is the half-width of the crossfade.
+# Each node is a grain cloud inside a modal body; the grains draw their own pitch.
+!t[The hand turns]
+!vc
+G344@pvf>mjr,0.45,0.2 (M?40(s?[220:660]'o14eG)j[180 420 900],0.6'2.4v2e0)

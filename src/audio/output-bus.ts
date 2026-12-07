@@ -1,8 +1,10 @@
+import {nativeFilterQ} from './filter-q';
 import {rampPeak} from '../core/curves';
 import {createSpatialPanner} from './spatial';
 import type {Speaker,Room} from '../core/spatial';
 import {chopClock} from './chop-clock';
 import {createEcho} from './delay';
+import {createResonator} from './resonator';
 import type {BusEffect,OutputBus,Ramp} from '../core/types';
 /** Connects an effect's `:` modulation (live MIDI, oscillators, noise…) to one of its AudioParams. */
 export type BusModulate=(effect:BusEffect,param:AudioParam,scale:number,nodes:AudioNode[])=>void;
@@ -36,10 +38,12 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
    steps.forEach((v,i)=>{const F=VOWEL_FORMANTS[v]??VOWEL_FORMANTS.a;bands.forEach((bp,k)=>bp.frequency.setValueAtTime(Math.min(ctx.sampleRate*.45,F[k]),at+i*stepDur));});
    tail=sum;updates.push(()=>{});
   }else if(effect.kind==='filter'){
-   const filter=ctx.createBiquadFilter();filter.type=effect.filterType??'lowpass';filter.Q.value=effect.filterType==='bandpass'?(effect.filterQ??2):.707;nodes.push(filter);tail.connect(filter);tail=filter;
+   const filter=ctx.createBiquadFilter();filter.type=effect.filterType??'lowpass';filter.Q.value=nativeFilterQ(effect.filterType,effect.filterQ);nodes.push(filter);tail.connect(filter);tail=filter;
    const map=(v:number)=>filterFreq(v,ctx.sampleRate);
    automateMapped(filter.frequency,ramp,map,at);updates.push((value,now,age)=>automateMapped(filter.frequency,value,map,now,age));
    if(effect.mod&&modulate){if(ramp.start>=20)modulate(effect,filter.frequency,1,nodes);else modulate(effect,filter.detune,CENTS_PER_F,nodes);}
+  }else if(effect.kind==='resonator'&&effect.resonator){
+   const res=createResonator(ctx,effect.resonator,at,at+bus.dur+bus.tail);nodes.push(...res.nodes);tail.connect(res.input);tail=res.output;updates.push(()=>{});
   }else if(effect.kind==='delay'){
    const echo=createEcho(ctx,ramp,at);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
    if(effect.mod&&modulate)modulate(effect,echo.delayTime,1,nodes);

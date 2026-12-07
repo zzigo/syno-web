@@ -1,20 +1,10 @@
-# SIMULATION 05 — an insect field
-# A high, thin noise layer is the wing haze; short bright grains are the
-# chirps. Each chirp call draws its own pitch, length and position, so the
-# field never repeats the same phrase. Loop OFF.
+!t[Insects · two calling fields]
+# Own two-species sketch: each call lasts long enough to carry a pulse texture.
+# 43 / 57 Hz amplitude motion supplies the internal buzz; arrivals remain irregular.
 !b108
-# wing haze
-n1'12v0.55fh9000h7e0245r2
-
-# chirps
-chirp=s?[2200:5200]'?[0.008:0.025]v?[0.8:2.2]e0121r2p?
-
-# first swarm
-0.12chirp 0.19chirp 0.27chirp 0.36chirp 0.46chirp 0.57chirp 0.69chirp
-0.82chirp 0.96chirp 1.11chirp 1.27chirp 1.44chirp 1.62chirp 1.81chirp
-# second group
-2.02chirp 2.24chirp 2.47chirp 2.71chirp 2.96chirp 3.22chirp 3.49chirp
-3.77chirp 4.06chirp 4.36chirp 4.67chirp 4.99chirp 5.32chirp 5.66chirp
-# answer
-6.02chirp 6.39chirp 6.77chirp 7.16chirp 7.56chirp 7.97chirp 8.39chirp
-8.82chirp 9.26chirp 9.71chirp 10.17chirp 10.64chirp 11.12chirp 11.61chirp
+;<calling field>
+{
+M?2.4(s?[3300:3900]'?[0.16:0.32]eH)'12v2.2:s43i1.7e0fb3800,2.2p-0.55
+M?1.7(s?[4400:5200]'?[0.12:0.28]eH)'12v1.8:s57i1.4e0fb4700,2p0.55
+n1'12v0.1e0fh9000
+}v0>9>9>0'12

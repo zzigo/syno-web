@@ -55,3 +55,9 @@ test('tendency masks: random bounds move across the cloud',()=>{
  assert.match(error('s?[300:3000>100]'),/inside a cloud/);
  assert.match(error("M40(s?[300:3000>99999]'o20)'4"),/inside the parameter range/);
 });
+test('a one-sample grain is an impulse: Impulse.ar(XLine.kr(12, 48, 6))',()=>{
+ const e=one("M12^48'6(q20'0.00002e0)");assert.equal(e.dur,6);assert.equal(e.cloud!.density.exponential,true);
+ const r=rows(planCloud(e.cloud!,6,3181,0,0,48000));assert.equal(r.length,156);assert.equal(r[0][1],1,'one sample');assert.equal(r[0][10],0,'no edges');
+ assert.ok(Math.abs((r[1][0]-r[0][0])/48000-1/12)<1e-3);assert.ok(Math.abs((r.at(-1)![0]-r.at(-2)![0])/48000-1/48)<1e-3);
+ assert.match(error("s220'0.00002"),/0\.001/,'outside a cloud a note still lasts at least 1 ms');
+});

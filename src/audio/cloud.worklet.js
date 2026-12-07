@@ -11,13 +11,14 @@ class SynoCloud extends AudioWorkletProcessor{
   this.port.onmessage=({data})=>{if(Number.isFinite(data.stopFrame))this.stop=Math.min(this.stop,data.stopFrame);};
  }
  window(code,x,a,s,r){
+  if(code===5){if(x<0||x>=1)return 0;return a>0?Math.min(1,x/a,(1-x)/a):1;}
   if(x<=0||x>=1)return 0;
   if(code===0)return Math.exp(-.5*((x-.5)/.15)**2);
   if(code===1)return .5-.5*Math.cos(2*Math.PI*x);
   if(code===2)return Math.exp(-6.9*x)*(1-x**8)*Math.min(1,x*400);
   if(code===3)return Math.exp(-6.9*(1-x))*(1-(1-x)**8);
   if(code===4){if(x<a)return x/a;if(x>1-r)return s*(1-x)/r;return 1-(1-s)*Math.min(1,(x-a)/Math.max(1e-6,1-a-r));}
-  return Math.min(1,x*200,(1-x)*200);
+  return 1;
  }
  osc(wave,phase,g){
   if(wave===0)return Math.sin(2*Math.PI*phase);

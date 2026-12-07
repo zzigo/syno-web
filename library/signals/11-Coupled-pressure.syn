@@ -1,0 +1,10 @@
+!t[Signals 11 · one process, several consequences]
+roll=(n1v0e0'8)
+pressure=[=lp($roll,8)]
+slip=[=edge(pressure,0.015,-0.015)]
+release=[=decay(slip,0.004)]
+energy=[=clip(5*interval(slip),0.15,1)]
+!vplot[pressure slip release energy]
+# Condition one raw process, detect crossings, remember waiting time, excite a body.
+roll {n1'8v0:[=release*energy],4e0}j[127 286:0.65:0.15 493:0.4:0.1],0.2,0.05
+# Names reuse recipes. Each destination and each plot trace owns its state.

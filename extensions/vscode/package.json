@@ -1,0 +1,1059 @@
+{
+  "name": "syno-syntax",
+  "displayName": "syNo Syntax",
+  "description": "syNo score highlighting, with native visual, WORLD and Hydra domains.",
+  "version": "0.1.0",
+  "publisher": "syno",
+  "license": "0BSD",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Themes"
+  ],
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "onLanguage:syno"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "syno",
+        "aliases": [
+          "syNo",
+          "syno"
+        ],
+        "extensions": [
+          ".syn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "syno",
+        "scopeName": "source.syno",
+        "path": "./syntaxes/syno.tmLanguage.json"
+      }
+    ],
+    "themes": [
+      {
+        "label": "syNo Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/syno-dark-color-theme.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "synoAudioAgent",
+        "description": "syNo AudioAgent token"
+      },
+      {
+        "id": "synoAudioAlternation",
+        "description": "syNo AudioAlternation token"
+      },
+      {
+        "id": "synoAudioArp",
+        "description": "syNo AudioArp token"
+      },
+      {
+        "id": "synoAudioArpBass",
+        "description": "syNo AudioArpBass token"
+      },
+      {
+        "id": "synoAudioArpCount",
+        "description": "syNo AudioArpCount token"
+      },
+      {
+        "id": "synoAudioArpMode",
+        "description": "syNo AudioArpMode token"
+      },
+      {
+        "id": "synoAudioArpNumber",
+        "description": "syNo AudioArpNumber token"
+      },
+      {
+        "id": "synoAudioArpOrder",
+        "description": "syNo AudioArpOrder token"
+      },
+      {
+        "id": "synoAudioArpRandom",
+        "description": "syNo AudioArpRandom token"
+      },
+      {
+        "id": "synoAudioArpUnit",
+        "description": "syNo AudioArpUnit token"
+      },
+      {
+        "id": "synoAudioAtom",
+        "description": "syNo AudioAtom token"
+      },
+      {
+        "id": "synoAudioAxisX",
+        "description": "syNo AudioAxisX token"
+      },
+      {
+        "id": "synoAudioAxisY",
+        "description": "syNo AudioAxisY token"
+      },
+      {
+        "id": "synoAudioAxisZ",
+        "description": "syNo AudioAxisZ token"
+      },
+      {
+        "id": "synoAudioBuiltin",
+        "description": "syNo AudioBuiltin token"
+      },
+      {
+        "id": "synoAudioCamBracket",
+        "description": "syNo AudioCamBracket token"
+      },
+      {
+        "id": "synoAudioCamDot",
+        "description": "syNo AudioCamDot token"
+      },
+      {
+        "id": "synoAudioCamRange",
+        "description": "syNo AudioCamRange token"
+      },
+      {
+        "id": "synoAudioCamSignal",
+        "description": "syNo AudioCamSignal token"
+      },
+      {
+        "id": "synoAudioCamSource",
+        "description": "syNo AudioCamSource token"
+      },
+      {
+        "id": "synoAudioClef",
+        "description": "syNo AudioClef token"
+      },
+      {
+        "id": "synoAudioComment",
+        "description": "syNo AudioComment token"
+      },
+      {
+        "id": "synoAudioDirective",
+        "description": "syNo AudioDirective token"
+      },
+      {
+        "id": "synoAudioEntitySource",
+        "description": "syNo AudioEntitySource token"
+      },
+      {
+        "id": "synoAudioFrequency",
+        "description": "syNo AudioFrequency token"
+      },
+      {
+        "id": "synoAudioHydra",
+        "description": "syNo AudioHydra token"
+      },
+      {
+        "id": "synoAudioHydraSignal",
+        "description": "syNo AudioHydraSignal token"
+      },
+      {
+        "id": "synoAudioIntensity",
+        "description": "syNo AudioIntensity token"
+      },
+      {
+        "id": "synoAudioMathOperator",
+        "description": "syNo AudioMathOperator token"
+      },
+      {
+        "id": "synoAudioMessage",
+        "description": "syNo AudioMessage token"
+      },
+      {
+        "id": "synoAudioMidi",
+        "description": "syNo AudioMidi token"
+      },
+      {
+        "id": "synoAudioModifier",
+        "description": "syNo AudioModifier token"
+      },
+      {
+        "id": "synoAudioMutationRemoved",
+        "description": "syNo AudioMutationRemoved token"
+      },
+      {
+        "id": "synoAudioName",
+        "description": "syNo AudioName token"
+      },
+      {
+        "id": "synoAudioNote",
+        "description": "syNo AudioNote token"
+      },
+      {
+        "id": "synoAudioNumber",
+        "description": "syNo AudioNumber token"
+      },
+      {
+        "id": "synoAudioPitch",
+        "description": "syNo AudioPitch token"
+      },
+      {
+        "id": "synoAudioProcess",
+        "description": "syNo AudioProcess token"
+      },
+      {
+        "id": "synoAudioPunctuation",
+        "description": "syNo AudioPunctuation token"
+      },
+      {
+        "id": "synoAudioRepo",
+        "description": "syNo AudioRepo token"
+      },
+      {
+        "id": "synoAudioShotSource",
+        "description": "syNo AudioShotSource token"
+      },
+      {
+        "id": "synoAudioSize",
+        "description": "syNo AudioSize token"
+      },
+      {
+        "id": "synoAudioSoli",
+        "description": "syNo AudioSoli token"
+      },
+      {
+        "id": "synoAudioTimeshift",
+        "description": "syNo AudioTimeshift token"
+      },
+      {
+        "id": "synoAudioVariable",
+        "description": "syNo AudioVariable token"
+      },
+      {
+        "id": "synoVisualAgent",
+        "description": "syNo VisualAgent token"
+      },
+      {
+        "id": "synoVisualAlternation",
+        "description": "syNo VisualAlternation token"
+      },
+      {
+        "id": "synoVisualArp",
+        "description": "syNo VisualArp token"
+      },
+      {
+        "id": "synoVisualArpBass",
+        "description": "syNo VisualArpBass token"
+      },
+      {
+        "id": "synoVisualArpCount",
+        "description": "syNo VisualArpCount token"
+      },
+      {
+        "id": "synoVisualArpMode",
+        "description": "syNo VisualArpMode token"
+      },
+      {
+        "id": "synoVisualArpNumber",
+        "description": "syNo VisualArpNumber token"
+      },
+      {
+        "id": "synoVisualArpOrder",
+        "description": "syNo VisualArpOrder token"
+      },
+      {
+        "id": "synoVisualArpRandom",
+        "description": "syNo VisualArpRandom token"
+      },
+      {
+        "id": "synoVisualArpUnit",
+        "description": "syNo VisualArpUnit token"
+      },
+      {
+        "id": "synoVisualAtom",
+        "description": "syNo VisualAtom token"
+      },
+      {
+        "id": "synoVisualAudioSend",
+        "description": "syNo VisualAudioSend token"
+      },
+      {
+        "id": "synoVisualAxisX",
+        "description": "syNo VisualAxisX token"
+      },
+      {
+        "id": "synoVisualAxisY",
+        "description": "syNo VisualAxisY token"
+      },
+      {
+        "id": "synoVisualAxisZ",
+        "description": "syNo VisualAxisZ token"
+      },
+      {
+        "id": "synoVisualBuiltin",
+        "description": "syNo VisualBuiltin token"
+      },
+      {
+        "id": "synoVisualCamBracket",
+        "description": "syNo VisualCamBracket token"
+      },
+      {
+        "id": "synoVisualCamDot",
+        "description": "syNo VisualCamDot token"
+      },
+      {
+        "id": "synoVisualCamRange",
+        "description": "syNo VisualCamRange token"
+      },
+      {
+        "id": "synoVisualCamSignal",
+        "description": "syNo VisualCamSignal token"
+      },
+      {
+        "id": "synoVisualCamSource",
+        "description": "syNo VisualCamSource token"
+      },
+      {
+        "id": "synoVisualClef",
+        "description": "syNo VisualClef token"
+      },
+      {
+        "id": "synoVisualComment",
+        "description": "syNo VisualComment token"
+      },
+      {
+        "id": "synoVisualDirective",
+        "description": "syNo VisualDirective token"
+      },
+      {
+        "id": "synoVisualEntitySource",
+        "description": "syNo VisualEntitySource token"
+      },
+      {
+        "id": "synoVisualFrequency",
+        "description": "syNo VisualFrequency token"
+      },
+      {
+        "id": "synoVisualHydra",
+        "description": "syNo VisualHydra token"
+      },
+      {
+        "id": "synoVisualHydraSignal",
+        "description": "syNo VisualHydraSignal token"
+      },
+      {
+        "id": "synoVisualIntensity",
+        "description": "syNo VisualIntensity token"
+      },
+      {
+        "id": "synoVisualMathOperator",
+        "description": "syNo VisualMathOperator token"
+      },
+      {
+        "id": "synoVisualMessage",
+        "description": "syNo VisualMessage token"
+      },
+      {
+        "id": "synoVisualMidi",
+        "description": "syNo VisualMidi token"
+      },
+      {
+        "id": "synoVisualModifier",
+        "description": "syNo VisualModifier token"
+      },
+      {
+        "id": "synoVisualMutationRemoved",
+        "description": "syNo VisualMutationRemoved token"
+      },
+      {
+        "id": "synoVisualName",
+        "description": "syNo VisualName token"
+      },
+      {
+        "id": "synoVisualNote",
+        "description": "syNo VisualNote token"
+      },
+      {
+        "id": "synoVisualNumber",
+        "description": "syNo VisualNumber token"
+      },
+      {
+        "id": "synoVisualPhaseModulation",
+        "description": "syNo VisualPhaseModulation token"
+      },
+      {
+        "id": "synoVisualPitch",
+        "description": "syNo VisualPitch token"
+      },
+      {
+        "id": "synoVisualProcess",
+        "description": "syNo VisualProcess token"
+      },
+      {
+        "id": "synoVisualPunctuation",
+        "description": "syNo VisualPunctuation token"
+      },
+      {
+        "id": "synoVisualRepo",
+        "description": "syNo VisualRepo token"
+      },
+      {
+        "id": "synoVisualShotSource",
+        "description": "syNo VisualShotSource token"
+      },
+      {
+        "id": "synoVisualSize",
+        "description": "syNo VisualSize token"
+      },
+      {
+        "id": "synoVisualSoli",
+        "description": "syNo VisualSoli token"
+      },
+      {
+        "id": "synoVisualTimeshift",
+        "description": "syNo VisualTimeshift token"
+      },
+      {
+        "id": "synoVisualVariable",
+        "description": "syNo VisualVariable token"
+      },
+      {
+        "id": "synoWorldAgent",
+        "description": "syNo WorldAgent token"
+      },
+      {
+        "id": "synoWorldAlternation",
+        "description": "syNo WorldAlternation token"
+      },
+      {
+        "id": "synoWorldArp",
+        "description": "syNo WorldArp token"
+      },
+      {
+        "id": "synoWorldArpBass",
+        "description": "syNo WorldArpBass token"
+      },
+      {
+        "id": "synoWorldArpCount",
+        "description": "syNo WorldArpCount token"
+      },
+      {
+        "id": "synoWorldArpMode",
+        "description": "syNo WorldArpMode token"
+      },
+      {
+        "id": "synoWorldArpNumber",
+        "description": "syNo WorldArpNumber token"
+      },
+      {
+        "id": "synoWorldArpOrder",
+        "description": "syNo WorldArpOrder token"
+      },
+      {
+        "id": "synoWorldArpRandom",
+        "description": "syNo WorldArpRandom token"
+      },
+      {
+        "id": "synoWorldArpUnit",
+        "description": "syNo WorldArpUnit token"
+      },
+      {
+        "id": "synoWorldAtom",
+        "description": "syNo WorldAtom token"
+      },
+      {
+        "id": "synoWorldAxisX",
+        "description": "syNo WorldAxisX token"
+      },
+      {
+        "id": "synoWorldAxisY",
+        "description": "syNo WorldAxisY token"
+      },
+      {
+        "id": "synoWorldAxisZ",
+        "description": "syNo WorldAxisZ token"
+      },
+      {
+        "id": "synoWorldBuiltin",
+        "description": "syNo WorldBuiltin token"
+      },
+      {
+        "id": "synoWorldCamBracket",
+        "description": "syNo WorldCamBracket token"
+      },
+      {
+        "id": "synoWorldCamDot",
+        "description": "syNo WorldCamDot token"
+      },
+      {
+        "id": "synoWorldCamRange",
+        "description": "syNo WorldCamRange token"
+      },
+      {
+        "id": "synoWorldCamSignal",
+        "description": "syNo WorldCamSignal token"
+      },
+      {
+        "id": "synoWorldCamSource",
+        "description": "syNo WorldCamSource token"
+      },
+      {
+        "id": "synoWorldClef",
+        "description": "syNo WorldClef token"
+      },
+      {
+        "id": "synoWorldComment",
+        "description": "syNo WorldComment token"
+      },
+      {
+        "id": "synoWorldDirective",
+        "description": "syNo WorldDirective token"
+      },
+      {
+        "id": "synoWorldEntitySource",
+        "description": "syNo WorldEntitySource token"
+      },
+      {
+        "id": "synoWorldFrequency",
+        "description": "syNo WorldFrequency token"
+      },
+      {
+        "id": "synoWorldHydra",
+        "description": "syNo WorldHydra token"
+      },
+      {
+        "id": "synoWorldHydraSignal",
+        "description": "syNo WorldHydraSignal token"
+      },
+      {
+        "id": "synoWorldIntensity",
+        "description": "syNo WorldIntensity token"
+      },
+      {
+        "id": "synoWorldMathOperator",
+        "description": "syNo WorldMathOperator token"
+      },
+      {
+        "id": "synoWorldMessage",
+        "description": "syNo WorldMessage token"
+      },
+      {
+        "id": "synoWorldMidi",
+        "description": "syNo WorldMidi token"
+      },
+      {
+        "id": "synoWorldModifier",
+        "description": "syNo WorldModifier token"
+      },
+      {
+        "id": "synoWorldMutationRemoved",
+        "description": "syNo WorldMutationRemoved token"
+      },
+      {
+        "id": "synoWorldName",
+        "description": "syNo WorldName token"
+      },
+      {
+        "id": "synoWorldNote",
+        "description": "syNo WorldNote token"
+      },
+      {
+        "id": "synoWorldNumber",
+        "description": "syNo WorldNumber token"
+      },
+      {
+        "id": "synoWorldPitch",
+        "description": "syNo WorldPitch token"
+      },
+      {
+        "id": "synoWorldProcess",
+        "description": "syNo WorldProcess token"
+      },
+      {
+        "id": "synoWorldPunctuation",
+        "description": "syNo WorldPunctuation token"
+      },
+      {
+        "id": "synoWorldRepo",
+        "description": "syNo WorldRepo token"
+      },
+      {
+        "id": "synoWorldShotSource",
+        "description": "syNo WorldShotSource token"
+      },
+      {
+        "id": "synoWorldSize",
+        "description": "syNo WorldSize token"
+      },
+      {
+        "id": "synoWorldSoli",
+        "description": "syNo WorldSoli token"
+      },
+      {
+        "id": "synoWorldTimeshift",
+        "description": "syNo WorldTimeshift token"
+      },
+      {
+        "id": "synoWorldVariable",
+        "description": "syNo WorldVariable token"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "syno",
+        "scopes": {
+          "synoAudioAgent": [
+            "keyword.control.agent.syno"
+          ],
+          "synoAudioAlternation": [
+            "support.other.alternation.syno"
+          ],
+          "synoAudioArp": [
+            "support.other.arp.syno"
+          ],
+          "synoAudioArpBass": [
+            "support.other.arp-bass.syno"
+          ],
+          "synoAudioArpCount": [
+            "support.other.arp-count.syno"
+          ],
+          "synoAudioArpMode": [
+            "support.other.arp-mode.syno"
+          ],
+          "synoAudioArpNumber": [
+            "support.other.arp-number.syno"
+          ],
+          "synoAudioArpOrder": [
+            "support.other.arp-order.syno"
+          ],
+          "synoAudioArpRandom": [
+            "support.other.arp-random.syno"
+          ],
+          "synoAudioArpUnit": [
+            "support.other.arp-unit.syno"
+          ],
+          "synoAudioAtom": [
+            "support.function.syno"
+          ],
+          "synoAudioAxisX": [
+            "support.other.axis-x.syno"
+          ],
+          "synoAudioAxisY": [
+            "support.other.axis-y.syno"
+          ],
+          "synoAudioAxisZ": [
+            "support.other.axis-z.syno"
+          ],
+          "synoAudioBuiltin": [
+            "support.function.builtin.syno"
+          ],
+          "synoAudioCamBracket": [
+            "support.other.cam-bracket.syno"
+          ],
+          "synoAudioCamDot": [
+            "support.other.cam-dot.syno"
+          ],
+          "synoAudioCamRange": [
+            "support.other.cam-range.syno"
+          ],
+          "synoAudioCamSignal": [
+            "support.other.cam-signal.syno"
+          ],
+          "synoAudioCamSource": [
+            "support.other.cam-source.syno"
+          ],
+          "synoAudioClef": [
+            "storage.type.clef.syno"
+          ],
+          "synoAudioComment": [
+            "comment.line.number-sign.syno"
+          ],
+          "synoAudioDirective": [
+            "string.unquoted.directive.syno"
+          ],
+          "synoAudioEntitySource": [
+            "support.other.entity-source.syno"
+          ],
+          "synoAudioFrequency": [
+            "constant.numeric.frequency.syno"
+          ],
+          "synoAudioHydra": [
+            "support.function.hydra.syno"
+          ],
+          "synoAudioHydraSignal": [
+            "variable.other.signal.syno"
+          ],
+          "synoAudioIntensity": [
+            "constant.numeric.intensity.syno"
+          ],
+          "synoAudioMathOperator": [
+            "keyword.operator.arithmetic.syno"
+          ],
+          "synoAudioMessage": [
+            "keyword.other.directive.syno"
+          ],
+          "synoAudioMidi": [
+            "constant.numeric.midi.syno"
+          ],
+          "synoAudioModifier": [
+            "storage.modifier.syno"
+          ],
+          "synoAudioMutationRemoved": [
+            "support.other.mutation-removed.syno"
+          ],
+          "synoAudioName": [
+            "entity.name.function.syno"
+          ],
+          "synoAudioNote": [
+            "constant.other.note.syno"
+          ],
+          "synoAudioNumber": [
+            "constant.numeric.syno"
+          ],
+          "synoAudioPitch": [
+            "constant.other.pitch.syno"
+          ],
+          "synoAudioProcess": [
+            "keyword.control.syno"
+          ],
+          "synoAudioPunctuation": [
+            "punctuation.separator.syno"
+          ],
+          "synoAudioRepo": [
+            "string.other.link.syno"
+          ],
+          "synoAudioShotSource": [
+            "support.other.shot-source.syno"
+          ],
+          "synoAudioSize": [
+            "support.other.size.syno"
+          ],
+          "synoAudioSoli": [
+            "support.other.soli.syno"
+          ],
+          "synoAudioTimeshift": [
+            "constant.numeric.time.syno"
+          ],
+          "synoAudioVariable": [
+            "variable.other.syno"
+          ],
+          "synoVisualAgent": [
+            "keyword.control.agent.syno.visual"
+          ],
+          "synoVisualAlternation": [
+            "support.other.alternation.syno.visual"
+          ],
+          "synoVisualArp": [
+            "support.other.arp.syno.visual"
+          ],
+          "synoVisualArpBass": [
+            "support.other.arp-bass.syno.visual"
+          ],
+          "synoVisualArpCount": [
+            "support.other.arp-count.syno.visual"
+          ],
+          "synoVisualArpMode": [
+            "support.other.arp-mode.syno.visual"
+          ],
+          "synoVisualArpNumber": [
+            "support.other.arp-number.syno.visual"
+          ],
+          "synoVisualArpOrder": [
+            "support.other.arp-order.syno.visual"
+          ],
+          "synoVisualArpRandom": [
+            "support.other.arp-random.syno.visual"
+          ],
+          "synoVisualArpUnit": [
+            "support.other.arp-unit.syno.visual"
+          ],
+          "synoVisualAtom": [
+            "support.function.syno.visual"
+          ],
+          "synoVisualAudioSend": [
+            "support.other.audio-send.syno.visual"
+          ],
+          "synoVisualAxisX": [
+            "support.other.axis-x.syno.visual"
+          ],
+          "synoVisualAxisY": [
+            "support.other.axis-y.syno.visual"
+          ],
+          "synoVisualAxisZ": [
+            "support.other.axis-z.syno.visual"
+          ],
+          "synoVisualBuiltin": [
+            "support.function.builtin.syno.visual"
+          ],
+          "synoVisualCamBracket": [
+            "support.other.cam-bracket.syno.visual"
+          ],
+          "synoVisualCamDot": [
+            "support.other.cam-dot.syno.visual"
+          ],
+          "synoVisualCamRange": [
+            "support.other.cam-range.syno.visual"
+          ],
+          "synoVisualCamSignal": [
+            "support.other.cam-signal.syno.visual"
+          ],
+          "synoVisualCamSource": [
+            "support.other.cam-source.syno.visual"
+          ],
+          "synoVisualClef": [
+            "storage.type.clef.syno.visual"
+          ],
+          "synoVisualComment": [
+            "comment.line.number-sign.syno.visual"
+          ],
+          "synoVisualDirective": [
+            "string.unquoted.directive.syno.visual"
+          ],
+          "synoVisualEntitySource": [
+            "support.other.entity-source.syno.visual"
+          ],
+          "synoVisualFrequency": [
+            "constant.numeric.frequency.syno.visual"
+          ],
+          "synoVisualHydra": [
+            "support.function.hydra.syno.visual"
+          ],
+          "synoVisualHydraSignal": [
+            "variable.other.signal.syno.visual"
+          ],
+          "synoVisualIntensity": [
+            "constant.numeric.intensity.syno.visual"
+          ],
+          "synoVisualMathOperator": [
+            "keyword.operator.arithmetic.syno.visual"
+          ],
+          "synoVisualMessage": [
+            "keyword.other.directive.syno.visual"
+          ],
+          "synoVisualMidi": [
+            "constant.numeric.midi.syno.visual"
+          ],
+          "synoVisualModifier": [
+            "storage.modifier.syno.visual"
+          ],
+          "synoVisualMutationRemoved": [
+            "support.other.mutation-removed.syno.visual"
+          ],
+          "synoVisualName": [
+            "entity.name.function.syno.visual"
+          ],
+          "synoVisualNote": [
+            "constant.other.note.syno.visual"
+          ],
+          "synoVisualNumber": [
+            "constant.numeric.syno.visual"
+          ],
+          "synoVisualPhaseModulation": [
+            "support.other.phase-modulation.syno.visual"
+          ],
+          "synoVisualPitch": [
+            "constant.other.pitch.syno.visual"
+          ],
+          "synoVisualProcess": [
+            "keyword.control.syno.visual"
+          ],
+          "synoVisualPunctuation": [
+            "punctuation.separator.syno.visual"
+          ],
+          "synoVisualRepo": [
+            "string.other.link.syno.visual"
+          ],
+          "synoVisualShotSource": [
+            "support.other.shot-source.syno.visual"
+          ],
+          "synoVisualSize": [
+            "support.other.size.syno.visual"
+          ],
+          "synoVisualSoli": [
+            "support.other.soli.syno.visual"
+          ],
+          "synoVisualTimeshift": [
+            "constant.numeric.time.syno.visual"
+          ],
+          "synoVisualVariable": [
+            "variable.other.syno.visual"
+          ],
+          "synoWorldAgent": [
+            "keyword.control.agent.syno.world"
+          ],
+          "synoWorldAlternation": [
+            "support.other.alternation.syno.world"
+          ],
+          "synoWorldArp": [
+            "support.other.arp.syno.world"
+          ],
+          "synoWorldArpBass": [
+            "support.other.arp-bass.syno.world"
+          ],
+          "synoWorldArpCount": [
+            "support.other.arp-count.syno.world"
+          ],
+          "synoWorldArpMode": [
+            "support.other.arp-mode.syno.world"
+          ],
+          "synoWorldArpNumber": [
+            "support.other.arp-number.syno.world"
+          ],
+          "synoWorldArpOrder": [
+            "support.other.arp-order.syno.world"
+          ],
+          "synoWorldArpRandom": [
+            "support.other.arp-random.syno.world"
+          ],
+          "synoWorldArpUnit": [
+            "support.other.arp-unit.syno.world"
+          ],
+          "synoWorldAtom": [
+            "support.function.syno.world"
+          ],
+          "synoWorldAxisX": [
+            "support.other.axis-x.syno.world"
+          ],
+          "synoWorldAxisY": [
+            "support.other.axis-y.syno.world"
+          ],
+          "synoWorldAxisZ": [
+            "support.other.axis-z.syno.world"
+          ],
+          "synoWorldBuiltin": [
+            "support.function.builtin.syno.world"
+          ],
+          "synoWorldCamBracket": [
+            "support.other.cam-bracket.syno.world"
+          ],
+          "synoWorldCamDot": [
+            "support.other.cam-dot.syno.world"
+          ],
+          "synoWorldCamRange": [
+            "support.other.cam-range.syno.world"
+          ],
+          "synoWorldCamSignal": [
+            "support.other.cam-signal.syno.world"
+          ],
+          "synoWorldCamSource": [
+            "support.other.cam-source.syno.world"
+          ],
+          "synoWorldClef": [
+            "storage.type.clef.syno.world"
+          ],
+          "synoWorldComment": [
+            "comment.line.number-sign.syno.world"
+          ],
+          "synoWorldDirective": [
+            "string.unquoted.directive.syno.world"
+          ],
+          "synoWorldEntitySource": [
+            "support.other.entity-source.syno.world"
+          ],
+          "synoWorldFrequency": [
+            "constant.numeric.frequency.syno.world"
+          ],
+          "synoWorldHydra": [
+            "support.function.hydra.syno.world"
+          ],
+          "synoWorldHydraSignal": [
+            "variable.other.signal.syno.world"
+          ],
+          "synoWorldIntensity": [
+            "constant.numeric.intensity.syno.world"
+          ],
+          "synoWorldMathOperator": [
+            "keyword.operator.arithmetic.syno.world"
+          ],
+          "synoWorldMessage": [
+            "keyword.other.directive.syno.world"
+          ],
+          "synoWorldMidi": [
+            "constant.numeric.midi.syno.world"
+          ],
+          "synoWorldModifier": [
+            "storage.modifier.syno.world"
+          ],
+          "synoWorldMutationRemoved": [
+            "support.other.mutation-removed.syno.world"
+          ],
+          "synoWorldName": [
+            "entity.name.function.syno.world"
+          ],
+          "synoWorldNote": [
+            "constant.other.note.syno.world"
+          ],
+          "synoWorldNumber": [
+            "constant.numeric.syno.world"
+          ],
+          "synoWorldPitch": [
+            "constant.other.pitch.syno.world"
+          ],
+          "synoWorldProcess": [
+            "keyword.control.syno.world"
+          ],
+          "synoWorldPunctuation": [
+            "punctuation.separator.syno.world"
+          ],
+          "synoWorldRepo": [
+            "string.other.link.syno.world"
+          ],
+          "synoWorldShotSource": [
+            "support.other.shot-source.syno.world"
+          ],
+          "synoWorldSize": [
+            "support.other.size.syno.world"
+          ],
+          "synoWorldSoli": [
+            "support.other.soli.syno.world"
+          ],
+          "synoWorldTimeshift": [
+            "constant.numeric.time.syno.world"
+          ],
+          "synoWorldVariable": [
+            "variable.other.syno.world"
+          ]
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "[syno]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    },
+    "configuration": {
+      "title": "syNo",
+      "properties": {
+        "syno.domainBackgrounds": {
+          "type": "boolean",
+          "default": true,
+          "description": "Tint native v[] and WORLD x[] domains."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "syno.visualBackground",
+        "description": "Native v[] domain background.",
+        "defaults": {
+          "dark": "#241322",
+          "light": "#f5eaf3",
+          "highContrast": null,
+          "highContrastLight": null
+        }
+      },
+      {
+        "id": "syno.worldBackground",
+        "description": "WORLD x[] domain background.",
+        "defaults": {
+          "dark": "#081627",
+          "light": "#eaf0fa",
+          "highContrast": null,
+          "highContrastLight": null
+        }
+      }
+    ]
+  }
+}

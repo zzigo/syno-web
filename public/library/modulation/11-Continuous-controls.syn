@@ -1,0 +1,11 @@
+!t[Continuous controls · one phrase clock]
+# 1. The first section retriggers oscillator and LFOs on each four-second step.
+# 2. !sc merges the eligible second sequence into one twelve-second voice.
+# 3. Pitch still steps; pulse width and cutoff keep their continuous phase.
+# 4. Compare around seconds 4 and 8 within each section.
+;<Retriggered>
+!sa
+q[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0
+;<Continuous>
+!sc
+q[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0

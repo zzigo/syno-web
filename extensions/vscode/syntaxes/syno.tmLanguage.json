@@ -1,0 +1,502 @@
+{
+  "name": "syNo",
+  "scopeName": "source.syno",
+  "fileTypes": [
+    "syn"
+  ],
+  "patterns": [
+    {
+      "include": "#root"
+    }
+  ],
+  "repository": {
+    "root": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno",
+          "match": "(?<![a-gA-G])#.*$"
+        },
+        {
+          "include": "#literals"
+        },
+        {
+          "include": "#visual"
+        },
+        {
+          "include": "#world"
+        },
+        {
+          "include": "#hydra"
+        },
+        {
+          "include": "#talea"
+        },
+        {
+          "include": "#formula"
+        },
+        {
+          "include": "#sequence"
+        },
+        {
+          "name": "entity.name.section.syno",
+          "match": ";\\s*<[^>\\r\\n]*>"
+        },
+        {
+          "name": "constant.numeric.time.syno",
+          "match": ";(?:[nb]?\\d+(?:\\.\\d*)?)?"
+        },
+        {
+          "name": "keyword.other.directive.syno",
+          "match": "![A-Za-z]+"
+        },
+        {
+          "match": "(?<![A-Za-z_])([staqnikjz])(_?)(?=[\\d?.\\[&*+\\-])",
+          "captures": {
+            "1": {
+              "name": "support.function.syno"
+            },
+            "2": {
+              "name": "storage.modifier.syno"
+            }
+          }
+        },
+        {
+          "name": "keyword.control.syno",
+          "match": "[A-Z]"
+        },
+        {
+          "name": "storage.modifier.syno",
+          "match": "(?:fh|fb|[vpfdrheiwjo])(?=[\\d?.\\[&*+\\-])"
+        },
+        {
+          "name": "constant.numeric.time.syno",
+          "match": "'(?:[nbo])?"
+        },
+        {
+          "name": "variable.other.signal.syno",
+          "match": "\\$[A-Za-z_][\\w.]*"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "entity.name.function.syno",
+          "match": "[a-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "punctuation.separator.syno",
+          "match": "[><^:*/,=+!?~|&_-]"
+        },
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "patterns": [
+            {
+              "include": "#root"
+            }
+          ]
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#root"
+            }
+          ]
+        }
+      ]
+    },
+    "literals": {
+      "patterns": [
+        {
+          "begin": "(?:l_?|!t(?:itle)?)\\[",
+          "end": "\\]",
+          "name": "string.unquoted.syno",
+          "patterns": [
+            {
+              "begin": "\\[",
+              "end": "\\]",
+              "patterns": [
+                {
+                  "include": "#literal-brackets"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "begin": "&(?:\\d+)?\\[",
+          "end": "\\]",
+          "name": "string.unquoted.directive.syno",
+          "patterns": [
+            {
+              "begin": "\\[",
+              "end": "\\]",
+              "patterns": [
+                {
+                  "include": "#literal-brackets"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.syno"
+        }
+      ]
+    },
+    "literal-brackets": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#literal-brackets"
+        }
+      ]
+    },
+    "visual": {
+      "begin": "(?<![A-Za-z_])v\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.directive.syno.visual"
+        }
+      },
+      "end": "\\]",
+      "name": "meta.visual.syno",
+      "patterns": [
+        {
+          "include": "#visual-values"
+        },
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [
+            {
+              "include": "#visual-values"
+            },
+            {
+              "include": "#visual-brackets"
+            }
+          ]
+        }
+      ]
+    },
+    "visual-brackets": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#visual-values"
+        },
+        {
+          "include": "#visual-brackets"
+        }
+      ]
+    },
+    "visual-values": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno.visual",
+          "match": "#.*$"
+        },
+        {
+          "name": "variable.other.signal.syno.visual",
+          "match": "\\$[A-Za-z_][\\w.]*"
+        },
+        {
+          "name": "keyword.control.syno.visual",
+          "match": "[A-Z]"
+        },
+        {
+          "name": "support.function.syno.visual",
+          "match": "[snpb]"
+        },
+        {
+          "name": "support.other.phase-modulation.syno.visual",
+          "match": ":"
+        },
+        {
+          "name": "support.other.audio-send.syno.visual",
+          "match": "!"
+        },
+        {
+          "name": "constant.numeric.time.syno.visual",
+          "match": "'"
+        },
+        {
+          "name": "constant.numeric.syno.visual",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "storage.modifier.syno.visual",
+          "match": "[a-z]"
+        },
+        {
+          "name": "punctuation.separator.syno.visual",
+          "match": "[^\\s\\[\\]]"
+        }
+      ]
+    },
+    "world": {
+      "begin": "(?<![A-Za-z_])x\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.directive.syno.world"
+        }
+      },
+      "end": "\\]",
+      "name": "meta.world.syno",
+      "patterns": [
+        {
+          "include": "#world-values"
+        },
+        {
+          "include": "#world-brackets"
+        }
+      ]
+    },
+    "world-brackets": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#world-values"
+        },
+        {
+          "include": "#world-brackets"
+        }
+      ]
+    },
+    "world-values": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno.world",
+          "match": "#.*$"
+        },
+        {
+          "name": "entity.name.function.syno.world",
+          "match": "[A-Za-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "support.other.size.syno.world",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "punctuation.separator.syno.world",
+          "match": "[^\\s\\[\\]]"
+        }
+      ]
+    },
+    "hydra": {
+      "begin": "(?<![A-Za-z_])h\\[",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.other.directive.syno"
+        }
+      },
+      "end": "\\]",
+      "name": "meta.hydra.syno",
+      "patterns": [
+        {
+          "include": "#hydra-values"
+        },
+        {
+          "include": "#hydra-brackets"
+        }
+      ]
+    },
+    "hydra-brackets": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#hydra-values"
+        },
+        {
+          "include": "#hydra-brackets"
+        }
+      ]
+    },
+    "hydra-values": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno",
+          "match": "(?:#|//).*$"
+        },
+        {
+          "begin": "[\"']",
+          "end": "[\"']",
+          "name": "string.quoted.syno"
+        },
+        {
+          "name": "variable.other.signal.syno",
+          "match": "\\$[A-Za-z_][\\w.]*"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "support.function.hydra.syno",
+          "match": "[A-Za-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "punctuation.separator.syno",
+          "match": "[^\\s\\[\\]]"
+        }
+      ]
+    },
+    "talea": {
+      "begin": "'\\[",
+      "end": "\\]",
+      "name": "meta.talea.syno",
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno",
+          "match": "(?<![a-gA-G])#.*$"
+        },
+        {
+          "name": "constant.numeric.intensity.syno",
+          "match": "X"
+        },
+        {
+          "name": "support.function.syno",
+          "match": "x"
+        },
+        {
+          "name": "constant.numeric.time.syno",
+          "match": "[._~]"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "include": "#talea-brackets"
+        },
+        {
+          "name": "punctuation.separator.syno",
+          "match": "[><^:*/,=+!?~|&_-]"
+        }
+      ]
+    },
+    "talea-brackets": {
+      "begin": "\\[",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#talea-brackets"
+        },
+        {
+          "name": "support.function.syno",
+          "match": "[xX]"
+        },
+        {
+          "name": "constant.numeric.time.syno",
+          "match": "[._~]"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        }
+      ]
+    },
+    "formula": {
+      "begin": "\\[=",
+      "end": "\\]",
+      "name": "meta.formula.syno",
+      "patterns": [
+        {
+          "include": "#formula-body"
+        }
+      ]
+    },
+    "formula-body": {
+      "patterns": [
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "patterns": [
+            {
+              "include": "#formula-body"
+            }
+          ]
+        },
+        {
+          "name": "variable.other.signal.syno",
+          "match": "\\$[a-z][A-Za-z_0-9]*"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "support.function.builtin.syno",
+          "match": "(?<![A-Za-z_])(?:sin|cos|abs|min|max|clip|lag|lp|hp|follow|edge|decay|hold|since|interval|fh|f|e)(?=\\s*\\()"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "\\b(?:pi|tau)\\b"
+        },
+        {
+          "name": "entity.name.function.syno",
+          "match": "[a-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "keyword.operator.arithmetic.syno",
+          "match": "[+*/^|\\-]"
+        },
+        {
+          "name": "punctuation.separator.syno",
+          "match": "[><^:*/,=+!?~|&_-]"
+        }
+      ]
+    },
+    "sequence": {
+      "begin": "\\[",
+      "end": "\\]",
+      "name": "meta.sequence.syno",
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.syno",
+          "match": "(?<![a-gA-G])#.*$"
+        },
+        {
+          "include": "#formula"
+        },
+        {
+          "include": "#sequence"
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.syno"
+        },
+        {
+          "name": "storage.type.clef.syno",
+          "match": "\\b[nmc](?=[\\s\\d])"
+        },
+        {
+          "name": "constant.other.note.syno",
+          "match": "\\b[a-gA-G][#b]?-?\\d*"
+        },
+        {
+          "name": "constant.numeric.syno",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "support.function.syno",
+          "match": "[A-Za-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "punctuation.separator.syno",
+          "match": "[><^:*/,=+!?~|&_-]"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,961 @@
+{
+  "audio:agent": {
+    "id": "synoAudioAgent",
+    "scope": "keyword.control.agent.syno",
+    "foreground": "#d6b8ff",
+    "bold": true,
+    "italic": false
+  },
+  "audio:alternation": {
+    "id": "synoAudioAlternation",
+    "scope": "support.other.alternation.syno",
+    "foreground": "#8fd6ff",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp": {
+    "id": "synoAudioArp",
+    "scope": "support.other.arp.syno",
+    "foreground": "#ffd08a",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-bass": {
+    "id": "synoAudioArpBass",
+    "scope": "support.other.arp-bass.syno",
+    "foreground": "#ffc98a",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-count": {
+    "id": "synoAudioArpCount",
+    "scope": "support.other.arp-count.syno",
+    "foreground": "#c99b63",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-mode": {
+    "id": "synoAudioArpMode",
+    "scope": "support.other.arp-mode.syno",
+    "foreground": "#f5bd72",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-number": {
+    "id": "synoAudioArpNumber",
+    "scope": "support.other.arp-number.syno",
+    "foreground": "#d8b079",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-order": {
+    "id": "synoAudioArpOrder",
+    "scope": "support.other.arp-order.syno",
+    "foreground": "#cfa975",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-random": {
+    "id": "synoAudioArpRandom",
+    "scope": "support.other.arp-random.syno",
+    "foreground": "#ffe7ad",
+    "bold": false,
+    "italic": false
+  },
+  "audio:arp-unit": {
+    "id": "synoAudioArpUnit",
+    "scope": "support.other.arp-unit.syno",
+    "foreground": "#e7b26b",
+    "bold": false,
+    "italic": false
+  },
+  "audio:atom": {
+    "id": "synoAudioAtom",
+    "scope": "support.function.syno",
+    "foreground": "#d1f3b3",
+    "bold": false,
+    "italic": false
+  },
+  "audio:axis-x": {
+    "id": "synoAudioAxisX",
+    "scope": "support.other.axis-x.syno",
+    "foreground": "#cbb2b3",
+    "bold": false,
+    "italic": false
+  },
+  "audio:axis-y": {
+    "id": "synoAudioAxisY",
+    "scope": "support.other.axis-y.syno",
+    "foreground": "#a4d3b0",
+    "bold": false,
+    "italic": false
+  },
+  "audio:axis-z": {
+    "id": "synoAudioAxisZ",
+    "scope": "support.other.axis-z.syno",
+    "foreground": "#9bbee8",
+    "bold": false,
+    "italic": false
+  },
+  "audio:builtin": {
+    "id": "synoAudioBuiltin",
+    "scope": "support.function.builtin.syno",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "audio:cam-bracket": {
+    "id": "synoAudioCamBracket",
+    "scope": "support.other.cam-bracket.syno",
+    "foreground": "#3b6972",
+    "bold": false,
+    "italic": false
+  },
+  "audio:cam-dot": {
+    "id": "synoAudioCamDot",
+    "scope": "support.other.cam-dot.syno",
+    "foreground": "#4a8591",
+    "bold": false,
+    "italic": false
+  },
+  "audio:cam-range": {
+    "id": "synoAudioCamRange",
+    "scope": "support.other.cam-range.syno",
+    "foreground": "#e6fbff",
+    "bold": false,
+    "italic": false
+  },
+  "audio:cam-signal": {
+    "id": "synoAudioCamSignal",
+    "scope": "support.other.cam-signal.syno",
+    "foreground": "#b6f3ff",
+    "bold": false,
+    "italic": true
+  },
+  "audio:cam-source": {
+    "id": "synoAudioCamSource",
+    "scope": "support.other.cam-source.syno",
+    "foreground": "#7fe8ff",
+    "bold": true,
+    "italic": false
+  },
+  "audio:clef": {
+    "id": "synoAudioClef",
+    "scope": "storage.type.clef.syno",
+    "foreground": "#ffd166",
+    "bold": true,
+    "italic": false
+  },
+  "audio:comment": {
+    "id": "synoAudioComment",
+    "scope": "comment.line.number-sign.syno",
+    "foreground": "#617c6b",
+    "bold": false,
+    "italic": false
+  },
+  "audio:directive": {
+    "id": "synoAudioDirective",
+    "scope": "string.unquoted.directive.syno",
+    "foreground": "#e6d4ff",
+    "bold": false,
+    "italic": false
+  },
+  "audio:entity-source": {
+    "id": "synoAudioEntitySource",
+    "scope": "support.other.entity-source.syno",
+    "foreground": "#c6f59a",
+    "bold": true,
+    "italic": false
+  },
+  "audio:frequency": {
+    "id": "synoAudioFrequency",
+    "scope": "constant.numeric.frequency.syno",
+    "foreground": "#8ddbdd",
+    "bold": false,
+    "italic": false
+  },
+  "audio:hydra": {
+    "id": "synoAudioHydra",
+    "scope": "support.function.hydra.syno",
+    "foreground": "#c3b4f0",
+    "bold": false,
+    "italic": false
+  },
+  "audio:hydra-signal": {
+    "id": "synoAudioHydraSignal",
+    "scope": "variable.other.signal.syno",
+    "foreground": "#ffd28a",
+    "bold": false,
+    "italic": false
+  },
+  "audio:intensity": {
+    "id": "synoAudioIntensity",
+    "scope": "constant.numeric.intensity.syno",
+    "foreground": "#f4a261",
+    "bold": false,
+    "italic": false
+  },
+  "audio:math-operator": {
+    "id": "synoAudioMathOperator",
+    "scope": "keyword.operator.arithmetic.syno",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "audio:message": {
+    "id": "synoAudioMessage",
+    "scope": "keyword.other.directive.syno",
+    "foreground": "#a7aaa0",
+    "bold": false,
+    "italic": false
+  },
+  "audio:midi": {
+    "id": "synoAudioMidi",
+    "scope": "constant.numeric.midi.syno",
+    "foreground": "#ff9e7d",
+    "bold": false,
+    "italic": false
+  },
+  "audio:modifier": {
+    "id": "synoAudioModifier",
+    "scope": "storage.modifier.syno",
+    "foreground": "#dca58e",
+    "bold": false,
+    "italic": false
+  },
+  "audio:mutation-removed": {
+    "id": "synoAudioMutationRemoved",
+    "scope": "support.other.mutation-removed.syno",
+    "foreground": "#c7a1bd",
+    "bold": false,
+    "italic": false
+  },
+  "audio:name": {
+    "id": "synoAudioName",
+    "scope": "entity.name.function.syno",
+    "foreground": "#d2bee8",
+    "bold": false,
+    "italic": false
+  },
+  "audio:note": {
+    "id": "synoAudioNote",
+    "scope": "constant.other.note.syno",
+    "foreground": "#7ef2c3",
+    "bold": false,
+    "italic": false
+  },
+  "audio:number": {
+    "id": "synoAudioNumber",
+    "scope": "constant.numeric.syno",
+    "foreground": "#9acdd2",
+    "bold": false,
+    "italic": false
+  },
+  "audio:pitch": {
+    "id": "synoAudioPitch",
+    "scope": "constant.other.pitch.syno",
+    "foreground": "#d1b0ef",
+    "bold": false,
+    "italic": false
+  },
+  "audio:process": {
+    "id": "synoAudioProcess",
+    "scope": "keyword.control.syno",
+    "foreground": "#edc4a0",
+    "bold": true,
+    "italic": false
+  },
+  "audio:punctuation": {
+    "id": "synoAudioPunctuation",
+    "scope": "punctuation.separator.syno",
+    "foreground": "#b0baa7",
+    "bold": false,
+    "italic": false
+  },
+  "audio:repo": {
+    "id": "synoAudioRepo",
+    "scope": "string.other.link.syno",
+    "foreground": "#64dfdf",
+    "bold": false,
+    "italic": false
+  },
+  "audio:shot-source": {
+    "id": "synoAudioShotSource",
+    "scope": "support.other.shot-source.syno",
+    "foreground": "#ffcf7a",
+    "bold": true,
+    "italic": false
+  },
+  "audio:size": {
+    "id": "synoAudioSize",
+    "scope": "support.other.size.syno",
+    "foreground": "#d4b287",
+    "bold": false,
+    "italic": false
+  },
+  "audio:soli": {
+    "id": "synoAudioSoli",
+    "scope": "support.other.soli.syno",
+    "foreground": "#ffd043",
+    "bold": true,
+    "italic": false
+  },
+  "audio:timeshift": {
+    "id": "synoAudioTimeshift",
+    "scope": "constant.numeric.time.syno",
+    "foreground": "#ff7eb6",
+    "bold": true,
+    "italic": false
+  },
+  "audio:variable": {
+    "id": "synoAudioVariable",
+    "scope": "variable.other.syno",
+    "foreground": "#7fd1ff",
+    "bold": false,
+    "italic": false
+  },
+  "visual:agent": {
+    "id": "synoVisualAgent",
+    "scope": "keyword.control.agent.syno.visual",
+    "foreground": "#d6b8ff",
+    "bold": true,
+    "italic": false
+  },
+  "visual:alternation": {
+    "id": "synoVisualAlternation",
+    "scope": "support.other.alternation.syno.visual",
+    "foreground": "#8fd6ff",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp": {
+    "id": "synoVisualArp",
+    "scope": "support.other.arp.syno.visual",
+    "foreground": "#ffd08a",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-bass": {
+    "id": "synoVisualArpBass",
+    "scope": "support.other.arp-bass.syno.visual",
+    "foreground": "#ffc98a",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-count": {
+    "id": "synoVisualArpCount",
+    "scope": "support.other.arp-count.syno.visual",
+    "foreground": "#c99b63",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-mode": {
+    "id": "synoVisualArpMode",
+    "scope": "support.other.arp-mode.syno.visual",
+    "foreground": "#f5bd72",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-number": {
+    "id": "synoVisualArpNumber",
+    "scope": "support.other.arp-number.syno.visual",
+    "foreground": "#d8b079",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-order": {
+    "id": "synoVisualArpOrder",
+    "scope": "support.other.arp-order.syno.visual",
+    "foreground": "#cfa975",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-random": {
+    "id": "synoVisualArpRandom",
+    "scope": "support.other.arp-random.syno.visual",
+    "foreground": "#ffe7ad",
+    "bold": false,
+    "italic": false
+  },
+  "visual:arp-unit": {
+    "id": "synoVisualArpUnit",
+    "scope": "support.other.arp-unit.syno.visual",
+    "foreground": "#e7b26b",
+    "bold": false,
+    "italic": false
+  },
+  "visual:atom": {
+    "id": "synoVisualAtom",
+    "scope": "support.function.syno.visual",
+    "foreground": "#f2bddc",
+    "bold": false,
+    "italic": false
+  },
+  "visual:audio-send": {
+    "id": "synoVisualAudioSend",
+    "scope": "support.other.audio-send.syno.visual",
+    "foreground": "#a9e4ba",
+    "bold": true,
+    "italic": false
+  },
+  "visual:axis-x": {
+    "id": "synoVisualAxisX",
+    "scope": "support.other.axis-x.syno.visual",
+    "foreground": "#cbb2b3",
+    "bold": false,
+    "italic": false
+  },
+  "visual:axis-y": {
+    "id": "synoVisualAxisY",
+    "scope": "support.other.axis-y.syno.visual",
+    "foreground": "#a4d3b0",
+    "bold": false,
+    "italic": false
+  },
+  "visual:axis-z": {
+    "id": "synoVisualAxisZ",
+    "scope": "support.other.axis-z.syno.visual",
+    "foreground": "#9bbee8",
+    "bold": false,
+    "italic": false
+  },
+  "visual:builtin": {
+    "id": "synoVisualBuiltin",
+    "scope": "support.function.builtin.syno.visual",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "visual:cam-bracket": {
+    "id": "synoVisualCamBracket",
+    "scope": "support.other.cam-bracket.syno.visual",
+    "foreground": "#48687a",
+    "bold": false,
+    "italic": false
+  },
+  "visual:cam-dot": {
+    "id": "synoVisualCamDot",
+    "scope": "support.other.cam-dot.syno.visual",
+    "foreground": "#558598",
+    "bold": false,
+    "italic": false
+  },
+  "visual:cam-range": {
+    "id": "synoVisualCamRange",
+    "scope": "support.other.cam-range.syno.visual",
+    "foreground": "#e6fbff",
+    "bold": false,
+    "italic": false
+  },
+  "visual:cam-signal": {
+    "id": "synoVisualCamSignal",
+    "scope": "support.other.cam-signal.syno.visual",
+    "foreground": "#b6f3ff",
+    "bold": false,
+    "italic": true
+  },
+  "visual:cam-source": {
+    "id": "synoVisualCamSource",
+    "scope": "support.other.cam-source.syno.visual",
+    "foreground": "#7fe8ff",
+    "bold": true,
+    "italic": false
+  },
+  "visual:clef": {
+    "id": "synoVisualClef",
+    "scope": "storage.type.clef.syno.visual",
+    "foreground": "#ffd166",
+    "bold": true,
+    "italic": false
+  },
+  "visual:comment": {
+    "id": "synoVisualComment",
+    "scope": "comment.line.number-sign.syno.visual",
+    "foreground": "#a37f99",
+    "bold": false,
+    "italic": false
+  },
+  "visual:directive": {
+    "id": "synoVisualDirective",
+    "scope": "string.unquoted.directive.syno.visual",
+    "foreground": "#e6d4ff",
+    "bold": false,
+    "italic": false
+  },
+  "visual:entity-source": {
+    "id": "synoVisualEntitySource",
+    "scope": "support.other.entity-source.syno.visual",
+    "foreground": "#c6f59a",
+    "bold": true,
+    "italic": false
+  },
+  "visual:frequency": {
+    "id": "synoVisualFrequency",
+    "scope": "constant.numeric.frequency.syno.visual",
+    "foreground": "#8ddbdd",
+    "bold": false,
+    "italic": false
+  },
+  "visual:hydra": {
+    "id": "synoVisualHydra",
+    "scope": "support.function.hydra.syno.visual",
+    "foreground": "#c3b4f0",
+    "bold": false,
+    "italic": false
+  },
+  "visual:hydra-signal": {
+    "id": "synoVisualHydraSignal",
+    "scope": "variable.other.signal.syno.visual",
+    "foreground": "#ffd39d",
+    "bold": false,
+    "italic": false
+  },
+  "visual:intensity": {
+    "id": "synoVisualIntensity",
+    "scope": "constant.numeric.intensity.syno.visual",
+    "foreground": "#d6a7d3",
+    "bold": false,
+    "italic": false
+  },
+  "visual:math-operator": {
+    "id": "synoVisualMathOperator",
+    "scope": "keyword.operator.arithmetic.syno.visual",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "visual:message": {
+    "id": "synoVisualMessage",
+    "scope": "keyword.other.directive.syno.visual",
+    "foreground": "#ffd4ec",
+    "bold": false,
+    "italic": false
+  },
+  "visual:midi": {
+    "id": "synoVisualMidi",
+    "scope": "constant.numeric.midi.syno.visual",
+    "foreground": "#ff9e7d",
+    "bold": false,
+    "italic": false
+  },
+  "visual:modifier": {
+    "id": "synoVisualModifier",
+    "scope": "storage.modifier.syno.visual",
+    "foreground": "#d6a7d3",
+    "bold": false,
+    "italic": false
+  },
+  "visual:mutation-removed": {
+    "id": "synoVisualMutationRemoved",
+    "scope": "support.other.mutation-removed.syno.visual",
+    "foreground": "#c7a1bd",
+    "bold": false,
+    "italic": false
+  },
+  "visual:name": {
+    "id": "synoVisualName",
+    "scope": "entity.name.function.syno.visual",
+    "foreground": "#c7b7cc",
+    "bold": false,
+    "italic": false
+  },
+  "visual:note": {
+    "id": "synoVisualNote",
+    "scope": "constant.other.note.syno.visual",
+    "foreground": "#7ef2c3",
+    "bold": false,
+    "italic": false
+  },
+  "visual:number": {
+    "id": "synoVisualNumber",
+    "scope": "constant.numeric.syno.visual",
+    "foreground": "#c7b7cc",
+    "bold": false,
+    "italic": false
+  },
+  "visual:phase-modulation": {
+    "id": "synoVisualPhaseModulation",
+    "scope": "support.other.phase-modulation.syno.visual",
+    "foreground": "#ffd39d",
+    "bold": true,
+    "italic": false
+  },
+  "visual:pitch": {
+    "id": "synoVisualPitch",
+    "scope": "constant.other.pitch.syno.visual",
+    "foreground": "#d1b0ef",
+    "bold": false,
+    "italic": false
+  },
+  "visual:process": {
+    "id": "synoVisualProcess",
+    "scope": "keyword.control.syno.visual",
+    "foreground": "#f7d89a",
+    "bold": false,
+    "italic": false
+  },
+  "visual:punctuation": {
+    "id": "synoVisualPunctuation",
+    "scope": "punctuation.separator.syno.visual",
+    "foreground": "#ae809d",
+    "bold": false,
+    "italic": false
+  },
+  "visual:repo": {
+    "id": "synoVisualRepo",
+    "scope": "string.other.link.syno.visual",
+    "foreground": "#64dfdf",
+    "bold": false,
+    "italic": false
+  },
+  "visual:shot-source": {
+    "id": "synoVisualShotSource",
+    "scope": "support.other.shot-source.syno.visual",
+    "foreground": "#ffcf7a",
+    "bold": true,
+    "italic": false
+  },
+  "visual:size": {
+    "id": "synoVisualSize",
+    "scope": "support.other.size.syno.visual",
+    "foreground": "#d4b287",
+    "bold": false,
+    "italic": false
+  },
+  "visual:soli": {
+    "id": "synoVisualSoli",
+    "scope": "support.other.soli.syno.visual",
+    "foreground": "#ffd043",
+    "bold": true,
+    "italic": false
+  },
+  "visual:timeshift": {
+    "id": "synoVisualTimeshift",
+    "scope": "constant.numeric.time.syno.visual",
+    "foreground": "#e6bbad",
+    "bold": false,
+    "italic": false
+  },
+  "visual:variable": {
+    "id": "synoVisualVariable",
+    "scope": "variable.other.syno.visual",
+    "foreground": "#7fd1ff",
+    "bold": false,
+    "italic": false
+  },
+  "world:agent": {
+    "id": "synoWorldAgent",
+    "scope": "keyword.control.agent.syno.world",
+    "foreground": "#d6b8ff",
+    "bold": true,
+    "italic": false
+  },
+  "world:alternation": {
+    "id": "synoWorldAlternation",
+    "scope": "support.other.alternation.syno.world",
+    "foreground": "#8fd6ff",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp": {
+    "id": "synoWorldArp",
+    "scope": "support.other.arp.syno.world",
+    "foreground": "#ffd08a",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-bass": {
+    "id": "synoWorldArpBass",
+    "scope": "support.other.arp-bass.syno.world",
+    "foreground": "#ffc98a",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-count": {
+    "id": "synoWorldArpCount",
+    "scope": "support.other.arp-count.syno.world",
+    "foreground": "#c99b63",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-mode": {
+    "id": "synoWorldArpMode",
+    "scope": "support.other.arp-mode.syno.world",
+    "foreground": "#f5bd72",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-number": {
+    "id": "synoWorldArpNumber",
+    "scope": "support.other.arp-number.syno.world",
+    "foreground": "#d8b079",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-order": {
+    "id": "synoWorldArpOrder",
+    "scope": "support.other.arp-order.syno.world",
+    "foreground": "#cfa975",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-random": {
+    "id": "synoWorldArpRandom",
+    "scope": "support.other.arp-random.syno.world",
+    "foreground": "#ffe7ad",
+    "bold": false,
+    "italic": false
+  },
+  "world:arp-unit": {
+    "id": "synoWorldArpUnit",
+    "scope": "support.other.arp-unit.syno.world",
+    "foreground": "#e7b26b",
+    "bold": false,
+    "italic": false
+  },
+  "world:atom": {
+    "id": "synoWorldAtom",
+    "scope": "support.function.syno.world",
+    "foreground": "#c1cee1",
+    "bold": false,
+    "italic": false
+  },
+  "world:axis-x": {
+    "id": "synoWorldAxisX",
+    "scope": "support.other.axis-x.syno.world",
+    "foreground": "#cac6ce",
+    "bold": false,
+    "italic": false
+  },
+  "world:axis-y": {
+    "id": "synoWorldAxisY",
+    "scope": "support.other.axis-y.syno.world",
+    "foreground": "#bfd0cd",
+    "bold": false,
+    "italic": false
+  },
+  "world:axis-z": {
+    "id": "synoWorldAxisZ",
+    "scope": "support.other.axis-z.syno.world",
+    "foreground": "#bccbdf",
+    "bold": false,
+    "italic": false
+  },
+  "world:builtin": {
+    "id": "synoWorldBuiltin",
+    "scope": "support.function.builtin.syno.world",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "world:cam-bracket": {
+    "id": "synoWorldCamBracket",
+    "scope": "support.other.cam-bracket.syno.world",
+    "foreground": "#386a7d",
+    "bold": false,
+    "italic": false
+  },
+  "world:cam-dot": {
+    "id": "synoWorldCamDot",
+    "scope": "support.other.cam-dot.syno.world",
+    "foreground": "#47869a",
+    "bold": false,
+    "italic": false
+  },
+  "world:cam-range": {
+    "id": "synoWorldCamRange",
+    "scope": "support.other.cam-range.syno.world",
+    "foreground": "#e6fbff",
+    "bold": false,
+    "italic": false
+  },
+  "world:cam-signal": {
+    "id": "synoWorldCamSignal",
+    "scope": "support.other.cam-signal.syno.world",
+    "foreground": "#b6f3ff",
+    "bold": false,
+    "italic": true
+  },
+  "world:cam-source": {
+    "id": "synoWorldCamSource",
+    "scope": "support.other.cam-source.syno.world",
+    "foreground": "#7fe8ff",
+    "bold": true,
+    "italic": false
+  },
+  "world:clef": {
+    "id": "synoWorldClef",
+    "scope": "storage.type.clef.syno.world",
+    "foreground": "#ffd166",
+    "bold": true,
+    "italic": false
+  },
+  "world:comment": {
+    "id": "synoWorldComment",
+    "scope": "comment.line.number-sign.syno.world",
+    "foreground": "#556274",
+    "bold": false,
+    "italic": false
+  },
+  "world:directive": {
+    "id": "synoWorldDirective",
+    "scope": "string.unquoted.directive.syno.world",
+    "foreground": "#e6d4ff",
+    "bold": false,
+    "italic": false
+  },
+  "world:entity-source": {
+    "id": "synoWorldEntitySource",
+    "scope": "support.other.entity-source.syno.world",
+    "foreground": "#c6f59a",
+    "bold": true,
+    "italic": false
+  },
+  "world:frequency": {
+    "id": "synoWorldFrequency",
+    "scope": "constant.numeric.frequency.syno.world",
+    "foreground": "#bccbdf",
+    "bold": false,
+    "italic": false
+  },
+  "world:hydra": {
+    "id": "synoWorldHydra",
+    "scope": "support.function.hydra.syno.world",
+    "foreground": "#c3b4f0",
+    "bold": false,
+    "italic": false
+  },
+  "world:hydra-signal": {
+    "id": "synoWorldHydraSignal",
+    "scope": "variable.other.signal.syno.world",
+    "foreground": "#ffd28a",
+    "bold": false,
+    "italic": false
+  },
+  "world:intensity": {
+    "id": "synoWorldIntensity",
+    "scope": "constant.numeric.intensity.syno.world",
+    "foreground": "#f4a261",
+    "bold": false,
+    "italic": false
+  },
+  "world:math-operator": {
+    "id": "synoWorldMathOperator",
+    "scope": "keyword.operator.arithmetic.syno.world",
+    "foreground": "#8ee4df",
+    "bold": false,
+    "italic": false
+  },
+  "world:message": {
+    "id": "synoWorldMessage",
+    "scope": "keyword.other.directive.syno.world",
+    "foreground": "#e4ceac",
+    "bold": false,
+    "italic": false
+  },
+  "world:midi": {
+    "id": "synoWorldMidi",
+    "scope": "constant.numeric.midi.syno.world",
+    "foreground": "#ff9e7d",
+    "bold": false,
+    "italic": false
+  },
+  "world:modifier": {
+    "id": "synoWorldModifier",
+    "scope": "storage.modifier.syno.world",
+    "foreground": "#b7c3d6",
+    "bold": false,
+    "italic": false
+  },
+  "world:mutation-removed": {
+    "id": "synoWorldMutationRemoved",
+    "scope": "support.other.mutation-removed.syno.world",
+    "foreground": "#c7a1bd",
+    "bold": false,
+    "italic": false
+  },
+  "world:name": {
+    "id": "synoWorldName",
+    "scope": "entity.name.function.syno.world",
+    "foreground": "#bbcae2",
+    "bold": false,
+    "italic": false
+  },
+  "world:note": {
+    "id": "synoWorldNote",
+    "scope": "constant.other.note.syno.world",
+    "foreground": "#7ef2c3",
+    "bold": false,
+    "italic": false
+  },
+  "world:number": {
+    "id": "synoWorldNumber",
+    "scope": "constant.numeric.syno.world",
+    "foreground": "#bccbdf",
+    "bold": false,
+    "italic": false
+  },
+  "world:pitch": {
+    "id": "synoWorldPitch",
+    "scope": "constant.other.pitch.syno.world",
+    "foreground": "#d1b0ef",
+    "bold": false,
+    "italic": false
+  },
+  "world:process": {
+    "id": "synoWorldProcess",
+    "scope": "keyword.control.syno.world",
+    "foreground": "#edc4a0",
+    "bold": true,
+    "italic": false
+  },
+  "world:punctuation": {
+    "id": "synoWorldPunctuation",
+    "scope": "punctuation.separator.syno.world",
+    "foreground": "#8998ac",
+    "bold": false,
+    "italic": false
+  },
+  "world:repo": {
+    "id": "synoWorldRepo",
+    "scope": "string.other.link.syno.world",
+    "foreground": "#64dfdf",
+    "bold": false,
+    "italic": false
+  },
+  "world:shot-source": {
+    "id": "synoWorldShotSource",
+    "scope": "support.other.shot-source.syno.world",
+    "foreground": "#ffcf7a",
+    "bold": true,
+    "italic": false
+  },
+  "world:size": {
+    "id": "synoWorldSize",
+    "scope": "support.other.size.syno.world",
+    "foreground": "#cfc9c0",
+    "bold": false,
+    "italic": false
+  },
+  "world:soli": {
+    "id": "synoWorldSoli",
+    "scope": "support.other.soli.syno.world",
+    "foreground": "#ffd043",
+    "bold": true,
+    "italic": false
+  },
+  "world:timeshift": {
+    "id": "synoWorldTimeshift",
+    "scope": "constant.numeric.time.syno.world",
+    "foreground": "#ff7eb6",
+    "bold": true,
+    "italic": false
+  },
+  "world:variable": {
+    "id": "synoWorldVariable",
+    "scope": "variable.other.syno.world",
+    "foreground": "#bbcae2",
+    "bold": false,
+    "italic": false
+  }
+}

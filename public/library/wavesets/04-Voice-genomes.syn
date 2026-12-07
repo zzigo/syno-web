@@ -1,0 +1,13 @@
+# VOICE GENOMES — W(name) renders a named voice of the score and takes it as genome.
+# The instrument feeds on its own sound.
+!t[Voice genomes]
+!b120
+;<a drum pattern, stretched by its wavesets>
+kit=(s[bd . . bd . . sd . hh hh hh hh . . sd .]:n16)
+W(kit)3v4
+;<a chord whose wavesets are shuffled>
+pad=(s[cm7]'2v3e0)
+W004?(pad)v4r3
+;<a melody reversed gene by gene>
+line=(uDOR o220 t[n 1 3 5 8 7 5 3 1]:n8v3)
+W<004(line)v4r2

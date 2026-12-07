@@ -1,0 +1,57 @@
+# PITCH CLASSES · FIRST STEPS — twelve small steps, one per section.
+# Press Play and read along: each section adds one idea.
+#
+# A pitch class is a note name without its octave, written as a number:
+#
+#   C  C#  D  Eb  E  F  F#  G  Ab  A  Bb  B
+#   0  1   2  3   4  5  6   7  8   9  10  11
+#                                         t   e    (in the compact form, step 4)
+!t[Pitch classes · first steps]
+!b90
+
+;<1 · one pitch class: 0 is C>
+s[pc 0]:n2v3e1355r2
+
+;<2 · all twelve, in order: the chromatic scale>
+s[pc 0 1 2 3 4 5 6 7 8 9 10 11]:n8v3e1355r2
+
+# spaces separate the numbers, so 10 and 11 are never read as 1 0 or 1 1
+;<3 · 10 and 11: B flat and B>
+s[pc 9 10 11]:n4v3e1355r2
+
+# without spaces, every character is one pitch class: then 10 and 11 are
+# written t and e, as in the theory books. The same scale, compact:
+;<4 · compact: 0123456789te>
+s[pc 0123456789te]:n16v3e1355r2
+
+;<5 · the clef sets the octave: pc3 low, pc5 high>
+s[pc3 0 4 7]:n4v3e1355r2
+s[pc5 0 4 7]:n4v2e1355r2
+
+;<6 · + and - move one note up or down an octave>
+s[pc 0 +0 -0 0]:n4v3e1355r2
+
+;<7 · a rest is ~>
+s[pc 0 ~ 7 ~ 0 ~ 7 ~]:n8v3e1355r2
+
+;<8 · give a list a name: it sounds only when it is played>
+# three notes of Webern's Konzert op. 24: B, Bb, D
+cell = [pc 11 10 2]
+s[pc cell]:n4v3e1355r2
+
+;<9 · ! inverts: each interval turned upside down>
+cell = [pc 11 10 2]
+s[pc cell cell!]:n4v3e1355r2
+
+;<10 · < plays it backwards>
+cell = [pc 11 10 2]
+s[pc cell cell<]:n4v3e1355r2
+
+;<11 · +n transposes by n semitones>
+cell = [pc 11 10 2]
+s[pc cell cell+4 cell+8]:n4v3e1355r2
+
+;<12 · four forms of one cell make a twelve-tone row>
+# this is how Webern built the row of op. 24; the next file, REIHE, starts here
+cell = [pc 11 10 2]
+s[pc cell cell<!+7 cell<+6 cell!+1]:n8v3e1355r2

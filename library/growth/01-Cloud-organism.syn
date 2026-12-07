@@ -1,0 +1,11 @@
+# CLOUD ORGANISM — every node of a phyllotaxis is a grain cloud.
+# Growth places the clouds; the map @fdr turns each node's place into a sound:
+# X → filter, Y → delay, Z → reverb. Near the base the clouds are dark and dry, at the
+# apex bright and far. The grains themselves are drawn inside each cloud, so no two
+# clouds are the same even with the same written body.
+# What does not grow yet: Y → pitch is inert inside a cloud, because the grain body
+# owns its frequency (the cube labels that route grain body). Use @m, @w or a formula
+# to vary the grains themselves.
+!t[Cloud organism]
+!vc
+G244@fdr (M?40(s?[300:3000]'o20eG)'1.2v2e0)

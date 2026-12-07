@@ -1,0 +1,7 @@
+# A FIELD OF CLOUDS — growth places one cloud per node, and each cloud's grain now
+# reads its own node: $z sets the grain level, $x the grain length, $y could set its
+# pitch. The field is heterogeneous without writing a different body per node, which
+# is what the old wall prevented (a grain body could not see the node).
+!t[A field of clouds]
+!vc
+G344@___ (M?40(s?[300:3000]v[=clip(.25+.35*$z,.1,.8)]'[=clip(.008+.025*$x,.004,.05)]eG)'1.6v1.6e0r1.5)

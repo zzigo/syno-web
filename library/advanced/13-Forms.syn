@@ -1,0 +1,17 @@
+# FORMS — a named sound inherits from another and overrides only the slots it writes.
+# base is the mother; bright and dark are forms that change one or two slots. Reverb,
+# delay, envelope and gate come from base. An empty list is a plain alias, base[].
+!t[Forms]
+!vc
+base=s110f2r3d0.12'1e1354
+bright=base[f7]
+dark=base[f1 d0.2]
+sweep=base[f2>8]
+;base
+base
+;bright
+bright
+;dark
+dark
+;sweep
+sweep

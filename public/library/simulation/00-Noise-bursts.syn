@@ -1,0 +1,11 @@
+!t[Noise · continuous, periodic, irregular]
+# Four dry comparisons. Fresh noise grains make irregular bursts; h remains periodic.
+# h0 is the fastest chopper; larger h values lengthen its period.
+;<continuous white>
+n1'4v4e0
+;<periodic cuts>
+n1'4v4h4e0
+;<irregular white bursts>
+M?6(n1'?[0.03:0.1]eX)'4v4e0
+;<bursts through a body>
+M?6(n1'?[0.003:0.012]eX)'4v4e0j[460 1230:0.4:0.07 2450:0.15:0.04],0.1,0.15

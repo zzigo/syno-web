@@ -1,0 +1,30 @@
+# (New to pitch classes? Library → Pieces → 1934 Anton Webern op. 24 → first steps.)
+# THE ROW — Schoenberg, Suite for piano op. 25 (1921–23): the first work in which every
+# movement comes from one ordered set of the twelve pitch classes.
+#
+# [pc …] writes pitch classes, Babbitt and Forte's integers: C = 0 … B = 11. Order positions count from 0. The clef sets the octave: pc is C4, pc5 C5.
+#
+#   order   0  1  2  3  4  5  6  7  8  9 10 11
+#   pc      4  5  7  1  6  3  8  2 11  0  9 10
+#   name    E  F  G  Db Gb Eb Ab D  B  C  A  Bb
+#
+# A row is defined once and played by name; while one of its notes sounds, the name
+# lights. After the name: ! inverts, < reverses, +n transposes by n semitones.
+!t[The row]
+!b96
+suite = [pc 4 5 7 1 6 3 8 2 11 0 9 10]
+;<P · the row as written>
+s_[pc suite]:n8v3e1355r2
+;<I · every interval mirrored around E: E Eb Db G D F C Gb A Ab B Bb>
+s_[pc suite!]:n8v3e1355r2
+;<R · backwards: Bb A C B, B-A-C-H in German letters, then the rest>
+s_[pc suite<]:n8v3e1355r2
+;<RI · mirrored and backwards>
+s_[pc suite<!]:n8v3e1355r2
+;<P and P6 together · the tritone E–Bb>
+# P begins on E and ends on Bb; P6 begins on Bb and ends on E. The Suite uses a single
+# transposition, the tritone, so these two frame the whole work.
+s[pc suite]:n8v3e1355p-0.6r2
+t[pc5 suite+6]:n8v2e1355p0.6r2
+;<the signature alone>
+s_[pc5 10 9 0 11]:n4v3e1355r3

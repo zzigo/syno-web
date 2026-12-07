@@ -1,0 +1,8 @@
+!t[PWM · periodic and formula control]
+# 1. A .2 Hz sine moves width around .5 with depth .49: .01 to .99.
+# 2. The second section writes the same modulation as an audio formula.
+# 3. Change only the rate or depth. The duty cycle is clamped to 0–1.
+;<Periodic source>
+q110w.5:s.2i.49v2'10e0
+;<Formula source>
+q110w.5:[=sin(tau*.2*$t)],.49v2'10e0

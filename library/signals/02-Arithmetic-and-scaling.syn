@@ -1,0 +1,10 @@
+!t[Signals 02 · arithmetic and scaling]
+# + adds; - subtracts; * multiplies; / divides. Parentheses group operations.
+wave=[=sin(tau*0.5*$t)]
+positive=[=(wave+1)/2]
+scaled=[=positive*0.7]
+inverted=[=1-scaled]
+!vplot[wave positive scaled inverted]
+# Map -1..1 into 0..1, reduce its range, then invert it.
+s220'8v0:[=inverted],3e0
+# Here * is multiplication inside [=...]. Outside formulas it remains an argument.

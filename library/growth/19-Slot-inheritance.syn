@@ -1,0 +1,7 @@
+# SLOT INHERITANCE — `^[f r]` inherits only the filter and the reverb from the mother;
+# the delay stays written. The slots left out are not inherited: they are defined by
+# the child. `^[f]` would inherit only the filter; a bare `^` inherits the whole body.
+# A slot the map routes is still owned by the map.
+!t[Slot inheritance]
+!vc
+G(12,0.12,1)^0.6[f r] (s110f[=1+5*$born]r[=1+3*$born]d[=clip(.05+.1*$born,.02,.3)]'1e1354)

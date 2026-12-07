@@ -1,0 +1,9 @@
+# APICAL BRASSAGE — apical dominance: the main shoot grows, side shoots are held back.
+# Each node plays a slice of the same clink of glass, at a random position, length and
+# speed, drawn for that node: a brassage in the GRM sense (BRAGE: fragment, remount at
+# random), spread over the organism. The map @pfd sends X to pan, Y to filter and Z to
+# delay, so the slices near the apex sound brighter and further away.
+@v = /samples
+!t[Apical brassage]
+!vc
+H443@pfd (s[@v glass:0[?[0.2:0.6]:?[0.5:1.5]'?[0.08:0.3]]]'0.3v3e0)

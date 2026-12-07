@@ -1,0 +1,10 @@
+!t[Signals 04 · rectification and bounds]
+wave=[=sin(tau*0.5*$t)]
+rectified=[=abs(wave)]
+iconic=[=|wave|] # The iconic alias produces exactly the same values.
+bounded=[=clip(2*rectified-0.5,0,1)]
+limited=[=min(0.7,max(0.2,rectified))]
+!vplot[wave rectified iconic limited]
+# abs rectifies. min/max choose extrema. clip(value,low,high) bounds a value.
+# pi and tau are constants; tau = 2*pi. sin and cos take radians.
+s220'8v0:[=bounded],3e0

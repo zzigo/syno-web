@@ -1,0 +1,22 @@
+# THE GENOME — W(…) renders a sound, cuts it into wavesets and plays it back mutated.
+# A waveset runs from one zero crossing to the third: on a sine, one period; on a
+# noise or a voice, a fragment whose length and shape keep changing (de Campo,
+# The SuperCollider Book, ch. 16, p. 491). The waveset is the gene: smaller than a
+# note, larger than a sample. With no mutation the source comes back intact.
+!t[The genome]
+;<the source restored>
+W(s220'1e0)v4
+;<tandem duplication: three times longer, same pitch>
+# repeating each waveset stretches time without transposing (Wishart's "pitch beads")
+W(s220'1e0)3v4
+;<bottleneck>
+# keep one gene in two: half as long
+W(t110'2e0)/2v4
+;<point mutation>
+# every waveset becomes a square with the same length and peak: the rhythm of the
+# zero crossings survives, the shape is replaced
+W(a110'2e0):qv3
+;<inversions>
+# < reverses each gene in time (retrograde); ! flips its polarity (inversion, as in
+# m1.n!); together, W<!, a retrograde inversion of every gene
+W<!(t110'2e0)v4

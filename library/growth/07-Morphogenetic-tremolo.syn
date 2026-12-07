@@ -1,0 +1,8 @@
+# MORPHOGENETIC TREMOLO — an L-system passes its geometry into the sound. Each segment
+# calls trem with three values read from its own body: depth in the tree sets the
+# tremolo rate (slow trunk, fast twigs), height sets the pitch, segment length the gate.
+# Inside trem, v:s* is audio-rate modulation of the volume (see Help → Modulation).
+!t[Morphogenetic tremolo]
+!vl
+trem=s*v3:s*'*e0254
+L322:F F>F[+F]F[-F]F @F=trem$y[110:660],$depth[1:24],$len[0.2:0.9]

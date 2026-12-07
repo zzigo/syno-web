@@ -24,3 +24,7 @@ M40(s?[300:3000>100]'o20eG)'6v0>3r2p?>?
 ;<a band that rises and widens>
 # both bounds move, and so does the grain length: short and low, then long and high
 M?100(s?[200>2000:400>4000]'?[0.01>0.1:0.02>0.2]eGp?[-1>1:-0.8>1])'8v3r3
+;<an impulse train that accelerates>
+# { Impulse.ar(XLine.kr(12, 48, 6)) * 0.1 ! 2 }.play — a grain of one sample is an
+# impulse (q20'0.00002e0: a square at phase 0, flat window); M12^48'6 is the XLine.
+M12^48'6(q20'0.00002e0)v5.6

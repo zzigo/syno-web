@@ -1,0 +1,9 @@
+!t[Signals 03 · products and powers]
+# ^ is exponentiation inside formulas; outside it remains exponential interpolation.
+wave=[=sin(tau*0.4*$t)]
+other=[=cos(tau*1.5*$t)]
+product=[=wave*other]
+power=[=wave^2]
+!vplot[wave other product power]
+# A signed product makes ring modulation; a squared signal stays nonnegative.
+s220'8v0:[=product],3e0

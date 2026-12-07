@@ -1,5 +1,13 @@
+import {perceptionLessons} from './perception-lessons.mjs';
+import {languageCatalog} from './language-catalog.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
  const entries=[
+  ['modulation/08-Pulse-width.syn','08 · Pulse width','Half pulse / narrow pulse / continuous width sweep'],
+  ['modulation/09-PWM.syn','09 · PWM','Periodic and formula sources / depth / duty cycle'],
+  ['modulation/10-Resonant-filter.syn','10 · Resonant filter','Explicit Q / fixed cutoff / shared bus'],
+  ['modulation/11-Continuous-controls.syn','11 · Continuous controls','Retriggered versus one phrase clock / !sc / phase continuity'],
+  ['modulation/12-Pulse-filter-study.syn','12 · Pulse-filter study','Two detuned voices / PWM / resonant exponential cutoff motion'],
+  ...perceptionLessons.map(({file,name,detail})=>[file,name,detail]),
   ['00-start/01-White-belt.syn','01 · White belt · a piano of sound','One letter sounds / pitch, volume, pan, onset / chance / echo / paths / colours / a melody'],
   ['00-start/02-Brown-belt.syn','02 · Brown belt · scales, chords, rhythm','Modes and Bohlen–Pierce / chord arps / euclid and talea / drums / struck body / voice / FM / modulation / chance'],
   ['00-start/03-Black-belt.syn','03 · Black belt · grows, listens, illudes','L-system / growth / forest / formulas / Shepard descent / a clink made bell / clink flock / everything moving / feedback / Hydra'],
@@ -8,6 +16,37 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['modulation/03-Pan-delay-reverb.syn','03 · Pan, delay, reverb','p:t0.1 orbit / d0.01:s0.2i0.005 flanger / r3:s0.2i2 breathing'],
   ['modulation/04-Chains.syn','04 · Chains','v3:s4:s0.1 wandering rate / three-level chains / FM index on links'],
   ['modulation/05-Player-as-modulator.syn','05 · Player as modulator','v:i1 ring modulation / f5:i1,3 filter played by the input'],
+  ['resonators/01-Struck-modes.syn','01 · Struck modes','j[220 607 1189],4 / a bar / a bell / ring times / dry and wet'],
+  ['resonators/02-Exciters.syn','02 · Exciters','click / breath / pulse train / rain cloud / sweep / held noise'],
+  ['resonators/03-Tuned-resonators.syn','03 · Tuned resonators','j[n1 3 5] in Dorian and Bohlen–Pierce / chords of resonance / drums through j on a bus'],
+  ['resonators/04-Combs.syn','04 · Combs','jc[110] plucked string / strings in a scale / bowed / tuned kit / a cloud of plucks'],
+  ['wavesets/01-The-genome.syn','01 · The genome','W(s220) restored / ×3 same pitch / /2 / :q point mutation / < retrograde, ! inversion'],
+  ['wavesets/02-Wishart-on-glass.syn','02 · Wishart on glass','table 16.1 on the Imago clink: stretching, omission, shuffle, harmonics, averaging, substitution'],
+  ['wavesets/03-Lineage.syn','03 · Lineage','W<N><U><D>: generations per loop, mutation, gene size'],
+  ['wavesets/04-Voice-genomes.syn','04 · Voice genomes','W(name): a drum pattern, a chord, a melody as genomes'],
+  ['growth/01-Cloud-organism.syn','Advanced 01 · Cloud organism','G + M: every node a grain cloud / @fdr filter, delay, reverb by place'],
+  ['growth/02-Murmuration-of-clouds.syn','Advanced 02 · Murmuration of clouds','Boids with speed: each bird a cloud, @pof trajectories during the grains'],
+  ['growth/03-Clonal-genomes.syn','Advanced 03 · Clonal genomes','A + W: one glass genome, a population of mutated clones, one per node'],
+  ['growth/04-Stolon-lineage.syn','Advanced 04 · Stolon lineage','S + W generations: runners in space, a lineage per loop in time'],
+  ['growth/05-One-body-many-strikers.syn','Advanced 05 · One body, many strikers','K + j: pulse trains whose rate grows, one modal body'],
+  ['growth/06-Resonant-canopy.syn','Advanced 06 · Resonant canopy','{G …}j[?…]: the whole organism inside a body whose modes change each loop'],
+  ['growth/07-Morphogenetic-tremolo.syn','Advanced 07 · Morphogenetic tremolo','L $depth → audio-rate tremolo, $y → pitch, $len → gate'],
+  ['growth/08-Twelve-tone-phyllotaxis.syn','Advanced 08 · Twelve-tone phyllotaxis','G + [pc] + u12: every node the op. 24 row at its own transposition'],
+  ['growth/09-Apical-brassage.syn','Advanced 09 · Apical brassage','H + scrub: random slices of glass per node, a brassage over the organism'],
+  ['growth/10-Microsound-ecosystem.syn','Advanced 10 · Microsound ecosystem','forest of four species: clouds, resonant moss, glass clones, a row'],
+  ['growth/11-The-hand-turns.syn','Advanced 11 · The hand turns','@pvf>mjr,0.45,0.2: one organism turns from pan, intensity and filter toward density, resonator and reverb'],
+  ['growth/12-Body-axes.syn','Advanced 12 · Body axes','m cloud density, w grain size, j resonator stretch; t symmetric transposition'],
+  ['growth/13-A-field-of-clouds.syn','Advanced 13 · A field of clouds','grain body reads its node: $x grain length, $z grain level, one cloud per node'],
+  ['growth/14-Genealogy.syn','Advanced 14 · Genealogy','$gen climbs two octaves, $born shortens the gate, $energy from tropism, $kin from apomixis'],
+  ['growth/15-Genomes-per-node.syn','Advanced 15 · Genomes per node','W inside a growth: each node renders its own waveset genome from $y'],
+  ['growth/16-Inheritance.syn','Advanced 16 · Inheritance','G^: children inherit the mother timbre, blend toward their own sound, mutate with U'],
+  ['growth/17-Clonal-inheritance.syn','Advanced 17 · Clonal inheritance','A^: clones inherit a waveset genome and its mutation rate; each clone renders its own genome'],
+  ['growth/18-Hand-turn-pov-to-mfj.syn','Advanced 18 · The hand turns · @pov>mfj','two tissues: pan/pitch/intensity crossfade to density/filter/resonator at 45% of the birth span'],
+  ['growth/19-Slot-inheritance.syn','Advanced 19 · Slot inheritance','^[f r]: the child inherits only the named slots; the rest stays written'],
+  ['rows/01-The-row.syn','01 · The row','Schoenberg op. 25 / [pc …] pitch classes / P I R RI as suite, suite!, suite<, suite<! / P+6 / B-A-C-H'],
+  ['rows/02-Webern-trichords.syn','02 · One cell, four forms','Webern op. 24 / a row built from rows: tri, tri<!+7, tri<+6, tri!+1 / Klangfarben / aggregate'],
+  ['rows/03-Palindrome.syn','03 · The palindrome','Webern op. 21 / R = P+6 heard in unison / P then R / canon by inversion'],
+  ['rows/04-Berg-triads.syn','04 · Triads inside the row','Berg, Violin Concerto / four triads on open strings / whole tones / the same row as tonal chords'],
   ['modulation/06-Voices-reading-voices.syn','06 · Voices reading voices','f5:roll,3 / a silent conductor / a two-voice ring, one block late'],
   ['modulation/07-Live-MIDI.syn','07 · Live MIDI','}r2fm1.b wheel on a bus filter / f5:m1.cc74,2 knob / v3:m1.a,2 pressure'],
   ['microsound/01-Gabor-grain.syn','01 · The Gabor grain','\'o20 periods / the pitch threshold / windows eG eH eX eR'],
@@ -15,6 +54,17 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['microsound/03-Glissons.syn','03 · Glissons','falling grains / random glides / converging and diverging clouds'],
   ['microsound/04-Pulsars.syn','04 · Pulsars','fundamental = density / formant = grain / masking ~? / vowels of trains'],
   ['microsound/05-Grain-matter.syn','05 · Grain matter','FM grains / noise rain and sand / a breathing cloud / a cloud reading a voice'],
+  ['signals/01-Time-and-plot.syn','01 · Time and plot','1. Define a sample-rate formula. $t is reader time in seconds.'],
+  ['signals/02-Arithmetic-and-scaling.syn','02 · Arithmetic and scaling','+ adds; - subtracts; * multiplies; / divides. Parentheses group operations.'],
+  ['signals/03-Products-and-powers.syn','03 · Products and powers','^ is exponentiation inside formulas; outside it remains exponential interpolation.'],
+  ['signals/04-Math-and-limits.syn','04 · Math and limits','wave=[=sin(tau*0.5*$t)]'],
+  ['signals/05-Lag.syn','05 · Lag','drive=[=clip(8*sin(tau*0.7*$t),-1,1)]'],
+  ['signals/06-Filters.syn','06 · Filters','Call one silent expression containing low and high components.'],
+  ['signals/07-Amplitude-follower.syn','07 · Amplitude follower',"roll=(n1v0h4e0'8)"],
+  ['signals/08-Edges-and-decay.syn','08 · Edges and decay','wave=[=sin(tau*0.8*$t)]'],
+  ['signals/09-Sample-and-hold.syn','09 · Sample and hold','wave=[=sin(tau*0.37*$t)]'],
+  ['signals/10-Waiting-time.syn','10 · Waiting time','Increasing phase speed produces progressively shorter waiting intervals.'],
+  ['signals/11-Coupled-pressure.syn','11 · Coupled pressure',"roll=(n1v0e0'8)"],
   ['control-functions/01-Independent.syn','01 · Independent grains','Independent random draws / per-event duration / probability rests'],
   ['control-functions/02-Correlated.syn','02 · One accent, three consequences','One seeded accent per candidate / correlated gain, filter and pan'],
   ['control-functions/03-Two-waves.syn','03 · Two slow waves','Event-index pitch offset / continuous envelope / GEN composition'],
@@ -52,6 +102,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['world/26-Kick.syn','26 · kick','bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]'],
   ['world/27-Terrain.syn','27 · terrain','the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope'],
   ['world/28-Voxel.syn','28 · voxel','a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies'],
+  ['pieces/1934-Anton-Webern-op-24/00-Pitch-classes-first-steps.syn','Pitch classes · first steps','[pc 0] / twelve numbers, t and e / octave clef / + - / names / ! < +n / a row from one cell'],
+  ['pieces/1934-Anton-Webern-op-24/Reihe.syn','REIHE · the row made audible','Webern op. 24 cell → row → four forms → the 144-note matrix → canon → aggregate / coda with Schoenberg and Berg / every form named where it sounds'],
   ['pieces/2026-syNo-Latensal/Latensal.syn','LATENSAL · a film','two minutes: English and Norwegian, terrain outside and a hall inside, @varda @godard @tarkovsky cameras, diegetic and extra-diegetic music, blackouts, one second of silence, title plate and credits'],
   ['effects/01-Reverb-roomsize.syn','01 · Reverb & roomsize','Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber'],
   ['rhythm/13-Euclidean-breaks.syn','13 · Euclidean breaks','E(3, 8) tresillo on synthesized drumset / directional rhythm operators'],
@@ -217,6 +269,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['advanced/09-Stretch-paul.syn','Paulstretch · extreme spectral stretch','!stretch=paul / per-step ~factor / seeded phases'],
  ['advanced/10-Stretch-wsola.syn','WSOLA stretch · pitch-preserving','!stretch=wsola / per-step ~factor / moderate factors'],
  ['advanced/11-Scrub-glides-and-chance.syn','Scrub · glides and chance','speed glides > ^ / stretch+transpose ~f:s / per-step ~p ~w / seeded ?[...] / local /samples'],
+ ['advanced/12-Inversion.syn','Inversion · one gesture on any structure','! flips polarity of a sound, sample, cloud, group or named call; two inversions restore'],
+ ['advanced/13-Forms.syn','Forms · inheritance with slot overrides','child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias'],
  ['advanced/05-Convolution.syn','Convolution · the colon mirror','s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM'],
  ['advanced/06-Filters.syn','Filters · f / fh / fb + vowels','low/high/band-pass, 0..9 or Hz, sequenceable / f[a e i o u] formant filter'],
  ['advanced/07-Feedback-PM.syn','z · pulse PM and x · distortion','the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet'],
@@ -230,12 +284,20 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
   ['rhythms/05-Portamento.syn','portamento · one gesture, not four attacks','!sc today / the line starts and stops / later a portamento mark on the group'],
   ['rhythms/06-Nested-randoms.syn','nested randoms · a local surprise','?N[…] is conditional on slots / seeded / cannot change how many slots exist'],
   ['rhythms/07-Hyper-speculation.syn','hyper-speculation · ruin the scale','euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded'],
-  ['simulation/01-Friction-grasp.syn','friction · grasp and slide','custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes'],
-  ['simulation/02-Rain-on-glass.syn','rain · drops on glass','filtered noise bed / water chopper / 24 scattered resonant drops'],
-  ['simulation/03-Fire-lapping.syn','fire · lapping, hiss and crackle','low-pass body / high-pass gas / short noise grains'],
-  ['simulation/04-Bubble-column.syn','bubbles · water column','moving band-pass water / rising sine grains / random size'],
-  ['simulation/05-Insect-field.syn','insects · field chirps','high wing haze / bright chirps / random positions'],
-  ['simulation/06-Wind-around-a-corner.syn','wind · around a corner','band-pass gusts / high edge / low pressure thumps'],
+  ['simulation/00-Noise-bursts.syn','noise · continuous, periodic, irregular','Dry white noise / h chopper / asynchronous noise bursts / damped body comparison'],
+  ['simulation/01-Friction-grasp.syn','friction · grasp and slide','Broadband contact impulses / damped modes / asynchronous slip density / pressure-controlled band-pass'],
+  ['simulation/02-Rain-on-glass.syn','rain · drops on glass','Asynchronous short noise impacts / fixed glass modes / fine distant spray'],
+  ['simulation/03-Fire-lapping.syn','fire · lapping, hiss and crackle','Shared heat contour / low turbulence / gas hiss / irregular exponentially decaying fractures'],
+  ['simulation/04-Bubble-column.syn','bubbles · water column','Irregular damped cavity glides / moving water band / seeded size and location'],
+  ['simulation/05-Insect-field.syn','insects · field chirps','Two asynchronous calling fields / longer chirps with internal 43 and 57 Hz amplitude motion'],
+  ['simulation/06-Wind-around-a-corner.syn','wind · around a corner','Linked gust level and spectral opening / narrow corner resonance / continuous air'],
+  ['simulation/07-Rebound-materials.syn','rebounds · wood and metal','One decreasing restitution gesture / two modal bodies / coupled written timing and impact levels'],
+  ['simulation/08-Creaking-panel.syn','panel · regular and irregular slip','Same load and density paths / synchronous versus asynchronous impulses / fixed panel modes'],
+  ['simulation/09-Rotor-distance.syn','rotor · open and screened','Shared speed contour / blade-pass amplitude modulation and motor pitch / open versus muffled room'],
+  ['simulation/10-Footsteps-surfaces.syn','footsteps · timber and gravel','Same six-step gait and heel-to-toe timing / damped timber versus granular gravel'],
+  ['simulation/11-Bell-contact.syn','bell · soft and hard contact','One modal body and strike gesture / longer dark contact versus short bright contact'],
+  ['simulation/12-Conditioned-signals.syn','12 · Conditioned signals','Raw voice samples / amplitude follower / coupled pressure at audio rate'],
+  ['simulation/13-Threshold-contacts.syn','13 · Threshold contacts','Hysteretic crossings / triggered release / energy from the previous waiting interval'],
   ['pulse-modulation/01-Pulses.syn','PM 01 · pulses and carrier','z[rates] / one to eight trains / no pulses / stereo pairs'],
   ['pulse-modulation/02-Jump.syn','PM 02 · the jump','j signed ±Hz per pulse / defaults with and without pulses'],
   ['pulse-modulation/03-Memory.syn','PM 03 · the memory','y T60 seconds / y~ follows the loop / feeds the jump'],
@@ -314,19 +376,26 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const PIECE_LABELS={
  '1953-1954-Karlheinz-Stockhausen-Elektronische-Studien':'1953-1954 Karlheinz Stockhausen Elektronische Studien',
  '1977-John-Chowning-Stria':'1977 John Chowning Stria',
+ '1934-Anton-Webern-op-24':'1934 Anton Webern op. 24',
  '2002-Trevor-Wishart-Imago':'2002 Trevor Wishart Imago'
 };
 const pieceGroupFor=file=>{const folder=file.startsWith('pieces/')?file.split('/')[1]:'';return folder?PIECE_LABELS[folder]:undefined;};
 // The orchestral library mirrors the composer's own instrument folders.
 const ORCHESTRAL_LABELS={'06-plunged':'06 plunged','20-string':'20 string'};
 const orchestralGroupFor=file=>{const folder=file.split('/')[1];return ORCHESTRAL_LABELS[folder]??folder;};
-const categoryFor=file=>file.startsWith('00-start/')?'Start here':file.startsWith('control-functions/')?'Control functions':file.startsWith('modulation/')?'Modulation':file.startsWith('microsound/')?'Microsound':file.startsWith('pulse-modulation/')?'Pulse modulation':file.startsWith('world/')?'World':file.startsWith('orchestral/')?'Orchestral instruments':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('simulation/')?'Simulation':file.startsWith('rhythms/')?'Rhythms':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('physics/')?'Physical models':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('inputs/')||file.startsWith('Input-')?'Inputs':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
+/** Growth examples fall into single-operator studies and the Advanced 01–17 series. */
+const growthGroupFor=file=>{
+  if(file.startsWith('growth/'))return 'Advanced studies';
+  if(/^L-/.test(file))return 'L systems';
+  return /^[GASHRKB]-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Operators':undefined;
+};
+const categoryFor=file=>file.startsWith('perception/')?'Perception':file.startsWith('00-start/')?'Start here':file.startsWith('signals/')?'Signals & arithmetic':file.startsWith('control-functions/')?'Control functions':file.startsWith('modulation/')?'Modulation':file.startsWith('microsound/')?'Microsound':file.startsWith('resonators/')?'Resonators':file.startsWith('wavesets/')?'Wavesets':file.startsWith('rows/')?'Rows':file.startsWith('growth/')?'Growth':file.startsWith('pulse-modulation/')?'Pulse modulation':file.startsWith('world/')?'World':file.startsWith('orchestral/')?'Orchestral instruments':file.startsWith('conditional-randomness/')?'Conditional randomness':file.startsWith('simulation/')?'Simulation':file.startsWith('rhythms/')?'Rhythms':file.startsWith('advanced/')?'Advanced processing':file.startsWith('effects/')?'Effects':file.startsWith('chords/vogler/')?'Chords / Vogler':file.startsWith('chords/macroharmony/')?'Chords / Macroharmony':(file.startsWith('chords/')||file.startsWith('Chords-'))?'Chords':file.startsWith('physics/')?'Physical models':file.startsWith('spatial/')?'Spatial output':file.startsWith('buses/')?'Buses & chains':file.startsWith('lyrics/')?'Lyrics & voice':file.startsWith('autocode/')?'Autocode':(file.startsWith('tuning/')||file.startsWith('tunings/'))?'Tunings':(file.startsWith('rhythm/talea/')?'Rhythms / Talea':file.startsWith('sequences/')||file.startsWith('rhythm/')||file.startsWith('Rhythm-'))?'Arpeggiators & sequences':file==='Variables-pan.syn'?'Effects':file.startsWith('inputs/')||file.startsWith('Input-')?'Inputs':file.startsWith('Mutation-')?'Autocode':file==='Pitch-positions.syn'?'Tunings':file==='Questions-in-cells.syn'?'Randomness':file.startsWith('pieces/')?'Pieces':/^[GASHRKB]-|^L-|^Forest|^Growth-|^Compact-|^A234/.test(file)?'Growth':file.startsWith('Feedback')?'Feedback & buses':/Mutable|Random/.test(file)?'Randomness':(file==='Sound-solids.syn'||file.startsWith('Stocky-')||file.startsWith('visuals/'))?'Visuals':/Effects|Common/.test(file)?'Effects':'Synthesis';
 const presets=[];
 await mkdir('public/library',{recursive:true});
 async function writeIfChanged(file,content){let old;try{old=await readFile(file,'utf8');}catch{}if(old!==content)await writeFile(file,content);}
-for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...(category==='Pieces'?{group:pieceGroupFor(file)}:category==='Orchestral instruments'?{group:orchestralGroupFor(file)}:{}),...((file.startsWith('visuals/')&&file.includes('-Native-')||file==='control-functions/07-Cycle-garden.syn'||category==='World'||category==='Orchestral instruments'||category==='Physical models'||category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn'||file==='advanced/07-Feedback-PM.syn'||file==='advanced/08-Metal-solo.syn'||file.startsWith('pulse-modulation/'))?{loop:category==='World'?!['world/01-First-world.syn','world/07-Canvas-mode.syn'].includes(file):file==='pieces/2026-syNo-Reich-future/Reich-future.syn'||file==='pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn'||file==='control-functions/07-Cycle-garden.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
+for(const [file,name,detail] of entries){const code=await readFile(`library/${file}`,'utf8');const category=categoryFor(file);if(file.includes('/'))await mkdir('public/library/'+file.slice(0,file.lastIndexOf('/')),{recursive:true});presets.push({name,detail,file,code,category,...(category==='Pieces'?{group:pieceGroupFor(file)}:category==='Orchestral instruments'?{group:orchestralGroupFor(file)}:category==='Growth'?{group:growthGroupFor(file)}:{}),...((file.startsWith('visuals/')&&file.includes('-Native-')||file==='control-functions/07-Cycle-garden.syn'||category==='Perception'||/^modulation\/(?:08|09|10|11|12)-/.test(file)||category==='World'||category==='Orchestral instruments'||category==='Physical models'||category==='Spatial output'||category==='Pieces'||category==='Buses & chains'||category==='Lyrics & voice'||file==='Feedback-primer.syn'||file==='Sections.syn'||file==='B-boids-flock.syn'||file==='advanced/03-After-Fracture.syn'||file==='advanced/04-Scrub-tape.syn'||file==='advanced/05-Convolution.syn'||file==='advanced/06-Filters.syn'||file==='advanced/07-Feedback-PM.syn'||file==='advanced/08-Metal-solo.syn'||file.startsWith('pulse-modulation/'))?{loop:category==='World'?!['world/01-First-world.syn','world/07-Canvas-mode.syn'].includes(file):file==='pieces/2026-syNo-Reich-future/Reich-future.syn'||file==='pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn'||file==='control-functions/07-Cycle-garden.syn',seed:3181}:{})});await writeIfChanged(`public/library/${file}`,code);}
 const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
-const CATEGORY_ORDER=['Start here','Arpeggiators & sequences','Rhythms','Rhythms / Talea','Chords','Chords / Vogler','Chords / Macroharmony','Synthesis','Modulation','Microsound','Pulse modulation','Physical models','Orchestral instruments','Effects','Buses & chains','Feedback & buses','Growth','Randomness','Conditional randomness','Autocode','Control functions','Tunings','Inputs','Lyrics & voice','Spatial output','World','Visuals','Simulation','Pieces','Advanced processing'];
+const CATEGORY_ORDER=['Start here','Arpeggiators & sequences','Rhythms','Rhythms / Talea','Chords','Chords / Vogler','Chords / Macroharmony','Rows','Synthesis','Signals & arithmetic','Modulation','Microsound','Resonators','Wavesets','Pulse modulation','Physical models','Orchestral instruments','Effects','Buses & chains','Feedback & buses','Growth','Randomness','Conditional randomness','Autocode','Control functions','Tunings','Inputs','Lyrics & voice','Spatial output','World','Visuals','Perception','Simulation','Pieces','Advanced processing'];
  const categoryRank=category=>{const at=CATEGORY_ORDER.indexOf(category);return at<0?CATEGORY_ORDER.length:at;};
  presets.sort((a,b)=>categoryRank(a.category||'')-categoryRank(b.category||'')||naturalCompare(a.name,b.name)||naturalCompare(a.file||'',b.file||''));
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');
@@ -342,6 +411,19 @@ if(start>0&&end>start){
   const primer=await readFile('library/Feedback-primer.syn','utf8');
   const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const section={chapter:7,chapterTitle:'Filters, Effects, Buses & Feedback Circuits',title:'Feedback desk · minimal comment/uncomment cases',html:'<h3>Feedback desk · start with one line</h3><p>One editable source file, 16 small cases. Copy it to the Editor; comment the active line and uncomment the case you want. The library opens this desk with Loop off.</p><p><a href="/library/Feedback-primer.syn" download="Feedback-primer.syn">Get the single .syn file</a></p><pre>'+escape(primer)+'</pre>'};
+  for(const lesson of presets.filter(p=>p.category==='Signals & arithmetic')){
+    const signalSection={chapter:11,chapterTitle:'Signals & arithmetic',title:'Signals '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>'+escape(lesson.code)+'</pre>'};
+    const previous=help.findIndex(s=>s.title===signalSection.title);if(previous<0)help.push(signalSection);else help[previous]=signalSection;
+  }
+  for(const lesson of perceptionLessons){
+    const preset=presets.find(p=>p.file===lesson.file);
+    const perceptionSection={chapter:12,chapterTitle:'Perception',domain:'Visual',title:'Perception '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Perception. '+escape(lesson.guide)+'</p><pre>'+escape(preset.code)+'</pre>'};
+    const previous=help.findIndex(s=>s.title===perceptionSection.title);if(previous<0)help.push(perceptionSection);else help[previous]=perceptionSection;
+  }
+  for(const lesson of presets.filter(p=>/^modulation\/(?:08|09|10|11|12)-/.test(p.file))){
+    const pwmSection={chapter:7,chapterTitle:'Timbre & effects',title:'PWM '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>'+escape(lesson.code)+'</pre>'};
+    const previous=help.findIndex(s=>s.title===pwmSection.title);if(previous<0)help.push(pwmSection);else help[previous]=pwmSection;
+  }
   const index=help.findIndex(s=>s.title===section.title);if(index<0)help.push(section);else help[index]=section;
   const nativeSection={chapter:10,chapterTitle:'WORLD',title:'Native visual fields · v[] · spatial phase modulation',html:'<h3>Native visual fields · v[]</h3><p>Open Library → Visuals → Native. WORLD opens automatically. Dome shows a spectator preview; Master shows the exported equidistant fisheye. Drag the dome to look around; spectator seats never move audio. Play follows transport; D/M switches Dome and Master; 60/30 fps selects the preview rate. E opens the integrated export modal for MP4 with stereo audio, 5.1 WAV, PNG sequence, stereo WAV and .syn source. Choose a name and destination folder.</p><pre>v[s12:s3i0&gt;4v0&gt;7&gt;0\'10]</pre><p>s is a sine field; n is seeded spatial noise. Field p is phase position in radians: before : it belongs to the carrier, after : to the modulator. p0&gt;6.2831853072 is one full sine cycle over the event duration; multi-point &gt; paths and negative positions work. A leading p.02 remains a point atom; audio pan outside v[] stays unchanged. Library → Native · phase motion compares carrier, modulator and relative motion with independent audio cues at 0/4/8 seconds. Frequency is cycles across the left-to-right 180-degree angular coordinate. : is spatial phase modulation; i is depth in radians, and i0 restores the carrier. v is linear light 0–9; paths with &gt; span the event duration. Apostrophe gives seconds (default 10); an onset prefix offsets an event, and ; advances to the latest field end. Concurrent fields add and clip. Inside v[], s!12 sends the complete generator to audio at the written 12 Hz; s12 remains video only. The marker precedes the carrier frequency, analogous to the SCORE underscore. Shared onset, duration, index and v paths feed a sample-rate native field voice. Library → Native · coupled and independent pairs a marked event at zero with an unmarked video and independent sound at second 1. No extra pitch mapping or XY display mode is introduced. No automatic temporal flicker is added. Colour, further perceptual procedures, analytic controls, scene texture binding and authored 3D dome export remain future work. Audio volume controls keep their existing meaning outside v[]. Export uses the existing fulldome CLI with a fixed spk5.1 score.</p>'};
   const geometrySection={chapter:10,chapterTitle:'WORLD',title:'Native visual geometry · S M R · marks and flash-lag',html:'<h3>Native visual geometry · S M R</h3><p>Inside v[], S6(...) gives cyclic symmetry, M90(...) mirrors across the vertical master axis, and R0&gt;360(...) rotates counterclockwise around the zenith. Scopes nest and share a clock across delayed children. Optional i0&gt;1&gt;0 on S/M headers interpolates original and folded coordinates; field i remains phase depth. Geometry never multiplies s! audio sends.</p><pre>v[S6(R0&gt;120(p.025x.5v6\'12))]</pre><p>p.025 is a point radius; b.025,.12 is full bar width,height. x/y use the unit-radius master disc, y up and front at the lower rim. Marks accept numeric paths, v and onset/duration; they do not send audio. A fractional duration such as apostrophe 1/60 is seconds. WORLD offers transparent 60/30 fps, D/M and E controls; the main transport owns time.</p><p>Library → Native · flash-lag alignment is a silent, six-second study with a moving inner bar and objectively aligned one-frame outer flashes at 1, 3 and 5 seconds. Use E to export PNG at 60 fps and inspect adjacent frames around 1.000 s. Export starts with the selected fps; CLI renders need --fps 60. The study implements the stimulus and does not guarantee a perceptual effect.</p>'};
@@ -359,3 +441,7 @@ if(start>0&&end>start){
   const condIdx=help.findIndex(s=>s.title===condSection.title);if(condIdx<0)help.push(condSection);else help[condIdx]=condSection;
   await writeIfChanged(helpPath,helpSource.slice(0,start)+JSON.stringify(help,null,2)+helpSource.slice(end));
 }
+
+// Parser facts complement documented examples in the automatic Help command index.
+const languageFacts=languageCatalog(await readFile('src/core/parser.ts','utf8'),await readFile('src/packages/world/model.ts','utf8'));
+await writeIfChanged('src/core/language-catalog.generated.ts','// Generated from the parser AST by scripts/sync-library.mjs.\nexport const LANGUAGE_CATALOG = '+JSON.stringify(languageFacts,null,2)+' as const;\n');

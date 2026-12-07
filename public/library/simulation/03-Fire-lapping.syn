@@ -1,19 +1,13 @@
-# SIMULATION 03 — fire: lapping, hiss and crackle
-# Low-passed noise supplies the body of the flame; a high-passed layer is the
-# gas hiss; very short noise grains are the crackle. The noise layers are shaped by
-# envelopes, while the crackle grain density changes across the study. Loop OFF.
+!t[Fire · body, gas and crackle]
+# Own procedural model. One authored heat contour links the component levels.
+# Random noise bursts carry fast exponential decays; density rises then falls.
+# No metronomic chopper or hand-written sequence of increasingly spaced hits.
 !b72
-;fire
-n1'10v1.25f2e0345r2
-# hiss
-n1'10v0.65fh8000e0245r2
-# crackle grains
-crack=n1'?[0.012:0.045]v?[2:7]e0121r1p?
-
-
-# crackle
-0.08crack 0.21crack 0.34crack 0.48crack 0.63crack 0.79crack 0.96crack
-1.14crack 1.33crack 1.53crack 1.74crack 1.96crack 2.19crack 2.43crack
-2.68crack 2.94crack 3.21crack 3.49crack 3.78crack 4.08crack 4.39crack
-4.71crack 5.04crack 5.38crack 5.73crack 6.09crack 6.46crack 6.84crack
-7.23crack 7.63crack 8.04crack 8.46crack 8.89crack 9.33crack 9.78crack
+heat=[0:0 0.12:0.55 0.35:0.85 0.6:0.5 0.82:1 1:0]
+;<fire>
+# Low turbulent body and a restrained high gas layer.
+n2'12v2.6[heat]e0fb110,1.3
+n1'12v0.5[heat]e0fh3500
+# Uneven low pressure bursts and dry, bright material fractures.
+M?1.8(n2'?[0.035:0.12]eX)'12v3[heat]e0fb160,1.8p-0.15
+M?4>22>6'12(n1'?[0.004:0.027]eXp?[-0.7:0.7])v3.8[heat]e0fb1700,1.5

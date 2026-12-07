@@ -1,0 +1,20 @@
+# EXCITERS — one resonator, many ways to set it going.
+# The envelope gates the exciter; the resonator keeps ringing after the gate closes.
+!t[Exciters]
+;<a click>
+n1'0.003v4j[196 523 1046 1661],5
+;<a breath>
+# a long noise is a bowed or blown body: the modes sustain
+n2'3v3e1454j[196 523 1046 1661],5
+;<a pulse train>
+# impulses from the z voice: the modes are struck four times per second
+z[4]'4v0.4j[196 523 1046 1661],1
+;<rain>
+# a microsound cloud of 2 ms clicks drums on the modes
+M?40(n1'0.002eX)'5v3j[196 523 1046 1661],2
+;<a sweep>
+# a sine sliding through the bank lights each mode as it passes
+s100^3000'6v2j[196 523 1046 1661],1,0.1
+;<held noise>
+# noise renewed on a 6 Hz clock: rhythmic strikes of different strength
+n1'5v2:n1:q6i2j[196 523 1046 1661],0.6

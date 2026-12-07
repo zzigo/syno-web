@@ -17,7 +17,8 @@
     "docs": "node scripts/sync-readme-help.mjs",
     "build:identified": "SYNO_IDENTIFIED=1 vite build && node scripts/check-review.mjs --identified",
     "prebuild:identified": "node scripts/sync-library.mjs && node scripts/sync-voice-runtime.mjs && node scripts/sync-readme-help.mjs && SYNO_IDENTIFIED=1 node scripts/sync-logos.mjs",
-    "fulldome": "node tools/fulldome/render.mjs"
+    "fulldome": "node tools/fulldome/render.mjs",
+    "export:vscode": "node scripts/export-vscode.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",
@@ -43,6 +44,7 @@
     "@sveltejs/vite-plugin-svelte": "^6.0.0",
     "@types/node": "^24.0.0",
     "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
     "svelte-check": "^4.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",

@@ -1,0 +1,16 @@
+# TUNED RESONATORS — modes as scale degrees, and resonators on a bus.
+# After n the modes are degrees of the tuning in force (u, o), as in a melody.
+!t[Tuned resonators]
+;<a Dorian body>
+uDOR o110 n1'0.003v4j[n1 3 5 8 10],4
+;<a Bohlen-Pierce body>
+uBPJ o110 n1'0.003v4j[n1 3 5 7 9],4
+;<chords of resonance>
+# four bodies struck in turn: each strike is a chord that rings
+uMAJ o130.81 n1'0.003v4j[n1 3 5],3 1n1'0.003v4j[n4 6 8],3 2n1'0.003v4j[n5 7 9],3 3n1'0.003v4j[n1 3 5 8],5
+;<drums through a resonator>
+# j on a {…} bus: the kit rings at 220 and 330 Hz; 0.4 keeps the dry drums
+{s[bd . . bd . . bd . hh hh hh hh . . sd .]:n16}j[220 330 440],1.5,0.4v5
+;<a body that changes every loop>
+# ? draws a mode: 220 Hz stays, the second mode is redrawn each loop (turn Loop on)
+{s[bd . . bd . . sd .]:n16}j[220 ?],1.5,0.4v5

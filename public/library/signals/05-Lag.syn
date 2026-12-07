@@ -1,0 +1,8 @@
+!t[Signals 05 · smoothing]
+drive=[=clip(8*sin(tau*0.7*$t),-1,1)]
+fast=[=lag(drive,0.02)]
+slow=[=lag(drive,0.2)]
+!vplot[drive fast slow]
+# lag(signal,seconds): one-pole smoothing; zero time bypasses it.
+# The e-folding time reaches about 63% of a step, not its final value.
+s220'8v3:[=slow],2e0

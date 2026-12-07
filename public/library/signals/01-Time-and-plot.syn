@@ -1,0 +1,14 @@
+!t[Signals 01 · a signal and its plot]
+# 1. Define a sample-rate formula. $t is reader time in seconds.
+wave=[=sin(tau*0.5*$t)]
+# 2. Inspect it. A plot name reads a formula; $name reads a waveform.
+!vplot[wave]
+# 3. Hear the same formula modulate volume around centre 3, depth 2.
+s220'8v3:[=wave],2e0
+# The plot observes its own reader. It never sends its output to the speakers.
+# Up to four traces, each with its own scale. Compare the numeric extrema.
+# Select 20 ms / 100 ms for waveforms or 1-8 s for slower processes.
+# !vplot replaces the FOLD view. Its rows share time, with independent scales.
+# F in the PLOT footer controls freezes drawing only. Use the FOLD pod or full FOLD view.
+# !vplot[$roll] reads raw samples; bare !vplot selects existing audio formulas.
+# Ordinary v[=...] is control-rate; v:[=...] is sample-rate audio modulation.

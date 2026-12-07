@@ -1,0 +1,13 @@
+!t[Perception · break and return]
+spk5.1
+# 1. Four R waypoints divide 24 seconds into three equal 8-second segments.
+# 2. At 8 seconds only the fourth point misses the common ray by 30 degrees.
+# 3. At 16 seconds correspondence returns; the final segment holds it visibly.
+# 4. Remove the 30-degree displacement (1380 becomes 1350) and compare.
+v[
+ R-90>270>630>630(p.025x.26v6'24)
+ R-90>630>1350>1350(p.025x.40v6'24)
+ R-90>990>2070>2070(p.025x.54v6'24)
+ R-90>1380>2790>2790(p.025x.68v6'24)
+ p.012v2'24
+]

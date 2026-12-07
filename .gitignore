@@ -16,3 +16,12 @@ dist/
 # shared logos copied at build time from ../packages/brand (scripts/sync-logos.mjs)
 /public/brand/
 __pycache__/
+
+# local editor history and scratch probes
+.history/
+.vscode/
+c57.mts
+c58.mts
+
+# reference PDFs kept out of the public repository
+docs/spatial/*.pdf

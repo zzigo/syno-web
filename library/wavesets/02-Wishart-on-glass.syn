@@ -1,0 +1,34 @@
+# WISHART ON GLASS — the transformations of table 16.1 (p. 493) on the 0.089 s clink of
+# Imago (Wishart, 2002). Each line keeps the clink as its genome; only the mutation changes.
+!t[Wishart on glass]
+@v = /samples
+;<waveset stretching>
+# each waveset repeated 8 times: the clink becomes a chain of tiny pitched beads
+W(s[@v glass:0]'0.1)8v4r2
+;<omission>
+# genes of 4 wavesets, 6 in 10 deleted
+W006(s[@v glass:0]'0.1)8~?6v4r2
+;<shuffle>
+# neighbouring genes of 3 trade places
+W002?(s[@v glass:0]'0.1)6v4r2
+;<harmonic distortion>
+# copies at 2× and 3× layered inside every waveset: an octave and a twelfth of grain
+W(s[@v glass:0]'0.1)6[1 2 3]v4r2
+;<averaging>
+# every waveset converges on the mean of its gene of 12: the clink loses its edges
+W006(s[@v glass:0]'0.1)8%80v4r2
+;<substitution>
+# the crossings of the glass, refilled with sine: a ghost of the clink, pitched
+W(s[@v glass:0]'0.1)8:sv4r2
+;<brassage, after the GRM>
+# Jonty Harrison built …et ainsi de suite… (1992) from wine glasses with two GRM
+# operations: ETIR stretched a sound in the time domain; BRAGE cut it into fragments and
+# remounted a section at random (stuttering: cut, repeat, reorder); BRAGGE was a second
+# tool of the same brassage family, whose difference is not publicly documented.
+# Here the same gesture happens at the scale of the waveset: repeat (ETIR's stretch,
+# without transposing), shuffle neighbours and delete some (BRAGE's random montage).
+# Unlike BRAGE, nothing is crossfaded: wavesets join at zero crossings, so the seams are
+# clean but the fragments are tiny; for fragments of tens of milliseconds, scrub the
+# sample with random positions (Library → Advanced → Scrub · glides and chance, flock).
+W003?(s[@v glass:0]'0.1)4~?2v4r2
+

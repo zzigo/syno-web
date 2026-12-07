@@ -1,0 +1,29 @@
+# ONE CELL, FOUR FORMS — Webern, Konzert op. 24 (1934). The row is derived: a three-note
+# cell (B Bb D: a minor second down, a major third up, set class 3-3 [0 1 4]) is followed
+# by its retrograde inversion, its retrograde and its inversion, each transposed so that
+# the four cells together hold all twelve pitch classes.
+#
+#   tri          11 10 2    B  Bb D
+#   tri<!+7      3 7 6      Eb G  F#
+#   tri<+6       8 4 5      Ab E  F
+#   tri!+1       0 1 9      C  C# A
+#
+# A row may be built from other rows: konzert below is that derivation written out.
+!t[One cell, four forms]
+!b84
+tri = [pc 11 10 2]
+konzert = [pc tri tri<!+7 tri<+6 tri!+1]
+;<the cell>
+s_[pc5 tri]:n4v3e1355r2
+;<the derived row>
+s_[pc5 konzert]:n8v3e1355r2
+;<Klangfarbenmelodie · one timbre and one register per cell>
+s[pc5 tri ~ ~ ~ ~ ~ ~ ~ ~ ~]:n8v3e1355p-0.6r2
+t[pc4 ~ ~ ~ tri<!+7 ~ ~ ~ ~ ~ ~]:n8v3e1355p0.6r2
+k[pc3 ~ ~ ~ ~ ~ ~ tri<+6 ~ ~ ~],16,0.2,r:n8v4p-0.2
+a[pc6 ~ ~ ~ ~ ~ ~ ~ ~ ~ tri!+1]:n8v2e1355f4p0.3r2
+;<the aggregate · the four cells sounding at once, one voice per cell>
+s[pc5 11 10 2]:n2v2r3
+t[pc4 3 7 6]:n2v2r3
+k[pc3 8 4 5],16,0.2,r:n2v3
+a[pc6 0 1 9]:n2v1f4r3

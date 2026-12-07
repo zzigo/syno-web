@@ -1,0 +1,11 @@
+# BODY AXES — the three new microsound routes, one joint each:
+# m cloud density, w grain size, j resonator stretch. Growth no longer places
+# only pan, pitch and intensity: X thickens the cloud, Y lengthens the grain,
+# Z opens the modal body. The second section grows pitch with t, the symmetric
+# transposition that can descend, unlike the default o route.
+!t[Body axes]
+!vc
+;<cloud body>
+G344@mwj (M?30(s?[200:800]eG)j[180 420 900],0.6'2v2e0)
+;<pitch field>
+G233@tpf (s110'0.35)

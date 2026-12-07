@@ -1,0 +1,8 @@
+!t[Signals 09 · sample and hold]
+wave=[=sin(tau*0.37*$t)]
+pulse=[=edge(sin(tau*2*$t),0.5,0)]
+stepped=[=hold(wave,pulse)]
+!vplot[wave pulse stepped]
+# hold(signal,trigger): capture on a positive edge, retain until the next.
+# The initial held value is zero. This works with any waveform, not only noise.
+s220'8v2p0:[=stepped],0.8e0

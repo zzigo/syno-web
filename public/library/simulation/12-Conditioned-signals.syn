@@ -1,0 +1,11 @@
+!t[Signals · waveform, envelope and coupled pressure]
+# One silent source supplies actual samples before its output volume.
+roll=(n1v0e0'4)
+pressure=[=clip(12*lag(abs(lp($roll,12)),.03),0,1)]
+;<raw waveform>
+roll s180v0:roll,2'4e0
+;<amplitude follower>
+roll s180v0:[=follow($roll,.003,.06)],2'4e0
+;<coupled pressure>
+# Each reader owns its filter state; both read the same source with the same clock.
+roll n2v0:[=pressure],3f4:[=pressure],3'4e0

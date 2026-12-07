@@ -1,0 +1,8 @@
+# STOLON LINEAGE — a stolon is a runner: the plant spreads by horizontal shoots, each a
+# clone that roots further away. With Loop on, W's first digit makes the genome evolve
+# one generation per loop (each loop mutates the previous output), so the colony of
+# runners carries a lineage in time while S spreads it in space.
+@v = /samples
+!t[Stolon lineage]
+!vc
+S442@pvr (W933?(s[@v glass:0[0~p40'1]]'1)2~?2v3)

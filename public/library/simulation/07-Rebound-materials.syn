@@ -1,0 +1,13 @@
+!t[Rebounds · wood and metal]
+# One authored restitution recipe, two bodies. No collision solver is run here.
+# Flight intervals and impact amplitudes both shrink by 0.68 after each contact.
+# The hit function takes one amplitude argument; the same bounce phrase reads it.
+bounces=(hit4.8 0.72hit3.264 1.2096hit2.21952 1.542528hit1.509274 1.768919hit1.026306 1.922865hit0.697888 2.027548hit0.474564 2.098732hit0.322704)
+;<wood body>
+hit=n1'0.003v*(4)eXj[290 803:0.5:0.09 1570:0.2:0.05],0.14,0.12
+bounces
+;1
+;<metal body>
+hit=n1'0.003v*(4)eXj[570 1530:0.55:0.42 2910:0.25:0.23],0.65,0.08
+bounces
+;1

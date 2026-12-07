@@ -1,0 +1,10 @@
+!t[Pulse width · three shapes]
+# 1. Compare a half-width pulse with a narrow pulse at the same pitch and level.
+# 2. The final section sweeps the width without re-attacking the oscillator.
+# 3. w is a fraction 0–1 on q; 0 and 1 are silent after DC removal.
+;<Half width>
+q110w.5v2'4e0
+;<Narrow>
+q110w.2v2'4e0
+;<Moving width>
+q110w.1>.9>.1v2'8e0

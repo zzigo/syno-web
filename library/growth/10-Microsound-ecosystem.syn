@@ -1,0 +1,16 @@
+# MICROSOUND ECOSYSTEM — a forest: four species, each with its own growth law and its
+# own technology, started together on one line (Library → Growth → Forest).
+#   grass   phyllotaxis of grain clouds
+#   moss    colonisation of noise bursts inside a modal body
+#   lichen  apomixis of mutated glass genomes
+#   fern    stolons of a twelve-tone row
+@v = /samples
+!t[Microsound ecosystem]
+!vc
+tri = [pc 11 10 2]
+konzert = [pc tri tri<!+7 tri<+6 tri!+1]
+grass=(G N12 U0.08 D0.9 @fdr M?30(s?[800:5000]'o16eG)'1v1e0)
+moss=(K N12 U0.12 D1.1 q20'1e0j[130 207:0.5 329:0.3],2,0.2v2)
+lichen=(A N8 U0.2 D1 @pvf W054(s[@v glass:0]'0.1)3'0.4v2)
+fern=(S N8 U0.08 D0.9 s[pc4 konzert]:n16v1e1355r3)
+grass moss lichen fern

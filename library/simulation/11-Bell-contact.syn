@@ -1,0 +1,12 @@
+!t[Bell · soft and hard contact]
+# The same modal body and two-hit gesture receive different contact durations.
+# Each mode has its own damping. Frequency and damping remain fixed per strike.
+gesture=(bell4 1.1bell2.6)
+;<soft contact>
+bell=n1'0.024v*(4)eHf1800j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0
+gesture
+;0.8
+;<hard contact>
+bell=n1'0.001v*(4)eXf14000j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0
+gesture
+;0.8

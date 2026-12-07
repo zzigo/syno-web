@@ -1,0 +1,7 @@
+# RESONANT CANOPY — the whole organism sounds inside one body. Growth makes short noise
+# bursts; the bus {…} gathers them and a modal resonator with random modes colours all of
+# them at once, like a forest heard through a hollow trunk. With Loop on, the modes are
+# drawn again each loop: the canopy keeps growing, the trunk keeps changing.
+!t[Resonant canopy]
+!vc
+{G454@pov (n1'0.1e0v3)}j[?[150:400] ?[400:900] ?[900:2200]],3,0.4

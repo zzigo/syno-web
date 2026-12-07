@@ -31,7 +31,7 @@ s["/output/imago-2002/experiments-wishart/E04-deletion.wav"]v9'0.66
 s["/output/imago-2002/experiments-wishart/E05-reversal.wav"]v9'0.66
 
 ;e06
-# Inside-out half cycles · W-(glass)4
+# Inside-out half cycles · W!(glass)4
 # Interpretation of Wishart inversion: each half-cycle turned inside out.
 s["/output/imago-2002/experiments-wishart/E06-inside-out.wav"]v9'0.66
 

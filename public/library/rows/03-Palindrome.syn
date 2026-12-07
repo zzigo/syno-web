@@ -1,0 +1,22 @@
+# THE PALINDROME — Webern, Symphonie op. 21 (1927–28). The second hexachord is the
+# first played backwards a tritone away, so the row read backwards is the row itself,
+# transposed by six semitones: R = P+6. Of the 48 forms of an ordinary row, this one has
+# only 24 distinct ones.
+#
+#   P      9 6 7 8 4 5 | 11 10 2 1 0 3     A F# G Ab E F | B Bb D C# C Eb
+#   R      3 0 1 2 10 11 | 5 4 8 7 6 9
+#   P+6    3 0 1 2 10 11 | 5 4 8 7 6 9     the same twelve notes
+!t[The palindrome]
+!b88
+symphonie = [pc 9 6 7 8 4 5 11 10 2 1 0 3]
+;<P>
+s_[pc symphonie]:n8v3e1355r2
+;<R and P+6 at once · a unison: there is nothing to tell them apart>
+s[pc symphonie<]:n8v3e1355p-0.7r2
+t[pc symphonie+6]:n8v2e1355p0.7r2
+;<P then R · a mirror in time>
+s_[pc symphonie symphonie<]:n8v3e1355r2
+# the first movement is a double canon by inversion; here a single one
+;<canon by inversion · I enters three notes after P>
+s[pc5 symphonie]:n8v3e1355p-0.5r2
+t[pc4 ~ ~ ~ symphonie!]:n8v3e1355p0.5r2

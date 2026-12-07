@@ -1,0 +1,9 @@
+!t[Pulse-filter study]
+!sc
+# 1. Two continuous voices step every four seconds, separated by .5 Hz.
+# 2. Both share deterministic .2 Hz PWM and .14 Hz filter motion.
+# 3. In the perceptual f scale these centre/depth values give about 100–6000 Hz.
+# 4. The low-pass has Q 10. No comb or random initial phase is included.
+# This is an original native study of the synthesis relationships, not a bit-exact port.
+q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-.6
+q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p.6

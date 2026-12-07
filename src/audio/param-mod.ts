@@ -1,7 +1,8 @@
+import {processSignal} from './signal-functions';
 import {automate} from './automation';
 import {rampValueAt,sliceRamp} from '../core/curves';
 import {rng} from '../vendor/fold-generators.js';
-import type {ModLink,Ramp} from '../core/types';
+import type {CompiledScore,ModLink,Ramp} from '../core/types';
 
 /**
  * Audio-rate modulation of a control written before `:` (v3:s4i2, f5:n1:q4i2, p:t0.1, v:i1).
@@ -41,8 +42,12 @@ function noiseBuffer(ctx:BaseAudioContext,color:1|2|3,seconds:number,seed:number
   return buffer;
 }
 /** The unscaled signal of one link; undefined when an input channel is not open. */
-function signal(link:ModLink,mc:ModContext,salt:number):AudioNode|undefined{
+export function signal(link:ModLink,mc:ModContext,salt:number):AudioNode|undefined{
   const {ctx,at,end,age}=mc;
+  if(link.kind==='formula'){
+    const inputs=link.inputs.map(input=>signal({...input,depth:{start:1,end:1,duration:0}},mc,salt));
+    const node=processSignal(ctx,inputs,link.inputs,link.expression,at,end,age);mc.nodes.push(node);return node;
+  }
   if(link.kind==='input')return mc.input(link.channel);
   if(link.kind==='midi')return mc.midi?.(link.channel,link.field);
   if(link.kind==='voice'){
@@ -75,8 +80,15 @@ export function connectParamMod(link:ModLink,mc:ModContext,param:AudioParam,scal
   source.connect(depth).connect(param);mc.nodes.push(depth);return true;
 }
 /** Names of the voices that other voices read as modulation sources. */
-export const voiceSources=(events:{paramMods?:{link:ModLink}[]}[])=>new Set(events.flatMap(e=>e.paramMods??[]).map(m=>m.link).filter((l):l is Extract<ModLink,{kind:'voice'}>=>l.kind==='voice').map(l=>l.name));
+export const voiceSources=(events:{paramMods?:{link:ModLink}[]}[])=>new Set(events.flatMap(e=>e.paramMods??[]).flatMap(m=>m.link.kind==='voice'?[m.link.name]:m.link.kind==='formula'?m.link.inputs.flatMap(i=>i.kind==='voice'?[i.name]:[]):[]));
 /** MIDI channels read live by `:m1.b`-style sources, so the input opens without a note instrument. */
 export const midiControlChannels=(links:ModLink[])=>[...new Set(links.filter((l):l is Extract<ModLink,{kind:'midi'}>=>l.kind==='midi').map(l=>l.channel))];
-/** A voice needs the microphone when it plays an input or when an input modulates one of its controls. */
-export const eventUsesInput=(event:{inputChannel?:number;paramMods?:{link:ModLink}[]})=>!!event.inputChannel||!!event.paramMods?.some(m=>m.link.kind==='input');
+/** Include input references nested in an audio formula. */
+export const linkUsesInput=(link:ModLink)=>link.kind==='input'||link.kind==='formula'&&link.inputs.some(i=>i.kind==='input');
+export const eventUsesInput=(event:{inputChannel?:number;paramMods?:{link:ModLink}[]})=>!!event.inputChannel||!!event.paramMods?.some(m=>linkUsesInput(m.link));
+/** All required input channels, including formulas and output-bus readers. */
+export const scoreInputChannels=(score:CompiledScore,includePlot=false)=>{
+  const links=[...(includePlot?score.signalPlot?.traces.map(t=>t.link)??[]:[]),...score.events.flatMap(e=>e.paramMods?.map(m=>m.link)??[]),...score.outputBuses.flatMap(b=>b.effects.flatMap(e=>e.mod?[e.mod]:[]))];
+  return [...new Set([...score.events.flatMap(e=>e.inputChannel?[e.inputChannel]:[]),...links.flatMap(link=>link.kind==='input'?[link.channel]:link.kind==='formula'?link.inputs.flatMap(i=>i.kind==='input'?[i.channel]:[]):[])])];
+};
+export const scoreUsesInput=(score:CompiledScore,includePlot=false)=>scoreInputChannels(score,includePlot).length>0;

@@ -20,5 +20,7 @@ s[@v glass:0[0~p140:2'5]]'5v2r5p0.5
 # p and w choose the algorithm per step
 s[@v glass:0[0~p140'4 0~w2'0.18]]'4.4v4r3
 ;<flock>
+# A brassage in the GRM sense (BRAGE: fragment, then remount at random), at the scale of
+# fragments rather than wavesets: each repetition reads its own slice of the clink.
 # every repetition draws its own position, speed, glide and hold
 (s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16

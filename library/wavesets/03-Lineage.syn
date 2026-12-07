@@ -1,0 +1,15 @@
+# LINEAGE — W<N><U><D>: N generations, U mutation, D gene size.
+# On each loop the previous output becomes the next genome, up to N generations:
+# Lucier's "I am sitting in a room", in the waveset domain. U/10 is the chance that a
+# gene suffers one extra mutation, drawn from the same set; D picks 1 2 3 4 5 8 12 16 24 32
+# wavesets per gene. Turn Loop on and listen to the lineage grow. The seed makes it repeatable.
+!t[Lineage]
+@v = /samples
+;<nine generations of a frozen clink>
+# the genome: the clink frozen to 2 s (Paulstretch). Each generation shuffles genes of 8,
+# pulls them 30% toward their mean, and mutates 5 in 10 of them; the length stays 2 s
+!stretch=paul
+W955?(s[@v glass:0[0~p40'2]]'2)%30v4r2
+;<a sine that degrades>
+# omission and mutation only: the length stays, the material erodes generation by generation
+W953(s220'2e0)~?1v3

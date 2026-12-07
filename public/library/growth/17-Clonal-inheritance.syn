@@ -1,0 +1,7 @@
+# CLONAL INHERITANCE — apomixis with heredity. Clones inherit the mother's waveset
+# genome, including her mutation rate, while each clone renders its own genome from
+# $y. The population drifts in matter and in transformation at once; selection is
+# still the ear's.
+!t[Clonal inheritance]
+!vc
+A584^0.6 (W254(s[=180+500*(($y+1)/2)]'0.6)'1.2v1.2r2)

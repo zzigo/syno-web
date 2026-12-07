@@ -1,0 +1,11 @@
+# TWELVE-TONE PHYLLOTAXIS — Webern's row of op. 24 grown as a plant. Growth transposes
+# every node continuously (Y → pitch), and u12 snaps the result to twelve-tone equal
+# temperament, so each node plays the row at some transposition: the organism becomes
+# a field of row forms Tn. The pitch classes keep their order; only the level moves.
+# (Pitch classes: Library → Pieces → 1934 Anton Webern op. 24 → first steps.)
+!t[Twelve-tone phyllotaxis]
+u12
+tri = [pc 11 10 2]
+konzert = [pc tri tri<!+7 tri<+6 tri!+1]
+!vc
+G233 (s[pc3 konzert]:n8v2e1355r2)

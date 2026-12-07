@@ -1,0 +1,8 @@
+# INHERITANCE — `^` gives a growth a lineage. Every child starts from its mother's
+# timbre and moves halfway toward its own written sound (the default weight 0.5);
+# U mutates what is inherited. The roots keep the written body, and f, r and d drift
+# down the generations. A parameter routed by @ belongs to the map, not to heredity:
+# leave it off the map if the lineage should inherit it.
+!t[Inheritance]
+!vc
+G(12,0.12,1)^0.5 (s[=110*2^(2*$gen)]v[=clip(.5+.6*$energy,.4,2)]f[=1+6*$born]r[=1+4*$gen]'[=clip(1.2-.7*$born,.5,1.2)]e1354)

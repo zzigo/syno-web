@@ -1,0 +1,9 @@
+# CLONAL GENOMES — apomixis reproduces without fertilisation: every offspring is a copy
+# of the mother, changed only by mutation. Here the mother is one clink of glass cut into
+# wavesets; each node of the A organism plays its own copy, and the mutation digit of W
+# (U = 5: half the genes may mutate) draws a different mutation for every node, seeded by
+# the node. One genome, a population of variants.
+@v = /samples
+!t[Clonal genomes]
+!vc
+A543@pvf (W054(s[@v glass:0]'0.1)4'0.6v3)

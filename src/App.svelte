@@ -12,6 +12,7 @@
   import AudioMixer from './components/AudioMixer.svelte';
   import EnvelopeMini from './components/EnvelopeMini.svelte';
   import AudioRender from './components/AudioRender.svelte';
+  import SignalPlot from './components/SignalPlot.svelte';
   import Workspace from './components/Workspace.svelte';import Growth from './components/Growth.svelte';import WorldStage from './components/World.svelte';
   import Score from './components/Score.svelte';
   import { session, engine, play, stop, updateSource, replaceSource,commitMutation,chooseAgentModel,cycleUpdateMode,setUpdateMode,togglePerformance,toggleMixer,toggleLoop,navigateSection,toggleFollowTime,toggleNavigator,chooseVisualization } from './state.svelte';
@@ -148,6 +149,8 @@
   let assetError=$state<string|undefined>();let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
   const naturalCompare=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+  /** Collapsible library folders follow a compositional order, not an alphabetical one. */
+  const SUBGROUP_ORDER:Record<string,string[]>={Growth:['Operators','L systems','Advanced studies']};
   interface StudyGroupItem {
     name: string;
     studies: StudyPreset[];
@@ -204,7 +207,7 @@
         folders.set(study.group, list);
       }
       const subgroups = [...folders.entries()]
-        .sort((a,b)=>naturalCompare(a[0],b[0]))
+        .sort((a,b)=>{const order=SUBGROUP_ORDER[name];if(!order)return naturalCompare(a[0],b[0]);const rank=(label:string)=>{const at=order.indexOf(label);return at<0?order.length:at;};return rank(a[0])-rank(b[0])||naturalCompare(a[0],b[0]);})
         .map(([label, list]) => ({ name: label, studies: list.slice().sort((a,b)=>naturalCompare(a.name,b.name)) }));
       const direct = studies.filter(p => !p.group).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
       groups.push({ name, studies: direct, ...(subgroups.length ? { subgroups } : {}) });
@@ -246,6 +249,7 @@
     {name:'Toggle automatic scene orbit',key:'',run:()=>toggleAutoOrbit()},
     {name:'Reset scene pan / zoom',key:'',run:()=>{camera.panX=0;camera.panY=0;camera.zoom=1;}},
     {name:'Toggle keyboard PLAY / EDIT mode',key:'⌘ E',run:togglePerformance},
+    {name:'Visual: signal plot · formulas and waveforms',key:'!vplot',run:()=>chooseVisualization('plot')},
     {name:'Toggle audio mixer console',key:'Ctrl M',run:toggleMixer},
     {name:'Cycle update mode · manual / next loop / on writing',key:'',run:cycleUpdateMode},
     ...UPDATE_MODES.map(mode=>({name:`Update mode: ${UPDATE_INFO[mode].title}`,key:'',run:()=>setUpdateMode(mode)})),
@@ -332,7 +336,7 @@
       else if(e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();e.stopImmediatePropagation();void toggleFullscreen();}
       else if(((e.metaKey||e.ctrlKey)&&(e.code==='Period'||e.key==='.'))||e.key==='Escape'){
         e.preventDefault();e.stopImmediatePropagation();stop();
-        if(e.key==='Escape'){if(session.zenPhase)setZen(0);shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
+        if(e.key==='Escape'){for(const menu of document.querySelectorAll<HTMLElement>('.cycle-options'))menu.hidePopover?.();if(session.zenPhase)setZen(0);shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;}
       }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='p'){e.preventDefault();e.stopImmediatePropagation();togglePalette();}
     };
     window.addEventListener('keydown',panic,{capture:true});
@@ -414,13 +418,13 @@
     </nav>
     <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase>=3}<div class="zen-world"><WorldStage visualMode={session.zenPhase>=5?'flat':'dome'} presentation={session.zenPhase>=5}/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
       {#if session.zenPhase===6}<div class="zen-score" aria-label="Score over WORLD master"><Score overlay/></div>{/if}
-      {#if session.infoHidden}<button type="button" class="scene-orbit-zone interactive" use:orbitDrag tabindex="0" aria-label="Orbit the biological growth view" title="Drag to orbit · pinch to zoom · Shift+drag to pan"></button>{/if}
+      {#if session.infoHidden&&session.visualization!=='plot'}<button type="button" class="scene-orbit-zone interactive" use:orbitDrag tabindex="0" aria-label="Orbit the biological growth view" title="Drag to orbit · pinch to zoom · Shift+drag to pan"></button>{/if}
       {#if embed.enabled&&embedReady}
         {#if embed.code}<pre class="embed-code" aria-label="Embedded score code">{session.source}</pre>{/if}
         <div class="embed-transport"><button class="icon-button" aria-label={session.playing?'Stop embedded score':'Play embedded score'} title={session.playing?'Stop':'Play'} onclick={()=>session.playing?stop():void play()}>{#if session.playing}<Square size={18}/>{:else}<Play size={18}/>{/if}</button><span role="status">{session.playing?'PLAYING':session.message==='Patch opened · press Play when ready'?'syNo · click to play':session.message}</span></div>
       {/if}
       <CaptureControls/>
-      <div class="scene-caption" aria-hidden="true"><span>FOLD / {session.visualization==='parameters'?'PARAMETERS · @XYZ':session.visualization==='spatial'?'SPEAKERS · '+(session.score.speakers?.length??0)+' OUTPUTS':session.visualization==='stocky'?'STOCKY · SCORE':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(session.score.generator||'SOUND').toUpperCase()}</span><span>{session.score.events.length} events · seed {session.seed}</span></div>
+      <div class="scene-caption" aria-hidden="true"><span>FOLD / {session.visualization==='plot'?'SIGNAL PLOT · ROWS':session.visualization==='parameters'?'PARAMETERS · @XYZ':session.visualization==='spatial'?'SPEAKERS · '+(session.score.speakers?.length??0)+' OUTPUTS':session.visualization==='stocky'?'STOCKY · SCORE':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(session.score.generator||'SOUND').toUpperCase()}</span><span>{session.score.events.length} events · seed {session.seed}</span></div>
     </section>
     {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={openShare} aria-label="Save patch to My patches" title="Save current patch locally"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
       <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder={`Search ${presets.length}+ studies…`} bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
@@ -452,7 +456,7 @@
 <div class="footer-group space-group" role="group" aria-label="Space and view"><button class="view-status" class:enabled={camera.autoRotate} aria-pressed={camera.autoRotate} aria-label="Automatic scene rotation" title="AUTO · autopan / automatic Y orbit · camera only" onclick={()=>toggleAutoOrbit()}>AUTO</button>{#if session.visualization==='stocky'}<button class="view-status" aria-label="Reset Stocky horizontal zoom" title="Stocky horizontal zoom · pinch / + − · click or 0 = fit 1:1" onclick={()=>resetStocky(stockyCamera)}>{stockyCamera.zoom===1?'1:1':stockyCamera.zoom.toFixed(1)+'×'}</button>{:else}<button class="view-status" aria-label="Toggle cube projection" title={`Projection: ${camera.projection} · click to toggle`} onclick={()=>camera.projection=camera.projection==='isometric'?'perspective':'isometric'}>{camera.projection==='isometric'?'ISO':'PER'}</button>{/if}<button class="view-status" class:enabled={camera.panMode} aria-label="Toggle scene pan" aria-pressed={camera.panMode} title="PAN · drag to move scene · Shift+drag / Shift+two-finger scroll · double-click resets position" onclick={()=>camera.panMode=!camera.panMode} ondblclick={()=>{camera.panX=0;camera.panY=0;}}>PAN</button><button class:enabled={session.spatialOverlay} aria-pressed={session.spatialOverlay} aria-label="Speaker overlay" title="Speakers · overlay on FOLD · independent of parameter XYZ" onclick={()=>session.spatialOverlay=!session.spatialOverlay}>SP</button></div>
 <div class="footer-group output-group" role="group" aria-label="Audio render and video"><button class="audio-render-status" aria-label="Render audio" title="R · Alt R · render audio · stereo / spatial · WAV / OGG / MP3" onclick={()=>window.dispatchEvent(new Event('syno:audio-render'))}>R</button><div class="video-well" role="group" aria-label="Video and image capture"><button class="video-main" class:live={session.recording} aria-label={session.recording?'Stop video recording':'Record video and audio'} title="V · video + audio · Alt V / Shift-click for composition formats" onclick={e=>window.dispatchEvent(new Event(e.shiftKey?'syno:capture-settings':'syno:record'))}>V</button><div class="video-subs"><button aria-label="Video composition settings" title="Video formats · Alt Shift V" onclick={()=>window.dispatchEvent(new Event('syno:capture-settings'))}>⋯</button><button class:enabled={session.subtitles} aria-pressed={session.subtitles} aria-label="Command subtitles" title="Command subtitles · Alt C" onclick={()=>session.subtitles=!session.subtitles}>CC</button><button aria-label="Save scene image" title="Save PNG · Alt P" onclick={()=>window.dispatchEvent(new Event('syno:capture-image'))}>PNG</button><button class:enabled={session.captureGuide} aria-pressed={session.captureGuide} aria-label="Capture frame" title="Composition frame · Alt G" onclick={()=>session.captureGuide=!session.captureGuide}><Scan size={11}/></button></div></div></div>
 <div class="agent-status-group"><span class="agent-model-select" title={`Agent model · ${session.aiSelectedModel.replace(/^ollama:/,'')||'loading inventory'} · selection saves the syNo default`}><select aria-label="Agent model" value={session.aiSelectedModel} disabled={session.aiActivity.working||!session.aiModels.length} onchange={(event)=>chooseAgentModel(event.currentTarget.value)}>{#if !session.aiModels.length}<option value="">model…</option>{/if}{#each session.aiModels as m}<option value={m.id}>{m.name}</option>{/each}</select><span aria-hidden="true">⌄</span></span>{#if aiIndicator}<button class="ai-status" class:working={aiIndicator.working} aria-label="AI token activity" title={`${aiIndicator.title} · ${session.mutationStatus}`} onclick={()=>workspace?.open('agents')}><i aria-hidden="true"></i>{aiIndicator.label}</button>{/if}</div>
-<div class="footer-group monitor-group" role="group" aria-label="Audio monitor"><button class="audio-health" aria-label="Audio health monitor" title={`Audio ${session.audioHealth.state} · ${session.audioHealth.voices} voices · ${session.audioHealth.reverbs} shared reverbs · ${session.audioHealth.late} late · ${session.audioHealth.dropped} dropped · ${session.audioHealth.invalid} invalid`} onclick={()=>workspace?.open('events')}>{session.audioHealth.invalid||session.audioHealth.error?'AUDIO !':`AUDIO ${session.audioHealth.voices}v`}</button><span class="status-indicator" class:invalid={session.score.diagnostics.length>0} class:live={session.playing}></span><span class="status-message" role="status">{session.score.diagnostics[0]?.message||session.message}</span></div>
+<div class="footer-group monitor-group" role="group" aria-label="Audio monitor">{#if session.visualization==='plot'}<SignalPlot/>{/if}<button class="audio-health" aria-label="Audio health monitor" title={`Audio ${session.audioHealth.state} · ${session.audioHealth.voices} voices · ${session.audioHealth.reverbs} shared reverbs · ${session.audioHealth.late} late · ${session.audioHealth.dropped} dropped · ${session.audioHealth.invalid} invalid`} onclick={()=>workspace?.open('events')}>{session.audioHealth.invalid||session.audioHealth.error?'AUDIO !':`AUDIO ${session.audioHealth.voices}v`}</button><span class="status-indicator" class:invalid={session.score.diagnostics.length>0} class:live={session.playing}></span><span class="status-message" role="status">{session.score.diagnostics[0]?.message||session.message}</span></div>
 <FooterMore onseed={seedChange} onreset={()=>workspace?.reset()} onaudio={()=>workspace?.open('events')}/></footer>
 </div>
 <input type="file" accept=".glb,.syn,.syno,.txt,text/plain" bind:this={fileInput} onchange={(e)=>void importFile(e)} hidden/>

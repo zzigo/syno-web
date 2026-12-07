@@ -1,0 +1,18 @@
+!t[Perception · identical targets]
+spk5.1
+# 1. Both small targets have v4.5, surrounded by different grey levels.
+# 2. O1 makes each target an opaque layer: adding it would change its value.
+# 3. In Reveal the targets approach each other over a common background.
+# 4. Compare appearance with equal digital values; projection is not calibrated here.
+;<Context>
+v[
+ b.7,.7x-.45v1.5'8 b.7,.7x.45v7.5'8
+ (b.16,.16x-.45v4.5'8)O1
+ (b.16,.16x.45v4.5'8)O1
+]
+;<Reveal>
+v[
+ b2,2v3'8
+ (b.16,.16x-.45>-.1v4.5'8)O1
+ (b.16,.16x.45>.1v4.5'8)O1
+]

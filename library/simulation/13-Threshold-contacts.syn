@@ -1,0 +1,15 @@
+!t[Contacts · threshold, release and waiting time]
+# A continuous process excites a body through sample-timed threshold crossings.
+# These are DSP impulses/envelopes, not newly scheduled score notes.
+roll=(n1v0e0'6)
+pressure=[=lp($roll,8)]
+slip=[=edge(pressure,.015,-.015)]
+release=[=decay(slip,.004)]
+energy=[=clip(5*interval(slip),.15,1)]
+;<fixed release>
+roll {n1v0:[=release],4'6e0}j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05
+;0.3
+;<waiting time shapes release>
+# Longer intervals between crossings increase the next release's level.
+roll {n1v0:[=release*energy],4'6e0}j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05
+;0.3

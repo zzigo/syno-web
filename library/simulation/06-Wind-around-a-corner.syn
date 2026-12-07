@@ -1,14 +1,11 @@
-# SIMULATION 06 — wind around a corner
-# A band-passed noise body supplies the moving air, a high-passed layer adds
-# the thin edge of the gust, and sparse low sine thumps suggest pressure on a
-# structure. The filter follows a slow contour; the thumps draw new positions.
-# Loop OFF.
+!t[Wind · around a corner]
+# Own air-flow study: one gust shape links loudness, spectral opening and edge noise.
+# Broad air, a narrow corner resonance, and a quiet high layer move together.
+# Continuous turbulence remains continuous; no periodic h gate. Loop OFF.
 !b66
-;wind
-gustf=[0:250 0.3:900 0.6:450 1:1200]
-n1'16v1.2fb[gustf]e0345r4
-n1'16v0.55fh7000e0245r3
-
-# gust accents
-thump=s?[40:90]'?[0.08:0.3]v?[1:2.5]e0131r3p?
-0.8thump 2.1thump 3.6thump 5.4thump 7.3thump 9.5thump 11.9thump 14.4thump
+gust=[0:0.03 0.2:0.8 0.38:0.2 0.62:1 0.82:0.45 1:0]
+windf=[0:300 0.2:1000 0.38:400 0.62:1400 0.82:650 1:250]
+;<gusts>
+n1'16v4[gust]e0fb[windf],1.1
+n1'16v0.6[gust]e0fb750,7
+n1'16v0.45[gust]e0fh4200

@@ -141,16 +141,16 @@ Individual signatures begin with [A · apomixis](docs/growth/A-apomixis.md); see
 | `\` | Statement/line separator, equivalent to a newline; no added wait. Preserved literally in lyrics, titles and comments. | `s220\t330` |
 | `( )` | Musical grouping/looping. A following integer is finite repetition; a following v/r/h/d is a shared processor chain. | `(s220'0.2)3`; `(s220 t330)r4h2` |
 | `{ }` | Shared audio bus; an explicit following g enables recursive audio feedback. Nesting composes buses/circuits. | `{s220 t330}p-1>1f5'4`; `{n1}d0.02g1.1` |
-| `=` | Define a named musical expression/function. Names have two or more lowercase letters/underscores. | `roll=(s220'0.2)` |
+| `=` | Define a named musical expression/function, or a form that inherits a base and overrides slots. Names have two or more lowercase letters/underscores. | `roll=(s220'0.2)`; `bright=roll[f7]` |
 | `*` | Open/reference function arguments. Never repeat syntax. | `voice=(s*v*'0.2)` then `voice220,1` |
 | `&` | Agentic evolution of the enclosing growth body. Local growth has no ampersand. | `A534&(s165'1.2)`; `A&n1r9p[?]` |
-| `@` | Three XYZ parameter targets, or an L-system symbol binding. | `@fov`; `G234@gop`; `@F=vein` |
+| `@` | Three XYZ parameter targets, optionally a second route the organism turns into, or an L-system symbol binding. | `@fov`; `@pov>mfj,0.4`; `@F=vein` |
 | `_` | Ignore an XYZ axis; after l, enable lyric subtitles. | `@p_o`; `l_[words]` |
 | `/` | Growth traversal selector, L turn angle, time fraction or tuning ratio, depending on position. | `@pov/dfs`; `L3:F/25`; `u[1/1 3/2 2/1]` |
 | `+` / `-` | Octave registers inside pitch lists; L turtle turns; minus also signs numeric parameters. | `s[n 1 +2 --1]`; `p-0.5` |
 | `;` | Advance to the preceding section's end; optional adjacent wait and/or section name. Section origin is local to groups/calls. | `intro ;groove groove`; `;10s220` |
 | `#` | Comment outside literal lyrics/title text. It is not pitch-class syntax. | `# this is a comment` |
-| `!` | Message namespace: tempo, sequencing behavior, title, visual, room, speaker or input setup. | `!b120`; `!vc` |
+| `!` | Message namespace: tempo, sequencing behavior, title, visual, room, speaker or input setup. As a sound or group suffix it inverts polarity. | `!b120`; `s[sd]!`; `(s110 s220)!` |
 | `.` | Decimal point within a number. Cmd/Ctrl+. is the panic shortcut. | `v0.5` |
 
 Continuous controls support 2–16 waypoints: `f9>1>5`, `i1>8>2`, `p-1>1>0`, and `s110>440>220`. A final total time distributes them equally; general control segment times can be explicit (`f9>1'3>5'7`). Use one direction throughout a path; `<` reverses it and `^` uses positive exponential interpolation. Volume keeps its established attack/hold/release phase-time convention. Sequence step durations also accept a path, e.g. `s[220 330 440 550 660]'1>0.2>0.6`, distributing the step lengths through each timing waypoint. Numeric channels, noise kinds and ADSR digits remain discrete. Compact XYZ also accepts `p[000>999>444]`.
@@ -186,7 +186,7 @@ Random lists: `?[110 220 440]` chooses exactly those values; `?[110:880]` draws 
 
 Tuning aliases: `uJMA`, `uJMI`, `uPTH`, `uPEN`, `uDOR`, `uMAJ`, `uMIN`, `uPEL`, `uSLD`, `uBPJ`, `uHEX`, `uWCA`. Numeric `u31` selects equal divisions. `u[0 100 400 700 1200]` is cents, `u[1/1 9/8 5/4 3/2 2/1]` is ratios, and `u[f 110 165 220]` is a discrete Hz table. A leading `n` in `s[n 1 3 5 +1]` marks one-based positions and sets their register; without it 1–12 are still degrees and 20+ are Hz.
 
-Traversal after @ is `/born`, `/dfs`, `/bfs` or `/nnb`. The @ targets are p pan, o frequency, v intensity, f filter, r reverb, h chopper, d delay, i FM index, g harmonic generator morph and _ ignored. Default growth mapping is @pov. Explicit written controls and unsupported routes are annotated in the cube axes.
+Traversal after @ is `/born`, `/dfs`, `/bfs` or `/nnb`. The @ targets are p pan, o frequency, v intensity, f filter, r reverb, h chopper, d delay, i FM index, g harmonic generator morph, m cloud density, w grain size, j resonator stretch, t symmetric transposition and _ ignored. Default growth mapping is @pov. A growth can carry a lineage: `G234^` makes each child inherit its mother's timbre and blend toward its own written sound (default balance 0.5, `^0.7` for a heavier newcomer), with `U` as mutation; a slot list chooses what inherits (`G234^[f r]` inherits only filter and reverb, the rest stays written); a parameter routed by `@` stays with the map. A second map makes the hand turn across the organism: `@pov>mfj` starts on pan/frequency/intensity and ends on density/filter/resonator, crossfading across the middle half; `@pov>mfj,0.4` puts the turn at 40% of the birth span and an optional third number is its half-width. Explicit written controls and unsupported routes (no cloud, no body, periods, noise/input, no FM, manual, overridden) are annotated in the cube axes. Inside a growth, `$x $y $z` are the node and `$gen $born $energy $kin` its genealogy (depth, birth step, node energy, lineage sector); a cloud grain body or a waveset source reads the same values, so each node can have its own grain or its own genome.
 
 Use `;intro` to name a section; standalone named musical calls also become sections, so their names need not be duplicated. Cmd/Ctrl+[ and ] navigate sections; during playback the change waits for a loop boundary.
 
@@ -340,7 +340,7 @@ s200'1 # the second voice
 s220&gt;440'2
 s220:s55i2v2'1
 (s330'0.2)4</pre>
-  <p><code>s / t / a / q</code> sine, triangle, saw, square. <code>n1 / n2 / n3</code> white, pink, brown noise. Frequency is in Hz. <code>v</code> volume 0–9, <code>p</code> pan −1…1, <code>e</code> four ADSR digits, <code>r</code> reverb 0–9, <code>f</code> lowpass 0–9 (40 Hz–18 kHz, logarithmic), <code>h</code> chopper 0–9, including h0.1&gt;3 sweeps.</p>
+  <p><code>!</code> inverts the polarity of the whole voice: the same gesture as <code>!</code> on a row or a waveset, applied to the waveform. <code>s[sd]!</code>, <code>M40(s110)!</code> and <code>(s110 s220)!</code> invert; a second <code>!</code> restores.</p><p>The atom's value comes before its modifiers: <code>a440f9</code>, <code>a[100 2000 3000]f[2 4 6]:2</code>. A bare atom followed by letters is read as a name (<code>af</code>), so write the frequency or the list first; <code>a[100 2000 3000]:2</code> gives every cell two seconds.</p><p><code>s / t / a / q</code> sine, triangle, saw, square. <code>n1 / n2 / n3</code> white, pink, brown noise. Frequency is in Hz. <code>v</code> volume 0–9, <code>p</code> pan −1…1, <code>e</code> four ADSR digits, <code>r</code> reverb 0–9, <code>f</code> lowpass 0–9 (40 Hz–18 kHz, logarithmic), <code>h</code> chopper 0–9, including h0.1&gt;3 sweeps.</p>
   <p>Spaces and newlines separate parallel actions. A numeric prefix delays an action in seconds. <code>'</code> sets duration; in a frequency sweep it sets sweep duration. A finite loop repeats the parallel group; the transport Loop switch repeats the whole compiled cycle.</p>
 
 </details>
@@ -452,7 +452,7 @@ soundA100,5   # 100 Hz, volume 5
 soundA,5      # default 440 Hz, volume 5</pre><p>A leading comma skips the first argument. A parameter without a default is required; omitting it is a precise error. The default is a fixed number, not another parameter.</p><h3>Value functions · default argument</h3><p>A value can take one argument and remain usable bare by giving the argument a default. Write <code>*</code> where the argument goes and its default directly after it:</p><pre>freq = 500>*100
 afreq        # default: 500→100
 sfreq200     # argument: 500→200
-afreq(300)   # the same, parenthesised</pre><p><code>*</code> without a number is a required argument (<code>freq=500>*</code>): bare <code>freq</code> is then rejected, while <code>freq200</code> works. A value written without <code>*</code> is a fixed sweep: <code>freqOut=500>100</code>, optionally grouped as <code>freqOut={500>100}</code>. The written base stays fixed; the argument replaces the sweep endpoint. The direction may be <code>&gt;</code>, <code>&lt;</code> or <code>^</code> and behaves as in a normal value.</p><h3>Calls and suffixes</h3><p><code>soundA=s*</code> defines an instrument; <code>soundA100</code> calls it. Effects and operations attach directly to the call, exactly as on a sound: <code>soundA100r5</code>, <code>soundA100v4p-0.2</code>, <code>soundA100f100&gt;800</code>, <code>soundA100'2</code>, <code>soundA100e0253</code>. Suffixes apply to every event the call produces. Do not put a space between the call and its suffix: a space starts a new parallel action. The suffixes are the usual <code>v p f/fh/fb h d r i e w ' %</code> controls.</p><p class="muted">Definitions, call sites and value references are highlighted with the same lavender name colour, including calls with written arguments such as <code>soundA100</code>.</p>
+afreq(300)   # the same, parenthesised</pre><p><code>*</code> without a number is a required argument (<code>freq=500>*</code>): bare <code>freq</code> is then rejected, while <code>freq200</code> works. A value written without <code>*</code> is a fixed sweep: <code>freqOut=500>100</code>, optionally grouped as <code>freqOut={500>100}</code>. The written base stays fixed; the argument replaces the sweep endpoint. The direction may be <code>&gt;</code>, <code>&lt;</code> or <code>^</code> and behaves as in a normal value.</p><h3>Calls and suffixes</h3><p><code>soundA=s*</code> defines an instrument; <code>soundA100</code> calls it. Effects and operations attach directly to the call, exactly as on a sound: <code>soundA100r5</code>, <code>soundA100v4p-0.2</code>, <code>soundA100f100&gt;800</code>, <code>soundA100'2</code>, <code>soundA100e0253</code>. Suffixes apply to every event the call produces. Do not put a space between the call and its suffix: a space starts a new parallel action. The suffixes are the usual <code>v p f/fh/fb h d r i e w ' %</code> controls.</p><h3>Forms · inheriting a named sound</h3><p><code>child = base[f6 r2]</code> makes a named sound that inherits <code>base</code> and overrides only the slots written in the brackets. Unlisted slots keep base's values: <code>base=s110f2r3d0.12'1</code> then <code>bright=base[f7]</code> gives f7 with base's r3, d0.12, envelope and gate. An empty list <code>base[]</code> is an alias. Overrides use the ordinary modifiers; lists are not accepted inside the brackets. Base must be defined before and take no arguments in this first slice.</p><p class="muted">Definitions, call sites and value references are highlighted with the same lavender name colour, including calls with written arguments such as <code>soundA100</code>.</p>
 
 </details>
 
@@ -646,7 +646,9 @@ s165v0.7e0254'0.3</pre><p>N digit 0–9 selects [1,2,4,8,12,24,32,48,64,128]. U 
 <summary>Compact growth · XYZ routing</summary>
 
 <h3>Compact growth · XYZ routing</h3><pre>A342 @pov/dfs s165v3'0.22
-A(30,0.8,3) @fhi/bfs n2v2'0.22</pre><p>Three digits select N/U/D: N = [1,2,4,8,12,24,32,48,64,128], U = digit/9, D = 0.1 + digit×2.9/9. Precise A N30 U0.8 D3 and A(30,0.8,3) coexist. The same shorthand works with G, S, H, R, K. L322 selects three rewrites, 25° and 0.55 taper; explicit L3:F/25,0.55 keeps full control.</p><p><code>@pov</code> maps X→pan, Y→frequency, Z→volume. Targets: p/o/v/f/r/h/d/i/g; _ ignores an axis. Traversals: born (default), dfs, bfs, nnb (nearest eligible branch). Mapping is independent from the displayed geometry. Named growth expressions keep local controls. Compact attachment is supported: G123@drf s165, or G123@drf(s165) for a lexical scope. @drf maps X to delay (1 ms–8 s), Y to reverb (0–9), Z to filter (0–9). An explicit map replaces the implicit pan/pitch routes; unmapped parameters keep their written values. With no map, growth uses @pov: X pan, Y frequency, Z intensity. Written p takes precedence and is labelled PAN (manual), rather than UNMAPPED. Cube labels follow the compiled routing, including distinct maps in a forest. A manually written p holds pan; noise has no pitched-frequency route. Axis labels retain the configured target and annotate manual, noise/input, no-FM or overridden routes. Repeated targets use the last listed axis. While playing, labels track the applied patch until a queued edit reaches its loop boundary.</p>
+A(30,0.8,3) @fhi/bfs n2v2'0.22
+G234@mfj (M40(s110)'2)
+G345@pov>mf_ (M40(s110)'2)</pre><p>Three digits select N/U/D: N = [1,2,4,8,12,24,32,48,64,128], U = digit/9, D = 0.1 + digit×2.9/9. Precise A N30 U0.8 D3 and A(30,0.8,3) coexist. The same shorthand works with G, S, H, R, K. L322 selects three rewrites, 25° and 0.55 taper; explicit L3:F/25,0.55 keeps full control.</p><p><code>@pov</code> maps X→pan, Y→frequency, Z→volume. Targets: p/o/v/f/r/h/d/i/g, plus m cloud density, w grain size, j resonator stretch and t symmetric transposition (±2 octaves, so it can descend); _ ignores an axis. Traversals: born (default), dfs, bfs, nnb (nearest eligible branch). Mapping is independent from the displayed geometry. Named growth expressions keep local controls. Compact attachment is supported: G123@drf s165, or G123@drf(s165) for a lexical scope. @drf maps X to delay (1 ms–8 s), Y to reverb (0–9), Z to filter (0–9). An explicit map replaces the implicit pan/pitch routes; unmapped parameters keep their written values. With no map, growth uses @pov: X pan, Y frequency, Z intensity. Written p takes precedence and is labelled PAN (manual), rather than UNMAPPED. Cube labels follow the compiled routing, including distinct maps in a forest. A manually written p holds pan; noise has no pitched-frequency route. Axis labels retain the configured target and annotate manual, noise/input, no-FM or overridden routes. Repeated targets use the last listed axis. While playing, labels track the applied patch until a queued edit reaches its loop boundary. Routes with no body are labelled no cloud, no body, periods, noise/input or no FM instead of failing silently.</p><p>Inside a growth, <code>$x $y $z</code> are the node and <code>$gen $born $energy $kin</code> are its genealogy, all usable in any <code>[= … ]</code> control. A cloud grain body or a waveset source reads the same values, so each node can have its own grain or its own genome.</p><p><strong>The hand turns.</strong> A second map after &gt; changes which parameters the organism grows into as it grows. <code>@pov&gt;mfj</code> starts on pan, frequency and intensity and ends on density, filter and resonator: early nodes use the first route, late nodes the second, and the middle of the organism crossfades between them with a smoothstep. A written fraction puts the turn where you want it, measured over the growth's own birth span: <code>@pov&gt;mfj,0.4</code> turns at 40%, and an optional third number is the half-width of the crossfade (<code>@pov&gt;mfj,0.4,0.1</code>). Defaults are 0.5 and 0.25, so no number means the middle half. The second route refines what the first left: in the overlap, both are partly applied. Today the same gesture needs two parallel growths with two maps, which is a dialogue between two organisms rather than one development.</p><p><strong>Heredity.</strong> <code>G234^</code> gives the growth a lineage: each child starts from its mother's timbre and moves toward its own written sound. The optional weight sets the balance (<code>G234^0.7</code>); default 0.5, 0 is a pure clone, 1 forgets the mother. <code>U</code> mutates what is inherited, deterministically. Inherited: filter, reverb, chopper, delay, FM index, distortion, cloud density and grain, resonator modes and the waveset operations. A parameter routed by <code>@</code> belongs to the map and is not inherited; leave it off the map if the lineage should drift. Mutation does not invent effects: a dry sound stays dry. A slot list chooses what is inherited: <code>G234^[f r]</code> inherits only the filter and the reverb, and leaves every other slot to the written sound. Slots: <code>f</code> filter, <code>r</code> reverb, <code>h</code> chopper, <code>d</code> delay, <code>i</code> FM index, <code>x</code> distortion, <code>g</code> generator, <code>m</code> cloud density, <code>w</code> grain size, <code>j</code> resonator, <code>W</code> waveset. Without a list the whole body is inherited; a slot the map routes stays with the map.</p>
 
 </details>
 
@@ -777,6 +779,22 @@ s[n 1 [2 3 4] ~ +2]</pre><p>One n at the start marks the whole list, including n
 </details>
 
 <details>
+<summary>Rows · pitch classes, P I R RI and transposition</summary>
+
+<h3>Rows · pitch classes, P I R RI and transposition</h3><pre>suite = [pc 4 5 7 1 6 3 8 2 11 0 9 10]    # Schoenberg, Suite op. 25
+s[pc suite]:n8        # P   the row as written
+s[pc suite!]:n8       # I   every interval mirrored around the first note
+s[pc suite&lt;]:n8       # R   backwards
+s[pc suite&lt;!]:n8      # RI  both
+s[pc5 suite+6]:n8     # P6, an octave up
+s[pcD aa<]:n8        # the row rooted on D (0 = D)
+tri = [pc 11 10 2]
+konzert = [pc tri tri&lt;!+7 tri&lt;+6 tri!+1]  # Webern op. 24, derived from one cell
+s[pc konzert, konzert!]:n8                # P and I at once, two layers</pre><p><code>[pc …]</code> is a list of pitch classes, the integers of Babbitt and Forte: C = 0 … B = 11. Spaces separate the values, so <code>10</code> and <code>11</code> need no special letters. Without spaces every character is one pitch class, and there <code>t</code> (10) and <code>e</code> (11) are needed: <code>[pc 4571638 2e09t]</code> is Schoenberg's row, <code>[pc 0123456789te]</code> the chromatic scale. Only a token that is exactly <code>10</code> or <code>11</code> reads as one number; <code>1011</code> is 1 0 1 1. Alone, <code>t</code> and <code>e</code> also work, for rows copied from the theory books. They are absolute twelve-tone equal temperament, like note names, and ignore <code>u</code> and <code>o</code>. The clef places pitch class 0: <code>pc</code> is C4 (261.63 Hz), <code>pc3</code> an octave lower, <code>pc5</code> an octave higher; <code>+</code> or <code>-</code> before a value or a row moves it by octaves. A clef may also name a root: <code>pcD</code> puts 0 on D4, <code>pcD3</code> on D3, and accidentals work (<code>pcF#</code>, <code>pcBb</code>). The numbers stay the same row, transposed to that root: <code>s[pcD 0 2 4]</code> is D E F#, and <code>s[pcD 5]</code> is a fourth above D. <code>~</code> is a rest, <code>?</code> any of the twelve, <code>?[0 4 7]</code> one of those. Durations work as in any list: <code>:n8</code> per note, <code>'6</code> for the whole list.</p><p><code>name = [pc …]</code> defines a row; it sounds only where a list plays it. Inside <code>[pc …]</code> the name stands for all its notes, one cell each, so <code>s[pc suite]</code> is twelve notes, and the name lights while each of them sounds. After the name:</p><table><thead><tr><th>Write</th><th>Form</th><th>Operation</th></tr></thead><tbody><tr><td><code>suite</code></td><td>P</td><td>the row as written</td></tr><tr><td><code>suite!</code></td><td>I</td><td>inversion: each pitch class mirrored around the first, so I starts where P starts (as <code>!</code> inverts <code>m1.n!</code> and <code>W!</code>)</td></tr><tr><td><code>suite&lt;</code></td><td>R</td><td>retrograde: the order reversed (as <code>&lt;</code> reverses a ramp or <code>W&lt;</code>)</td></tr><tr><td><code>suite&lt;!</code></td><td>RI</td><td>retrograde of the inversion</td></tr><tr><td><code>suite+5</code> <code>suite&lt;!-2</code> <code>suite+11</code></td><td>P5, RI10, P11</td><td>transposition by n semitones (mod 12), applied after the form</td></tr></tbody></table><p>Transposition counts from the row as written, which is P0 here, wherever it starts. Analysts who set P0 on C, and number R and RI by their last note, will label the same forms differently; the matrix in Library → Pieces → 1934 Anton Webern op. 24 → REIHE prints the forms of one row with their syNo names. A row can be built from rows defined before it, as Webern's op. 24 is from its trichord. A row holds 1–48 pitch classes and is not checked for repetitions, so a trichord, a hexachord or an unordered set class works the same way. Commas make layers, so <code>s[pc konzert, konzert!]</code> plays P and I together; for a chord, give each note its own layer.</p><p>Library → Rows: The row (Schoenberg op. 25), One cell, four forms (Webern op. 24), The palindrome (Webern op. 21), Triads inside the row (Berg, Violin Concerto). Library → Pieces → 1934 Anton Webern op. 24: Pitch classes · first steps, then REIHE, a piece in which every form is named where it sounds.</p>
+
+</details>
+
+<details>
 <summary>Absolute frequency tables · u[f ...]</summary>
 
 <h3>Absolute frequency tables · u[f ...]</h3><pre>u[f 178.496293 190.365394 203.031695]
@@ -796,7 +814,7 @@ s[n 1 2 3 5 8 9]'n2</pre><p>With root 1000 the degrees are 1000·φ^(k/9). The h
 <details>
 <summary>Degrees and intervals · 1-based positions, 0-based distances</summary>
 
-<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes (future, explicit notation)</td><td><b>0</b> = C</td><td>0–11 mod 12, Babbitt/Forte style; never reuse <code>n</code> for this</td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). Note letters need the n clef and use that scientific octave: <code>s[n c e f]</code> is C4 E4 F4 and <code>s[n4 c d]</code> fixes octave 4. The root is set with <code>!o</code> (Hz); its default is <b>110 Hz</b> (A2), not C4. In a scale-degree list the clef sets the register of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 one octave below the default register, and a bare <code>n</code> keeps the default. Degrees follow the root: with <code>oC4</code>, <code>s[n4 1]</code> is Do central 261.6256 Hz; with the default <code>o110</code> it is La2. Note names stay absolute: <code>s[n4 a]</code> is 440 Hz under either root. Values 1–12 are scale degrees; 20 and above are Hz. Example: <code>!b60</code> with <code>s[n 1 3 5 8]'n1</code> gives four notes on scale degrees 1, 3, 5 and 8 in the default register.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
+<h3>Two number systems, on purpose</h3><p>syNo counts <b>positions from 1</b> and <b>distances from 0</b>. That is not an inconsistency: a degree is an ordinal (the first note of the scale), an interval is a distance (no distance is 0).</p><table><thead><tr><th>Space</th><th>Origin</th><th>Example</th></tr></thead><tbody><tr><td>Scale degrees / positions</td><td><b>1</b> = tonic</td><td><code>n1 n2 n7</code>; <code>n0</code> is rejected</td></tr><tr><td>Intervals / displacements</td><td><b>0</b> = unison</td><td><code>'arp0</code> is a tap, <code>'arp7</code> is fifths, <code>'arp[0 7 14]</code></td></tr><tr><td>Pitch classes</td><td><b>0</b> = C</td><td><code>[pc 4 5 7 …]</code>: 0–11 mod 12, Babbitt/Forte style; a separate clef, never <code>n</code></td></tr></tbody></table><h3>Tradition</h3><p>Babbitt, Forte and Rahn write pitch classes as <b>0–11 with C = 0</b>, with intervals mod 12 and order numbers from 0: that space is about identities and distances. Tonal scale-degree language, and solfège, count <b>ordinals</b> from 1 (degree 1 = tonic, degree 7 = leading tone): that space is about positions. Strudel/Tidal's <code>n</code> is a note number (offset from the root, 0-based) because it is a distance, not a degree. syNo keeps the ordinal 1 for <code>n</code> and the 0 for intervals.</p><h3>Octave and root conventions</h3><p>Scientific pitch notation, with the octave changing at <b>C</b>: <b>A4 = 440 Hz</b>, <b>C4 = 261.6256 Hz</b> (MIDI note 60). Note letters need the n clef and use that scientific octave: <code>s[n c e f]</code> is C4 E4 F4 and <code>s[n4 c d]</code> fixes octave 4. The root is set with <code>!o</code> (Hz); its default is <b>110 Hz</b> (A2), not C4. In a scale-degree list the clef sets the register of the degrees: <code>s[n3 1 2 3 4]</code> is degrees 1–4 one octave below the default register, and a bare <code>n</code> keeps the default. Degrees follow the root: with <code>oC4</code>, <code>s[n4 1]</code> is Do central 261.6256 Hz; with the default <code>o110</code> it is La2. Note names stay absolute: <code>s[n4 a]</code> is 440 Hz under either root. Values 1–12 are scale degrees; 20 and above are Hz. Example: <code>!b60</code> with <code>s[n 1 3 5 8]'n1</code> gives four notes on scale degrees 1, 3, 5 and 8 in the default register.</p><p class="muted">Whenever a future operator writes set-theory material (aggregates, T/I, hexachords), it gets its own explicit pitch-class notation, 0-based, and never overloads the degree <code>n</code>.</p>
 
 </details>
 
@@ -1272,7 +1290,7 @@ ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses 
 <details>
 <summary>MIDI IN · live instruments · arp from a note</summary>
 
-<div class="eyebrow">LIVE INSTRUMENTS · SCORE TIMBRE</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) work inside <code>instA=sm1nvm1v</code>: call <code>instA</code> once and each incoming note becomes a template with that sound's wave, effects and arp. Without a template, <code>m1</code> keeps the default sine. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+<div class="eyebrow">LIVE INSTRUMENTS · SCORE TIMBRE</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) work inside <code>instA=sm1nvm1v</code>: call <code>instA</code> once and each incoming note becomes a template with that sound's wave, effects and arp. A controller can also move any running control live, outside instruments: <code>{…}r2fm1.b</code> or <code>f5:m1.cc74,2</code> (see Modulation). Without a gate field the written duration plays out after note-off; with <code>'m1g</code> as the duration (<code>instA=sm1nvm1v'm1g</code>) the note sustains while the key is held, up to a minute, and releases with its envelope's own release. A retriggered key fades in 12 ms instead of cutting. Without a template, <code>m1</code> keeps the default sine. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
 # MIDI inputs · !mlist
 # 1 · Klais
 # /MIDI inputs
@@ -1488,7 +1506,519 @@ n2f5:n1:q4i3'8     # filter jumps to a new value four times per second
 s220p:t0.1'10      # stereo orbit every ten seconds
 n1d0.01:s0.2i0.005 # flanger
 s220v3:s4:s0.1i20  # chain: a 0.1 Hz sine moves the tremolo rate
-a110f5:i1,3        # the input on channel 1 plays the filter</pre><p>The letter before <code>:</code> names what moves: after the frequency it is FM, as always; after <code>v p f d r</code> it is that control, at audio rate. The written value is the centre. Each control takes one chain.</p><table><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody><tr><td><code>:s4</code> <code>:t</code> <code>:a</code> <code>:q</code></td><td>periodic source and its rate in Hz; sweeps work: <code>:s0.5^60'14</code></td></tr><tr><td><code>:n1</code> <code>:n2</code> <code>:n3</code></td><td>white, pink, brown noise</td></tr><tr><td><code>:n1:q4</code></td><td>noise held on each edge of a 4 Hz pulse (sample and hold); the clock may sweep</td></tr><tr><td><code>:i1</code> … <code>:i8</code></td><td>live input channel; depth after a comma: <code>f5:i1,2</code></td></tr><tr><td><code>i2</code></td><td>depth, in units of the control: <code>v3:s4i2</code> moves v by ±2. Without <code>i</code> the depth equals the centre (full modulation); pan defaults to 1</td></tr><tr><td><code>:s4:s0.1</code></td><td>chain: each further link moves the rate of the one before; there <code>i</code> is an FM index (deviation = i × that rate)</td></tr></tbody></table><p>Units: v and r as written (0–9), f in perceptual units (1 unit ≈ 1175 cents) or in Hz when the cutoff is written in Hz, p from −1 to 1, d in seconds. <code>f:</code> without a value centres at 4.5. A volume depth larger than the centre flips polarity: ring modulation. Pan, cutoff and delay clip at their limits; chains have no length limit and may saturate, which the output limiter catches. Pan modulation is stereo: with a <code>!spk</code> layout the written position stays. In sequences <code>:n4</code> after a control keeps its meaning as a per-cell duration. Input sources open the microphone on Play and cannot be rendered offline.</p><p>Library → Modulation: Tremolo to timbre, Filter drift and held noise, Pan delay reverb, Chains, Player as modulator.</p>
+a110f5:i1,3        # the input on channel 1 plays the filter
+roll=(q30v1'8) roll s220f5:roll,3'8  # one voice opens another's filter</pre><p>The letter before <code>:</code> names what moves: after the frequency it is FM, as always; after <code>v p f d r</code> it is that control, at audio rate. The written value is the centre. Each control takes one chain.</p><table><thead><tr><th>Part</th><th>Meaning</th></tr></thead><tbody><tr><td><code>:s4</code> <code>:t</code> <code>:a</code> <code>:q</code></td><td>periodic source and its rate in Hz; sweeps work: <code>:s0.5^60'14</code></td></tr><tr><td><code>:n1</code> <code>:n2</code> <code>:n3</code></td><td>white, pink, brown noise</td></tr><tr><td><code>:n1:q4</code></td><td>noise held on each edge of a 4 Hz pulse (sample and hold); the clock may sweep</td></tr><tr><td><code>:i1</code> … <code>:i8</code></td><td>live input channel; depth after a comma: <code>f5:i1,2</code></td></tr><tr><td><code>:m1.b</code> <code>:m1.cc74</code> <code>:m1.a</code> <code>:m1.v</code> <code>:m1.n</code></td><td>a live MIDI controller: bend, a CC, aftertouch, last velocity, last note. It moves the control around the written value, −1…1 times the depth, and glides to each new value in about 10 ms; before the first message it rests at the written value. <code>f5:m1.b,2</code> moves the filter 5 ± 2; <code>fm1.b</code> gives the controller the whole range (centre 4.5). Works on sounds and on <code>{…}</code> buses: <code>{…}r2fm1.b</code></td></tr><tr><td><code>:roll</code></td><td>a named voice: the waveform of every event of <code>roll</code>, after its envelope and before its volume; depth after a comma: <code>f5:roll,3</code>. It arrives one audio block late (128 samples), so voices may read each other in a ring</td></tr><tr><td><code>i2</code></td><td>depth, in units of the control: <code>v3:s4i2</code> moves v by ±2. Without <code>i</code> the depth equals the centre (full modulation); pan defaults to 1</td></tr><tr><td><code>:s4:s0.1</code></td><td>chain: each further link moves the rate of the one before; there <code>i</code> is an FM index (deviation = i × that rate)</td></tr></tbody></table><p>Units: v and r as written (0–9), f in perceptual units (1 unit ≈ 1175 cents) or in Hz when the cutoff is written in Hz, p from −1 to 1, d in seconds. <code>f:</code> without a value centres at 4.5. A volume depth larger than the centre flips polarity: ring modulation. Pan, cutoff and delay clip at their limits; chains have no length limit and may saturate: the limiter and a ±0.95 ceiling catch it on every route, and a guard before the limiter turns any non-finite sample into silence. Pan modulation is stereo: with a <code>!spk</code> layout the written position stays. In sequences <code>:n4</code> after a control keeps its meaning as a per-cell duration. Input sources open the microphone on Play and cannot be rendered offline.</p><p>Library → Modulation: Tremolo to timbre, Filter drift and held noise, Pan delay reverb, Chains, Player as modulator, Voices reading voices.</p><h3>Audio formulas and triggers</h3><pre>roll=(n1v0e0'6)
+pressure=[=lp($roll,8)]
+slip=[=edge(pressure,.015,-.015)]
+roll {n1v0:[=decay(slip,.004)],4'6e0}j[127 286:0.65],0.2,0.05</pre><p><code>:[=expression],depth</code> is an audio-rate source. <code>$roll</code> reads the same raw voice tap, 128 samples late; <code>$i1</code>…<code>$i8</code> read live input. Use bare names to reuse analytic formulas. Depth defaults to the written centre, so a zero-centred control needs an explicit comma depth. <code>&gt;</code> still interpolates depth. Arithmetic, sin/cos, abs, min/max and clip operate on samples; lag(x,seconds), lp/hp(x,Hz), follow(x,attack,release), edge(x,high,low), decay(trigger,seconds), hold(x,trigger), since(trigger) and interval(trigger) supply conditioning and local memory. edge emits one sample, then rearms below low. since is elapsed time; interval holds the completed waiting time. $t/$u are local reader seconds/phase. Each reader owns its state, reset on a new event/loop/section entry; naming a formula reuses its definition, not a global bus. Bounds: 256 expanded nodes, eight inputs; no per-sample random draws. DSP triggers do not create score notes. Library → Simulation → 12 Conditioned signals / 13 Threshold contacts.</p>
+
+</details>
+
+<details>
+<summary>Microsound · clouds M, grains, windows and periods</summary>
+
+<h3>Microsound · clouds, grains, windows, periods</h3><pre>s440'o20eG                       # a grain of twenty periods, gauss window
+M40(s?[300:3000]'o20eG)'4        # synchronous cloud: 40 grains per second
+M?40(s?[300:3000]'o20eG)'4       # asynchronous: random spacing, same density
+M?5^400'10(s?[400:2400]'o12eG)   # density sweep: rhythm becomes texture
+M?60(s?[200:3000]>?[200:3000]'0.1eH)'6   # glissons
+M110(s880'o4eG~?3)'4             # pulsars: pitch 110, formant 880, 30% masked
+M?150(t?'o10eG)'10v3:s0.5i2f5:n1:q3i2r3  # the cloud shaped as one sound
+M40(s?[300:3000>100]'o20eG)'6v0>3p?>?  # tendency mask: the band closes onto 100–300 Hz</pre><p><code>M</code> followed by a density in grains per second and one sound in parentheses is a cloud. The sound inside describes one grain: each grain redraws its <code>?</code> values (frequency, glide ends, duration, pan, timbre), and <code>~?N</code> removes grains at random. Ramps inside the body span each grain (glissons). <code>M</code> spaces grains evenly; <code>M?</code> at random intervals with the same mean density. What follows <code>)</code> treats the cloud as one sound: duration, <code>v p f d r</code>, an envelope, and <code>:</code> modulation. A density sweep with its own time (<code>M5^400'10</code>) sets the cloud's length when no other is written. Every cloud is one node; its grains are planned from the seed and rendered sample by sample, up to 4000 per second.</p><table><thead><tr><th>Write</th><th>Meaning</th></tr></thead><tbody><tr><td><code>'o20</code></td><td>a gate of twenty periods of the sound's own frequency (Gabor's grain); about twenty periods are needed to hear a pitch, two sound as a coloured click</td></tr><tr><td><code>eG</code> <code>eH</code> <code>eX</code> <code>eR</code></td><td>windows instead of ADSR digits: gauss, hann, expodec (sharp attack), rexpodec (reversed); they work on any sound</td></tr><tr><td><code>?[300:3000&gt;100]</code></td><td>a tendency mask: either bound may travel (up to 16 points) across the cloud; each grain draws from the band at its own place in the cloud. Works for frequency, glide end, duration and pan; outside a cloud there is no time for it to move in</td></tr><tr><td><code>M110(s880'o4eG)</code></td><td>pulsar synthesis: density = fundamental, grain frequency = formant, <code>'o</code> = pulsaret cycles</td></tr><tr><td><code>M?300(n1'0.006eX)</code></td><td>noise grains: n1 white, n2 pink, n3 brown</td></tr><tr><td><code>M12^48'6(q20'0.00002e0)</code></td><td>an impulse train whose rate rises exponentially from 12 to 48 per second in 6 s: SuperCollider's <code>Impulse.ar(XLine.kr(12, 48, 6))</code>. Inside a cloud a grain may last a single sample; with <code>e0</code> it has no edges, so a square at phase 0 gives one sample at full level</td></tr><tr><td><code>M?30(s?:s110i4'0.12eH)</code></td><td>FM grains, one modulator</td></tr></tbody></table><p>A grain body is one sound: s t a q or n, optionally with one FM modulator; lists, samples and voices are not grains yet. With a random frequency, <code>'o</code> follows each drawn pitch.</p><p>Inside a growth, a grain body reads its node: <code>$x $y $z</code> and the genealogy <code>$gen $born $energy $kin</code> resolve per node, so <code>G344@___ (M40(s?[300:3000]v[=clip(.2+.5*$z,0,1)]'[=clip(.01+.03*$x,.005,.05)]eG)'2)</code> is a field of different clouds. A waveset source <code>W(…)</code> also reads the node, so each node renders its own genome.</p><p>Library → Microsound: The Gabor grain, Clouds, Glissons, Pulsars, Grain matter.</p>
+
+</details>
+
+<details>
+<summary>Resonators · j[…] modes and jc[…] combs</summary>
+
+<h3>Resonators · modes and combs</h3><pre>n1'0.003v4j[220 607 1189],4          # a click rings three modes for 4 s
+n1'0.003v4j[330 909:0.6:2 1783:0.4:1],3   # freq:amp:ring per mode
+uDOR o110 n1'0.003j[n1 3 5 8],3      # modes as scale degrees
+n2'3v3e1454j[196 523 1046],5        # a long noise sustains the modes
+M?40(n1'0.002eX)'5v3j[196 523],2      # a cloud drums on them
+{s[bd . . bd . . sd .]:n16}j[220 330],1.5,0.4   # a bus rings, 0.4 stays dry
+n1'0.01v4jc[110 165],3              # combs: plucked strings meeting on 55 Hz</pre><p><code>j[…]</code> after a sound or a <code>{…}</code> bus passes it through a bank of resonant modes (Klank and Ringz, The SuperCollider Book, figs. 1.18, 1.25, 7.25, 13.16). The sound is the exciter: its envelope gates the excitation, and the modes keep ringing after it ends.</p><table><thead><tr><th>Write</th><th>Meaning</th></tr></thead><tbody><tr><td><code>j[220 607 1189]</code></td><td>modes in Hz, up to 32</td></tr><tr><td><code>j[n1 3 5]</code></td><td>modes as degrees of the tuning in force (<code>u</code>, <code>o</code>)</td></tr><tr><td><code>607:0.5:2</code></td><td>one mode with its own level (0–9) and ring time</td></tr><tr><td><code>j[220 ?]</code> <code>?[300:900]</code> <code>?[440 550 660]</code></td><td>a drawn mode: any frequency, a range or a choice, redrawn per event and loop (seeded); with <code>n</code> the draw is a degree: <code>j[n1 ?[5:8]]</code></td></tr><tr><td><code>,4</code></td><td>ring time: seconds to fall 60 dB (default 1)</td></tr><tr><td><code>,4,0.3</code></td><td>a third number keeps that part of the exciter dry</td></tr><tr><td><code>jc[110 165]</code></td><td>combs: each mode is a delay of one period that feeds back with damping, a string in the Karplus–Strong sense; the pitch is the length of the delay</td></tr></tbody></table><p>A click (<code>n1'0.003</code>), a noise breath, impulses (<code>z</code>), a microsound cloud, a sweep or the microphone (<code>i1</code>) can all excite the same body. Levels are normalised so that a click and a long noise come out near the level of the source; a coherent sine sliding through a mode is louder. The next section waits for the ring; repetitions keep their own rhythm. On <code>z</code> voices, <code>j</code> followed by a number is still the pulse jump.</p><p>Library → Resonators: Struck modes, Exciters, Tuned resonators, Combs.</p>
+
+</details>
+
+<details>
+<summary>Wavesets · W genomes, Wishart's mutations, lineages</summary>
+
+<h3>Wavesets · genomes, mutations, lineages</h3><pre>W(s220'1e0)                       # the source restored
+W(s220'1e0)3                      # three times longer, still 220 Hz
+@v = /samples
+W(s[@v glass:0]'0.1)8[1 2 3]v4     # beads of glass with octave and twelfth
+W006(s[@v glass:0]'0.1)8~?6        # genes of 12, six in ten deleted
+W955?(s[@v glass:0[0~p40'2]]'2)%30  # nine generations, one per loop
+kit=(s[bd . . bd . . sd .]:n16) W(kit)3   # a named voice as genome</pre><p><code>W(…)</code> renders its source once, cuts it into wavesets and plays it back mutated. A waveset runs from one ascending zero crossing to the next: one period of a sine, a fragment of changing length in a noise or a voice (de Campo, The SuperCollider Book, ch. 16, p. 491). The source is any sound, a sample, or the name of a voice of the score; it keeps the score's aliases, tempo and <code>!stretch</code>. After the mutations, <code>v p f d r</code>, <code>:</code> modulation, <code>j[…]</code> and a gate <code>'d</code> treat the result as one sound; without a gate it plays to its own end.</p><table><thead><tr><th>Write</th><th>Transformation (table 16.1)</th><th>Genetic reading</th></tr></thead><tbody><tr><td><code>W(…)3</code></td><td>waveset stretching: each gene repeated</td><td>tandem duplication</td></tr><tr><td><code>W(…)/3</code></td><td>keep one gene in three</td><td>bottleneck</td></tr><tr><td><code>W(…)~?3</code></td><td>omission, 3 in 10 genes</td><td>deletion</td></tr><tr><td><code>W&lt;(…)</code></td><td>each gene reversed in time: retrograde (as <code>&lt;</code> reverses a ramp)</td><td>chromosomal inversion</td></tr><tr><td><code>W!(…)</code></td><td>polarity flipped: inversion (as <code>m1.n!</code> inverts a field); <code>W&lt;!</code> is a retrograde inversion</td><td>mirror allele</td></tr><tr><td><code>W?(…)</code></td><td>neighbouring genes swapped</td><td>translocation</td></tr><tr><td><code>W(…):s</code> <code>:t :a :q</code></td><td>substitution: new shape, same length and peak</td><td>point mutation</td></tr><tr><td><code>W(…)[1 2 3]</code></td><td>harmonic distortion: copies at 2×, 3×</td><td>polyploidy</td></tr><tr><td><code>W(…)%50</code></td><td>averaging toward the gene's mean length and shape</td><td>regression to the mean</td></tr></tbody></table><p><code>W&lt;N&gt;&lt;U&gt;&lt;D&gt;</code>: N generations (on each loop the previous output is the next genome, up to N: Lucier's room in the waveset domain), U/10 the chance of one extra random mutation per gene, D picks 1 2 3 4 5 8 12 16 24 32 wavesets per gene. Flags and digits combine in any order: <code>W&lt;004(…)</code>. The older <code>-</code> still reads as <code>!</code>. Every draw is seeded by score, event and generation, so a score repeats its lineage. The output is capped at one minute. Recording the live input as a genome (<code>W(i1'4)</code>) is the next step.</p><p>GRM lineage. Jonty Harrison's <em>…et ainsi de suite…</em> (1992), made from wine glasses, passed through two GRM operations: ETIR, a time-domain stretch, and BRAGE, a brassage that cuts a sound into fragments and remounts a section at random (cut, repeat, reorder: a stutter); BRAGGE belongs to the same family, and its difference from BRAGE is not publicly documented. syNo reaches a similar gesture at two scales. At the waveset scale, <code>W(…)3</code> stretches like ETIR without transposing, and <code>W?(…)~?3</code> shuffles and deletes like BRAGE; the cuts fall on zero crossings, so nothing is crossfaded and the fragments are very short. At the fragment scale, a scrub list with random positions, <code>s[@v glass:0[?[0.3:0.45]'?[0.15:0.35]]]</code> repeated, remounts slices of tens of milliseconds, and <code>~p</code>/<code>~w</code> stretch them in time. Library → Wavesets → Wishart on glass, last section.</p><p>Library → Wavesets: The genome, Wishart on glass, Lineage, Voice genomes.</p>
+
+</details>
+
+<details>
+<summary>Signals 01 · Time and plot</summary>
+
+<h3>01 · Time and plot</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 01 · a signal and its plot]
+# 1. Define a sample-rate formula. $t is reader time in seconds.
+wave=[=sin(tau*0.5*$t)]
+# 2. Inspect it. A plot name reads a formula; $name reads a waveform.
+!vplot[wave]
+# 3. Hear the same formula modulate volume around centre 3, depth 2.
+s220'8v3:[=wave],2e0
+# The plot observes its own reader. It never sends its output to the speakers.
+# Up to four traces, each with its own scale. Compare the numeric extrema.
+# Select 20 ms / 100 ms for waveforms or 1-8 s for slower processes.
+# !vplot replaces the FOLD view. Its rows share time, with independent scales.
+# F in the PLOT footer controls freezes drawing only. Use the FOLD pod or full FOLD view.
+# !vplot[$roll] reads raw samples; bare !vplot selects existing audio formulas.
+# Ordinary v[=...] is control-rate; v:[=...] is sample-rate audio modulation.
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 02 · Arithmetic and scaling</summary>
+
+<h3>02 · Arithmetic and scaling</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 02 · arithmetic and scaling]
+# + adds; - subtracts; * multiplies; / divides. Parentheses group operations.
+wave=[=sin(tau*0.5*$t)]
+positive=[=(wave+1)/2]
+scaled=[=positive*0.7]
+inverted=[=1-scaled]
+!vplot[wave positive scaled inverted]
+# Map -1..1 into 0..1, reduce its range, then invert it.
+s220'8v0:[=inverted],3e0
+# Here * is multiplication inside [=...]. Outside formulas it remains an argument.
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 03 · Products and powers</summary>
+
+<h3>03 · Products and powers</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 03 · products and powers]
+# ^ is exponentiation inside formulas; outside it remains exponential interpolation.
+wave=[=sin(tau*0.4*$t)]
+other=[=cos(tau*1.5*$t)]
+product=[=wave*other]
+power=[=wave^2]
+!vplot[wave other product power]
+# A signed product makes ring modulation; a squared signal stays nonnegative.
+s220'8v0:[=product],3e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 04 · Math and limits</summary>
+
+<h3>04 · Math and limits</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 04 · rectification and bounds]
+wave=[=sin(tau*0.5*$t)]
+rectified=[=abs(wave)]
+iconic=[=|wave|] # The iconic alias produces exactly the same values.
+bounded=[=clip(2*rectified-0.5,0,1)]
+limited=[=min(0.7,max(0.2,rectified))]
+!vplot[wave rectified iconic limited]
+# abs rectifies. min/max choose extrema. clip(value,low,high) bounds a value.
+# pi and tau are constants; tau = 2*pi. sin and cos take radians.
+s220'8v0:[=bounded],3e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 05 · Lag</summary>
+
+<h3>05 · Lag</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 05 · smoothing]
+drive=[=clip(8*sin(tau*0.7*$t),-1,1)]
+fast=[=lag(drive,0.02)]
+slow=[=lag(drive,0.2)]
+!vplot[drive fast slow]
+# lag(signal,seconds): one-pole smoothing; zero time bypasses it.
+# The e-folding time reaches about 63% of a step, not its final value.
+s220'8v3:[=slow],2e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 06 · Filters</summary>
+
+<h3>06 · Filters</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 06 · low and high frequency]
+# Call one silent expression containing low and high components.
+roll=(s110v0e0'8 s1760v0e0'8)
+low=[=f($roll,300)]
+lowLong=[=lp($roll,300)]
+high=[=fh($roll,300)]
+highLong=[=hp($roll,300)]
+!vplot[low lowLong high highLong]
+# $roll reads its raw post-envelope/pre-volume waveform, 128 samples late.
+# f/lp and fh/hp are identical one-pole filters with cutoff in literal Hz.
+# Each short/long pair should coincide. These aliases live inside formulas.
+roll s220'8v0:[=low],2e0
+# Select a 20 ms or 100 ms plot span to inspect individual oscillations.
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 07 · Amplitude follower</summary>
+
+<h3>07 · Amplitude follower</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 07 · amplitude following]
+# Four short grains per second produce actual gaps in the raw source.
+roll=(M4(n1'0.12eX)'8v0e0)
+envelope=[=follow($roll,0.005,0.08)]
+slow=[=lag(envelope,0.12)]
+!vplot[$roll envelope slow]
+# follow(signal,attack,release) rectifies and follows amplitude.
+# Attack and release are independent e-folding times in seconds.
+roll s220'8v0:[=envelope],3e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 08 · Edges and decay</summary>
+
+<h3>08 · Edges and decay</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 08 · crossings become releases]
+wave=[=sin(tau*0.8*$t)]
+pulse=[=edge(wave,0.5,0)]
+release=[=e(pulse,0.08)]
+longRelease=[=decay(pulse,0.08)]
+!vplot[wave pulse release longRelease]
+# edge(signal,high,low): fire at high; rearm at low. Keep low &lt; high.
+# One sample per crossing. The plot preserves peaks when reducing the data.
+# e(trigger,seconds) = decay(trigger,seconds): reset to 1, then decay exponentially.
+# The two release rows coincide; score eX keeps its existing meaning.
+s220'8v0:[=release],3e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 09 · Sample and hold</summary>
+
+<h3>09 · Sample and hold</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 09 · sample and hold]
+wave=[=sin(tau*0.37*$t)]
+pulse=[=edge(sin(tau*2*$t),0.5,0)]
+stepped=[=hold(wave,pulse)]
+!vplot[wave pulse stepped]
+# hold(signal,trigger): capture on a positive edge, retain until the next.
+# The initial held value is zero. This works with any waveform, not only noise.
+s220'8v2p0:[=stepped],0.8e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 10 · Waiting time</summary>
+
+<h3>10 · Waiting time</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 10 · elapsed time and intervals]
+# Increasing phase speed produces progressively shorter waiting intervals.
+pulse=[=edge(sin(tau*(0.2*$t+0.05*$t^2)),0.5,0)]
+elapsed=[=since(pulse)]
+intervals=[=interval(pulse)]
+energy=[=clip(intervals,0.1,1)]
+!vplot[pulse elapsed intervals energy]
+# since: seconds since the last trigger, zero before the first.
+# interval: completed interval, held until the next trigger; zero until the second.
+s220'8v0:[=decay(pulse,0.06)*energy],3e0
+</pre>
+
+</details>
+
+<details>
+<summary>Signals 11 · Coupled pressure</summary>
+
+<h3>11 · Coupled pressure</h3><p>Library → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>!t[Signals 11 · one process, several consequences]
+roll=(n1v0e0'8)
+pressure=[=lp($roll,8)]
+slip=[=edge(pressure,0.015,-0.015)]
+release=[=decay(slip,0.004)]
+energy=[=clip(5*interval(slip),0.15,1)]
+!vplot[pressure slip release energy]
+# Condition one raw process, detect crossings, remember waiting time, excite a body.
+roll {n1'8v0:[=release*energy],4e0}j[127 286:0.65:0.15 493:0.4:0.1],0.2,0.05
+# Names reuse recipes. Each destination and each plot trace owns its state.
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 01 · One orbit</summary>
+
+<h3>01 · One orbit</h3><p>Library → Perception. Start in WORLD Master with Loop off. Play the whole score, then edit only the final rotation angle.</p><pre>!t[Perception · one orbit]
+spk5.1
+# 1. Play in WORLD Master. A point makes one revolution every 8 seconds.
+# 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.
+# 3. Change only the final R angle, then compare the return time.
+v[
+ R-90&gt;630(p.025x.55v6'16)
+ p.012v2'16
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 02 · Differential ensemble</summary>
+
+<h3>02 · Differential ensemble</h3><p>Library → Perception. Each member has its own explicit R path. Rates count revolutions per eight seconds. This is an authored ensemble, not a new indexed runtime operator.</p><pre>!t[Perception · differential ensemble]
+spk5.1
+# 1. Four points share one clock, with rates 1:2:3:4.
+# 2. Each rate is revolutions per 8 seconds, not audio frequency.
+# 3. Watch the split at 4 seconds and the common return at 8 seconds.
+# 4. Keep radii and levels fixed while editing one R endpoint.
+v[
+ R-90&gt;630(p.025x.26v6'16)
+ R-90&gt;1350(p.025x.40v6'16)
+ R-90&gt;2070(p.025x.54v6'16)
+ R-90&gt;2790(p.025x.68v6'16)
+ p.012v2'16
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 03 · Rate laws</summary>
+
+<h3>03 · Rate laws</h3><p>Library → Perception. Compare the sections at the same elapsed times: four seconds and eight seconds. Radii, size, level and duration remain identical.</p><pre>!t[Perception · rate laws]
+spk5.1
+# 1. Compare consecutive rates with odd rates. All other settings stay fixed.
+# 2. Both ensembles return after 8 seconds inside each section.
+# 3. At 4 seconds the odd ensemble aligns on the opposite ray.
+;&lt;Consecutive&gt;
+v[
+ R-90&gt;630(p.025x.26v6'16)
+ R-90&gt;1350(p.025x.40v6'16)
+ R-90&gt;2070(p.025x.54v6'16)
+ R-90&gt;2790(p.025x.68v6'16)
+ p.012v2'16
+]
+;&lt;Odd&gt;
+v[
+ R-90&gt;630(p.025x.26v6'16)
+ R-90&gt;2070(p.025x.40v6'16)
+ R-90&gt;3510(p.025x.54v6'16)
+ R-90&gt;4950(p.025x.68v6'16)
+ p.012v2'16
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 04 · Break and return</summary>
+
+<h3>04 · Break and return</h3><p>Library → Perception. The fourth trajectory misses the first return by thirty degrees, recovers at sixteen seconds and holds. Paths interpolate through all four waypoints.</p><pre>!t[Perception · break and return]
+spk5.1
+# 1. Four R waypoints divide 24 seconds into three equal 8-second segments.
+# 2. At 8 seconds only the fourth point misses the common ray by 30 degrees.
+# 3. At 16 seconds correspondence returns; the final segment holds it visibly.
+# 4. Remove the 30-degree displacement (1380 becomes 1350) and compare.
+v[
+ R-90&gt;270&gt;630&gt;630(p.025x.26v6'24)
+ R-90&gt;630&gt;1350&gt;1350(p.025x.40v6'24)
+ R-90&gt;990&gt;2070&gt;2070(p.025x.54v6'24)
+ R-90&gt;1380&gt;2790&gt;2790(p.025x.68v6'24)
+ p.012v2'24
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 05 · Stationary adaptation</summary>
+
+<h3>05 · Stationary adaptation</h3><p>Library → Perception. Play the whole sequence. Rest and test are uniform except for the fixation cue; neither retains earlier pixels. Any reported afterimage belongs to the observer.</p><pre>!t[Perception · stationary adaptation]
+spk5.1
+# 1. Play the whole piece: 12 seconds adaptor, 2 rest, 8 test.
+# 2. The small centre cue stays fixed; the rest of the test is uniform grey.
+# 3. Rest and test have identical pixels. No digital trace is retained.
+# 4. v3 is the computational midpoint of the preceding s12v6 field.
+# Observer reports are separate: an afterimage is not guaranteed.
+;&lt;Adapt&gt;
+v[s12v6'12 p.012v2'12]
+;&lt;Rest&gt;
+v[b2,2v3'2 p.012v2'2]
+;&lt;Test&gt;
+v[b2,2v3'8 p.012v2'8]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 06 · Motion adaptation</summary>
+
+<h3>06 · Motion adaptation</h3><p>Library → Perception. Compare with the stationary study. The test contains no programmed counter-motion. Selecting Test alone deliberately omits the adapting exposure.</p><pre>!t[Perception · motion adaptation]
+spk5.1
+# 1. The adaptor drifts through six phase cycles over 12 seconds.
+# 2. A 2-second uniform rest precedes an 8-second stationary grating.
+# 3. The test uses the adaptor's final phase; no reverse motion is drawn.
+# 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.
+# Auditioning Test alone skips the adapting exposure.
+;&lt;Adapt&gt;
+v[s12p0&gt;37.6991118431v6'12 p.012v2'12]
+;&lt;Rest&gt;
+v[b2,2v3'2 p.012v2'2]
+;&lt;Test&gt;
+v[s12p37.6991118431v6'8 p.012v2'8]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 07 · Identical targets</summary>
+
+<h3>07 · Identical targets</h3><p>Library → Perception. The O1 layers keep both targets digitally identical despite their different surrounds. Reveal brings them together over a common grey. Native output is grayscale; projected luminance is uncalibrated.</p><pre>!t[Perception · identical targets]
+spk5.1
+# 1. Both small targets have v4.5, surrounded by different grey levels.
+# 2. O1 makes each target an opaque layer: adding it would change its value.
+# 3. In Reveal the targets approach each other over a common background.
+# 4. Compare appearance with equal digital values; projection is not calibrated here.
+;&lt;Context&gt;
+v[
+ b.7,.7x-.45v1.5'8 b.7,.7x.45v7.5'8
+ (b.16,.16x-.45v4.5'8)O1
+ (b.16,.16x.45v4.5'8)O1
+]
+;&lt;Reveal&gt;
+v[
+ b2,2v3'8
+ (b.16,.16x-.45&gt;-.1v4.5'8)O1
+ (b.16,.16x.45&gt;.1v4.5'8)O1
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 08 · Visibility sweep</summary>
+
+<h3>08 · Visibility sweep</h3><p>Library → Perception. The left reference remains fixed while right opacity changes contrast around computational gray 0.5. Without responses and an estimation procedure this does not measure a threshold.</p><pre>!t[Perception · visibility sweep]
+spk5.1
+# 1. Left contrast stays fixed; right contrast rises and falls over 12 seconds.
+# 2. Both patterns are composited over a fixed computational midpoint of 0.5.
+# 3. K limits their area; O changes contrast around that midpoint.
+# 4. Change only the right O path. Do not replace it with a v fade.
+# No response log or threshold estimation is implemented: this is a stimulus sweep.
+v[
+ b2,2v4.5'12
+ (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12
+ (s12p1.5707963268v9'12)K(b.7,1.2x.45v9'12)O0&gt;.02&gt;.2&gt;.02&gt;0
+ p.012v2'12
+]
+</pre>
+
+</details>
+
+<details>
+<summary>Perception 09 · Shared clock, independent sound</summary>
+
+<h3>09 · Shared clock, independent sound</h3><p>Library → Perception. First establish the silent ensemble. Then compare coincident and shifted sound onsets. Audio and marks share score time but remain separate generators.</p><pre>!t[Perception · shared clock, independent sound]
+spk5.1
+# 1. Repeat lesson 02, now with independent audio cues on the same score clock.
+# 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.
+# 3. 440 Hz marks the split at 4 and 12 seconds.
+# 4. Move an audio onset to compare coincidence with deliberate offset.
+# The points do not generate this audio; there is no pitch-to-radius mapping.
+v[
+ R-90&gt;630(p.025x.26v6'16)
+ R-90&gt;1350(p.025x.40v6'16)
+ R-90&gt;2070(p.025x.54v6'16)
+ R-90&gt;2790(p.025x.68v6'16)
+ p.012v2'16
+]
+s880'0.08v1&gt;0e0r2
+4s440'0.08v1&gt;0e0r2
+8s880'0.08v1&gt;0e0r2
+12s440'0.08v1&gt;0e0r2
+</pre>
+
+</details>
+
+<details>
+<summary>PWM 08 · Pulse width</summary>
+
+<h3>08 · Pulse width</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[Pulse width · three shapes]
+# 1. Compare a half-width pulse with a narrow pulse at the same pitch and level.
+# 2. The final section sweeps the width without re-attacking the oscillator.
+# 3. w is a fraction 0–1 on q; 0 and 1 are silent after DC removal.
+;&lt;Half width&gt;
+q110w.5v2'4e0
+;&lt;Narrow&gt;
+q110w.2v2'4e0
+;&lt;Moving width&gt;
+q110w.1&gt;.9&gt;.1v2'8e0
+</pre>
+
+</details>
+
+<details>
+<summary>PWM 09 · PWM</summary>
+
+<h3>09 · PWM</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[PWM · periodic and formula control]
+# 1. A .2 Hz sine moves width around .5 with depth .49: .01 to .99.
+# 2. The second section writes the same modulation as an audio formula.
+# 3. Change only the rate or depth. The duty cycle is clamped to 0–1.
+;&lt;Periodic source&gt;
+q110w.5:s.2i.49v2'10e0
+;&lt;Formula source&gt;
+q110w.5:[=sin(tau*.2*$t)],.49v2'10e0
+</pre>
+
+</details>
+
+<details>
+<summary>PWM 10 · Resonant filter</summary>
+
+<h3>10 · Resonant filter</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[Resonant filter · compare Q]
+# 1. The cutoff stays at 1000 Hz; only resonance changes.
+# 2. The comma sets ordinary Q, not reciprocal Q and not decibels.
+# 3. Compare the sharper emphasis at the same input level.
+;&lt;Q 0.707&gt;
+q110w.35f1000,.707v1'4e0
+;&lt;Q 2&gt;
+q110w.35f1000,2v1'4e0
+;&lt;Q 10&gt;
+q110w.35f1000,10v1'4e0
+;&lt;Shared filter&gt;
+{q110w.35v1'4e0 q165w.35v1'4e0}f1000,4
+</pre>
+
+</details>
+
+<details>
+<summary>PWM 11 · Continuous controls</summary>
+
+<h3>11 · Continuous controls</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[Continuous controls · one phrase clock]
+# 1. The first section retriggers oscillator and LFOs on each four-second step.
+# 2. !sc merges the eligible second sequence into one twelve-second voice.
+# 3. Pitch still steps; pulse width and cutoff keep their continuous phase.
+# 4. Compare around seconds 4 and 8 within each section.
+;&lt;Retriggered&gt;
+!sa
+q[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0
+;&lt;Continuous&gt;
+!sc
+q[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0
+</pre>
+
+</details>
+
+<details>
+<summary>PWM 12 · Pulse-filter study</summary>
+
+<h3>12 · Pulse-filter study</h3><p>Library → Modulation. On a plain q oscillator, <code>w</code> is pulse width 0–1, default 0.5. Numeric paths and colon sources use the existing grammar. On sampled/vocoded voices w remains blend 0–9. Explicit filter Q follows the cutoff comma: <code>f1000,10</code>, <code>fh1000,2</code>, <code>fb1000,4</code>. Omitted Q preserves previous sounds.</p><p><code>!sc</code> keeps eligible pitch sequences in one oscillator and gives modulation paths the complete phrase duration. Articulated sequences restart their voices and LFOs. Rest/articulation cells, samples, chord voicing and per-cell effects may require separate events; inspect the emitted events rather than assuming every sequence merges. PWM uses corrected pulse edges and removes duty-dependent DC. New sections and global loops still begin new voices. Pulse width inside cloud grains is not supported.</p><pre>!t[Pulse-filter study]
+!sc
+# 1. Two continuous voices step every four seconds, separated by .5 Hz.
+# 2. Both share deterministic .2 Hz PWM and .14 Hz filter motion.
+# 3. In the perceptual f scale these centre/depth values give about 100–6000 Hz.
+# 4. The low-pass has Q 10. No comb or random initial phase is included.
+# This is an original native study of the synthesis relationships, not a bit-exact port.
+q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-.6
+q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p.6
+</pre>
 
 </details>
 <!-- SYNO_HELP_END -->

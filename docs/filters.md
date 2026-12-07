@@ -26,9 +26,13 @@ n2fh2>8'4                  a perceptual high-pass sweep
 a220fb1200,6               a narrow band-pass at 1.2 kHz, Q 6
 ```
 
-Band-pass takes an optional `,Q` after the centre (`fb<centre>,<Q>`), Q in
-0..36; the sequenceable and scalar forms both accept it on the scalar centre.
-High-pass and low-pass use a gentle Q (0.707).
+All three types take optional `,Q` after the cutoff: `f1000,10`, `fh1000,2`
+or `fb1200,6`. Q is greater than zero and at most 36; lists also accept a
+trailing Q. Written Q is the ordinary resonance factor, converted to the
+backend's low/high-pass representation. Without a comma the previous response
+is preserved. Q is scalar; cutoff remains sequenceable and modulable.
+See [pulse width, resonance and phrase clocks](pwm.md) and Library → Modulation
+→ 10 · Resonant filter.
 
 ## Vowel filter
 

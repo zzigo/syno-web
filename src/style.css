@@ -265,3 +265,7 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .busy-wheel{position:absolute;inset:3px;border-radius:50%;border:1.5px solid transparent;border-top-color:currentColor;border-right-color:color-mix(in srgb,currentColor 30%,transparent);opacity:.7;animation:busy-wheel .9s linear infinite;pointer-events:none}
 @keyframes busy-wheel{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.busy-wheel{animation-duration:2.4s}}
+
+/* Formula operations are distinct from user-defined names and raw signal inputs. */
+.syno-builtin{color:#8ee4df}
+.syno-math-operator{color:#8ee4df}

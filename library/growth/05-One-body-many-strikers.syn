@@ -1,0 +1,8 @@
+# ONE BODY, MANY STRIKERS — colonisation sends out pulse trains: a square at 20 Hz is a
+# train of steps, twenty strikes per second. The default Y → pitch route transposes each
+# train, so height in the organism becomes striking rate (20–80 per second). Every
+# train excites the same modal body (j[…]: three modes, ring 2.5 s). The resonator itself
+# does not grow: its modes stay where they are written, the colony only plays them.
+!t[One body, many strikers]
+!vc
+K243 (q20'1.5e0j[196 311:0.6 467:0.4:1.5],2.5,0.2v3)

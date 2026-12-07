@@ -4,7 +4,7 @@ export const libraryStudies = [
     "name": "01 · White belt · a piano of sound",
     "detail": "One letter sounds / pitch, volume, pan, onset / chance / echo / paths / colours / a melody",
     "file": "00-start/01-White-belt.syn",
-    "code": "# WHITE BELT · a piano of sound\n# syNo is played like an instrument. Put the cursor on a line and press\n# alt+enter (or ctrl+alt+enter): that line sounds. Select several lines to play\n# them together. cmd+enter plays the whole page, one section after another;\n# cmd+. stops. No setup, no imports, no instrument to declare: a letter sounds.\n!t[White belt · a piano of sound]\n;<the c4 of syNo>\n# One letter is a whole instrument: a sine at 440 Hz, average volume, one second.\ns\n;<a number is a pitch>\ns100\n;<letters are knobs>\n# v is volume (0–9), p is pan (−1 left … 1 right): 300 Hz, soft, left speaker.\ns300v.1p-1\n;<a number before is time>\n# The 1 in front delays it: the same sound, one second later.\n1s300v.1p-1\n;<chance>\n# ? draws a frequency, here at second 2. The draw is seeded: same score, same tone,\n# until you change the seed. Chance in syNo is written, not improvised.\n2s?\n;<an echo>\n# d is a delay: one repetition every second.\ns?d1\n;<a line in time>\n# > draws a path across the sound: the echo fades out.\ns?d1v1>0\n;<ping-pong>\n# Paths go anywhere: the echo shortens from 1 to 0.1 s while the sound\n# travels centre → right → centre.\ns?d1>.1p0>1>0\n;<five colours>\n# s sine, t triangle, a saw, q square, n2 pink noise. A space means together.\ns220 t220 a220 q220 n2\n;<duration and shape>\n# ' is duration. e0254 writes an envelope in four digits: attack, decay,\n# sustain, release.\ns220'4e0254\n;<glissando>\ns220>880'4\n;<filter and room>\n# f opens a filter from dark (0) to bright (9); r places it in a room.\na110f2>9'4r5\n;<a melody>\n# Brackets are a sequence; :n8 gives every cell an eighth note at 120 bpm.\ns[220 275 330 440 330 275]:n8\n",
+    "code": "# WHITE BELT · a piano of sound\n# syNo is played like an instrument. Put the cursor on a line and press\n# alt+enter (or ctrl+alt+enter): that line sounds. Select several lines to play\n# them together. cmd+enter plays the whole page, one section after another;\n# cmd+. stops. \n!t[White belt · a piano of sound]\n;<the c4 of syNo>\n# One letter is a whole instrument: a sine at 440 Hz, average volume, one second.\ns\n;<a number is a pitch>\ns100\n;<letters are knobs>\n# v is volume (0–9), p is pan (−1 left … 1 right): 300 Hz, soft, left speaker.\ns300v.1p-1\n;<a number before is time>\n# The 1 in front delays it: the same sound, one second later.\n1s300v.1p-1\n;<chance>\n# ? draws a frequency, here at second 2. The draw is seeded: same score, same tone,\n# until you change the seed. Chance in syNo is written, not improvised.\n2s?\n;<an echo>\n# d is a delay: one repetition every second.\ns?d1\n;<a line in time>\n# > draws a path across the sound: the echo fades out.\ns?d1v1>0\n;<ping-pong>\n# Paths go anywhere: the echo shortens from 1 to 0.1 s while the sound\n# travels centre → right → centre.\ns?d1>.1p0>1>0\n;<five colours>\n# s sine, t triangle, a saw, q square, n2 pink noise. A space means together.\ns220 t220 a220 q220 n2\n;<duration and shape>\n# ' is duration. e0254 writes an envelope in four digits: attack, decay,\n# sustain, release.\ns220'4e0254\n;<glissando>\ns220>880'4\n;<filter and room>\n# f opens a filter from dark (0) to bright (9); r places it in a room.\na110f2>9'4r5\n;<a melody>\n# Brackets are a sequence; :n8 gives every cell an eighth note at 120 bpm.\ns[220 275 330 440 330 275]:n8\n",
     "category": "Start here"
   },
   {
@@ -386,6 +386,34 @@ export const libraryStudies = [
     "category": "Chords / Macroharmony"
   },
   {
+    "name": "01 · The row",
+    "detail": "Schoenberg op. 25 / [pc …] pitch classes / P I R RI as suite, suite!, suite<, suite<! / P+6 / B-A-C-H",
+    "file": "rows/01-The-row.syn",
+    "code": "# (New to pitch classes? Library → Pieces → 1934 Anton Webern op. 24 → first steps.)\n# THE ROW — Schoenberg, Suite for piano op. 25 (1921–23): the first work in which every\n# movement comes from one ordered set of the twelve pitch classes.\n#\n# [pc …] writes pitch classes, Babbitt and Forte's integers: C = 0 … B = 11. Order positions count from 0. The clef sets the octave: pc is C4, pc5 C5.\n#\n#   order   0  1  2  3  4  5  6  7  8  9 10 11\n#   pc      4  5  7  1  6  3  8  2 11  0  9 10\n#   name    E  F  G  Db Gb Eb Ab D  B  C  A  Bb\n#\n# A row is defined once and played by name; while one of its notes sounds, the name\n# lights. After the name: ! inverts, < reverses, +n transposes by n semitones.\n!t[The row]\n!b96\nsuite = [pc 4 5 7 1 6 3 8 2 11 0 9 10]\n;<P · the row as written>\ns_[pc suite]:n8v3e1355r2\n;<I · every interval mirrored around E: E Eb Db G D F C Gb A Ab B Bb>\ns_[pc suite!]:n8v3e1355r2\n;<R · backwards: Bb A C B, B-A-C-H in German letters, then the rest>\ns_[pc suite<]:n8v3e1355r2\n;<RI · mirrored and backwards>\ns_[pc suite<!]:n8v3e1355r2\n;<P and P6 together · the tritone E–Bb>\n# P begins on E and ends on Bb; P6 begins on Bb and ends on E. The Suite uses a single\n# transposition, the tritone, so these two frame the whole work.\ns[pc suite]:n8v3e1355p-0.6r2\nt[pc5 suite+6]:n8v2e1355p0.6r2\n;<the signature alone>\ns_[pc5 10 9 0 11]:n4v3e1355r3\n",
+    "category": "Rows"
+  },
+  {
+    "name": "02 · One cell, four forms",
+    "detail": "Webern op. 24 / a row built from rows: tri, tri<!+7, tri<+6, tri!+1 / Klangfarben / aggregate",
+    "file": "rows/02-Webern-trichords.syn",
+    "code": "# ONE CELL, FOUR FORMS — Webern, Konzert op. 24 (1934). The row is derived: a three-note\n# cell (B Bb D: a minor second down, a major third up, set class 3-3 [0 1 4]) is followed\n# by its retrograde inversion, its retrograde and its inversion, each transposed so that\n# the four cells together hold all twelve pitch classes.\n#\n#   tri          11 10 2    B  Bb D\n#   tri<!+7      3 7 6      Eb G  F#\n#   tri<+6       8 4 5      Ab E  F\n#   tri!+1       0 1 9      C  C# A\n#\n# A row may be built from other rows: konzert below is that derivation written out.\n!t[One cell, four forms]\n!b84\ntri = [pc 11 10 2]\nkonzert = [pc tri tri<!+7 tri<+6 tri!+1]\n;<the cell>\ns_[pc5 tri]:n4v3e1355r2\n;<the derived row>\ns_[pc5 konzert]:n8v3e1355r2\n;<Klangfarbenmelodie · one timbre and one register per cell>\ns[pc5 tri ~ ~ ~ ~ ~ ~ ~ ~ ~]:n8v3e1355p-0.6r2\nt[pc4 ~ ~ ~ tri<!+7 ~ ~ ~ ~ ~ ~]:n8v3e1355p0.6r2\nk[pc3 ~ ~ ~ ~ ~ ~ tri<+6 ~ ~ ~],16,0.2,r:n8v4p-0.2\na[pc6 ~ ~ ~ ~ ~ ~ ~ ~ ~ tri!+1]:n8v2e1355f4p0.3r2\n;<the aggregate · the four cells sounding at once, one voice per cell>\ns[pc5 11 10 2]:n2v2r3\nt[pc4 3 7 6]:n2v2r3\nk[pc3 8 4 5],16,0.2,r:n2v3\na[pc6 0 1 9]:n2v1f4r3\n",
+    "category": "Rows"
+  },
+  {
+    "name": "03 · The palindrome",
+    "detail": "Webern op. 21 / R = P+6 heard in unison / P then R / canon by inversion",
+    "file": "rows/03-Palindrome.syn",
+    "code": "# THE PALINDROME — Webern, Symphonie op. 21 (1927–28). The second hexachord is the\n# first played backwards a tritone away, so the row read backwards is the row itself,\n# transposed by six semitones: R = P+6. Of the 48 forms of an ordinary row, this one has\n# only 24 distinct ones.\n#\n#   P      9 6 7 8 4 5 | 11 10 2 1 0 3     A F# G Ab E F | B Bb D C# C Eb\n#   R      3 0 1 2 10 11 | 5 4 8 7 6 9\n#   P+6    3 0 1 2 10 11 | 5 4 8 7 6 9     the same twelve notes\n!t[The palindrome]\n!b88\nsymphonie = [pc 9 6 7 8 4 5 11 10 2 1 0 3]\n;<P>\ns_[pc symphonie]:n8v3e1355r2\n;<R and P+6 at once · a unison: there is nothing to tell them apart>\ns[pc symphonie<]:n8v3e1355p-0.7r2\nt[pc symphonie+6]:n8v2e1355p0.7r2\n;<P then R · a mirror in time>\ns_[pc symphonie symphonie<]:n8v3e1355r2\n# the first movement is a double canon by inversion; here a single one\n;<canon by inversion · I enters three notes after P>\ns[pc5 symphonie]:n8v3e1355p-0.5r2\nt[pc4 ~ ~ ~ symphonie!]:n8v3e1355p0.5r2\n",
+    "category": "Rows"
+  },
+  {
+    "name": "04 · Triads inside the row",
+    "detail": "Berg, Violin Concerto / four triads on open strings / whole tones / the same row as tonal chords",
+    "file": "rows/04-Berg-triads.syn",
+    "code": "# TRIADS INSIDE THE ROW — Berg, Violin Concerto (1935). Twelve different pitch classes,\n# and yet they chain four triads on the violin's open strings, G D A E, and end with\n# B C# D# F, three whole-tone steps: the opening shape of Bach's chorale \"Es ist genug\".\n#\n#   order   0  1  2  3  4  5  6  7  8  9 10 11\n#   pc      7 10  2  6  9  0  4  8 11  1  3  5\n#           G minor  · D major · A minor · E major · whole tones\n#           0 1 2      2 3 4     4 5 6     6 7 8     8 9 10 11\n!t[Triads inside the row]\n!b72\nangel = [pc 7 10 2 6 9 0 4 8 11 1 3 5]\n;<P · the row as written>\nk_[pc3 angel],16,0.2,r:n8v4\n;<the four triads held · three voices, each triad shares a note with the next>\ns[pc3 7 2 9 4]:n2v2e1355r3\nt[pc3 10 6 0 8]:n2v2e1355r3\ns[pc4 2 9 4 11]:n2v2e1355r3\n;<three whole-tone steps · the chorale's opening shape>\nk_[pc4 11 1 3 5],16,0.2,r:n4v4\n;<the same row heard as tonal harmony: G minor, D, A minor, E>\ns[c gm d am e]v1r3\n",
+    "category": "Rows"
+  },
+  {
     "name": "PLAY · keyboard and touch",
     "detail": "Cmd E / Q-A pairs / eleven values from cursor / custom faders",
     "file": "PLAY-values.syn",
@@ -414,6 +442,83 @@ export const libraryStudies = [
     "file": "Named-sections.syn",
     "code": "# Three rooms / named sections, header title, Stocky score, F follow.\n# Play whole piece; Cmd/Ctrl+[ ] queues a section at the next loop.\n# While stopped, section navigation positions the cursor and selects the next Play scope.\n# Whole piece is available in the header section dropdown. F / Alt F follows time.\n!t[Three rooms]\n!vt\n!b120\n;intro\n(s220v1e0254'n4)4\n;chorus\n{(s[330 440 550 660]v2e0254:n8)2}p-1>1r3\n;<last room>\nt110v0>2>0'2e0\n",
     "category": "Synthesis"
+  },
+  {
+    "name": "01 · Time and plot",
+    "detail": "1. Define a sample-rate formula. $t is reader time in seconds.",
+    "file": "signals/01-Time-and-plot.syn",
+    "code": "!t[Signals 01 · a signal and its plot]\n# 1. Define a sample-rate formula. $t is reader time in seconds.\nwave=[=sin(tau*0.5*$t)]\n# 2. Inspect it. A plot name reads a formula; $name reads a waveform.\n!vplot[wave]\n# 3. Hear the same formula modulate volume around centre 3, depth 2.\ns220'8v3:[=wave],2e0\n# The plot observes its own reader. It never sends its output to the speakers.\n# Up to four traces, each with its own scale. Compare the numeric extrema.\n# Select 20 ms / 100 ms for waveforms or 1-8 s for slower processes.\n# !vplot replaces the FOLD view. Its rows share time, with independent scales.\n# F in the PLOT footer controls freezes drawing only. Use the FOLD pod or full FOLD view.\n# !vplot[$roll] reads raw samples; bare !vplot selects existing audio formulas.\n# Ordinary v[=...] is control-rate; v:[=...] is sample-rate audio modulation.\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "02 · Arithmetic and scaling",
+    "detail": "+ adds; - subtracts; * multiplies; / divides. Parentheses group operations.",
+    "file": "signals/02-Arithmetic-and-scaling.syn",
+    "code": "!t[Signals 02 · arithmetic and scaling]\n# + adds; - subtracts; * multiplies; / divides. Parentheses group operations.\nwave=[=sin(tau*0.5*$t)]\npositive=[=(wave+1)/2]\nscaled=[=positive*0.7]\ninverted=[=1-scaled]\n!vplot[wave positive scaled inverted]\n# Map -1..1 into 0..1, reduce its range, then invert it.\ns220'8v0:[=inverted],3e0\n# Here * is multiplication inside [=...]. Outside formulas it remains an argument.\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "03 · Products and powers",
+    "detail": "^ is exponentiation inside formulas; outside it remains exponential interpolation.",
+    "file": "signals/03-Products-and-powers.syn",
+    "code": "!t[Signals 03 · products and powers]\n# ^ is exponentiation inside formulas; outside it remains exponential interpolation.\nwave=[=sin(tau*0.4*$t)]\nother=[=cos(tau*1.5*$t)]\nproduct=[=wave*other]\npower=[=wave^2]\n!vplot[wave other product power]\n# A signed product makes ring modulation; a squared signal stays nonnegative.\ns220'8v0:[=product],3e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "04 · Math and limits",
+    "detail": "wave=[=sin(tau*0.5*$t)]",
+    "file": "signals/04-Math-and-limits.syn",
+    "code": "!t[Signals 04 · rectification and bounds]\nwave=[=sin(tau*0.5*$t)]\nrectified=[=abs(wave)]\niconic=[=|wave|] # The iconic alias produces exactly the same values.\nbounded=[=clip(2*rectified-0.5,0,1)]\nlimited=[=min(0.7,max(0.2,rectified))]\n!vplot[wave rectified iconic limited]\n# abs rectifies. min/max choose extrema. clip(value,low,high) bounds a value.\n# pi and tau are constants; tau = 2*pi. sin and cos take radians.\ns220'8v0:[=bounded],3e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "05 · Lag",
+    "detail": "drive=[=clip(8*sin(tau*0.7*$t),-1,1)]",
+    "file": "signals/05-Lag.syn",
+    "code": "!t[Signals 05 · smoothing]\ndrive=[=clip(8*sin(tau*0.7*$t),-1,1)]\nfast=[=lag(drive,0.02)]\nslow=[=lag(drive,0.2)]\n!vplot[drive fast slow]\n# lag(signal,seconds): one-pole smoothing; zero time bypasses it.\n# The e-folding time reaches about 63% of a step, not its final value.\ns220'8v3:[=slow],2e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "06 · Filters",
+    "detail": "Call one silent expression containing low and high components.",
+    "file": "signals/06-Filters.syn",
+    "code": "!t[Signals 06 · low and high frequency]\n# Call one silent expression containing low and high components.\nroll=(s110v0e0'8 s1760v0e0'8)\nlow=[=f($roll,300)]\nlowLong=[=lp($roll,300)]\nhigh=[=fh($roll,300)]\nhighLong=[=hp($roll,300)]\n!vplot[low lowLong high highLong]\n# $roll reads its raw post-envelope/pre-volume waveform, 128 samples late.\n# f/lp and fh/hp are identical one-pole filters with cutoff in literal Hz.\n# Each short/long pair should coincide. These aliases live inside formulas.\nroll s220'8v0:[=low],2e0\n# Select a 20 ms or 100 ms plot span to inspect individual oscillations.\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "07 · Amplitude follower",
+    "detail": "roll=(n1v0h4e0'8)",
+    "file": "signals/07-Amplitude-follower.syn",
+    "code": "!t[Signals 07 · amplitude following]\n# Four short grains per second produce actual gaps in the raw source.\nroll=(M4(n1'0.12eX)'8v0e0)\nenvelope=[=follow($roll,0.005,0.08)]\nslow=[=lag(envelope,0.12)]\n!vplot[$roll envelope slow]\n# follow(signal,attack,release) rectifies and follows amplitude.\n# Attack and release are independent e-folding times in seconds.\nroll s220'8v0:[=envelope],3e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "08 · Edges and decay",
+    "detail": "wave=[=sin(tau*0.8*$t)]",
+    "file": "signals/08-Edges-and-decay.syn",
+    "code": "!t[Signals 08 · crossings become releases]\nwave=[=sin(tau*0.8*$t)]\npulse=[=edge(wave,0.5,0)]\nrelease=[=e(pulse,0.08)]\nlongRelease=[=decay(pulse,0.08)]\n!vplot[wave pulse release longRelease]\n# edge(signal,high,low): fire at high; rearm at low. Keep low < high.\n# One sample per crossing. The plot preserves peaks when reducing the data.\n# e(trigger,seconds) = decay(trigger,seconds): reset to 1, then decay exponentially.\n# The two release rows coincide; score eX keeps its existing meaning.\ns220'8v0:[=release],3e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "09 · Sample and hold",
+    "detail": "wave=[=sin(tau*0.37*$t)]",
+    "file": "signals/09-Sample-and-hold.syn",
+    "code": "!t[Signals 09 · sample and hold]\nwave=[=sin(tau*0.37*$t)]\npulse=[=edge(sin(tau*2*$t),0.5,0)]\nstepped=[=hold(wave,pulse)]\n!vplot[wave pulse stepped]\n# hold(signal,trigger): capture on a positive edge, retain until the next.\n# The initial held value is zero. This works with any waveform, not only noise.\ns220'8v2p0:[=stepped],0.8e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "10 · Waiting time",
+    "detail": "Increasing phase speed produces progressively shorter waiting intervals.",
+    "file": "signals/10-Waiting-time.syn",
+    "code": "!t[Signals 10 · elapsed time and intervals]\n# Increasing phase speed produces progressively shorter waiting intervals.\npulse=[=edge(sin(tau*(0.2*$t+0.05*$t^2)),0.5,0)]\nelapsed=[=since(pulse)]\nintervals=[=interval(pulse)]\nenergy=[=clip(intervals,0.1,1)]\n!vplot[pulse elapsed intervals energy]\n# since: seconds since the last trigger, zero before the first.\n# interval: completed interval, held until the next trigger; zero until the second.\ns220'8v0:[=decay(pulse,0.06)*energy],3e0\n",
+    "category": "Signals & arithmetic"
+  },
+  {
+    "name": "11 · Coupled pressure",
+    "detail": "roll=(n1v0e0'8)",
+    "file": "signals/11-Coupled-pressure.syn",
+    "code": "!t[Signals 11 · one process, several consequences]\nroll=(n1v0e0'8)\npressure=[=lp($roll,8)]\nslip=[=edge(pressure,0.015,-0.015)]\nrelease=[=decay(slip,0.004)]\nenergy=[=clip(5*interval(slip),0.15,1)]\n!vplot[pressure slip release energy]\n# Condition one raw process, detect crossings, remember waiting time, excite a body.\nroll {n1'8v0:[=release*energy],4e0}j[127 286:0.65:0.15 493:0.4:0.1],0.2,0.05\n# Names reuse recipes. Each destination and each plot trace owns its state.\n",
+    "category": "Signals & arithmetic"
   },
   {
     "name": "01 · Tremolo to timbre",
@@ -465,6 +570,51 @@ export const libraryStudies = [
     "category": "Modulation"
   },
   {
+    "name": "08 · Pulse width",
+    "detail": "Half pulse / narrow pulse / continuous width sweep",
+    "file": "modulation/08-Pulse-width.syn",
+    "code": "!t[Pulse width · three shapes]\n# 1. Compare a half-width pulse with a narrow pulse at the same pitch and level.\n# 2. The final section sweeps the width without re-attacking the oscillator.\n# 3. w is a fraction 0–1 on q; 0 and 1 are silent after DC removal.\n;<Half width>\nq110w.5v2'4e0\n;<Narrow>\nq110w.2v2'4e0\n;<Moving width>\nq110w.1>.9>.1v2'8e0\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "09 · PWM",
+    "detail": "Periodic and formula sources / depth / duty cycle",
+    "file": "modulation/09-PWM.syn",
+    "code": "!t[PWM · periodic and formula control]\n# 1. A .2 Hz sine moves width around .5 with depth .49: .01 to .99.\n# 2. The second section writes the same modulation as an audio formula.\n# 3. Change only the rate or depth. The duty cycle is clamped to 0–1.\n;<Periodic source>\nq110w.5:s.2i.49v2'10e0\n;<Formula source>\nq110w.5:[=sin(tau*.2*$t)],.49v2'10e0\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Resonant filter",
+    "detail": "Explicit Q / fixed cutoff / shared bus",
+    "file": "modulation/10-Resonant-filter.syn",
+    "code": "!t[Resonant filter · compare Q]\n# 1. The cutoff stays at 1000 Hz; only resonance changes.\n# 2. The comma sets ordinary Q, not reciprocal Q and not decibels.\n# 3. Compare the sharper emphasis at the same input level.\n;<Q 0.707>\nq110w.35f1000,.707v1'4e0\n;<Q 2>\nq110w.35f1000,2v1'4e0\n;<Q 10>\nq110w.35f1000,10v1'4e0\n;<Shared filter>\n{q110w.35v1'4e0 q165w.35v1'4e0}f1000,4\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Continuous controls",
+    "detail": "Retriggered versus one phrase clock / !sc / phase continuity",
+    "file": "modulation/11-Continuous-controls.syn",
+    "code": "!t[Continuous controls · one phrase clock]\n# 1. The first section retriggers oscillator and LFOs on each four-second step.\n# 2. !sc merges the eligible second sequence into one twelve-second voice.\n# 3. Pitch still steps; pulse width and cutoff keep their continuous phase.\n# 4. Compare around seconds 4 and 8 within each section.\n;<Retriggered>\n!sa\nq[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0\n;<Continuous>\n!sc\nq[48 54 64]w.5:s.2i.49f1000,4:s.14i500:4v2e0\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Pulse-filter study",
+    "detail": "Two detuned voices / PWM / resonant exponential cutoff motion",
+    "file": "modulation/12-Pulse-filter-study.syn",
+    "code": "!t[Pulse-filter study]\n!sc\n# 1. Two continuous voices step every four seconds, separated by .5 Hz.\n# 2. Both share deterministic .2 Hz PWM and .14 Hz filter motion.\n# 3. In the perceptual f scale these centre/depth values give about 100–6000 Hz.\n# 4. The low-pass has Q 10. No comb or random initial phase is included.\n# This is an original native study of the synthesis relationships, not a bit-exact port.\nq[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-.6\nq[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p.6\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "01 · The Gabor grain",
     "detail": "'o20 periods / the pitch threshold / windows eG eH eX eR",
     "file": "microsound/01-Gabor-grain.syn",
@@ -475,7 +625,7 @@ export const libraryStudies = [
     "name": "02 · Clouds",
     "detail": "M40 synchronous / M?40 asynchronous / density 5→400 / band / suffix shaping",
     "file": "microsound/02-Clouds.syn",
-    "code": "# CLOUDS — M<grains per second>(<one grain>).\n# The body inside the parentheses describes one grain; every grain redraws its ?\n# values. M40 spaces grains evenly (synchronous); M?40 spaces them at random\n# (asynchronous, the same mean density). What follows ) shapes the whole cloud:\n# duration, volume, filter, room, pan, and the : modulation of any of them.\n!t[Clouds]\n;<synchronous>\nM40(s?[300:3000]'o20eG)'4v3\n;<asynchronous>\nM?40(s?[300:3000]'o20eG)'4v3\n;<from rhythm to texture>\n# density sweeps from 5 to 400 grains per second in ten seconds\nM?5^400'10(s?[400:2400]'o12eG)v2r2\n;<a narrow band>\nM?200(s?[950:1050]'o30eH)'5v2\n;<a dark cloud that brightens>\nM?120(a?[80:400]'0.04eX)'8v3f1>8r3\n;<orbiting>\nM?80(t?[600:1800]'o16eG)'8v3p:t0.25r4\n;<tendency mask>\n# A bound may travel: ?[300:3000>100] moves the upper bound from 3000 to 100 Hz\n# across the cloud, so the band closes onto 100–300 Hz (Penv masks, ch. 16).\nM40(s?[300:3000>100]'o20eG)'6v0>3r2p?>?\n;<a band that rises and widens>\n# both bounds move, and so does the grain length: short and low, then long and high\nM?100(s?[200>2000:400>4000]'?[0.01>0.1:0.02>0.2]eGp?[-1>1:-0.8>1])'8v3r3\n",
+    "code": "# CLOUDS — M<grains per second>(<one grain>).\n# The body inside the parentheses describes one grain; every grain redraws its ?\n# values. M40 spaces grains evenly (synchronous); M?40 spaces them at random\n# (asynchronous, the same mean density). What follows ) shapes the whole cloud:\n# duration, volume, filter, room, pan, and the : modulation of any of them.\n!t[Clouds]\n;<synchronous>\nM40(s?[300:3000]'o20eG)'4v3\n;<asynchronous>\nM?40(s?[300:3000]'o20eG)'4v3\n;<from rhythm to texture>\n# density sweeps from 5 to 400 grains per second in ten seconds\nM?5^400'10(s?[400:2400]'o12eG)v2r2\n;<a narrow band>\nM?200(s?[950:1050]'o30eH)'5v2\n;<a dark cloud that brightens>\nM?120(a?[80:400]'0.04eX)'8v3f1>8r3\n;<orbiting>\nM?80(t?[600:1800]'o16eG)'8v3p:t0.25r4\n;<tendency mask>\n# A bound may travel: ?[300:3000>100] moves the upper bound from 3000 to 100 Hz\n# across the cloud, so the band closes onto 100–300 Hz (Penv masks, ch. 16).\nM40(s?[300:3000>100]'o20eG)'6v0>3r2p?>?\n;<a band that rises and widens>\n# both bounds move, and so does the grain length: short and low, then long and high\nM?100(s?[200>2000:400>4000]'?[0.01>0.1:0.02>0.2]eGp?[-1>1:-0.8>1])'8v3r3\n;<an impulse train that accelerates>\n# { Impulse.ar(XLine.kr(12, 48, 6)) * 0.1 ! 2 }.play — a grain of one sample is an\n# impulse (q20'0.00002e0: a square at phase 0, flat window); M12^48'6 is the XLine.\nM12^48'6(q20'0.00002e0)v5.6\n",
     "category": "Microsound"
   },
   {
@@ -498,6 +648,62 @@ export const libraryStudies = [
     "file": "microsound/05-Grain-matter.syn",
     "code": "# GRAIN MATTER — FM grains, noise grains, and clouds moved by other signals.\n# The grain body takes one FM modulator; noise grains are n1 white, n2 pink, n3 brown.\n!t[Grain matter]\n;<FM grains>\nM?30(s?[200:800]:s110i4'0.12eH)'6v3r3\n;<rain>\nM?300(n1'0.006eX)'6v2f6r4\n;<sand>\nM?900(n2'0.002eG)'6v2f4>9\n;<a breathing cloud>\n# the cloud's volume trembles at 0.5 Hz and its filter jumps on a held clock\nM?150(t?[300:1500]'o10eG)'10v3:s0.5i2f5:n1:q3i2r3\n;<a cloud reading a voice>\n# a slow bass voice opens and closes the cloud's filter\nbass=(a55v2'10e0) bass M?200(s?[600:3000]'o8eG)'10v2f4:bass,3r3\n",
     "category": "Microsound"
+  },
+  {
+    "name": "01 · Struck modes",
+    "detail": "j[220 607 1189],4 / a bar / a bell / ring times / dry and wet",
+    "file": "resonators/01-Struck-modes.syn",
+    "code": "# STRUCK MODES — j[…] is a bank of resonant modes; whatever enters makes them ring.\n# j[220 607 1189],4: three modes in Hz, each falling 60 dB in 4 s (Klank and Ringz,\n# The SuperCollider Book, figs. 1.18, 1.25). A mode can carry its own level and ring:\n# freq:amp:ring. A 3 ms click (n1'0.003) is the classic exciter.\n!t[Struck modes]\n;<three modes>\nn1'0.003v4j[220 607 1189],4\n;<a bar>\n# free-bar ratios 1 : 2.756 : 5.404 : 8.933 on 330 Hz, upper modes shorter\nn1'0.003v4j[330 909:0.6:2 1783:0.4:1 2948:0.25:0.6],3\n;<a bell>\n# minor-third bell: hum, prime, tierce, quint, nominal\nn1'0.004v4j[220:0.6:6 440:1:4 528:0.7:3 660:0.5:2.5 880:0.8:2],6\n;<four strikes, shorter and shorter rings>\nn1'0.003v4j[262 524 785],4 1n1'0.003v4j[262 524 785],1 2n1'0.003v4j[262 524 785],0.3 3n1'0.003v4j[262 524 785],0.08\n;<dry and wet>\n# a third number keeps part of the exciter: here half the noise burst stays audible\nn1'0.2v3j[523 1046 1567],2,0.5\n",
+    "category": "Resonators"
+  },
+  {
+    "name": "02 · Exciters",
+    "detail": "click / breath / pulse train / rain cloud / sweep / held noise",
+    "file": "resonators/02-Exciters.syn",
+    "code": "# EXCITERS — one resonator, many ways to set it going.\n# The envelope gates the exciter; the resonator keeps ringing after the gate closes.\n!t[Exciters]\n;<a click>\nn1'0.003v4j[196 523 1046 1661],5\n;<a breath>\n# a long noise is a bowed or blown body: the modes sustain\nn2'3v3e1454j[196 523 1046 1661],5\n;<a pulse train>\n# impulses from the z voice: the modes are struck four times per second\nz[4]'4v0.4j[196 523 1046 1661],1\n;<rain>\n# a microsound cloud of 2 ms clicks drums on the modes\nM?40(n1'0.002eX)'5v3j[196 523 1046 1661],2\n;<a sweep>\n# a sine sliding through the bank lights each mode as it passes\ns100^3000'6v2j[196 523 1046 1661],1,0.1\n;<held noise>\n# noise renewed on a 6 Hz clock: rhythmic strikes of different strength\nn1'5v2:n1:q6i2j[196 523 1046 1661],0.6\n",
+    "category": "Resonators"
+  },
+  {
+    "name": "03 · Tuned resonators",
+    "detail": "j[n1 3 5] in Dorian and Bohlen–Pierce / chords of resonance / drums through j on a bus",
+    "file": "resonators/03-Tuned-resonators.syn",
+    "code": "# TUNED RESONATORS — modes as scale degrees, and resonators on a bus.\n# After n the modes are degrees of the tuning in force (u, o), as in a melody.\n!t[Tuned resonators]\n;<a Dorian body>\nuDOR o110 n1'0.003v4j[n1 3 5 8 10],4\n;<a Bohlen-Pierce body>\nuBPJ o110 n1'0.003v4j[n1 3 5 7 9],4\n;<chords of resonance>\n# four bodies struck in turn: each strike is a chord that rings\nuMAJ o130.81 n1'0.003v4j[n1 3 5],3 1n1'0.003v4j[n4 6 8],3 2n1'0.003v4j[n5 7 9],3 3n1'0.003v4j[n1 3 5 8],5\n;<drums through a resonator>\n# j on a {…} bus: the kit rings at 220 and 330 Hz; 0.4 keeps the dry drums\n{s[bd . . bd . . bd . hh hh hh hh . . sd .]:n16}j[220 330 440],1.5,0.4v5\n;<a body that changes every loop>\n# ? draws a mode: 220 Hz stays, the second mode is redrawn each loop (turn Loop on)\n{s[bd . . bd . . sd .]:n16}j[220 ?],1.5,0.4v5\n",
+    "category": "Resonators"
+  },
+  {
+    "name": "04 · Combs",
+    "detail": "jc[110] plucked string / strings in a scale / bowed / tuned kit / a cloud of plucks",
+    "file": "resonators/04-Combs.syn",
+    "code": "# COMBS — jc[…]: each mode is a delay of one period that feeds back on itself,\n# a string in the Karplus–Strong sense: the pitch is the length of the delay.\n# High partials die first. Combs of 110 and 165 Hz meet on a 55 Hz fundamental.\n!t[Combs]\n;<a plucked string>\nn1'0.01v4jc[110],3\n;<three strings, one strike>\nn1'0.01v4jc[110 165 220],4\n;<strings in a scale>\nuDOR o110 n1'0.008v4jc[n1],2 0.5n1'0.008v4jc[n3],2 1n1'0.008v4jc[n5],2 1.5n1'0.008v4jc[n8],3\n;<bowed string>\n# a long, soft noise keeps the comb sounding: a bowed or blown pitch\nn2'4v2e1454jc[82.5],3\n;<a tuned kit>\n{s[bd . . bd . . bd . hh hh hh hh . . sd .]:n16}jc[55 82.5],1,0.5v5\n;<a cloud of plucks>\nM?12(n1'0.008eX)'6v3jc[110 146.8 220],2\n",
+    "category": "Resonators"
+  },
+  {
+    "name": "01 · The genome",
+    "detail": "W(s220) restored / ×3 same pitch / /2 / :q point mutation / < retrograde, ! inversion",
+    "file": "wavesets/01-The-genome.syn",
+    "code": "# THE GENOME — W(…) renders a sound, cuts it into wavesets and plays it back mutated.\n# A waveset runs from one zero crossing to the third: on a sine, one period; on a\n# noise or a voice, a fragment whose length and shape keep changing (de Campo,\n# The SuperCollider Book, ch. 16, p. 491). The waveset is the gene: smaller than a\n# note, larger than a sample. With no mutation the source comes back intact.\n!t[The genome]\n;<the source restored>\nW(s220'1e0)v4\n;<tandem duplication: three times longer, same pitch>\n# repeating each waveset stretches time without transposing (Wishart's \"pitch beads\")\nW(s220'1e0)3v4\n;<bottleneck>\n# keep one gene in two: half as long\nW(t110'2e0)/2v4\n;<point mutation>\n# every waveset becomes a square with the same length and peak: the rhythm of the\n# zero crossings survives, the shape is replaced\nW(a110'2e0):qv3\n;<inversions>\n# < reverses each gene in time (retrograde); ! flips its polarity (inversion, as in\n# m1.n!); together, W<!, a retrograde inversion of every gene\nW<!(t110'2e0)v4\n",
+    "category": "Wavesets"
+  },
+  {
+    "name": "02 · Wishart on glass",
+    "detail": "table 16.1 on the Imago clink: stretching, omission, shuffle, harmonics, averaging, substitution",
+    "file": "wavesets/02-Wishart-on-glass.syn",
+    "code": "# WISHART ON GLASS — the transformations of table 16.1 (p. 493) on the 0.089 s clink of\n# Imago (Wishart, 2002). Each line keeps the clink as its genome; only the mutation changes.\n!t[Wishart on glass]\n@v = /samples\n;<waveset stretching>\n# each waveset repeated 8 times: the clink becomes a chain of tiny pitched beads\nW(s[@v glass:0]'0.1)8v4r2\n;<omission>\n# genes of 4 wavesets, 6 in 10 deleted\nW006(s[@v glass:0]'0.1)8~?6v4r2\n;<shuffle>\n# neighbouring genes of 3 trade places\nW002?(s[@v glass:0]'0.1)6v4r2\n;<harmonic distortion>\n# copies at 2× and 3× layered inside every waveset: an octave and a twelfth of grain\nW(s[@v glass:0]'0.1)6[1 2 3]v4r2\n;<averaging>\n# every waveset converges on the mean of its gene of 12: the clink loses its edges\nW006(s[@v glass:0]'0.1)8%80v4r2\n;<substitution>\n# the crossings of the glass, refilled with sine: a ghost of the clink, pitched\nW(s[@v glass:0]'0.1)8:sv4r2\n;<brassage, after the GRM>\n# Jonty Harrison built …et ainsi de suite… (1992) from wine glasses with two GRM\n# operations: ETIR stretched a sound in the time domain; BRAGE cut it into fragments and\n# remounted a section at random (stuttering: cut, repeat, reorder); BRAGGE was a second\n# tool of the same brassage family, whose difference is not publicly documented.\n# Here the same gesture happens at the scale of the waveset: repeat (ETIR's stretch,\n# without transposing), shuffle neighbours and delete some (BRAGE's random montage).\n# Unlike BRAGE, nothing is crossfaded: wavesets join at zero crossings, so the seams are\n# clean but the fragments are tiny; for fragments of tens of milliseconds, scrub the\n# sample with random positions (Library → Advanced → Scrub · glides and chance, flock).\nW003?(s[@v glass:0]'0.1)4~?2v4r2\n\n",
+    "category": "Wavesets"
+  },
+  {
+    "name": "03 · Lineage",
+    "detail": "W<N><U><D>: generations per loop, mutation, gene size",
+    "file": "wavesets/03-Lineage.syn",
+    "code": "# LINEAGE — W<N><U><D>: N generations, U mutation, D gene size.\n# On each loop the previous output becomes the next genome, up to N generations:\n# Lucier's \"I am sitting in a room\", in the waveset domain. U/10 is the chance that a\n# gene suffers one extra mutation, drawn from the same set; D picks 1 2 3 4 5 8 12 16 24 32\n# wavesets per gene. Turn Loop on and listen to the lineage grow. The seed makes it repeatable.\n!t[Lineage]\n@v = /samples\n;<nine generations of a frozen clink>\n# the genome: the clink frozen to 2 s (Paulstretch). Each generation shuffles genes of 8,\n# pulls them 30% toward their mean, and mutates 5 in 10 of them; the length stays 2 s\n!stretch=paul\nW955?(s[@v glass:0[0~p40'2]]'2)%30v4r2\n;<a sine that degrades>\n# omission and mutation only: the length stays, the material erodes generation by generation\nW953(s220'2e0)~?1v3\n",
+    "category": "Wavesets"
+  },
+  {
+    "name": "04 · Voice genomes",
+    "detail": "W(name): a drum pattern, a chord, a melody as genomes",
+    "file": "wavesets/04-Voice-genomes.syn",
+    "code": "# VOICE GENOMES — W(name) renders a named voice of the score and takes it as genome.\n# The instrument feeds on its own sound.\n!t[Voice genomes]\n!b120\n;<a drum pattern, stretched by its wavesets>\nkit=(s[bd . . bd . . sd . hh hh hh hh . . sd .]:n16)\nW(kit)3v4\n;<a chord whose wavesets are shuffled>\npad=(s[cm7]'2v3e0)\nW004?(pad)v4r3\n;<a melody reversed gene by gene>\nline=(uDOR o220 t[n 1 3 5 8 7 5 3 1]:n8v3)\nW<004(line)v4r2\n",
+    "category": "Wavesets"
   },
   {
     "name": "PM 01 · pulses and carrier",
@@ -750,21 +956,176 @@ export const libraryStudies = [
     "detail": "A whole motif inside each maternal/daughter capsule · N/U/D",
     "file": "A-capsule-motif.syn",
     "code": "# A · detached inheritance. N=24, U=3/9, D=0.1+4*2.9/9.\n# One capsule carries the WHOLE two-event motif, including its timing ratios.\n# Try A504 (no environmental stress), A534, then A539 (spore dispersal).\n!t[Detached inheritance]\n!vc\nA534(\ns165:s41.25i1.2>3'0.24v0>0.7>0'0.24e0f5>7'0.24r2\n0.28t220:s55i2>0.5'0.36v0>0.45>0'0.36e0f6>4'0.36r3\n)\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "A234 · first compact growth",
     "detail": "Three digits = N/U/D · exact equivalences in comments",
     "file": "A234-starter.syn",
     "code": "# A234 = 4 generations / mutation 3/9 / spread 0.1 + 4*2.9/9.\n# Change one digit at a time: A234 -> A334 -> A344 -> A345.\n# For exact controls: A N4 U0.3333333333 D1.3888888889.\nuJMA o110\nA234\ns165v0.8e0254'0.32r2\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Advanced 01 · Cloud organism",
+    "detail": "G + M: every node a grain cloud / @fdr filter, delay, reverb by place",
+    "file": "growth/01-Cloud-organism.syn",
+    "code": "# CLOUD ORGANISM — every node of a phyllotaxis is a grain cloud.\n# Growth places the clouds; the map @fdr turns each node's place into a sound:\n# X → filter, Y → delay, Z → reverb. Near the base the clouds are dark and dry, at the\n# apex bright and far. The grains themselves are drawn inside each cloud, so no two\n# clouds are the same even with the same written body.\n# What does not grow yet: Y → pitch is inert inside a cloud, because the grain body\n# owns its frequency (the cube labels that route grain body). Use @m, @w or a formula\n# to vary the grains themselves.\n!t[Cloud organism]\n!vc\nG244@fdr (M?40(s?[300:3000]'o20eG)'1.2v2e0)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 02 · Murmuration of clouds",
+    "detail": "Boids with speed: each bird a cloud, @pof trajectories during the grains",
+    "file": "growth/02-Murmuration-of-clouds.syn",
+    "code": "# MURMURATION OF CLOUDS — Reynolds' flock, where every bird is a cloud of grains.\n# The fifth Boids digit (speed) makes each agent travel during its sound, so the map\n# @pof becomes a trajectory: pan and filter follow the bird while its grains fall.\n# Separation, alignment and cohesion shape the flock; the cloud keeps its own density.\n!t[Murmuration of clouds]\n!vc\n;<loose · strong separation>\nB95346@pof (M?60(s?[600:4000]'o12eH)'1.5v2e0)\n;<tight · strong cohesion, glissons>\nB90196@pof (M?40(s?[200:2000]>?[200:2000]'0.08eH)'1.5v2e0)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 03 · Clonal genomes",
+    "detail": "A + W: one glass genome, a population of mutated clones, one per node",
+    "file": "growth/03-Clonal-genomes.syn",
+    "code": "# CLONAL GENOMES — apomixis reproduces without fertilisation: every offspring is a copy\n# of the mother, changed only by mutation. Here the mother is one clink of glass cut into\n# wavesets; each node of the A organism plays its own copy, and the mutation digit of W\n# (U = 5: half the genes may mutate) draws a different mutation for every node, seeded by\n# the node. One genome, a population of variants.\n@v = /samples\n!t[Clonal genomes]\n!vc\nA543@pvf (W054(s[@v glass:0]'0.1)4'0.6v3)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 04 · Stolon lineage",
+    "detail": "S + W generations: runners in space, a lineage per loop in time",
+    "file": "growth/04-Stolon-lineage.syn",
+    "code": "# STOLON LINEAGE — a stolon is a runner: the plant spreads by horizontal shoots, each a\n# clone that roots further away. With Loop on, W's first digit makes the genome evolve\n# one generation per loop (each loop mutates the previous output), so the colony of\n# runners carries a lineage in time while S spreads it in space.\n@v = /samples\n!t[Stolon lineage]\n!vc\nS442@pvr (W933?(s[@v glass:0[0~p40'1]]'1)2~?2v3)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 05 · One body, many strikers",
+    "detail": "K + j: pulse trains whose rate grows, one modal body",
+    "file": "growth/05-One-body-many-strikers.syn",
+    "code": "# ONE BODY, MANY STRIKERS — colonisation sends out pulse trains: a square at 20 Hz is a\n# train of steps, twenty strikes per second. The default Y → pitch route transposes each\n# train, so height in the organism becomes striking rate (20–80 per second). Every\n# train excites the same modal body (j[…]: three modes, ring 2.5 s). The resonator itself\n# does not grow: its modes stay where they are written, the colony only plays them.\n!t[One body, many strikers]\n!vc\nK243 (q20'1.5e0j[196 311:0.6 467:0.4:1.5],2.5,0.2v3)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 06 · Resonant canopy",
+    "detail": "{G …}j[?…]: the whole organism inside a body whose modes change each loop",
+    "file": "growth/06-Resonant-canopy.syn",
+    "code": "# RESONANT CANOPY — the whole organism sounds inside one body. Growth makes short noise\n# bursts; the bus {…} gathers them and a modal resonator with random modes colours all of\n# them at once, like a forest heard through a hollow trunk. With Loop on, the modes are\n# drawn again each loop: the canopy keeps growing, the trunk keeps changing.\n!t[Resonant canopy]\n!vc\n{G454@pov (n1'0.1e0v3)}j[?[150:400] ?[400:900] ?[900:2200]],3,0.4\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 07 · Morphogenetic tremolo",
+    "detail": "L $depth → audio-rate tremolo, $y → pitch, $len → gate",
+    "file": "growth/07-Morphogenetic-tremolo.syn",
+    "code": "# MORPHOGENETIC TREMOLO — an L-system passes its geometry into the sound. Each segment\n# calls trem with three values read from its own body: depth in the tree sets the\n# tremolo rate (slow trunk, fast twigs), height sets the pitch, segment length the gate.\n# Inside trem, v:s* is audio-rate modulation of the volume (see Help → Modulation).\n!t[Morphogenetic tremolo]\n!vl\ntrem=s*v3:s*'*e0254\nL322:F F>F[+F]F[-F]F @F=trem$y[110:660],$depth[1:24],$len[0.2:0.9]\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 08 · Twelve-tone phyllotaxis",
+    "detail": "G + [pc] + u12: every node the op. 24 row at its own transposition",
+    "file": "growth/08-Twelve-tone-phyllotaxis.syn",
+    "code": "# TWELVE-TONE PHYLLOTAXIS — Webern's row of op. 24 grown as a plant. Growth transposes\n# every node continuously (Y → pitch), and u12 snaps the result to twelve-tone equal\n# temperament, so each node plays the row at some transposition: the organism becomes\n# a field of row forms Tn. The pitch classes keep their order; only the level moves.\n# (Pitch classes: Library → Pieces → 1934 Anton Webern op. 24 → first steps.)\n!t[Twelve-tone phyllotaxis]\nu12\ntri = [pc 11 10 2]\nkonzert = [pc tri tri<!+7 tri<+6 tri!+1]\n!vc\nG233 (s[pc3 konzert]:n8v2e1355r2)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 09 · Apical brassage",
+    "detail": "H + scrub: random slices of glass per node, a brassage over the organism",
+    "file": "growth/09-Apical-brassage.syn",
+    "code": "# APICAL BRASSAGE — apical dominance: the main shoot grows, side shoots are held back.\n# Each node plays a slice of the same clink of glass, at a random position, length and\n# speed, drawn for that node: a brassage in the GRM sense (BRAGE: fragment, remount at\n# random), spread over the organism. The map @pfd sends X to pan, Y to filter and Z to\n# delay, so the slices near the apex sound brighter and further away.\n@v = /samples\n!t[Apical brassage]\n!vc\nH443@pfd (s[@v glass:0[?[0.2:0.6]:?[0.5:1.5]'?[0.08:0.3]]]'0.3v3e0)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 10 · Microsound ecosystem",
+    "detail": "forest of four species: clouds, resonant moss, glass clones, a row",
+    "file": "growth/10-Microsound-ecosystem.syn",
+    "code": "# MICROSOUND ECOSYSTEM — a forest: four species, each with its own growth law and its\n# own technology, started together on one line (Library → Growth → Forest).\n#   grass   phyllotaxis of grain clouds\n#   moss    colonisation of noise bursts inside a modal body\n#   lichen  apomixis of mutated glass genomes\n#   fern    stolons of a twelve-tone row\n@v = /samples\n!t[Microsound ecosystem]\n!vc\ntri = [pc 11 10 2]\nkonzert = [pc tri tri<!+7 tri<+6 tri!+1]\ngrass=(G N12 U0.08 D0.9 @fdr M?30(s?[800:5000]'o16eG)'1v1e0)\nmoss=(K N12 U0.12 D1.1 q20'1e0j[130 207:0.5 329:0.3],2,0.2v2)\nlichen=(A N8 U0.2 D1 @pvf W054(s[@v glass:0]'0.1)3'0.4v2)\nfern=(S N8 U0.08 D0.9 s[pc4 konzert]:n16v1e1355r3)\ngrass moss lichen fern\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 11 · The hand turns",
+    "detail": "@pvf>mjr,0.45,0.2: one organism turns from pan, intensity and filter toward density, resonator and reverb",
+    "file": "growth/11-The-hand-turns.syn",
+    "code": "# THE HAND TURNS — one organism changes which parameters it grows into.\n# @pvf>mjr routes X, Y and Z to pan, intensity and filter at the base, and\n# crossfades toward density, resonator stretch and reverb at the apex: the trunk\n# moves in space and brightness, the branches thicken and ring. The written\n# fraction sets where the turn happens (0.45 of the birth span), and the last\n# number is the half-width of the crossfade.\n# Each node is a grain cloud inside a modal body; the grains draw their own pitch.\n!t[The hand turns]\n!vc\nG344@pvf>mjr,0.45,0.2 (M?40(s?[220:660]'o14eG)j[180 420 900],0.6'2.4v2e0)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 12 · Body axes",
+    "detail": "m cloud density, w grain size, j resonator stretch; t symmetric transposition",
+    "file": "growth/12-Body-axes.syn",
+    "code": "# BODY AXES — the three new microsound routes, one joint each:\n# m cloud density, w grain size, j resonator stretch. Growth no longer places\n# only pan, pitch and intensity: X thickens the cloud, Y lengthens the grain,\n# Z opens the modal body. The second section grows pitch with t, the symmetric\n# transposition that can descend, unlike the default o route.\n!t[Body axes]\n!vc\n;<cloud body>\nG344@mwj (M?30(s?[200:800]eG)j[180 420 900],0.6'2v2e0)\n;<pitch field>\nG233@tpf (s110'0.35)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 13 · A field of clouds",
+    "detail": "grain body reads its node: $x grain length, $z grain level, one cloud per node",
+    "file": "growth/13-A-field-of-clouds.syn",
+    "code": "# A FIELD OF CLOUDS — growth places one cloud per node, and each cloud's grain now\n# reads its own node: $z sets the grain level, $x the grain length, $y could set its\n# pitch. The field is heterogeneous without writing a different body per node, which\n# is what the old wall prevented (a grain body could not see the node).\n!t[A field of clouds]\n!vc\nG344@___ (M?40(s?[300:3000]v[=clip(.25+.35*$z,.1,.8)]'[=clip(.008+.025*$x,.004,.05)]eG)'1.6v1.6e0r1.5)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 14 · Genealogy",
+    "detail": "$gen climbs two octaves, $born shortens the gate, $energy from tropism, $kin from apomixis",
+    "file": "growth/14-Genealogy.syn",
+    "code": "# GENEALOGY — $gen, $born and $energy are readable inside a growth.\n# The lineage climbs two octaves with its depth, shortens its gate as it is born\n# later, and turns tropism's energy (how close a tip is to the light) into intensity.\n# The second section lets apomixis expose its lineage sectors as $kin.\n!t[Genealogy]\n!vc\n;<lineage>\nR444@___ (s[=110*2^(2*$gen)]v[=clip(.3+2.5*$energy,.2,3)]'[=clip(.9-.5*$born,.35,.9)]e1354r2)\n;<colonies>\nA584@___ (s[=110*2^($kin+.5)]v[=clip(.6+.8*$energy,.3,2.4)]'0.3e1355r3)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 15 · Genomes per node",
+    "detail": "W inside a growth: each node renders its own waveset genome from $y",
+    "file": "growth/15-Genomes-per-node.syn",
+    "code": "# GENOMES PER NODE — W inside a growth. The waveset source reads the node's $y, so\n# every node renders a different genome: the organism becomes a population of\n# instruments instead of one instrument placed many times. Generation 2 evolves each\n# genome once per loop; the engine caches each node's genome separately.\n!t[Genomes per node]\n!vc\nG444@___ (W(s[=180+820*(($y+1)/2)]'0.6)2v1.4r2.5)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 16 · Inheritance",
+    "detail": "G^: children inherit the mother timbre, blend toward their own sound, mutate with U",
+    "file": "growth/16-Inheritance.syn",
+    "code": "# INHERITANCE — `^` gives a growth a lineage. Every child starts from its mother's\n# timbre and moves halfway toward its own written sound (the default weight 0.5);\n# U mutates what is inherited. The roots keep the written body, and f, r and d drift\n# down the generations. A parameter routed by @ belongs to the map, not to heredity:\n# leave it off the map if the lineage should inherit it.\n!t[Inheritance]\n!vc\nG(12,0.12,1)^0.5 (s[=110*2^(2*$gen)]v[=clip(.5+.6*$energy,.4,2)]f[=1+6*$born]r[=1+4*$gen]'[=clip(1.2-.7*$born,.5,1.2)]e1354)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 17 · Clonal inheritance",
+    "detail": "A^: clones inherit a waveset genome and its mutation rate; each clone renders its own genome",
+    "file": "growth/17-Clonal-inheritance.syn",
+    "code": "# CLONAL INHERITANCE — apomixis with heredity. Clones inherit the mother's waveset\n# genome, including her mutation rate, while each clone renders its own genome from\n# $y. The population drifts in matter and in transformation at once; selection is\n# still the ear's.\n!t[Clonal inheritance]\n!vc\nA584^0.6 (W254(s[=180+500*(($y+1)/2)]'0.6)'1.2v1.2r2)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 18 · The hand turns · @pov>mfj",
+    "detail": "two tissues: pan/pitch/intensity crossfade to density/filter/resonator at 45% of the birth span",
+    "file": "growth/18-Hand-turn-pov-to-mfj.syn",
+    "code": "# THE HAND TURNS · @pov>mfj — one organism, two tissues. In the first half the cube\n# routes to pan (X), pitch (Y) and intensity (Z): the line drifts and climbs while the\n# cloud stays sparse. Across 45% of the birth span the map crossfades to density (X),\n# filter (Y) and resonator stretch (Z): pan centres, the line hands over to its own\n# written ascent, the filter darkens and the modal body opens, while the cloud thickens\n# from 1 to 400 grains per second (a few hundred here). The tonal layer labels m as\n# \"no cloud\"; the cloud labels o as \"grain body\": each tissue takes the joints it has.\n!t[The hand turns · pov to mfj]\n!vc\nG(12,0.12,1)@pov>mfj,0.45,0.18 (\n  s[=110*2^(1.5*$born)]v3f8j[220 607 1189],0.7'0.9e1354r2\n  M60(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v2.2e0r2\n)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 19 · Slot inheritance",
+    "detail": "^[f r]: the child inherits only the named slots; the rest stays written",
+    "file": "growth/19-Slot-inheritance.syn",
+    "code": "# SLOT INHERITANCE — `^[f r]` inherits only the filter and the reverb from the mother;\n# the delay stays written. The slots left out are not inherited: they are defined by\n# the child. `^[f]` would inherit only the filter; a bare `^` inherits the whole body.\n# A slot the map routes is still owned by the map.\n!t[Slot inheritance]\n!vc\nG(12,0.12,1)^0.6[f r] (s110f[=1+5*$born]r[=1+3*$born]d[=clip(.05+.1*$born,.02,.3)]'1e1354)\n",
+    "category": "Growth",
+    "group": "Advanced studies"
   },
   {
     "name": "Apical dominance",
     "detail": "H · inhibited lateral buds",
     "file": "H-apical.syn",
     "code": "# APICAL DOMINANCE · leader and lateral buds\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nH N32 U0.1 D1\ns110v3e0254'0.24\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Boids · Reynolds flock",
@@ -772,6 +1133,7 @@ export const libraryStudies = [
     "file": "B-boids-flock.syn",
     "code": "# BOIDS — Craig Reynolds' flocking (1987) as a syNo growth generator.\n# A seeded swarm steers by three urges, bounded in the FOLD cube; each agent\n# becomes a voice at its evolved position (x pan, y pitch, z intensity).\n#\n# Short form  B<quantity><separation><alignment><cohesion>[<speed>]  — 1–5 digits 0–9,\n#   default-data rule fills missing digits (so B1 and bare B are valid):\n#   quantity 9 = 90 agents (digit x 10, floored at 10)\n#   separation / alignment / cohesion = the three steering weights\n#   speed = 0 (or omitted) static snapshot; 1–9 dynamic XYZ trajectory mapped via @xyz\n# Long form   B(count, sep, ali, coh[, perception[, maxSpeed]][, <tag><0-9> ...])\n#   full Reynolds set via 2-letter tags: sw aw cw weights, pr perception,\n#   vx max speed, vn min speed, fx force, sr ar cr radii, fv field of view,\n#   tw seek-centre, ow wall-avoid, ww wander, sp dynamic trajectory speed (0–9).\n#\n# Loop OFF: one flock, read once.\n!b96\n;<loose scatter — strong separation, no cohesion>\nB9930 s165v3e0254'0.2\n;<tight murmuration — no separation, strong cohesion>\nB9019 s220v3e0254'0.2\n;<balanced flock, short compact and classic long form>\nB(48,5,4,5,6,7) s110v3e0254'0.25\n;<full Reynolds — wide view, speed floor, drag, centre-seek, wall-shy, wander>\nB(60, sw5, aw4, cw5, pr6, fv7, vx6, vn2, fx4, dg2, tw3, ow5, ww2) s82.5v3e0254'0.3\n;<dynamic trajectory — 5th digit speed 6 into @pof>\nB45456@pof s110v2e0254'0.6\n",
     "category": "Growth",
+    "group": "Operators",
     "loop": false,
     "seed": 3181
   },
@@ -780,140 +1142,160 @@ export const libraryStudies = [
     "detail": "A · apomixis",
     "file": "A-apomixis.syn",
     "code": "# CLONAL DRIFT · A / apomixis\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nA N40 U0.18 D1.3\ns110v3e0255'0.28\nt165v2e0144'0.18\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Compact forest · A234 G442 H532",
     "detail": "Three tuning scopes · compact growth controls",
     "file": "Compact-forest.syn",
     "code": "# Three independent compact growths; each expression restores its caller's controls.\n# A234 = N4, U1/3, D1.3889; G442 = N12, U4/9, D0.7444.\n# H532 = N24, U1/3, D0.7444. h lowercase is a chopper.\nclone=(uJMA o110 A234 s165v0.7e0254'0.4r3)\ncanopy=(u31 o110 G442 t165v0.5e0254'0.3h0.5r2)\nbranches=(uHEX o110 H532 a165v0.25e0254'0.24f5h3r3)\nclone canopy branches\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Forest",
     "detail": "Three parallel growths · FM canopy / noise roots / mutable vines · pinch zoom",
     "file": "Forest.syn",
     "code": "# FOREST / three simultaneous, independently scoped growth processes.\n# Their local coordinate systems are packed into separate regions of the cube.\n# Pinch with two fingers to zoom; drag / three-finger touch to orbit.\n!vc\ncanopy=(G N24 U0.06 D0.85 s110:t27.5i0.2>4'0.42v0>0.7>0'0.42e0p-0.7r3h0.3>1'0.42'0.42)\nroots=(K N24 U0.12 D1.1 n3v0>0.32>0'0.55e0f2>5'0.55p0r2h3>0.4'0.55'0.55)\nvines=(S N24 U0.08 D0.9 ?[t a]165v0>0.45>0'0.38e0f6>3'0.38p0.7r4h1.6>4'0.38'0.38)\ncanopy roots vines\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Generator morph · @g",
     "detail": "Ordered harmonic blends · s/t/a/q and all 16 FM pairs",
     "file": "G-generator-morph.syn",
     "code": "# GENERATOR MORPH · g is an XYZ target, on the 0–9 scale\n# s → t → a → q → s:s → s:t → s:a → s:q → … → q:q\n# Adjacent stages blend harmonic components continuously.\n# Without written FM, the modulator follows carrier / 4; i sets its depth.\n# X = generator family, Y = frequency, Z = intensity.\nG453@gov\ns110v3i2e0254'0.65\n# Compare the default map, including Z volume:\n# G453 s110v3e0254'0.65\n# Compare Z as generator family, keeping pan and frequency:\n# R453@pog t110v2i3e1354'0.8\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Golden canopy",
     "detail": "G · phyllotaxis",
     "file": "G-phyllotaxis.syn",
     "code": "# GOLDEN CANOPY · G / phyllotaxis\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nG N32 U0.08 D1\ns110v3e0254'0.32\nt220v1e0153'0.16\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Growth · parenthesized scopes",
     "detail": "G234 and H123 grow only their own material",
     "file": "Growth-scoped.syn",
     "code": "# Each generator applies only to its parentheses; the last voice stays outside growth.\n# G234 = N4 U0.3333 D1.3889. H123 = N2 U0.2222 D1.0667.\nuJMA o110\nG234 (s110v1e0254'0.2p-0.6)\nH123 (t165v0.6e0254'0.3p0.6)\na220v0.1e0254'2\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Growth writing",
     "detail": "Compact and precise controls · XYZ routing · DFS / BFS",
     "file": "Growth-compact.syn",
     "code": "# Compact N/U/D controls coexist with exact and original spellings.\n# A342 = A N8 U0.444444 D0.744444 (N lookup / U digit divided by 9 / D 0.1..3).\n# Precise equivalent construction: A(8,0.444444,0.744444).\n!vc\nuJMA o110\ncanopy=(A342 @pov/dfs s110v2e0254'0.22)\nroots=(K(14,0.08,1.2) @fhi/bfs n2v0.25e0254'0.28)\ncanopy roots\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "L · compact",
     "detail": "Three digits · generations / angle / taper",
     "file": "L-compact.syn",
     "code": "# L322 = 3 generations / 25-degree turns / 0.55 branch taper.\n# Exact equivalent: L3:F/25,0.55 ...\n!vl\nbark=n2v0>0.3>0'0.3f3>7'0.3e0'0.3\nL322:F F>F[+F]F[-F]F @F=bark\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Correlated morphology",
     "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
     "file": "L-correlated-morphology.syn",
     "code": "# L · CORRELATED MORPHOLOGY / order, depth, coordinates and deterministic seed / seed 3181\n# Correlates global growth order, local branch depth and seeded micro-variation.\n!vl\norgan=s*:s55i*v*p*f*e0252'*\nL335:F F>F[+F][-F]F @F=organ$order[130:520],$depth[0.5:7],$len[0.4:1.8],$x[-0.9:0.9],$rand[3:8],$len[.05:.25]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · FM complexity",
     "detail": "Cumulative $path & $depth drive FM modulation",
     "file": "L-fm-complexity.syn",
     "code": "# L · FM COMPLEXITY / cumulative path and depth drive FM modulation / seed 3181\n# Deeper branches increase FM index; cumulative path distance shifts modulator frequency.\n!vl\nfmbranch=s*:s*i*v*p*e0253'*\nL334:F F>F[+F][-F] @F=fmbranch$y[110:440],$path[41:330],$depth[0.5:10],$len[0.4:2],$x[-0.85:0.85],$len[.08:.3]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Leaf",
     "detail": "Bilateral veins · spine and tips · noise / complex timbres · 55°",
     "file": "L-leaf.syn",
     "code": "# L · LEAF / bilateral venation / seed 3181\n# F lengthens a vein; X is a growing tip, bound here to a different timbre.\n# An unbound X is a silent nonterminal in bracketed grammars.\n# The spine and paired veins fork in space AND time; /55 sets the turn angle.\n!vl\nvein=(\n n3v0>0.35>0'0.65f1.8>4'0.65e0r3'0.65\n t82.5:s27.5i0.4>3'0.65v0>0.4>0'0.65e0r3'0.65\n)\ntip=(\n n1v0>0.12>0'0.9f7>3'0.9h0.1>1'0.9e0r4'0.9\n a330:s110i1>7'0.9v0>0.22>0'0.9e0r4'0.9\n)\nL3:X/55 X>F[+X][-X]FX F>FF @F=vein @X=tip\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Multi-species",
     "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
     "file": "L-multi-species.syn",
     "code": "# L · MULTI-SPECIES / trunk, branch and leaf with morphogenetic bindings / seed 3181\n# Three botanical species share parameterized templates modulated by their geometry.\n!vl\ntrunk=s110:s27.5i*v*p*e0243'*\nbranch=t*:s82.5i*v*p*e0242'*\nleaf=n2v0>*>0f*p*e0'*\nL445:F F>F[+B]F[-B]F B>B[+C][-C] C>C @F=trunk$depth[1:4],$len[1:2.4],$x[-0.5:0.5],$len[.1:.22] @B=branch$y[220:660],$depth[0.5:5],$len[0.4:1.4],$x[-0.8:0.8],$len[.06:.16] @C=leaf$len[0.2:0.8],$depth[4:9],$x[-1:1],$len[.03:.08]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Rhythmic contraction",
     "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
     "file": "L-rhythmic-contraction.syn",
     "code": "# L · RHYTHMIC CONTRACTION / geometric taper drives temporal contraction / seed 3181\n# Taper 0.55 shrinks both branch length and event duration toward the tips.\n!vl\nbark=n2v0>*>0f*p*e0'*\nL322:F F>F[+F]F[-F]F @F=bark$len[0.2:1.2],$depth[2:9],$x[-0.9:0.9],$len[.04:.32]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Spatial differentiation",
     "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
     "file": "L-spatial-differentiation.syn",
     "code": "# L · SPATIAL DIFFERENTIATION / canopy coordinates shape stereo field and pitch / seed 3181\n# Horizontal position pans left-to-right; height raises pitch; heading modulates timbre.\n!vl\ncanopy=t*:s82.5i*p*v*r*e0242'*\nL345:F F>F[+F][-F]F @F=canopy$y[165:990],$heading[0.5:6],$x[-1:1],$len[0.3:1.8],$path[1:5],$len[.07:.24]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Spectral branching",
     "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
     "file": "L-spectral-branching.syn",
     "code": "# L · SPECTRAL BRANCHING / morphogenetic frequency and filter / seed 3181\n# Depth drives carrier frequency and filter; length scales amplitude and gate.\n!vl\ncell=s*:s55i*v*p*f*e0'*\nL335:F F>F[+F][-F]F @F=cell$depth[110:1320],$depth[1:9],$len[0.4:2.5],$x[-0.8:0.8],$depth[2:8],$len[.06:.28]\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L · Tree",
     "detail": "Bracketed grammar · branching noise and FM · 25°",
     "file": "L-tree.syn",
     "code": "# L · TREE / bracketed Lindenmayer grammar / seed 3181\n# F moves forward and plays bark; + / - turn 25 degrees.\n# [ saves position, direction and musical time; ] restores the fork.\n# Branches grow and sound together. No automatic pitch transposition.\n!vl\nbark=(\n n2v0>0.28>0'0.65f2>6'0.65p-0.4>0.4'0.65e0r2'0.65\n s110:t37i0.2>5'0.65v0>0.42>0'0.65e0r2'0.65\n)\nL3:F/25 F>F[+F]F[-F]F @F=bark\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "L-system",
     "detail": "L · rewriting / musical bindings",
     "file": "L-rewriting.syn",
     "code": "# L-SYSTEM · symbolic growth, explicit musical bindings\n# L4 = 4 parallel rewriting generations; default axiom = first rule symbol\n# A > AB > ABA > ABAAB > ABAABABA\n!vf\naa=s220v3e0254'0.2\nbb=t330v2e0153'0.2\nL4 A>AB B>A @A=aa @B=bb\n\n# Optional explicit axiom: L4:AC\n# Parameterized binding: tone=s*v2'0.2 and @A=tone220\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "L systems"
   },
   {
     "name": "Roots",
     "detail": "K · colonisation",
     "file": "K-colonisation.syn",
     "code": "# ROOTS · K / space colonisation\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nK N48 U0.08 D1.2\ns110v3e0254'0.18\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Stolon",
     "detail": "S · runners and ramets",
     "file": "S-stolon.syn",
     "code": "# STOLON · runners and ramets\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nS N32 U0.08 D1.1\nt165v3e0254'0.22\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Tropism",
     "detail": "R · moving attractor",
     "file": "R-tropism.syn",
     "code": "# TROPISM · moving attractor\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nR N48 U0.12 D1.4\nt165v3e0255'0.2\n",
-    "category": "Growth"
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "Mutable timbre",
@@ -1988,45 +2370,182 @@ export const libraryStudies = [
     "category": "Visuals"
   },
   {
+    "name": "01 · One orbit",
+    "detail": "One point / 8-second return / R and >",
+    "file": "perception/01-One-orbit.syn",
+    "code": "!t[Perception · one orbit]\nspk5.1\n# 1. Play in WORLD Master. A point makes one revolution every 8 seconds.\n# 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.\n# 3. Change only the final R angle, then compare the return time.\nv[\n R-90>630(p.025x.55v6'16)\n p.012v2'16\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Differential ensemble",
+    "detail": "Four radii / rates 1:2:3:4 / common return",
+    "file": "perception/02-Differential-ensemble.syn",
+    "code": "!t[Perception · differential ensemble]\nspk5.1\n# 1. Four points share one clock, with rates 1:2:3:4.\n# 2. Each rate is revolutions per 8 seconds, not audio frequency.\n# 3. Watch the split at 4 seconds and the common return at 8 seconds.\n# 4. Keep radii and levels fixed while editing one R endpoint.\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Rate laws",
+    "detail": "Consecutive versus odd rates / shared period",
+    "file": "perception/03-Rate-laws.syn",
+    "code": "!t[Perception · rate laws]\nspk5.1\n# 1. Compare consecutive rates with odd rates. All other settings stay fixed.\n# 2. Both ensembles return after 8 seconds inside each section.\n# 3. At 4 seconds the odd ensemble aligns on the opposite ray.\n;<Consecutive>\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n;<Odd>\nv[\n R-90>630(p.025x.26v6'16)\n R-90>2070(p.025x.40v6'16)\n R-90>3510(p.025x.54v6'16)\n R-90>4950(p.025x.68v6'16)\n p.012v2'16\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Break and return",
+    "detail": "One displaced phase / recovery / visible hold",
+    "file": "perception/04-Break-and-return.syn",
+    "code": "!t[Perception · break and return]\nspk5.1\n# 1. Four R waypoints divide 24 seconds into three equal 8-second segments.\n# 2. At 8 seconds only the fourth point misses the common ray by 30 degrees.\n# 3. At 16 seconds correspondence returns; the final segment holds it visibly.\n# 4. Remove the 30-degree displacement (1380 becomes 1350) and compare.\nv[\n R-90>270>630>630(p.025x.26v6'24)\n R-90>630>1350>1350(p.025x.40v6'24)\n R-90>990>2070>2070(p.025x.54v6'24)\n R-90>1380>2790>2790(p.025x.68v6'24)\n p.012v2'24\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "05 · Stationary adaptation",
+    "detail": "Adapt 12 s / rest 2 s / uniform test 8 s",
+    "file": "perception/05-Stationary-adaptation.syn",
+    "code": "!t[Perception · stationary adaptation]\nspk5.1\n# 1. Play the whole piece: 12 seconds adaptor, 2 rest, 8 test.\n# 2. The small centre cue stays fixed; the rest of the test is uniform grey.\n# 3. Rest and test have identical pixels. No digital trace is retained.\n# 4. v3 is the computational midpoint of the preceding s12v6 field.\n# Observer reports are separate: an afterimage is not guaranteed.\n;<Adapt>\nv[s12v6'12 p.012v2'12]\n;<Rest>\nv[b2,2v3'2 p.012v2'2]\n;<Test>\nv[b2,2v3'8 p.012v2'8]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Motion adaptation",
+    "detail": "Moving adaptor / rest / stationary test",
+    "file": "perception/06-Motion-adaptation.syn",
+    "code": "!t[Perception · motion adaptation]\nspk5.1\n# 1. The adaptor drifts through six phase cycles over 12 seconds.\n# 2. A 2-second uniform rest precedes an 8-second stationary grating.\n# 3. The test uses the adaptor's final phase; no reverse motion is drawn.\n# 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.\n# Auditioning Test alone skips the adapting exposure.\n;<Adapt>\nv[s12p0>37.6991118431v6'12 p.012v2'12]\n;<Rest>\nv[b2,2v3'2 p.012v2'2]\n;<Test>\nv[s12p37.6991118431v6'8 p.012v2'8]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Identical targets",
+    "detail": "Equal grey targets / different surrounds / reveal",
+    "file": "perception/07-Identical-targets.syn",
+    "code": "!t[Perception · identical targets]\nspk5.1\n# 1. Both small targets have v4.5, surrounded by different grey levels.\n# 2. O1 makes each target an opaque layer: adding it would change its value.\n# 3. In Reveal the targets approach each other over a common background.\n# 4. Compare appearance with equal digital values; projection is not calibrated here.\n;<Context>\nv[\n b.7,.7x-.45v1.5'8 b.7,.7x.45v7.5'8\n (b.16,.16x-.45v4.5'8)O1\n (b.16,.16x.45v4.5'8)O1\n]\n;<Reveal>\nv[\n b2,2v3'8\n (b.16,.16x-.45>-.1v4.5'8)O1\n (b.16,.16x.45>.1v4.5'8)O1\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Visibility sweep",
+    "detail": "Fixed reference / varying contrast / fixed midpoint",
+    "file": "perception/08-Visibility-sweep.syn",
+    "code": "!t[Perception · visibility sweep]\nspk5.1\n# 1. Left contrast stays fixed; right contrast rises and falls over 12 seconds.\n# 2. Both patterns are composited over a fixed computational midpoint of 0.5.\n# 3. K limits their area; O changes contrast around that midpoint.\n# 4. Change only the right O path. Do not replace it with a v fade.\n# No response log or threshold estimation is implemented: this is a stimulus sweep.\nv[\n b2,2v4.5'12\n (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12\n (s12p1.5707963268v9'12)K(b.7,1.2x.45v9'12)O0>.02>.2>.02>0\n p.012v2'12\n]\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Shared clock, independent sound",
+    "detail": "Differential returns / independent synchronized cues",
+    "file": "perception/09-Shared-clock.syn",
+    "code": "!t[Perception · shared clock, independent sound]\nspk5.1\n# 1. Repeat lesson 02, now with independent audio cues on the same score clock.\n# 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.\n# 3. 440 Hz marks the split at 4 and 12 seconds.\n# 4. Move an audio onset to compare coincidence with deliberate offset.\n# The points do not generate this audio; there is no pitch-to-radius mapping.\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\ns880'0.08v1>0e0r2\n4s440'0.08v1>0e0r2\n8s880'0.08v1>0e0r2\n12s440'0.08v1>0e0r2\n",
+    "category": "Perception",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Conditioned signals",
+    "detail": "Raw voice samples / amplitude follower / coupled pressure at audio rate",
+    "file": "simulation/12-Conditioned-signals.syn",
+    "code": "!t[Signals · waveform, envelope and coupled pressure]\n# One silent source supplies actual samples before its output volume.\nroll=(n1v0e0'4)\npressure=[=clip(12*lag(abs(lp($roll,12)),.03),0,1)]\n;<raw waveform>\nroll s180v0:roll,2'4e0\n;<amplitude follower>\nroll s180v0:[=follow($roll,.003,.06)],2'4e0\n;<coupled pressure>\n# Each reader owns its filter state; both read the same source with the same clock.\nroll n2v0:[=pressure],3f4:[=pressure],3'4e0\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "13 · Threshold contacts",
+    "detail": "Hysteretic crossings / triggered release / energy from the previous waiting interval",
+    "file": "simulation/13-Threshold-contacts.syn",
+    "code": "!t[Contacts · threshold, release and waiting time]\n# A continuous process excites a body through sample-timed threshold crossings.\n# These are DSP impulses/envelopes, not newly scheduled score notes.\nroll=(n1v0e0'6)\npressure=[=lp($roll,8)]\nslip=[=edge(pressure,.015,-.015)]\nrelease=[=decay(slip,.004)]\nenergy=[=clip(5*interval(slip),.15,1)]\n;<fixed release>\nroll {n1v0:[=release],4'6e0}j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05\n;0.3\n;<waiting time shapes release>\n# Longer intervals between crossings increase the next release's level.\nroll {n1v0:[=release*energy],4'6e0}j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05\n;0.3\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "bell · soft and hard contact",
+    "detail": "One modal body and strike gesture / longer dark contact versus short bright contact",
+    "file": "simulation/11-Bell-contact.syn",
+    "code": "!t[Bell · soft and hard contact]\n# The same modal body and two-hit gesture receive different contact durations.\n# Each mode has its own damping. Frequency and damping remain fixed per strike.\ngesture=(bell4 1.1bell2.6)\n;<soft contact>\nbell=n1'0.024v*(4)eHf1800j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n;<hard contact>\nbell=n1'0.001v*(4)eXf14000j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n",
+    "category": "Simulation"
+  },
+  {
     "name": "bubbles · water column",
-    "detail": "moving band-pass water / rising sine grains / random size",
+    "detail": "Irregular damped cavity glides / moving water band / seeded size and location",
     "file": "simulation/04-Bubble-column.syn",
-    "code": "# SIMULATION 04 — bubbles in a water column\n# The water bed is band-passed noise with a slowly moving centre. Bubbles are\n# short sine grains with an upward pitch sweep and a quick decay; each call\n# draws its own size and stereo position. Loop OFF.\n!b96\n\n;water\nwaterf=[0:300 0.5:900 1:500]\nn1'12v0.8fh[waterf]h5e0345r3\n\n# bubbles\nbubble=s?[180:600]>?[500:1800]'?[0.015:0.05]v?[1:3.5]e0121r2p?\n\n# small, close bubbles\n0.18bubble 0.41bubble 0.63bubble 0.86bubble 1.1bubble 1.36bubble\n# larger, slower bubbles\n1.64bubble 1.95bubble 2.28bubble 2.63bubble 3.0bubble 3.4bubble\n# distant bubbles\n3.83bubble 4.29bubble 4.78bubble 5.3bubble 5.85bubble 6.44bubble\n7.07bubble 7.74bubble 8.45bubble 9.2bubble 10.0bubble 10.84bubble\n",
+    "code": "!t[Bubbles · water column]\n# Own liquid-cavity study: damped pitch glides at irregular arrival times.\n# The upward glides are an authored liquid gesture, not calibrated bubble radii.\n!b96\n;<water column>\nwater=[0:300 0.5:900 1:500]\n{\nn2'12v0.4e0fb[water],0.8\nM?6>18>5'12(s?[180:520]^?[700:1500]'?[0.035:0.12]eXp?[-0.8:0.8])v3e0\n}v0>9>9>0'12\n",
     "category": "Simulation"
   },
   {
     "name": "fire · lapping, hiss and crackle",
-    "detail": "low-pass body / high-pass gas / short noise grains",
+    "detail": "Shared heat contour / low turbulence / gas hiss / irregular exponentially decaying fractures",
     "file": "simulation/03-Fire-lapping.syn",
-    "code": "# SIMULATION 03 — fire: lapping, hiss and crackle\n# Low-passed noise supplies the body of the flame; a high-passed layer is the\n# gas hiss; very short noise grains are the crackle. The noise layers are shaped by\n# envelopes, while the crackle grain density changes across the study. Loop OFF.\n!b72\n;fire\nn1'10v1.25f2e0345r2\n# hiss\nn1'10v0.65fh8000e0245r2\n# crackle grains\ncrack=n1'?[0.012:0.045]v?[2:7]e0121r1p?\n\n\n# crackle\n0.08crack 0.21crack 0.34crack 0.48crack 0.63crack 0.79crack 0.96crack\n1.14crack 1.33crack 1.53crack 1.74crack 1.96crack 2.19crack 2.43crack\n2.68crack 2.94crack 3.21crack 3.49crack 3.78crack 4.08crack 4.39crack\n4.71crack 5.04crack 5.38crack 5.73crack 6.09crack 6.46crack 6.84crack\n7.23crack 7.63crack 8.04crack 8.46crack 8.89crack 9.33crack 9.78crack\n",
+    "code": "!t[Fire · body, gas and crackle]\n# Own procedural model. One authored heat contour links the component levels.\n# Random noise bursts carry fast exponential decays; density rises then falls.\n# No metronomic chopper or hand-written sequence of increasingly spaced hits.\n!b72\nheat=[0:0 0.12:0.55 0.35:0.85 0.6:0.5 0.82:1 1:0]\n;<fire>\n# Low turbulent body and a restrained high gas layer.\nn2'12v2.6[heat]e0fb110,1.3\nn1'12v0.5[heat]e0fh3500\n# Uneven low pressure bursts and dry, bright material fractures.\nM?1.8(n2'?[0.035:0.12]eX)'12v3[heat]e0fb160,1.8p-0.15\nM?4>22>6'12(n1'?[0.004:0.027]eXp?[-0.7:0.7])v3.8[heat]e0fb1700,1.5\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "footsteps · timber and gravel",
+    "detail": "Same six-step gait and heel-to-toe timing / damped timber versus granular gravel",
+    "file": "simulation/10-Footsteps-surfaces.syn",
+    "code": "!t[Footsteps · timber and gravel]\n# The same gait and heel/toe timing read two material definitions.\n# Gait is written; foot load, contact area and body weight are not simulated.\nstep=(heel 0.075toe)\ngait=(step 0.55step 1.1step 1.65step 2.2step 2.75step)\n;<timber>\nheel=n1'0.004v5eXj[190 510:0.45:0.1 1030:0.18:0.06],0.16,0.1\ntoe=M?45(n1'?[0.003:0.009]eX)'0.12v2e0fb1400,1.8\ngait\n;0.65\n;<gravel>\nheel=n2'0.015v4eXfb250,1.2\ntoe=M?140(n1'?[0.001:0.006]eX)'0.14v3e0fb3200,1.4\ngait\n;0.65\n",
     "category": "Simulation"
   },
   {
     "name": "friction · grasp and slide",
-    "detail": "custom friction/grasp foley: contact noise + modal ring / stick-slip chopper / pressure-contoured band-passes",
+    "detail": "Broadband contact impulses / damped modes / asynchronous slip density / pressure-controlled band-pass",
     "file": "simulation/01-Friction-grasp.syn",
-    "code": "# SIMULATION 01 — friction and grasp, custom with what syNo already has\n#\n# A friction/grasp sound model built from existing mechanisms, no new operator:\n# noise (n), a chopper (h) for stick-slip pulses, moving band-passes (f[..] /\n# f<gen>) for the contact texture, and a short modal ring (s with a fast\n# envelope) for the grasp contact. Pressure and slip are named values: change\n# them at the top and every gesture follows.\n#\n# NOT a rigid-contact solver: this is the foley layer for touching, sliding,\n# gripping and knocking. A true velocity/pressure-coupled friction model\n# (elastic stick-slip with a Stribeck curve) would be an operator with state;\n# this study is the custom version first, to hear whether the gesture is worth\n# it. Loop OFF.\n!b96\n# Pressure contour of a grip: soft at the start, firm in the middle, let go.\npress=[0:.25 40:1 90:.6]\n\n# grasp · contact noise + a short modal ring: light, normal, heavy\ngrasp_soft=(n1'0.07v0.8e0131r2 0.04s420>'0.22v0.6e0152r2)\ngrasp=(n1'0.05v1.4e0131r2 0.03s600>'0.25v1e0152r2)\ngrasp_hard=(n1'0.03v2.2e0141r2 0.02s900>'0.3v1.6e0152r2)\n\n# friction · noise through a moving band-pass, gated by the chopper (stick-slip),\n# pressure contour on the filter, slip contour on the chopper\nfriction=n1'2.4v1.2h4>9f4[press]e0123r2\nfriction_wall=n1'2v1.1h3>6f3[press]e0123r2\n\n# grab · grasp then friction, the two together: a hand takes a body\ngrab=(0grasp 0.03n1'1.4v1h4>9f3[press]e0123r2)\n\n;grasp\n0.1grasp_soft 0.5grasp 1.1grasp_hard\n;friction\n0.1friction 2.8friction_wall\n;grab\n0.1grab 2.4grab\n",
+    "code": "!t[Friction · grasp and slide]\n# Own procedural contact study: short noise excitation, damped modes, stochastic slip.\n# Pressure controls the contact band in Hz. Slip density is grains per second.\n# No periodic chopper or reverb fills the gaps. Loop OFF.\n!b96\npress=[0:700 0.4:2500 1:1100]\n\ngrasp_soft=n1'0.002v3eXj[360 1010:0.5:0.09 1960:0.2:0.05],0.12,0.1\ngrasp=n1'0.003v4eXj[280 790:0.5:0.1 1490:0.2:0.06],0.16,0.15\ngrasp_hard=n1'0.004v6eXj[190 520:0.6:0.14 1030:0.25:0.07],0.2,0.2\nfriction=M?12>90'2.4(n1'?[0.008:0.035]eX)v6e0fb[press],2.4j[280 790:0.4:0.055 1490:0.18:0.03],0.09,0.55\nfriction_wall=M?5>45'2(n1'?[0.015:0.06]eX)v6e0fb900>500,2.2j[180 470:0.35:0.06],0.1,0.6\ngrab=(grasp 0.03friction)\n\n;<grasp>\n0.1grasp_soft 0.5grasp 1.1grasp_hard\n;<friction>\n0.1friction 2.8friction_wall\n;<grab>\n0.1grab 2.8grab\n",
     "category": "Simulation"
   },
   {
     "name": "insects · field chirps",
-    "detail": "high wing haze / bright chirps / random positions",
+    "detail": "Two asynchronous calling fields / longer chirps with internal 43 and 57 Hz amplitude motion",
     "file": "simulation/05-Insect-field.syn",
-    "code": "# SIMULATION 05 — an insect field\n# A high, thin noise layer is the wing haze; short bright grains are the\n# chirps. Each chirp call draws its own pitch, length and position, so the\n# field never repeats the same phrase. Loop OFF.\n!b108\n# wing haze\nn1'12v0.55fh9000h7e0245r2\n\n# chirps\nchirp=s?[2200:5200]'?[0.008:0.025]v?[0.8:2.2]e0121r2p?\n\n# first swarm\n0.12chirp 0.19chirp 0.27chirp 0.36chirp 0.46chirp 0.57chirp 0.69chirp\n0.82chirp 0.96chirp 1.11chirp 1.27chirp 1.44chirp 1.62chirp 1.81chirp\n# second group\n2.02chirp 2.24chirp 2.47chirp 2.71chirp 2.96chirp 3.22chirp 3.49chirp\n3.77chirp 4.06chirp 4.36chirp 4.67chirp 4.99chirp 5.32chirp 5.66chirp\n# answer\n6.02chirp 6.39chirp 6.77chirp 7.16chirp 7.56chirp 7.97chirp 8.39chirp\n8.82chirp 9.26chirp 9.71chirp 10.17chirp 10.64chirp 11.12chirp 11.61chirp\n",
+    "code": "!t[Insects · two calling fields]\n# Own two-species sketch: each call lasts long enough to carry a pulse texture.\n# 43 / 57 Hz amplitude motion supplies the internal buzz; arrivals remain irregular.\n!b108\n;<calling field>\n{\nM?2.4(s?[3300:3900]'?[0.16:0.32]eH)'12v2.2:s43i1.7e0fb3800,2.2p-0.55\nM?1.7(s?[4400:5200]'?[0.12:0.28]eH)'12v1.8:s57i1.4e0fb4700,2p0.55\nn1'12v0.1e0fh9000\n}v0>9>9>0'12\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "noise · continuous, periodic, irregular",
+    "detail": "Dry white noise / h chopper / asynchronous noise bursts / damped body comparison",
+    "file": "simulation/00-Noise-bursts.syn",
+    "code": "!t[Noise · continuous, periodic, irregular]\n# Four dry comparisons. Fresh noise grains make irregular bursts; h remains periodic.\n# h0 is the fastest chopper; larger h values lengthen its period.\n;<continuous white>\nn1'4v4e0\n;<periodic cuts>\nn1'4v4h4e0\n;<irregular white bursts>\nM?6(n1'?[0.03:0.1]eX)'4v4e0\n;<bursts through a body>\nM?6(n1'?[0.003:0.012]eX)'4v4e0j[460 1230:0.4:0.07 2450:0.15:0.04],0.1,0.15\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "panel · regular and irregular slip",
+    "detail": "Same load and density paths / synchronous versus asynchronous impulses / fixed panel modes",
+    "file": "simulation/08-Creaking-panel.syn",
+    "code": "!t[Panel · regular and irregular slip]\n# The same density/load trajectory and panel modes, with two timing processes.\n# This is an authored slip texture: release energy is not accumulated between events.\nload=[0:0.2 0.15:1 0.6:0.85 1:0]\n;<regular slip>\nM8>55>8'6(q20'0.00008e0)v6[load]e0j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05\n;0.5\n;<irregular slip>\nM?8>55>8'6(q20'0.00008e0)v6[load]e0j[127 286:0.65:0.15 493:0.4:0.1 768:0.2:0.06],0.2,0.05\n;0.5\n",
     "category": "Simulation"
   },
   {
     "name": "rain · drops on glass",
-    "detail": "filtered noise bed / water chopper / 24 scattered resonant drops",
+    "detail": "Asynchronous short noise impacts / fixed glass modes / fine distant spray",
     "file": "simulation/02-Rain-on-glass.syn",
-    "code": "# SIMULATION 02 — rain on glass\n# A weather texture made from a filtered noise bed with a slow water chopper,\n# plus short resonant drops scattered in time.\n# The drops are not a sample; each call draws a new pitch, length and pan.\n# Loop OFF.\n!b84\n\n;<rain bed>\nrainf=[0:3000 0.4:7000 1:4200]\nrainbed=n1'14v1.1fh[rainf]h5e0245r3\nrainbed\n\n# drops\ndrop=s?[900:5200]'?[0.01:0.05]v?[1.2:3.4]e0121r2p?\n# close streak\n0.15drop 0.38drop 0.66drop 0.94drop 1.28drop 1.61drop 1.93drop 2.27drop\n# middle\n2.66drop 3.08drop 3.51drop 3.96drop 4.44drop 4.93drop 5.45drop 5.99drop\n# far\n6.55drop 7.14drop 7.75drop 8.39drop 9.06drop 9.76drop 10.49drop 11.25drop\n",
+    "code": "!t[Rain · drops on glass]\n# Own procedural model: brief broadband impacts excite a persistent glass body.\n# Two independent asynchronous arrival streams replace pitched sine pips and h gates.\n# Grain duration and location vary; the pane's resonances stay fixed. Loop OFF.\n!b84\n;<glass shower>\nM?22>65>28'14(n1'?[0.001:0.004]eXp?[-0.8:0.8])v4e0j[1480 3870:0.45:0.1 7010:0.12:0.04],0.14,0.08\n# The distant layer is a finer spray, darker and quieter than the close impacts.\nM?160(n1'?[0.001:0.002]eXp?[-1:1])'14v1.2e0fb4200,0.8\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "rebounds · wood and metal",
+    "detail": "One decreasing restitution gesture / two modal bodies / coupled written timing and impact levels",
+    "file": "simulation/07-Rebound-materials.syn",
+    "code": "!t[Rebounds · wood and metal]\n# One authored restitution recipe, two bodies. No collision solver is run here.\n# Flight intervals and impact amplitudes both shrink by 0.68 after each contact.\n# The hit function takes one amplitude argument; the same bounce phrase reads it.\nbounces=(hit4.8 0.72hit3.264 1.2096hit2.21952 1.542528hit1.509274 1.768919hit1.026306 1.922865hit0.697888 2.027548hit0.474564 2.098732hit0.322704)\n;<wood body>\nhit=n1'0.003v*(4)eXj[290 803:0.5:0.09 1570:0.2:0.05],0.14,0.12\nbounces\n;1\n;<metal body>\nhit=n1'0.003v*(4)eXj[570 1530:0.55:0.42 2910:0.25:0.23],0.65,0.08\nbounces\n;1\n",
+    "category": "Simulation"
+  },
+  {
+    "name": "rotor · open and screened",
+    "detail": "Shared speed contour / blade-pass amplitude modulation and motor pitch / open versus muffled room",
+    "file": "simulation/09-Rotor-distance.syn",
+    "code": "!t[Rotor · open and screened]\n# One shared speed trajectory sets the blade-pass modulation and motor pitch.\n# It shares a control shape, not a single phase accumulator between both sources.\nrpm=[0:0.25 0.25:0.4 0.6:1 0.85:0.7 1:0.25]\nrotor=(n1'8e0fb1000,1.2v2.7:s24[rpm]i2.5 a240[rpm]'8v0.6e0f1800)\n;<open air>\n{rotor}v0>9>9>0'8\n;0.5\n;<behind a panel>\n{rotor}f1100r2,0.7v0>9>9>0'8\n",
     "category": "Simulation"
   },
   {
     "name": "wind · around a corner",
-    "detail": "band-pass gusts / high edge / low pressure thumps",
+    "detail": "Linked gust level and spectral opening / narrow corner resonance / continuous air",
     "file": "simulation/06-Wind-around-a-corner.syn",
-    "code": "# SIMULATION 06 — wind around a corner\n# A band-passed noise body supplies the moving air, a high-passed layer adds\n# the thin edge of the gust, and sparse low sine thumps suggest pressure on a\n# structure. The filter follows a slow contour; the thumps draw new positions.\n# Loop OFF.\n!b66\n;wind\ngustf=[0:250 0.3:900 0.6:450 1:1200]\nn1'16v1.2fb[gustf]e0345r4\nn1'16v0.55fh7000e0245r3\n\n# gust accents\nthump=s?[40:90]'?[0.08:0.3]v?[1:2.5]e0131r3p?\n0.8thump 2.1thump 3.6thump 5.4thump 7.3thump 9.5thump 11.9thump 14.4thump\n",
+    "code": "!t[Wind · around a corner]\n# Own air-flow study: one gust shape links loudness, spectral opening and edge noise.\n# Broad air, a narrow corner resonance, and a quiet high layer move together.\n# Continuous turbulence remains continuous; no periodic h gate. Loop OFF.\n!b66\ngust=[0:0.03 0.2:0.8 0.38:0.2 0.62:1 0.82:0.45 1:0]\nwindf=[0:300 0.2:1000 0.38:400 0.62:1400 0.82:650 1:250]\n;<gusts>\nn1'16v4[gust]e0fb[windf],1.1\nn1'16v0.6[gust]e0fb750,7\nn1'16v0.45[gust]e0fh4200\n",
     "category": "Simulation"
   },
   {
@@ -2254,6 +2773,16 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Pitch classes · first steps",
+    "detail": "[pc 0] / twelve numbers, t and e / octave clef / + - / names / ! < +n / a row from one cell",
+    "file": "pieces/1934-Anton-Webern-op-24/00-Pitch-classes-first-steps.syn",
+    "code": "# PITCH CLASSES · FIRST STEPS — twelve small steps, one per section.\n# Press Play and read along: each section adds one idea.\n#\n# A pitch class is a note name without its octave, written as a number:\n#\n#   C  C#  D  Eb  E  F  F#  G  Ab  A  Bb  B\n#   0  1   2  3   4  5  6   7  8   9  10  11\n#                                         t   e    (in the compact form, step 4)\n!t[Pitch classes · first steps]\n!b90\n\n;<1 · one pitch class: 0 is C>\ns[pc 0]:n2v3e1355r2\n\n;<2 · all twelve, in order: the chromatic scale>\ns[pc 0 1 2 3 4 5 6 7 8 9 10 11]:n8v3e1355r2\n\n# spaces separate the numbers, so 10 and 11 are never read as 1 0 or 1 1\n;<3 · 10 and 11: B flat and B>\ns[pc 9 10 11]:n4v3e1355r2\n\n# without spaces, every character is one pitch class: then 10 and 11 are\n# written t and e, as in the theory books. The same scale, compact:\n;<4 · compact: 0123456789te>\ns[pc 0123456789te]:n16v3e1355r2\n\n;<5 · the clef sets the octave: pc3 low, pc5 high>\ns[pc3 0 4 7]:n4v3e1355r2\ns[pc5 0 4 7]:n4v2e1355r2\n\n;<6 · + and - move one note up or down an octave>\ns[pc 0 +0 -0 0]:n4v3e1355r2\n\n;<7 · a rest is ~>\ns[pc 0 ~ 7 ~ 0 ~ 7 ~]:n8v3e1355r2\n\n;<8 · give a list a name: it sounds only when it is played>\n# three notes of Webern's Konzert op. 24: B, Bb, D\ncell = [pc 11 10 2]\ns[pc cell]:n4v3e1355r2\n\n;<9 · ! inverts: each interval turned upside down>\ncell = [pc 11 10 2]\ns[pc cell cell!]:n4v3e1355r2\n\n;<10 · < plays it backwards>\ncell = [pc 11 10 2]\ns[pc cell cell<]:n4v3e1355r2\n\n;<11 · +n transposes by n semitones>\ncell = [pc 11 10 2]\ns[pc cell cell+4 cell+8]:n4v3e1355r2\n\n;<12 · four forms of one cell make a twelve-tone row>\n# this is how Webern built the row of op. 24; the next file, REIHE, starts here\ncell = [pc 11 10 2]\ns[pc cell cell<!+7 cell<+6 cell!+1]:n8v3e1355r2\n",
+    "category": "Pieces",
+    "group": "1934 Anton Webern op. 24",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Pulse rows · drum-and-bass primer",
     "detail": "170 BPM / instrument rows / intro → groove → breaks → drops → outro",
     "file": "pieces/2026-syNo-Pulse-rows/Pulse-rows.syn",
@@ -2269,6 +2798,16 @@ export const libraryStudies = [
     "code": "# PIECES / keep Loop ON: the future rotator evolves on successive transport cycles.\n# Two copies of the pictured twelve-note cell, the second rotated one slot.\n# One-based Dorian positions; tonic is E4 (MIDI 64). Synthetic timbre, no piano sample.\n# !f6:48 = every six seconds, rotate reichp right one slot; at most 48 actions.\n# Mutations become audible at the next phrase boundary; source stays declarative.\n!b180 !sx\nuDOR o329.6275569\nreich=(t[n 1 2 5 6 7 2 1 6 5 2 7 6]:s82.4i0.2v2e0092:n8p-0.6)\nreichp=(t[n 6 1 2 5 6 7 2 1 6 5 2 7]:s82.4i0.2v2e0092:n8p0.6)\n!f6:48 reichp 1\nreich reichp\n",
     "category": "Pieces",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "REIHE · the row made audible",
+    "detail": "Webern op. 24 cell → row → four forms → the 144-note matrix → canon → aggregate / coda with Schoenberg and Berg / every form named where it sounds",
+    "file": "pieces/1934-Anton-Webern-op-24/Reihe.syn",
+    "code": "# REIHE — a twelve-tone piece in which nothing about the row is hidden.\n#\n# Material: Webern's Konzert op. 24 (1934), whose row grows from one three-note cell,\n# with Schoenberg's Suite op. 25 and Berg's Violin Concerto in the coda. Every form is\n# named where it sounds, every section says what it does, and the name of a row lights\n# while its notes play. Pitch classes: C = 0 … B = 11.\n#\n# THE MATRIX of konzert. Each line is a P form; read it backwards for R. Each column\n# read downwards is an I form. Section IV plays the twelve lines in this order.\n#\n#              order   0  1  2  3  4  5  6  7  8  9 10 11\n#   konzert+0          11 10  2  3  7  6  8  4  5  0  1  9\n#   konzert+1           0 11  3  4  8  7  9  5  6  1  2 10\n#   konzert+9           8  7 11  0  4  3  5  1  2  9 10  6\n#   konzert+8           7  6 10 11  3  2  4  0  1  8  9  5\n#   konzert+4           3  2  6  7 11 10  0  8  9  4  5  1\n#   konzert+5           4  3  7  8  0 11  1  9 10  5  6  2\n#   konzert+3           2  1  5  6 10  9 11  7  8  3  4  0\n#   konzert+7           6  5  9 10  2  1  3 11  0  7  8  4\n#   konzert+6           5  4  8  9  1  0  2 10 11  6  7  3\n#   konzert+11         10  9  1  2  6  5  7  3  4 11  0  8\n#   konzert+10          9  8  0  1  5  4  6  2  3 10 11  7\n#   konzert+2           1  0  4  5  9  8 10  6  7  2  3 11\n!t[Reihe]\n!b84\ntri = [pc 11 10 2]\nkonzert = [pc tri tri<!+7 tri<+6 tri!+1]\nsuite = [pc 4 5 7 1 6 3 8 2 11 0 9 10]\nangel = [pc 7 10 2 6 9 0 4 8 11 1 3 5]\n\n;<I · Grundgestalt: the cell, B Bb D>\ns_[pc5 tri]:n4v3e1355r2\n\n;<II · the cell grows into the row: P, RI+7, R+6, I+1, one timbre each>\ns_[pc5 tri ~ ~ ~ ~ ~ ~ ~ ~ ~]:n8v3e1355p-0.6r2\nt_[pc4 ~ ~ ~ tri<!+7 ~ ~ ~ ~ ~ ~]:n8v3e1355p0.6r2\nk_[pc3 ~ ~ ~ ~ ~ ~ tri<+6 ~ ~ ~],16,0.2,r:n8v4p-0.2\na_[pc6 ~ ~ ~ ~ ~ ~ ~ ~ ~ tri!+1]:n8v2e1355f4p0.3r2\n\n;<III · P, the row>\ns_[pc5 konzert]:n8v3e1355r2\n;<III · R, backwards>\nt_[pc4 konzert<]:n8v3e1355r2\n;<III · I, mirrored around B>\nk_[pc3 konzert!],16,0.2,r:n8v4\n;<III · RI, mirrored and backwards>\na_[pc5 konzert<!]:n8v2e1355f5r2\n\n;<IV · the matrix, read like a page: lines 0–5>\ns[pc5 konzert konzert+1 konzert+9 konzert+8 konzert+4 konzert+5]:n16v2e1355p-0.4r3\n;<IV · the matrix: lines 6–11, 144 notes in all>\nt[pc4 konzert+3 konzert+7 konzert+6 konzert+11 konzert+10 konzert+2]:n16v2e1355p0.4r3\n\n;<V · canon by inversion: I answers P three notes later>\ns_[pc5 konzert]:n8v3e1355p-0.6r2\nk_[pc3 ~ ~ ~ konzert!],16,0.2,r:n8v4p0.6\n\n;<VI · the aggregate: the four cells at once, one voice per cell>\ns[pc5 11 10 2]:n2v2r3\nt[pc4 3 7 6]:n2v2r3\nk[pc3 8 4 5],16,0.2,r:n2v3\na[pc6 0 1 9]:n2v1f4r3\n\n# Schoenberg's row read backwards begins B-A-C-H; Berg's ends in three whole-tone steps.\n;<VII · coda: Schoenberg backwards, Berg forwards>\ns_[pc5 suite<]:n8v2e1355p-0.6r3\nt_[pc3 angel]:n8v2e1355p0.6r3\n;<VIII · all twelve at once, stacked in fourths>\ns[pc4 11, 4, 9, 2, 7, 10, 3, 8, 1, 6, 0, 5]'6v1e1355r4\n",
+    "category": "Pieces",
+    "group": "1934 Anton Webern op. 24",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -2317,10 +2856,24 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Forms · inheritance with slot overrides",
+    "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
+    "file": "advanced/13-Forms.syn",
+    "code": "# FORMS — a named sound inherits from another and overrides only the slots it writes.\n# base is the mother; bright and dark are forms that change one or two slots. Reverb,\n# delay, envelope and gate come from base. An empty list is a plain alias, base[].\n!t[Forms]\n!vc\nbase=s110f2r3d0.12'1e1354\nbright=base[f7]\ndark=base[f1 d0.2]\nsweep=base[f2>8]\n;base\nbase\n;bright\nbright\n;dark\ndark\n;sweep\nsweep\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Functions · reusable GEN time tables",
     "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
     "file": "advanced/01-Functions.syn",
     "code": "# FUNCTIONS — reusable time tables (MUSIC V GEN), recovered in syNo\n# A named function name=[time:value ...] is a normalized shape, independent of any\n# duration or magnitude. Apply it to a continuous parameter as param<magnitude>[name]:\n# the shape scales to the magnitude and stretches to the event's gate. One table,\n# many parameters, many events — define once, reuse everywhere.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nswell=[0:0 1:1 2:0]\nbite=[0:0 70:.1 230:1 400:.1 511:0]\n!b84\ns165v4[amp]'3\nt220:s330i8[bite]v4[amp]'3\na110v3[swell]f9[bite]'4r4\n",
+    "category": "Advanced processing"
+  },
+  {
+    "name": "Inversion · one gesture on any structure",
+    "detail": "! flips polarity of a sound, sample, cloud, group or named call; two inversions restore",
+    "file": "advanced/12-Inversion.syn",
+    "code": "# INVERSION — `!` flips the polarity of a whole voice: the same gesture as `!` on a\n# pitch-class row or on a waveset, applied to the waveform. On a sound, a sample, a\n# cloud, a group or a named call. Two inversions return the written polarity.\n# Two identical tones, one inverted, cancel; detune one and the difference survives.\n!t[Inversion]\n!vc\n;<one voice>\ns110v3'2e0254\n;<two cancel>\n(s110v3'2e0254 s110!v3'2e0254)\n;<detuned survives>\n(s110v3'2e0254 s111!v3'2e0254)\n;<sample and cloud>\ns[sd]!v2'0.5\nM40(s110)!v1.5'2\n",
     "category": "Advanced processing"
   },
   {
@@ -2348,7 +2901,7 @@ export const libraryStudies = [
     "name": "Scrub · glides and chance",
     "detail": "speed glides > ^ / stretch+transpose ~f:s / per-step ~p ~w / seeded ?[...] / local /samples",
     "file": "advanced/11-Scrub-glides-and-chance.syn",
-    "code": "# SCRUB · GLIDES AND CHANCE — one 0.089 s clink of two glasses, read like tape.\n# Every part of a scrub step combines: position, :speed (transposes), >/^ glides,\n# ~factor stretch with an optional p (Paulstretch) or w (WSOLA) for that step,\n# 'hold, and seeded ?[...] draws for any of them. Loop OFF.\n!stretch=paul\n@v = /samples\n!b72\n;<transpose and reverse>\n# speed transposes; a negative speed reads backwards\ns[@v glass:0[0:1'0.2 0:1.5'0.2 0:2'0.2 0:-1'0.3]]'0.9v5\n;<glides>\n# >: linear glide of the speed; ^: exponential, even in pitch\ns[@v glass:0[0.3:1>2'0.6 0.3:1^2'0.6 0.3:2^0.5'0.8]]'2v5r2\n;<stacked freezes>\n# ~f:s freezes and transposes; three lines at one onset share their attack\ns[@v glass:0[0~p140:0.5'5]]'5v4r5p-0.5\ns[@v glass:0[0~p140'5]]'5v3r5\ns[@v glass:0[0~p140:2'5]]'5v2r5p0.5\n;<freeze, then WSOLA>\n# p and w choose the algorithm per step\ns[@v glass:0[0~p140'4 0~w2'0.18]]'4.4v4r3\n;<flock>\n# every repetition draws its own position, speed, glide and hold\n(s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16\n",
+    "code": "# SCRUB · GLIDES AND CHANCE — one 0.089 s clink of two glasses, read like tape.\n# Every part of a scrub step combines: position, :speed (transposes), >/^ glides,\n# ~factor stretch with an optional p (Paulstretch) or w (WSOLA) for that step,\n# 'hold, and seeded ?[...] draws for any of them. Loop OFF.\n!stretch=paul\n@v = /samples\n!b72\n;<transpose and reverse>\n# speed transposes; a negative speed reads backwards\ns[@v glass:0[0:1'0.2 0:1.5'0.2 0:2'0.2 0:-1'0.3]]'0.9v5\n;<glides>\n# >: linear glide of the speed; ^: exponential, even in pitch\ns[@v glass:0[0.3:1>2'0.6 0.3:1^2'0.6 0.3:2^0.5'0.8]]'2v5r2\n;<stacked freezes>\n# ~f:s freezes and transposes; three lines at one onset share their attack\ns[@v glass:0[0~p140:0.5'5]]'5v4r5p-0.5\ns[@v glass:0[0~p140'5]]'5v3r5\ns[@v glass:0[0~p140:2'5]]'5v2r5p0.5\n;<freeze, then WSOLA>\n# p and w choose the algorithm per step\ns[@v glass:0[0~p140'4 0~w2'0.18]]'4.4v4r3\n;<flock>\n# A brassage in the GRM sense (BRAGE: fragment, then remount at random), at the scale of\n# fragments rather than wavesets: each repetition reads its own slice of the clink.\n# every repetition draws its own position, speed, glide and hold\n(s[@v glass:0[?[0.3:0.45]:?[0.9:1.12]^?[1.6:2.1]'?[0.15:0.35]]]'0.6v4p?r3~?3)16\n",
     "category": "Advanced processing"
   },
   {

@@ -1,0 +1,9 @@
+!t[Signals 07 · amplitude following]
+# Four short grains per second produce actual gaps in the raw source.
+roll=(M4(n1'0.12eX)'8v0e0)
+envelope=[=follow($roll,0.005,0.08)]
+slow=[=lag(envelope,0.12)]
+!vplot[$roll envelope slow]
+# follow(signal,attack,release) rectifies and follows amplitude.
+# Attack and release are independent e-folding times in seconds.
+roll s220'8v0:[=envelope],3e0

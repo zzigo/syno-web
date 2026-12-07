@@ -1,0 +1,18 @@
+# STRUCK MODES — j[…] is a bank of resonant modes; whatever enters makes them ring.
+# j[220 607 1189],4: three modes in Hz, each falling 60 dB in 4 s (Klank and Ringz,
+# The SuperCollider Book, figs. 1.18, 1.25). A mode can carry its own level and ring:
+# freq:amp:ring. A 3 ms click (n1'0.003) is the classic exciter.
+!t[Struck modes]
+;<three modes>
+n1'0.003v4j[220 607 1189],4
+;<a bar>
+# free-bar ratios 1 : 2.756 : 5.404 : 8.933 on 330 Hz, upper modes shorter
+n1'0.003v4j[330 909:0.6:2 1783:0.4:1 2948:0.25:0.6],3
+;<a bell>
+# minor-third bell: hum, prime, tierce, quint, nominal
+n1'0.004v4j[220:0.6:6 440:1:4 528:0.7:3 660:0.5:2.5 880:0.8:2],6
+;<four strikes, shorter and shorter rings>
+n1'0.003v4j[262 524 785],4 1n1'0.003v4j[262 524 785],1 2n1'0.003v4j[262 524 785],0.3 3n1'0.003v4j[262 524 785],0.08
+;<dry and wet>
+# a third number keeps part of the exciter: here half the noise burst stays audible
+n1'0.2v3j[523 1046 1567],2,0.5

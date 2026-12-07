@@ -1,0 +1,15 @@
+# INVERSION — `!` flips the polarity of a whole voice: the same gesture as `!` on a
+# pitch-class row or on a waveset, applied to the waveform. On a sound, a sample, a
+# cloud, a group or a named call. Two inversions return the written polarity.
+# Two identical tones, one inverted, cancel; detune one and the difference survives.
+!t[Inversion]
+!vc
+;<one voice>
+s110v3'2e0254
+;<two cancel>
+(s110v3'2e0254 s110!v3'2e0254)
+;<detuned survives>
+(s110v3'2e0254 s111!v3'2e0254)
+;<sample and cloud>
+s[sd]!v2'0.5
+M40(s110)!v1.5'2

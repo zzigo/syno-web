@@ -1,0 +1,13 @@
+# THE HAND TURNS · @pov>mfj — one organism, two tissues. In the first half the cube
+# routes to pan (X), pitch (Y) and intensity (Z): the line drifts and climbs while the
+# cloud stays sparse. Across 45% of the birth span the map crossfades to density (X),
+# filter (Y) and resonator stretch (Z): pan centres, the line hands over to its own
+# written ascent, the filter darkens and the modal body opens, while the cloud thickens
+# from 1 to 400 grains per second (a few hundred here). The tonal layer labels m as
+# "no cloud"; the cloud labels o as "grain body": each tissue takes the joints it has.
+!t[The hand turns · pov to mfj]
+!vc
+G(12,0.12,1)@pov>mfj,0.45,0.18 (
+  s[=110*2^(1.5*$born)]v3f8j[220 607 1189],0.7'0.9e1354r2
+  M60(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v2.2e0r2
+)
