@@ -1,0 +1,22 @@
+# FORM FAMILY — one phrase, five preparations. A Form inherits the phrase and
+# writes only its identity: filter, space, delay, articulation, pan. `t7` and
+# `t12` transpose the whole Form, so one phrase becomes a harmonic family.
+# Then one member grows into a lineage that inherits filter and reverb.
+!t[Form family]
+!vc
+phrase=s[110 165 220 165 275 220]'1.6f2r3d0.1e0133
+bright=phrase[f7 r1 p-0.7 '0.25]
+dark=phrase[f1 r7 d0.28 p0.7 '0.9]
+glass=phrase[f5 r5 d0.04 p-0.3]
+fifth=bright[t7]
+high=dark[t12]
+;family
+0bright
+0.35dark
+0.7glass
+1.05fifth
+1.4high
+;lineage
+spore=s[220 330 440]'0.5f2r3
+glow=spore[f7 r2]
+G(12,0.12,1)^[f r] glow

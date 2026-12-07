@@ -2856,6 +2856,13 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Form family · one phrase, five preparations",
+    "detail": "one phrase inherited by forms with filter, space, gate and pan overrides; t7/t12 transpose the family, then one form grows into a lineage",
+    "file": "advanced/14-Form-family.syn",
+    "code": "# FORM FAMILY — one phrase, five preparations. A Form inherits the phrase and\n# writes only its identity: filter, space, delay, articulation, pan. `t7` and\n# `t12` transpose the whole Form, so one phrase becomes a harmonic family.\n# Then one member grows into a lineage that inherits filter and reverb.\n!t[Form family]\n!vc\nphrase=s[110 165 220 165 275 220]'1.6f2r3d0.1e0133\nbright=phrase[f7 r1 p-0.7 '0.25]\ndark=phrase[f1 r7 d0.28 p0.7 '0.9]\nglass=phrase[f5 r5 d0.04 p-0.3]\nfifth=bright[t7]\nhigh=dark[t12]\n;family\n0bright\n0.35dark\n0.7glass\n1.05fifth\n1.4high\n;lineage\nspore=s[220 330 440]'0.5f2r3\nglow=spore[f7 r2]\nG(12,0.12,1)^[f r] glow\n",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Forms · inheritance with slot overrides",
     "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
     "file": "advanced/13-Forms.syn",

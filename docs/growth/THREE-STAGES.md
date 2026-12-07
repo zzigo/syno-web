@@ -489,10 +489,13 @@ alias=base[]           # a plain alias
 ```
 
 The child emits the base's events and applies only the written slots, so an
-unlisted slot is inherited and a listed one is defined. This is the first
+unlisted slot is inherited and a listed one is defined. A form also transposes
+the whole phrase with `t`: `fifth=base[t7]`, `low=base[t-5]`, `micro=base[t0.5]`;
+the carrier and its FM modulators move together. This is the first
 definition-level Form: base and child are still separate names, and the base
 must be defined first and take no arguments in this slice. Tests:
-`tests/forms.test.ts`; study: Advanced processing → `13-Forms`.
+`tests/forms.test.ts`; studies: Advanced processing → `13-Forms` (simple) and
+`14-Form-family` (a five-form canon and a lineage).
 
 ### 6.4 Perceptual selection
 

@@ -22,3 +22,14 @@ test('form overrides accept ramps and reject lists or a missing base',()=>{
  assert.ok(compile("base=s110f2'0.8\nchild=base[f[2 4]]\nchild").diagnostics.length>0);
  assert.ok(compile("child=missing[f6]\nchild").diagnostics.some(d=>/Unknown variable 'missing'/.test(d.message)));
 });
+
+test('a form can transpose the whole phrase and its FM graph',()=>{
+ const fifth=compile("base=s[110 220]'1f2\nfifth=base[t7]\nfifth");
+ assert.deepEqual(fifth.diagnostics,[]);
+ assert.ok(Math.abs(fifth.events[0].freq.start-110*Math.pow(2,7/12))<0.01);
+ assert.ok(Math.abs(fifth.events[1].freq.start-220*Math.pow(2,7/12))<0.01);
+ const high=compile("base=s110'1\nhigh=base[t12]\nhigh");assert.equal(high.events[0].freq.start,220);
+ const low=compile("base=s110'1\nlow=base[t-12]\nlow");assert.equal(low.events[0].freq.start,55);
+ const fm=compile("base=s110:s220i4\nup=base[t12]\nup");assert.equal(fm.events[0].freq.start,220);assert.equal(fm.events[0].modulation!.start,440);
+ assert.ok(compile("base=s110'1\nbad=base[t49]\nbad").diagnostics.some(d=>/transposition is -48 to 48/.test(d.message)));
+});

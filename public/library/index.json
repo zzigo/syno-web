@@ -2492,6 +2492,12 @@
     "seed": 3181
   },
   {
+    "name": "Form family · one phrase, five preparations",
+    "detail": "one phrase inherited by forms with filter, space, gate and pan overrides; t7/t12 transpose the family, then one form grows into a lineage",
+    "file": "advanced/14-Form-family.syn",
+    "category": "Advanced processing"
+  },
+  {
     "name": "Forms · inheritance with slot overrides",
     "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
     "file": "advanced/13-Forms.syn",

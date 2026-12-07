@@ -25,3 +25,6 @@ c58.mts
 
 # reference PDFs kept out of the public repository
 docs/spatial/*.pdf
+
+# local probe scripts
+.probe/

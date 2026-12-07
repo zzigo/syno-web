@@ -141,7 +141,7 @@ Individual signatures begin with [A · apomixis](docs/growth/A-apomixis.md); see
 | `\` | Statement/line separator, equivalent to a newline; no added wait. Preserved literally in lyrics, titles and comments. | `s220\t330` |
 | `( )` | Musical grouping/looping. A following integer is finite repetition; a following v/r/h/d is a shared processor chain. | `(s220'0.2)3`; `(s220 t330)r4h2` |
 | `{ }` | Shared audio bus; an explicit following g enables recursive audio feedback. Nesting composes buses/circuits. | `{s220 t330}p-1>1f5'4`; `{n1}d0.02g1.1` |
-| `=` | Define a named musical expression/function, or a form that inherits a base and overrides slots. Names have two or more lowercase letters/underscores. | `roll=(s220'0.2)`; `bright=roll[f7]` |
+| `=` | Define a named musical expression/function, or a form that inherits a base and overrides slots. Names have two or more lowercase letters/underscores. | `roll=(s220'0.2)`; `bright=roll[f7]`; `fifth=bright[t7]` |
 | `*` | Open/reference function arguments. Never repeat syntax. | `voice=(s*v*'0.2)` then `voice220,1` |
 | `&` | Agentic evolution of the enclosing growth body. Local growth has no ampersand. | `A534&(s165'1.2)`; `A&n1r9p[?]` |
 | `@` | Three XYZ parameter targets, optionally a second route the organism turns into, or an L-system symbol binding. | `@fov`; `@pov>mfj,0.4`; `@F=vein` |

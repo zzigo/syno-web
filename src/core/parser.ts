@@ -309,7 +309,7 @@ export interface ConditionalSpec extends Range {
 }
 type FmOperatorAst={wave:TonalWave;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
 type ScalarDef={kind:'number';value:number}|{kind:'time';raw:string}|{kind:'value';base:number;direction:'>'|'<'|'^';target?:number;hasParam:boolean};
-interface CallSuffix{invert?:boolean;distortAmp?:{tone:number;tight:number;bias:number;mix:number};volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting;distort?:Setting;distortCurve?:number}
+interface CallSuffix{invert?:boolean;transpose?:number;distortAmp?:{tone:number;tight:number;bias:number;mix:number};volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting;distort?:Setting;distortCurve?:number}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
   | {kind:'rest';nodes:Ast[];chance:number;chanceControl?:ControlExpr}
@@ -464,7 +464,7 @@ class Reader {
     const suffix:CallSuffix={};let any=false;
     for(;;){
       const op=this.peek();
-      if(!op||!/[vpfhdrie'%wx!]/.test(op))break;
+      if(!op||!/[vpfhdrie'%wxt!]/.test(op))break;
       this.p++;any=true;
       if(op==='v'){const volume=this.intensity();suffix.volume=volume.setting;if(volume.gate!==undefined)suffix.duration=volume.gate;}
       else if(op==='p'){const pan=this.panValue();suffix.pan=pan.setting;}
@@ -495,6 +495,7 @@ class Reader {
           {const tail=this.distortionTail();if(tail.curve!==undefined)suffix.distortCurve=tail.curve;if(tail.amp)suffix.distortAmp=tail.amp;}}
       }
       else if(op==='w')suffix.wet=this.value(9,undefined,[0,9]);
+      else if(op==='t'){const semitones=this.number(false);if(semitones===undefined||semitones< -48||semitones>48)this.error('Call transposition is -48 to 48 semitones: child = base[t7].');suffix.transpose=semitones;}
       else if(op==='!')suffix.invert=!suffix.invert;
     }
     return any?suffix:undefined;
@@ -3971,6 +3972,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           if(added.length)finish=Math.max(finishBefore,...added.map(event=>event.t+event.dur));
         }
+        if(n.suffix?.transpose!==undefined){const ratio=Math.pow(2,n.suffix.transpose/12);const scale=(ramp:Ramp):Ramp=>({...ramp,start:ramp.start*ratio,end:ramp.end*ratio,...(ramp.points?{points:ramp.points.map(point=>({...point,value:point.value*ratio}))}:{})});const walk=(operators:FmOperator[])=>{for(const operator of operators){operator.freq=scale(operator.freq);if(operator.modulators)walk(operator.modulators);}};for(const event of added){event.freq=scale(event.freq);if(event.modulation)event.modulation=scale(event.modulation);if(event.subModulators)for(const modulator of event.subModulators)modulator.freq=scale(modulator.freq);if(event.fmModulators)walk(event.fmModulators);}}
         // A call's own `invert` reaches its events through the call range; a suffix toggles them above.
         if(n.scoreMark)for(const event of added)event.scoreMark=true;
         for(const event of added)event.voiceName??=n.name;continue;
