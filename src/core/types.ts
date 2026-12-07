@@ -2,6 +2,8 @@ import type {VisualEvent} from '../visuals/native';
 import type { LSystemTrace } from './lsystem';
 import type { VisualMode } from './visualization';
 export interface Range { from: number; to: number }
+/** STFT processor amounts, each 0–1: freeze, blur, stack, morph and scatter. */
+export interface SpectralSpec {freeze:number;blur:number;stack:number;morph:number;scatter:number}
 export interface Diagnostic extends Range { message: string }
 export type Wave = 's' | 't' | 'a' | 'q' | 'n' | 'i' | 'k' | 'z' | 'y';
 
@@ -80,7 +82,7 @@ export interface NoteEvent extends Range {
   scoreMark?:boolean;
   id: number; t: number; dur: number; freq: Ramp; pan: Ramp;
   wave: Wave; modal?: {family?:'bar'|'string'|'bowed';modes:ModalMode[]}; z?: FeedbackPmSpec; pm?: PulsePmSpec; distort?: Ramp; distortCurve?: number; distortAmp?: {tone:number;tight:number;bias:number;mix:number}; volume: Ramp; envelope: string; reverb: number;roomSize?:number;delay?:Ramp; filter?: Ramp; chop?: number;chopRamp?:Ramp;reverbRamp?:Ramp;
-  vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Ramp;index:Ramp}[]; fmModulators?:FmOperator[]; skew?:Ramp; conv?:import('./sequences').SampleSpec; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; index: Ramp; traces: Range[]; node?: GrowthNode;
+  spectral?: SpectralSpec;vocoderMix?:Ramp;modulation?: Ramp; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Ramp;index:Ramp}[]; fmModulators?:FmOperator[]; skew?:Ramp; conv?:import('./sequences').SampleSpec; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; index: Ramp; traces: Range[]; node?: GrowthNode;
 }
 export interface ScoreSection extends Range {name:string;t:number;implicit?:boolean;definition?:Range}
 export interface ScoreTempo extends Range {bpm:number;t:number}

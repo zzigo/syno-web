@@ -4,6 +4,7 @@ import {observeSignals,type SignalPlotData} from './signal-plot';
 import {ensureSignalWorklet,scoreHasSignalFormulas} from './signal-functions';
 import {insertOutputGuard} from './output-guard';
 import {cloudSource,ensureCloudWorklet} from './cloud';
+import {createSpectral,ensureSpectralWorklet} from './spectral';
 import {createResonator,ensureCombWorklet,resonatorForCycle,resonatorTail} from './resonator';
 import {lineage} from '../core/wavesets';
 import {connectParamMod,scoreUsesInput,scoreInputChannels,voiceSources,type ModContext} from './param-mod';
@@ -581,7 +582,7 @@ export class AudioEngine {
       if(scoreHasSignalFormulas(score))await ensureSignalWorklet(context);
       if(score.events.some(e=>e.pulseWidth))await ensurePulseWorklet(context);
       if(score.events.some(e=>e.visualField))await ensureNativeVisualAudio(context);
-      if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(context);
+      if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.spectral))await ensureSpectralWorklet(context);if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(context);
       if(score.events.some(e=>e.wave==='z')&&!(await ensureTwitterWorklet(context)))throw Error('The z oscillator needs AudioWorklet support in this browser.');
       await renderer.prepareLyrics(score);
       if(score.events.some(e=>e.waveset))await renderer.prepareWavesets(score);
@@ -626,7 +627,7 @@ export class AudioEngine {
     if(this.context.audioWorklet||scoreHasSignalFormulas(score))await ensureSignalWorklet(this.context);
     if(score.events.some(e=>e.pulseWidth))await ensurePulseWorklet(this.context);
     if(score.events.some(e=>e.visualField))await ensureNativeVisualAudio(this.context);
-    if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(this.context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(this.context);
+    if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(this.context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.spectral))await ensureSpectralWorklet(this.context);if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(this.context);
     if(score.events.some(e=>e.wave==='z')&&!(await ensureTwitterWorklet(this.context)))throw Error('The z oscillator needs AudioWorklet support in this browser.');
     if(requestVersion!==this.startVersion)return false;
     this.graph=this.context.createGain();this.graph.gain.value=1;this.connectGraph(score);
@@ -657,7 +658,7 @@ export class AudioEngine {
     if(this.context.audioWorklet||scoreHasSignalFormulas(score))await ensureSignalWorklet(this.context);
     if(score.events.some(e=>e.pulseWidth))await ensurePulseWorklet(this.context);
     if(score.events.some(e=>e.visualField))await ensureNativeVisualAudio(this.context);
-    if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(this.context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(this.context);
+    if(score.events.some(e=>e.cloud)&&!(await ensureCloudWorklet(this.context)))throw Error('Microsound clouds need AudioWorklet support in this browser.');if(score.events.some(e=>e.spectral))await ensureSpectralWorklet(this.context);if(score.events.some(e=>e.resonator?.kind==='comb')||score.outputBuses.some(b=>b.effects.some(f=>f.resonator?.kind==='comb')))await ensureCombWorklet(this.context);
     if(score.events.some(e=>e.waveset))await this.track(this.prepareWavesets(score));
     if(!this.running||!this.context||!this.score)return false;
     const old=this.score;if(JSON.stringify([old.speakers,old.room])!==JSON.stringify([score.speakers,score.room])){this.lastError='Speaker layout changed; press Play to rebuild spatial routing.';return false;}if(this.editCommits.length||old.randomTimeSource||score.randomTimeSource){this.queuedScore=score;return false;}
@@ -1189,6 +1190,10 @@ if(this.randomSource&&!this.queuedScore){
       sourceOut.connect(drive).connect(shaper).connect(makeup);
       nodes.push(drive,shaper,makeup);sourceOut=makeup;
       updates.push((next,now,age)=>{if(!next.distort)return;automate(drive.gain,distortionRamp(next.distort,driveGain),now,age);makeup.gain.setValueAtTime(makeupGain(next.distort.start),now);});
+    }
+    if(event.spectral&&(event.spectral.freeze>0||event.spectral.blur>0||event.spectral.stack>0||event.spectral.morph>0||event.spectral.scatter>0)){
+      const spectral=createSpectral(ctx,event.spectral,this.score!.seed);
+      if(spectral){sourceOut.connect(spectral.input);sourceOut=spectral.output;nodes.push(spectral.node);}
     }
     sourceOut.connect(gain);
     // j[…] / jc[…]: the envelope gates the exciter; the resonator then rings on its own.
