@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>syNo · WebGPU particle spike</title>
+<style>
+  html,body{margin:0;height:100%;background:#070b0c;color:#b9d6c1;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden}
+  #c{display:block;width:100vmin;height:100vmin;margin:auto;background:#040707}
+  #stats{position:fixed;left:14px;top:14px;max-width:min(680px,calc(100vw - 28px));white-space:pre-wrap;text-shadow:0 1px 2px #000;pointer-events:none}
+  #stats b{color:#d9ffbf}
+  #hint{position:fixed;right:14px;bottom:12px;color:#5f7d69}
+</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<pre id="stats">starting…</pre>
+<div id="hint">?bench=1 to measure</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
