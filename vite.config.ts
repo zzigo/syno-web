@@ -55,7 +55,11 @@ export default defineConfig({
   server:{fs:{allow:['..']},proxy:{
     '/api/ai':{target:'https://orf.zztt.org',changeOrigin:true,
       rewrite:path=>path.replace(/^\/api\/ai/,'/api'),
-      configure:proxy=>proxy.on('proxyReq',request=>request.removeHeader('origin'))}
+      configure:proxy=>proxy.on('proxyReq',request=>request.removeHeader('origin'))},
+    '/samples/lib/piano':{target:'https://glip.zztt.org/lib/keys/piano',changeOrigin:true,
+      rewrite:path=>path.replace(/^\/samples\/lib\/piano/,'')},
+    '/samples/lib/choir':{target:'https://glip.zztt.org/lib/vocals/choir',changeOrigin:true,
+      rewrite:path=>path.replace(/^\/samples\/lib\/choir/,'')}
   }},
   // Hydra stays out of dependency pre-bundling so the no-eval sandbox replacement also applies in dev.
   // right-now (raf-loop, under Hydra) reads Node's `global`: give the pre-bundled copy the browser's.

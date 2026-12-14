@@ -22,7 +22,7 @@ import {lyricKey,lyricSpec,prosodyShape} from '../core/voices';
 import {emptyMidiState,mapMidiTemplate,type MidiState} from '../core/midi-fields';
 import {speechEnvelope} from './speech-envelope';
 import {pitchedBuffer,prosodyChain} from './lyric-prosody';
-import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer} from './sample-loader';
+import {preloadScoreSamples,loadSampleBuffer,getCachedSampleBuffer,getPitchedSample} from './sample-loader';
 import {probabilisticSilence} from '../core/silence';
 import {createSpatialPanner,connectStereoMonitor} from './spatial';
 import {sectionScore} from '../core/sections';
@@ -967,13 +967,15 @@ if(this.randomSource&&!this.queuedScore){
       const field=age?{...event.visualField,age:(event.visualField.age??0)+age}:event.visualField;
       const audio=nativeVisualAudio(ctx,{...event,visualField:field},at,this.score!.seed);source=audio.source;nodes.push(audio.node);updates.push(audio.update);
     }else if(event.sample){
-      let buffer=getCachedSampleBuffer(ctx,event.sample);
+      const pitched=getPitchedSample(event.sample,event.sampleExplicitFreq&&event.freq.start>0?event.freq.start:undefined);
+      let buffer=pitched?pitched.buffer:getCachedSampleBuffer(ctx,event.sample);
       if(!buffer){
         // trigger async load if not ready
         loadSampleBuffer(ctx,event.sample).catch(()=>{});
         buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.05),ctx.sampleRate);
       }
       const baseFreq=220;
+      const pitchRate=pitched?pitched.rate:(event.sample&&!event.sampleExplicitFreq?1:(event.freq.start>0?event.freq.start/baseFreq:1));
       if(event.sample.scrub?.length){
         // Tape-loop scrub: play the file from each written position for its slice of the gate, at its own speed.
         const steps=resolveScrubSteps(event.sample.scrub,this.score?.seed??3181,event.id,cycle),bufDur=buffer.duration||0.05,gate=event.dur;
@@ -982,13 +984,13 @@ if(this.randomSource&&!this.queuedScore){
         const out=ctx.createGain();nodes.push(out);const live:AudioBufferSourceNode[]=[];
         const proxy={
           connect:out.connect.bind(out),disconnect:out.disconnect.bind(out),onended:null as (()=>void)|null,
-          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const s0=st.speed??1,s1=st.speedEnd??s0,reverse=s0<0,r0=Math.abs(s0)||1,r1=Math.abs(s1)||1;const glide=(t:number)=>{src.playbackRate.setValueAtTime(r0,t);if(r1!==r0){if(st.speedCurve==='exp')src.playbackRate.exponentialRampToValueAtTime(r1,t+d);else src.playbackRate.linearRampToValueAtTime(r1,t+d);}};let buf=buffer;if(st.stretch!==undefined){const algorithm=st.stretchAlgorithm??this.score?.stretch??'wsola';const stretched=this.stretchedStep(ctx,buffer,st,d,algorithm);buf=reverse?reversedBuffer(ctx,stretched):stretched;src.buffer=buf;glide(when+c);src.connect(out);try{src.start(when+c);src.stop(when+c+d);}catch{}live.push(src);c+=d;continue;}if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;glide(when+c);src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
+          start:(when:number)=>{let c=0;for(const st of steps){const d=st.hold??(autoDur||gate/steps.length);if(!st.rest){const src=ctx.createBufferSource();const s0=(st.speed??1)*pitchRate,s1=(st.speedEnd??(st.speed??1))*pitchRate,reverse=s0<0,r0=Math.abs(s0)||1,r1=Math.abs(s1)||1;const glide=(t:number)=>{src.playbackRate.setValueAtTime(r0,t);if(r1!==r0){if(st.speedCurve==='exp')src.playbackRate.exponentialRampToValueAtTime(r1,t+d);else src.playbackRate.linearRampToValueAtTime(r1,t+d);}};let buf=buffer;if(st.stretch!==undefined){const algorithm=st.stretchAlgorithm??this.score?.stretch??'wsola';const stretched=this.stretchedStep(ctx,buffer,st,d,algorithm);buf=reverse?reversedBuffer(ctx,stretched):stretched;src.buffer=buf;glide(when+c);src.connect(out);try{src.start(when+c);src.stop(when+c+d);}catch{}live.push(src);c+=d;continue;}if(reverse){try{buf=reversedBuffer(ctx,buffer);}catch{buf=buffer;}}src.buffer=buf;glide(when+c);src.connect(out);const pos=reverse?1-st.pos:st.pos;const off=Math.min(Math.max(0,pos*bufDur),Math.max(0,bufDur-0.005));try{src.start(when+c,off);src.stop(when+c+d);}catch{}live.push(src);}c+=d;}},
           stop:(when:number)=>{for(const s of live)try{s.stop(when);}catch{}}
         };
         source=proxy as unknown as AudioScheduledSourceNode;
       }else{
       const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
-      const rate=event.sample&&!event.sampleExplicitFreq?1:(event.freq.start>0?event.freq.start/baseFreq:1);
+      const rate=pitchRate;
       sampleSource.playbackRate.value=rate;
       const offset=age*rate;
       nodes.push(sampleSource);
@@ -1011,7 +1013,7 @@ if(this.randomSource&&!this.queuedScore){
       source=proxy as unknown as AudioScheduledSourceNode;
       updates.push((next,now,age)=>{
         if(next.freq.start>20&&!sampleVocoder){
-          const nextRate=next.freq.start/baseFreq;
+          const nextRate=pitched?(next.sampleExplicitFreq?next.freq.start/pitched.rootHz:1):next.freq.start/baseFreq;
           sampleSource.playbackRate.setValueAtTime(nextRate,now);
         }
       });

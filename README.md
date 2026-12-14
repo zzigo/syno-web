@@ -1487,6 +1487,16 @@ s["/samples/glass.wav"]'1</pre><p><code>owner/repo</code> (or <code>github:owner
 </details>
 
 <details>
+<summary>Internal samples · piano and choir</summary>
+
+<h3>Internal samples · piano and choir</h3><pre>s[piano]oC4'1
+s[choir]oA4'1
+s[choir_f_ah]oC5'1
+s[piano]'1</pre><p>These names are built in; no <code>@</code> alias is needed. <code>piano</code> has recorded roots C1–C8. The choir banks are <code>choir</code> (male ah, forte), <code>choir_f_ah</code>, <code>choir_f_oh</code>, <code>choir_f_oo</code>, and <code>choir_m_&lt;vowel&gt;_&lt;f|p&gt;</code> for ah eh ee ih oh oo uh mm (mm has p only).</p><p>Playback picks the nearest recorded root and sets the playback rate to the target/root ratio; there is no time-stretch. Without <code>o</code> the root nearest 220 Hz plays untransposed. Write one <code>o</code> target per sound; for a melody name the notes: <code>keyC=(s[piano]oC4'0.5) keyE=(s[piano]oE4'0.5) keyC keyE</code>. Samples preload on Play. The choir's releases, staccato, consonants, clusters and sustain loops are in its full manifest but are not yet exposed as banks.</p>
+
+</details>
+
+<details>
 <summary>Scrub · positions, stretch, glides and chance</summary>
 
 <h3>Scrub · read a sample like tape</h3><pre>@v = /samples

@@ -187,6 +187,33 @@ test('AudioEngine schedules sample voices from GitHub Strudel repos', async () =
   engine.stop();
 }));
 
+test('a pitched internal sample picks the nearest root and transposes by playback rate only', async () => withContext(async (engine) => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.endsWith('/samples/lib/piano/strudel.json')) {
+      return new Response(JSON.stringify({piano: {C4: 'C4.mp3', C5: 'C5.mp3'}}), {status: 200, headers: {'content-type': 'application/json'}});
+    }
+    if (/\.(mp3|ogg|wav)$/.test(url)) return new Response(new Uint8Array([1, 2, 3, 4]), {status: 200});
+    return new Response('missing', {status: 404});
+  }) as typeof fetch;
+  try {
+    const score = compile("s[piano]oD4'0.5");
+    assert.deepEqual(score.diagnostics, []);
+    await engine.start(score);
+    const ctx = engine.context as unknown as MockAudioContext;
+    const sample = ctx.sources.find(node => 'playbackRate' in node);
+    assert.ok(sample, 'the pitched sample source is scheduled');
+    assert.ok(Math.abs(sample.playbackRate.value - 2 ** (2 / 12)) < 1e-9, 'D4 over the C4 root is two semitones');
+    assert.ok(requests.some(url => url.endsWith('/samples/lib/piano/strudel.json')));
+    engine.stop();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}));
+
 test('a scrub pattern schedules one buffer sub-source per non-rest position', async () => withContext(async (engine) => {
   const score = compile("s[yaxu/clean-breaks amen[(0.1)2 .25'3 (0.7)2 0.8:1.5]]'4");
   assert.equal(score.diagnostics.length, 0);
