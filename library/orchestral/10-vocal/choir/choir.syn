@@ -1,0 +1,25 @@
+# CHOIR · 10 vocal / sample instrument / alias cho
+# instrument.json is the folder's source of truth; this study shows the syntax.
+!b96
+
+;default
+choir
+
+;alias
+cho200
+
+;<vowel phrase>
+cho.oh [n c a f]'n1
+
+;<stateful vowels>
+cho[n4 c.ah d.oh f g a.ah]'n2
+
+;<chords with vowel articulation and a flat ninth>
+choir[c cm fm.oh g.ah a.#9.oh]'n1
+
+;<volume dynamics, with layer selection and gain fallback>
+cho[n c e g]v3
+cho[n c e g]v7
+
+;<wildcard vowels>
+cho.?[n4 c f a]'n2

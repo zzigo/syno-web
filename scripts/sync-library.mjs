@@ -2,7 +2,7 @@ import {signalSourceLessons} from './signal-source-lessons.mjs';
 import {perceptionLessons} from './perception-lessons.mjs';
 import {languageCatalog} from './language-catalog.mjs';
 import {LIBRARY_CATEGORY_ORDER, classifyLibraryFile} from '../src/core/library-taxonomy.mjs';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
  const entries=[
   ['table/01-One-table.syn','01 · One table','T[harmonics](frequency) · FM : and PM ::'],
   ['table/02-Table-shifter.syn','02 · Table shifter','o30 moves every partial · inharmonic up and down'],
@@ -309,9 +309,11 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
  ['sequences/Continuous.syn','Continuous timbre','!sc · living voice · independent parameter lengths'],
  ['sequences/Articulated.syn','Arpeggiator','!sa · one ADSR per step'],
  ['sequences/Tuplets.syn','Nested tuplets','Three inside one pulse · note-value durations'],
- ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
- ['orchestral/06-plunged/18-gt.syn','18-gt · classical guitar','physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords'],
- ['orchestral/20-string/19-vl.syn','19-vl · violin','bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase'],
+  ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
+  ['orchestral/04-keyboard/piano/piano.syn','Piano · sample instrument','04 keyboard / sample instrument / alias pno / pad chords / sample note list'],
+  ['orchestral/06-plunged/18-gt.syn','18-gt · classical guitar','physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords'],
+  ['orchestral/10-vocal/choir/choir.syn','Choir · sample instrument','10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics'],
+  ['orchestral/20-string/19-vl.syn','19-vl · violin','bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase'],
  ['sequences/Spatial.syn','Spatial score','!sx · spaces as silent steps'],
  ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
  ['Growth-compact.syn','Growth writing','Compact and precise controls · XYZ routing · DFS / BFS'],
@@ -468,6 +470,79 @@ const naturalCompare=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivit
 await writeIfChanged('src/core/library.generated.ts','// Generated from library/*.syn by scripts/sync-library.mjs.\nexport const libraryStudies = '+JSON.stringify(presets,null,2)+';\n');
 await writeIfChanged('public/library/index.json',JSON.stringify(presets.map(({code,...entry})=>entry),null,2)+'\n');
 console.log(`Library: ${presets.length} executable .syn files synchronized.`);
+
+// Sample instruments are folders with a native instrument.json. The folder file is
+// the source of truth; generated metadata binds it to the runtime and the static
+// Library copy makes the same file the manifest the browser actually fetches.
+const instrumentFiles=[];
+async function collectInstrumentFiles(dir){
+  for(const entry of await readdir(dir,{withFileTypes:true})){
+    const path=dir+'/'+entry.name;
+    if(entry.isDirectory())await collectInstrumentFiles(path);
+    else if(entry.name==='instrument.json')instrumentFiles.push(path);
+  }
+}
+await collectInstrumentFiles('library');
+instrumentFiles.sort();
+const FACETS=['voice','vowel','layer'];
+const instrumentSpecs=[];
+for(const path of instrumentFiles){
+  const raw=await readFile(path,'utf8');
+  const doc=JSON.parse(raw);
+  const meta=doc._syno;
+  if(!meta||typeof meta!=='object')throw new Error(`${path}: add the _syno instrument block.`);
+  const name=meta.name;
+  if(typeof name!=='string'||!/^[a-z][a-z0-9_]*$/.test(name))throw new Error(`${path}: _syno.name must be a lowercase instrument name.`);
+  const aliases=Array.isArray(meta.aliases)?meta.aliases:[];
+  for(const alias of aliases){
+    if(typeof alias!=='string'||!/^[a-z]{2,3}$/.test(alias))throw new Error(`${path}: aliases are 2–3 lowercase letters; found ${JSON.stringify(alias)}.`);
+  }
+  if(new Set([name,...aliases]).size!==aliases.length+1)throw new Error(`${path}: instrument name and aliases must be unique.`);
+  const kind=meta.kind??'sample';
+  const sampleKeys=Object.keys(doc).filter(key=>!key.startsWith('_'));
+  const banks=meta.banks??{};
+  if(kind==='sample'){
+    if(!sampleKeys.length)throw new Error(`${path}: a sample instrument needs at least one top-level sample bank.`);
+    for(const key of sampleKeys)if(!banks[key])throw new Error(`${path}: sample bank "${key}" is missing from _syno.banks.`);
+    for(const key of Object.keys(banks))if(!sampleKeys.includes(key))throw new Error(`${path}: _syno.banks.${key} has no top-level sample map.`);
+  }
+  const defaultBank=meta.defaultBank??sampleKeys[0];
+  if(!banks[defaultBank])throw new Error(`${path}: defaultBank "${defaultBank}" is not in _syno.banks.`);
+  const defaultVolume=meta.defaultVolume??3;
+  if(!Number.isFinite(defaultVolume)||defaultVolume<0||defaultVolume>9)throw new Error(`${path}: defaultVolume is a 0–9 volume.`);
+  const facets=meta.facets??{};
+  for(const facet of FACETS)if(facets[facet]!==undefined&&(!Array.isArray(facets[facet])||!facets[facet].every(value=>typeof value==='string')))throw new Error(`${path}: _syno.facets.${facet} must be an array of names.`);
+  const defaultFacets=meta.defaultFacets??{};
+  for(const [facet,value] of Object.entries(defaultFacets))if(!FACETS.includes(facet)||typeof value!=='string')throw new Error(`${path}: _syno.defaultFacets.${facet} is not a sample facet.`);
+  for(const [facet,values] of Object.entries(facets))for(const value of values)if(!Object.values(banks).some(bank=>bank[facet]===value))throw new Error(`${path}: facet ${facet}=${value} has no bank.`);
+  const layerAnchors=meta.layerAnchors??{};
+  for(const [layer,level] of Object.entries(layerAnchors))if(!Number.isFinite(level)||level<0||level>9)throw new Error(`${path}: layerAnchors.${layer} must be a 0–9 volume.`);
+  const dynamics=meta.dynamics??{};
+  for(const [label,level] of Object.entries(dynamics))if(!Number.isFinite(level)||level<0||level>9)throw new Error(`${path}: dynamic ${label} must be a 0–9 volume.`);
+  const relative=path.slice('library/'.length);
+  const manifest='/library/'+relative;
+  const outDir='public/library/'+relative.slice(0,relative.lastIndexOf('/'));
+  await mkdir(outDir,{recursive:true});
+  await writeIfChanged(`public${manifest}`,raw.endsWith('\n')?raw:raw+'\n');
+  instrumentSpecs.push({
+    id:name,
+    name,
+    aliases,
+    catalogue:String(meta.catalogue??''),
+    kind,
+    manifest,
+    defaultBank,
+    defaultVolume,
+    defaultFacets,
+    facets,
+    layerAnchors,
+    dynamics,
+    banks
+  });
+}
+instrumentSpecs.sort((a,b)=>naturalCompare(a.catalogue,b.catalogue)||naturalCompare(a.name,b.name));
+await writeIfChanged('src/core/library-instruments.generated.ts','// Generated from library/**/instrument.json by scripts/sync-library.mjs.\nexport const LIBRARY_INSTRUMENTS = '+JSON.stringify(instrumentSpecs,null,2)+' as const;\n');
+console.log(`Instruments: ${instrumentSpecs.length} folder manifests synchronized.`);
 
 // One editable .syn source supplies both the library file and the searchable help desk.
 const helpPath='src/core/help-content.ts',helpSource=await readFile(helpPath,'utf8');

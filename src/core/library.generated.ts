@@ -1814,6 +1814,26 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Choir · sample instrument",
+    "detail": "10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics",
+    "file": "orchestral/10-vocal/choir/choir.syn",
+    "code": "# CHOIR · 10 vocal / sample instrument / alias cho\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b96\n\n;default\nchoir\n\n;alias\ncho200\n\n;<vowel phrase>\ncho.oh [n c a f]'n1\n\n;<stateful vowels>\ncho[n4 c.ah d.oh f g a.ah]'n2\n\n;<chords with vowel articulation and a flat ninth>\nchoir[c cm fm.oh g.ah a.#9.oh]'n1\n\n;<volume dynamics, with layer selection and gain fallback>\ncho[n c e g]v3\ncho[n c e g]v7\n\n;<wildcard vowels>\ncho.?[n4 c f a]'n2\n",
+    "category": "Instruments",
+    "group": "10 vocal",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Piano · sample instrument",
+    "detail": "04 keyboard / sample instrument / alias pno / pad chords / sample note list",
+    "file": "orchestral/04-keyboard/piano/piano.syn",
+    "code": "# PIANO · 04 keyboard / sample instrument / alias pno\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b100\n\n;default\npiano\n\n;alias\npno200\n\n;chords\npno[c c c7+ f g7]\n\n;arpeggio\npno[c c c7+ f g7]'arp5l\n\n;notes\npno[n4 c d e f g a]'n2\n",
+    "category": "Instruments",
+    "group": "04 keyboard",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Cinema · yellow lyric subtitles",
     "detail": "l_ / synchronized verse cues / raw-to-vocoder w blend",
     "file": "lyrics/04-Cinema.syn",

@@ -1,0 +1,18 @@
+# PIANO · 04 keyboard / sample instrument / alias pno
+# instrument.json is the folder's source of truth; this study shows the syntax.
+!b100
+
+;default
+piano
+
+;alias
+pno200
+
+;chords
+pno[c c c7+ f g7]
+
+;arpeggio
+pno[c c c7+ f g7]'arp5l
+
+;notes
+pno[n4 c d e f g a]'n2

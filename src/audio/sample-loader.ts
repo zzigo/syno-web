@@ -71,8 +71,9 @@ export function getCachedManifest(repo: string): StrudelManifest | undefined {
 }
 
 /**
- * Normalizes and resolves repository URL for `strudel.json`.
- * Supports GitHub user/repo, defaulting to raw.githubusercontent.com/.../main/strudel.json (with master fallback).
+ * Fetches a Strudel-compatible sample manifest. A path ending in .json is used
+ * exactly (for example the Library's instrument.json); a bare repository uses
+ * strudel.json, with GitHub main/master fallbacks.
  */
 export async function fetchManifest(repo: string): Promise<StrudelManifest | null> {
   repo = repo.replace(/^github:/, '');           // Strudel-style github:owner/repo shorthand

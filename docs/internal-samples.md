@@ -1,73 +1,176 @@
-# Internal sample banks — piano and choir
+# Internal sample instruments — piano and choir
 
-syNo loads named banks from the same-origin sample service at `/samples/lib/<lib>/`.
-The service lives on the glip VPS; syNo clients name only the neutral path, never its host.
+The piano and choir are sample **instruments**: their generator heads, aliases,
+defaults, vowel banks and dynamic layout come from the folder beside their audio
+specification. The audio itself is still delivered by the same-origin sample
+service at `/samples/lib/<library>/`; syNo clients name only that neutral path.
 
-## What the service contains
+## Folders and source of truth
 
-- `/opt/glip/lib/vocals/choir/` — the existing glip choir: 1,201 recordings (male and female
-  sustains, releases, staccato, syllables, consonants, clusters, 69 MB of Ogg Vorbis),
-  its `manifest.json` and `choir.js` resolver.
-- `/opt/glip/lib/keys/piano/` — C1–C8 MP3 roots imported from musiki's
-  `public/inc/samples-piano/`. This is the piano set we had; glip itself had no piano
-  asset before this addition.
-- `/opt/glip/lib/samples.json` — the named library catalogue: `piano`, `choir`.
+- `library/orchestral/04-keyboard/piano/` — catalogue **04 keyboard**, instrument
+  `piano`, alias `pno`.
+- `library/orchestral/10-vocal/choir/` — catalogue **10 vocal**, instrument
+  `choir`, alias `cho`.
 
-The two new `strudel.json` files use Strudel's pitched-map shape, without `_base` so
-each client resolves files against the manifest URL it fetched:
+The numbers 04 and 10 are fixed catalogue numbers; they are not aliases and must
+not be renumbered. Each folder contains its native `instrument.json`, README and
+executable study. The JSON is the source of truth for the catalogue number,
+aliases, default bank/volume, vowel and voice facets, layer anchors and bank map.
+`scripts/sync-library.mjs` reads those folders, writes the runtime registry and
+copies the same JSON to `public/library/...`, so the browser fetches the folder
+manifest itself rather than a hand-maintained duplicate.
+
+`instrument.json` starts with the ordinary Strudel pitched-map shape. Its top-level
+keys are sample banks, and `_base` points to the audio service. The `_syno` block
+adds syNo's musical metadata:
 
 ```json
 {
-  "piano": {
-    "C1": "C1.mp3",
-    "C2": "C2.mp3"
+  "_base": "/samples/lib/piano/",
+  "piano": { "C1": "C1.mp3", "C2": "C2.mp3" },
+  "_syno": {
+    "name": "piano",
+    "aliases": ["pno"],
+    "catalogue": "04",
+    "kind": "sample",
+    "defaultBank": "piano",
+    "defaultVolume": 3,
+    "defaultFacets": {},
+    "facets": {},
+    "layerAnchors": {},
+    "dynamics": { "ppp": 1, "pp": 2, "p": 3, "mp": 4, "mf": 5, "f": 6, "ff": 7, "fff": 8, "ffff": 9 },
+    "banks": { "piano": {} }
   }
 }
 ```
 
-For the choir the manifest exposes the sustained vowel banks. The bank name is also
-the manifest key:
+The choir's `_syno.banks` labels every bank with `voice`, `vowel` and `layer`.
+The `_syno.facets` lists the available vowel/voice facet values, `layerAnchors`
+maps a dynamic layer to its approximate volume, and `dynamics` keeps the
+ppp…ffff names that correspond to 1…9. The generated runtime registry quotes all
+of this data; the folder remains the only place to edit it.
 
-- `choir` — male `ah`, forte (glip's default resolver voice/vowel/dynamic choice);
-- `choir_m_<vowel>_<f|p>` — male `ah eh ee ih oh oo uh mm`; `mm` only has `p`;
-- `choir_f_ah`, `choir_f_oh`, `choir_f_oo` — female sustains.
+The old glip `strudel.json` files and the full glip choir manifest stay available
+for other clients as compatibility exports. syNo's internal sample aliases now
+point at the folder `instrument.json` paths (`/library/.../instrument.json`).
+External/user sample repositories still use the Strudel `strudel.json` format.
 
-The original voice/kind/vowel/dynamic/midi manifest remains at
-`/opt/glip/lib/vocals/choir/manifest.json` for clients that want the richer data.
+## What the audio service contains
 
-## syNo syntax and names
+- `/opt/glip/lib/vocals/choir/` — the existing glip choir: 1,201 recordings (male and
+  female sustains, releases, staccato, syllables, consonants, clusters, 69 MB of Ogg Vorbis),
+  its `manifest.json` and `choir.js` resolver.
+- `/opt/glip/lib/keys/piano/` — C1–C8 MP3 roots imported from musiki's
+  `public/inc/samples-piano/`. glip itself had no piano asset before this addition.
+- `/opt/glip/lib/samples.json` — the named library catalogue: `piano`, `choir`.
 
-The names are built in (`src/core/internal-samples.ts`), so no alias is needed:
+The piano exposes recorded roots C1–C8. The choir exposes the sustained vowels:
+`choir` is male ah forte, `choir_m_<vowel>_<f|p>` covers male ah eh ee ih oh oo
+uh mm (`mm` has p only), and `choir_f_ah`, `choir_f_oh`, `choir_f_oo` are the
+female sustains. Releases, staccato, consonants, clusters and sustain loops are
+not mapped yet.
+
+## Generator syntax
+
+The names are built in; they need no `@` alias. Family names and aliases are
+generator heads:
+
+```syno
+piano                       # bare head: the default already sounds
+pno220                      # direct target pitch
+choir                       # default male ah forte
+cho200                      # direct target pitch
+choir_m_ah_f[n c a]         # every full bank name is also a head
+choir.oh [n c a f]          # head vowel for the phrase
+```
+
+Bare `piano` and `choir` sound immediately. Material follows the usual atom
+grammar: one target number, a frequency list, note clef `n4`, chord clef `c`,
+random `?`, rhythm and gate suffixes. Chords use the ordinary global behaviour,
+including the pad default and the explicit `'alberti` pattern. Calls can appear
+in groups, growth, definitions and named calls, and inherit filters, pan,
+volumes, convolution, modulation, rhythm and conditions like other sound atoms.
+Ordinary sound suffixes attach after the material, or directly to a bare head
+when no material is written (`choirv3`, `pianof300>1200`); a user definition
+whose name merely begins with a head keeps its own name. A score mark after the
+head (`choir_[n ...]`, `choir.oh_[n ...]`) is supported.
+
+The low-level sample syntax remains compatible:
 
 ```syno
 s[piano]oC4'1
-s[choir]oA4'1
 s[choir_f_ah]oC5'1
-keyC=(s[piano]oC4'0.5) keyE=(s[piano]oE4'0.5) keyC keyE
+s[pno]oC4'1
 ```
 
-`o` on a sample sound sets the target pitch. It keeps the sample sequence and sets
-`sampleExplicitFreq`; a pitch *sequence* such as `o[C4 E4]` is rejected because the
-bank sequence and the melody sequence would need independent clocks. Name one sound
-per note for a melody. The existing conditional sample transforms (`?[o-1]`, `?[oC4]`)
-continue to work.
+`o` on a low-level sample sound keeps the sample sequence and selects a target
+pitch. The generator heads use their written frequency directly. Playback picks
+the nearest recorded root by MIDI distance and sets
+`playbackRate = targetHz / rootHz`; without a target, the root nearest 220 Hz
+plays at rate 1. There is no WSOLA or Paulstretch transposition.
 
-Without `o`, a pitched bank chooses the recorded root nearest 220 Hz and plays it at
-rate 1. With `o`, it chooses the nearest recorded root (by MIDI distance) and sets
-`playbackRate = targetHz / rootHz`. This is the plankton/musiki transposition method:
-resampling only, never WSOLA or Paulstretch. The written gate still controls the
-event; the current slice does not loop the choir sustains or trigger their release
-samples. Preload warms every recorded root of a used bank, so a long choir bank can
-download more than the one file a note will select.
+## Dot articulations
+
+A dot vowel selects a choir vowel. It can be written on the head or on a note
+or chord token:
+
+```syno
+choir.oh [n c a f]             # vowel for every note of the phrase
+choir[n4 c.ah d.oh f g a.ah]   # stateful: each selection holds until changed
+choir[c cm fm.oh g.ah a.#9.oh] # chord alterations and vowels share the dot
+```
+
+The state is per call/sequence and starts from the head selection. Selections
+persist across later unmarked notes; a later selection replaces them. Bare `?`
+inside a list remains a random pitch. `.?` is a wildcard that chooses a new
+available vowel for every note. At the head, `choir.?v?` combines wildcard vowels
+with random volume.
+
+The parser dispatches dot segments before note/chord parsing: `.d.2` stays the
+existing local delay, chord alterations such as `.#9` stay chord text, and only
+known vowel tokens become sample articulations. Non-sample sound lists keep their
+old interpretation (a chord token such as `c.oh` is still an error outside a
+sample instrument). The piano has no vowel layers; a vowel selector on the piano
+is an error.
+
+The full bank names are explicit heads. Their `voice` and `layer` are fixed; a
+per-note vowel may select another bank with the same voice and layer (for
+example `choir_f_ah[n c.oh a]` uses `choir_f_oh`). A requested vowel with no bank
+for that voice/layer is a diagnostic.
+
+## Dynamics
+
+`v` is volume/dynamics (0–9). `d` remains delay, never dynamics. The instrument's
+spec maps the available recorded layers to volume anchors:
+
+- piano: no dynamic layers; `v` is sample gain;
+- choir: male `p` and `f` layers, female one `n` layer; the anchors are `p = 3`
+  and `f = 6`.
+
+The closest available layer to the event's written volume is used. If the vowel
+has no bank for that layer, the nearest available matching layer is used, and the
+volume still supplies the gain. For example `choir[n c e g]v3` uses the male ah
+`p` layer, `v5`/`v7` use the `f` layer (the base `choir` bank), and
+`choir_m_mm_p` is p-only. `v?` randomizes the volume per event and the layer
+choice follows that resolved value. A full bank head such as `choir_m_ah_f` or
+`choir_f_ah` keeps its named layer; its `v` changes amplitude rather than
+swapping the sample bank.
+
+The bank is selected when the event is compiled from the instrument's written
+volume. A volume ramp, a group/bus volume gain, or a conditional volume change
+still changes the output amplitude, but it does not swap a recorded layer
+mid-note. This is the fallback law: use a nearer available sample when one
+exists, and let volume cover the gaps.
 
 ## Serving and anonymity
 
 On the identified VPS, `syno.Caddyfile` maps `/samples/lib/piano/*` and
-`/samples/lib/choir/*` to the glip directories. In the anonymous Pages deployment,
-`functions/samples/lib/[[path]].ts` proxies only JSON manifests and audio bytes for the
-same two libraries. Keeping this server-side means the review bundle contains no
-upstream domain or service name. Local `vite` development proxies the same two paths
-to `/opt/glip/lib`'s public Caddy routes.
+`/samples/lib/choir/*` to the glip audio directories. In the anonymous Pages
+deployment, `functions/samples/lib/[[path]].ts` proxies JSON manifests and audio
+bytes for the same two libraries. The instrument manifests themselves are static
+Library files at `/library/orchestral/.../instrument.json`, so the review bundle
+contains no upstream domain or service name. Local `vite` development serves the
+Library files and proxies the audio routes.
 
 The direct glip routes remain available to other projects:
 
@@ -79,10 +182,13 @@ https://glip.zztt.org/lib/samples.json
 
 ## Verification
 
-- `tests/internal-samples.test.ts` checks the built-in names, `o` retaining a sample,
-  rejected melodic sample sequences, Strudel note parsing, nearest-root choice and the
-  playback-rate ratio.
-- `tests/samples-audio.test.ts` mocks the manifest and files, then checks that
-  `s[piano]oD4` plays the C4 root at `2 ** (2/12)`.
-- Before publishing, confirm the rights/provenance of both the musiki piano files and
-  the glip choir recordings for every intended destination.
+- `tests/instruments.test.ts` covers family/alias heads, full bank heads, bare
+  defaults, direct targets, chords, stateful vowels, chord alterations, delay,
+  wildcards, dynamics/layer fallback, definition composition, score marks and
+  the 04/10 folder metadata.
+- `tests/internal-samples.test.ts` covers every built-in sample alias, nearest
+  root choice, playback-rate ratios and manifest registration.
+- `tests/samples-audio.test.ts` mocks the Library `instrument.json` manifest and
+  checks that low-level `s[piano]oD4` plays the C4 root at `2 ** (2/12)`.
+- Before publishing, confirm the rights/provenance of both the musiki piano files
+  and the glip choir recordings for every intended destination.

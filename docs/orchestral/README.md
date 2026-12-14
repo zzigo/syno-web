@@ -1,13 +1,16 @@
-# Orchestral instruments
+# Instruments
 
-Status 2026-12-02: **18-gt** (classical guitar) and **19-vl** (violin) are
-registered. Library → **Orchestral instruments → 06 plunged / 20 string**.
+Status 2026-12-14: **18-gt** (classical guitar), **19-vl** (violin) and the
+folder-backed sample instruments **piano** and **choir** are registered.
+Library → **Instruments → 04 keyboard / 06 plunged / 10 vocal / 20 string**.
 
 ## Naming
 
-The core language stays one character per operation. An *instrument* is a
-named sound function of two or three letters (`gt`), so the orchestral library
-can keep the composer's own catalogue without touching the grammar:
+The core language stays one character per operation. A *modeled instrument* is a
+named sound function of two or three letters (`gt`), so the library can keep the
+composer's own catalogue without touching the grammar. A *sample instrument* is
+a generator head backed by a folder `instrument.json`; the model/sample choice is
+metadata, not a separate category:
 
 ```
 gt=k*(82.41),12,*(0.2),n     # f0, then pluck position; defaults in parentheses
@@ -18,10 +21,37 @@ gt110,0.3'2v4                # A, near the soundhole
 Definitions are copied between scores (there is no import); each Library entry
 carries its own definition and may be dragged into a file.
 
-Folders mirror the orchestral catalogue: `01-wooden`, `02-brass`, `03-perc`,
-`04-keyboard`, `05-free reeds`, `06-plunged`, `07-electro`, `10-vocal`,
-`20-string`, `30-historic`. In the Library each becomes a subfolder of
-**Orchestral instruments**; the first one is `06 plunged`.
+Folders mirror the instrument catalogue and keep their numbers: `04-keyboard`,
+`06-plunged`, `10-vocal`, `20-string` (plus the reserved orchestral folders).
+In the Library each becomes a subfolder of **Instruments**. The fixed numbers 04
+and 10 identify the piano and choir folders and their catalogue positions; do not
+renumber them.
+
+## Sample instruments · 04 keyboard and 10 vocal
+
+`library/orchestral/04-keyboard/piano/instrument.json` and
+`library/orchestral/10-vocal/choir/instrument.json` are the source of truth for
+the piano and choir sample banks, aliases, defaults, vowel/voice facets and
+dynamic layers. The runtime registry is generated from those files and the same
+JSON files are served from the Library as the manifests the browser fetches.
+The audio remains on the same-origin sample service at `/samples/lib/piano/` and
+`/samples/lib/choir/`.
+
+```syno
+piano                       # bare generator head
+pno[c c c7+ f g7]           # chord list, pad by default
+choir                       # default male ah forte
+cho.oh [n c a f]            # head vowel, inherited by the phrase
+choir[n4 c.ah d.oh f g a.ah] # stateful vowel articulations
+cho[n c e g]v4              # v (volume) is dynamics; d stays delay
+```
+
+Full bank names are also heads (`choir_m_eh_p`, `choir_f_ah`, …). Dot vowels
+select the choir articulation; chord alterations such as `a.#9.oh` and local
+`.d.2` delay keep their own dispatch. `v` chooses the closest available recorded
+layer and always supplies gain; piano has no dynamic layers. Wildcards `.?` and
+`v?` vary vowels and volume. The precise schema, limits and proof are in
+[`docs/internal-samples.md`](../internal-samples.md).
 
 ## 18-gt · classical guitar
 

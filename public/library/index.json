@@ -1600,6 +1600,24 @@
     "seed": 3181
   },
   {
+    "name": "Choir · sample instrument",
+    "detail": "10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics",
+    "file": "orchestral/10-vocal/choir/choir.syn",
+    "category": "Instruments",
+    "group": "10 vocal",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Piano · sample instrument",
+    "detail": "04 keyboard / sample instrument / alias pno / pad chords / sample note list",
+    "file": "orchestral/04-keyboard/piano/piano.syn",
+    "category": "Instruments",
+    "group": "04 keyboard",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Cinema · yellow lyric subtitles",
     "detail": "l_ / synchronized verse cues / raw-to-vocoder w blend",
     "file": "lyrics/04-Cinema.syn",

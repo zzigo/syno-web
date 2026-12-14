@@ -32,7 +32,7 @@ import {parseTuning,degreeHz,quantizeHz,type Tuning} from './tuning';
 import {parseTableDomain,resolveTable,type TableExpr,type TableSpec} from './table-domain';
 import {pitchClass,pitchClassToken,parseRowReference,applyForm,pitchClassHz,parseRowBody} from './rows';
 import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,parseTaleaPattern,flattenTaleaPattern,taleaTopWeight,type Sequence,type Cell,type SequenceMode,type ModifierSweeps} from './sequences';
-import {INTERNAL_SAMPLES} from './internal-samples';
+import {INTERNAL_SAMPLES,INTERNAL_SAMPLE_ALIASES,instrumentHead,instrumentHeadPrefix,sampleSelectorTokens,stripSampleSelectors,matchSampleSelector,sampleInitialState,applySampleSelectors,sampleWildcardVowel,resolveSampleInstrumentBank,type SampleVoice} from './internal-samples';
 import {turtleGeometry,computeSegmentMorphology,MORPH_SOURCES,type MorphSource} from './lsystem-turtle';
 import {durationForCycle,frequencyForCycle,panForCycle,frequencyRampForCycle,timbreForCycle} from './timbre';
 import {echoTail,reverbSeconds,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS} from '../audio/effects';
@@ -327,7 +327,7 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; phaseModulation?:boolean;tableDomain?:TableExpr;tableModulator?:TableSpec;tableCarrier?:TableSpec;tableError?:string; noiseChaos?:number; chopPartner?:{name:string;talea?:number[]}; invert?:boolean; spectral?:import('./types').SpectralSpec; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; samplePitch?:Setting; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];combDecay?:number;pulseWidth?:Setting;wet?:Setting;durationControl?:ControlExpr;durationPeriods?:number;resonator?:ResonatorAst;waveset?:WavesetAst;rangePaths?:Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',RangePath>>;cloud?:{async:boolean;density:Setting;body:string;bodyFrom:number};durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; paramMods?:ParamModAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; phaseModulation?:boolean;tableDomain?:TableExpr;tableModulator?:TableSpec;tableCarrier?:TableSpec;tableError?:string; noiseChaos?:number; chopPartner?:{name:string;talea?:number[]}; invert?:boolean; spectral?:import('./types').SpectralSpec; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; samplePitch?:Setting; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];combDecay?:number;pulseWidth?:Setting;wet?:Setting;durationControl?:ControlExpr;durationPeriods?:number;resonator?:ResonatorAst;waveset?:WavesetAst;rangePaths?:Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',RangePath>>;cloud?:{async:boolean;density:Setting;body:string;bodyFrom:number};durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; paramMods?:ParamModAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[]; sampleVoice?:SampleVoice; sampleVowel?:string }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
   | {kind:'config';plot?:string[];worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;mapB?:string;mapAt?:number;mapWidth?:number;heredity?:number;hereditySlots?:string[];walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;midiIn?:number;stretch?:'wsola'|'paul';agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string;mode?:'directed'|'accumulate'|'development'}}
   | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number; level?: number; mode?: 'directed'|'accumulate'|'development' }
@@ -379,6 +379,8 @@ export const STANDARD_DRUMS = new Set([
 ]);
 class Reader {
   p = 0; parameter = 0;cycle=0;tempo=120;tempoExplicit=false;pendingAgentMode?:{mode:'directed'|'accumulate'|'development';line:number};voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
+  /** During a sample-instrument head, dot vowels are articulations, not chord text. */
+  sampleSelectorTokens?:Set<string>;
   /** Voice and language of one phrase; omitted for the default English voice. */
   lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
   controlNames=new Set<string>();genNames=new Set<string>();rows=new Map<string,number[]>();
@@ -393,6 +395,11 @@ class Reader {
   }
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
   peek() { return this.text[this.p] || ''; }
+  /** A user definition keeps its own name even when it starts like an instrument head. */
+  userNameDefined(name: string) {
+    return this.definitionParams.has(name) || this.scalars.has(name) || this.rows.has(name) ||
+      this.genNames.has(name) || this.controlNames.has(name) || this.sampleDefs.has(name) || this.aliases.has(name);
+  }
   /** A function argument hole: `$` (current) or legacy `*`. */
   parameterAhead(){return this.peek()==='$'||this.peek()==='*';}
   /** Zero-based line of an offset; used by per-line agent regimes. */
@@ -1328,6 +1335,11 @@ class Reader {
           }
         }
 
+        let sampleSelectors:string[]|undefined;
+        if(this.sampleSelectorTokens?.size){
+          const stripped=stripSampleSelectors(token,this.sampleSelectorTokens);
+          if(stripped.selectors.length){sampleSelectors=stripped.selectors;token=stripped.base;}
+        }
         if(/^https?:\/\//.test(token)){
           this.p+=rawFullToken.length;const name=token.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
           cell={sample:{url:token,name}};
@@ -1450,15 +1462,16 @@ class Reader {
             this.p+=rawFullToken.length;const [sName,sIdx]=base.split(':');
             const target=this.aliases.get(sName);const urls=this.sampleDefs.get(sName);
             const idx=sIdx!==undefined?Number(sIdx):undefined;
+            const sampleName=urls?.length?sName:(INTERNAL_SAMPLE_ALIASES[sName]??sName);
             if(urls&&urls.length>0){
               const url=urls[idx!==undefined?idx%urls.length:0];
               if(/^https?:\/\//.test(url))cell={sample:{url,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
               else if(url.includes('/'))cell={sample:{repo:url,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
               else cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
             }else if(target&&target.includes('/')){
-              cell={sample:{repo:target,name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+              cell={sample:{repo:target,name:sampleName,...(idx!==undefined?{index:idx}:{})},...modifiers};
             }else{
-              cell={sample:{name:sName,...(idx!==undefined?{index:idx}:{})},...modifiers};
+              cell={sample:{name:sampleName,...(idx!==undefined?{index:idx}:{})},...modifiers};
             }
           }
           else if(STANDARD_DRUMS.has(base.split(':')[0])){
@@ -1579,6 +1592,7 @@ class Reader {
           }
         }
         if (cellWeight !== undefined) cell.weight = cellWeight;
+        if (sampleSelectors?.length) cell.sampleSelectors = sampleSelectors;
         this.sequenceCellArp(cell);
         if(cell.sample&&this.peek()==='[')cell.sample={...cell.sample,scrub:this.scrubList()};
         cell.gap=gap;cell.from=cellFrom;cell.to=appendTieCell?cellFrom+1:this.p;
@@ -2290,12 +2304,19 @@ class Reader {
         if (name&&!/^[staqnik]_$/.test(name)&&!this.scalarAfterTonalAtom(name)&&!/^[staqn][^\s=]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p))&&!/^l_(?:\[|&)/.test(this.text.slice(this.p))&&!/^i[vpfhrde][\d.?&]/.test(this.text.slice(this.p))) {
           this.p += name.length;
           const assignment=this.text.slice(this.p).match(/^[ \t]*=/);
+          const exactHead=instrumentHead(name);
+          const samplePrefix=!exactHead&&!assignment&&!this.userNameDefined(name)?instrumentHeadPrefix(name):undefined;
+          const sampleHead=exactHead??samplePrefix?.head;
+          if (sampleHead && !assignment) {
+            if(samplePrefix)this.p-=name.length-samplePrefix.length;
+            nodes.push(this.sampleInstrumentSound(sampleHead,depth,from,offset));
+          } else {
           if (assignment) {
             if(offset!==undefined)this.error('An onset prefix belongs on a call, not a definition.');
             this.p+=assignment[0].length;this.spaces();
             // A named Form: `child = base[f6 r2]` inherits base and overrides only those slots.
             const form=this.text.slice(this.p).match(/^([a-z_][A-Za-z_]+)[ \t]*\[/);
-            if(form){
+            if(form&&!instrumentHead(form[1])){
               const baseName=form[1],open=this.p+form[0].length-1,close=this.text.indexOf(']',open+1);
               if(close<0)this.error('Close the form overrides with ].');
               const body=this.text.slice(open+1,close);
@@ -2342,7 +2363,18 @@ class Reader {
                 this.spaces();
                 continue;
               }
-              children = [this.sound(depth)];
+              let headMatch=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
+              if(headMatch&&headMatch.endsWith('_')&&headMatch.replace(/_+$/,'').length>=2)headMatch=headMatch.replace(/_+$/,'');
+              const exactHead=headMatch?instrumentHead(headMatch):undefined;
+              const headPrefix=!exactHead&&headMatch?instrumentHeadPrefix(headMatch):undefined;
+              const head=exactHead??headPrefix?.head;
+              if(head&&headMatch){
+                const childFrom=this.p;
+                this.p+=exactHead?headMatch.length:headPrefix!.length;
+                children=[this.sampleInstrumentSound(head,depth,childFrom,0)];
+              }else{
+                children = [this.sound(depth)];
+              }
             }
             const parameters = this.parameter; const defaults = this.paramDefaults; this.parameter = before;
             nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters, defaults, collection });
@@ -2379,6 +2411,7 @@ class Reader {
               }
             } else nodes.push({ kind: 'call', name, args, offset,from, to: this.p,...(suffix?{suffix}:{}),...(callMark?{scoreMark:true}:{}) });
           }
+        }
         } else {if(delayed)this.p=from;nodes.push(this.sound(depth));}
       }
       if(this.peek()==='~'){this.p++;let chance=1,chanceControl:ControlExpr|undefined;if(this.peek()==='?'){this.p++;if(this.peek()==='[')chanceControl=this.controlBracket();else{const digit=this.text.slice(this.p).match(/^\d/)?.[0];chance=digit===undefined?.5:Number(digit)/10;if(digit)this.p++;}}const child=nodes.pop()!;nodes.push({kind:'rest',nodes:[child],chance,chanceControl,from:child.from,to:this.p});}
@@ -2669,6 +2702,37 @@ class Reader {
     }
     return node;
   }
+  /** Parse the material of a sample-instrument head after its name was read. */
+  sampleInstrumentSound(head: SampleVoice, depth: number, from: number, offset?: number): Ast {
+    const tokens=sampleSelectorTokens(head.instrument);
+    let headVowel=head.initialVowel;
+    let headWildcard=!!head.initialWildcard;
+    for(;;){
+      const selector=matchSampleSelector(this.text,this.p,tokens);
+      if(!selector)break;
+      this.p+=selector.length;
+      if(selector.selector==='?'){headWildcard=true;headVowel=undefined;}
+      else{headWildcard=false;headVowel=selector.selector;}
+    }
+    if(this.peek()==='.')this.error(tokens.size
+      ? `Unknown articulation selector for ${head.instrument}; use ${[...tokens].filter(token=>token!=='?').join(', ')} or .?.`
+      : `${head.instrument} has no vowel articulation layers.`);
+    const scoreMark=this.peek()==='_';
+    if(scoreMark)this.p++;
+    const materialGap=this.text.slice(this.p).match(/^[ \t]+(?=\[)/);
+    if(materialGap)this.p+=materialGap[0].length;
+    const resolved:SampleVoice={...head,from,offset:offset??0};
+    if(headWildcard){resolved.initialWildcard=true;delete resolved.initialVowel;}
+    else{delete resolved.initialWildcard;if(headVowel!==undefined)resolved.initialVowel=headVowel;else delete resolved.initialVowel;}
+    if(scoreMark)resolved.scoreMark=true;else delete resolved.scoreMark;
+    const previousTokens=this.sampleSelectorTokens;
+    this.sampleSelectorTokens=tokens;
+    try{
+      return this.sound(depth,resolved);
+    }finally{
+      this.sampleSelectorTokens=previousTokens;
+    }
+  }
   /** T[harmonics](frequency): a table-lookup carrier, the IOS-like source. */
   tableCarrier(_depth:number):Ast&{kind:'sound'}{
     const from=this.p;
@@ -2709,19 +2773,19 @@ class Reader {
     result.to=this.p;
     return result;
   }
-  sound(_depth: number): Ast {
-    const from = this.p,soundTempo=this.tempo;
+  sound(_depth: number, sampleHead?: SampleVoice): Ast {
+    const from = sampleHead?.from ?? this.p,soundTempo=this.tempo;
     // Musical time shifts and silent gaps in written figures: n4s100, n8s100,
     // and n1)10~ = ten whole-note gaps of silence. n is the note, b the beat;
     // both resolve with the current tempo, exactly like written gates.
     const figureWait=(unit:string,value:number):number=>unit==='n'?(4/value)*(60/this.tempo):value*(60/this.tempo);
-    const gap=this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)\)(\d+)~?/i);
+    const gap=sampleHead?null:this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)\)(\d+)~?/i);
     if(gap){const amount=figureWait(gap[1].toLowerCase(),Number(gap[2]))*Number(gap[3]);this.p+=gap[0].length;return {kind:'shift',nodes:[],offset:amount,from,to:this.p};}
-    const figure=this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)(?=[staqnikyz(])/i);
+    const figure=sampleHead?null:this.text.slice(this.p).match(/^([nb])(\d+(?:\.\d*)?)(?=[staqnikyz(])/i);
     let figureOffset:number|undefined;
     if(figure){const save=this.p;this.p+=figure[0].length;try{figureOffset=figureWait(figure[1].toLowerCase(),Number(figure[2]));}catch{this.p=save;figureOffset=undefined;}}
 if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.tempo=60;
-    const offset = figureOffset ?? this.number(false) ?? 0;
+    const offset = sampleHead ? (sampleHead.offset ?? 0) : (figureOffset ?? this.number(false) ?? 0);
     const pendingMutations:{target:MutationTarget;directive?:string;locus:{from:number;to:number};seedText?:string;algorithm?:MutationAlgorithm;maxExpressions?:number;interval?:number;weightLevel?:number;weight?:number;mode?:'directed'|'accumulate'|'development'}[]=[];
     const captureParamAgent=(target:MutationTarget,seedText?:string,algorithm:MutationAlgorithm='p')=>{
       const ampFrom=this.p;this.p++;const dir=this.readAgentDirective(true);
@@ -2794,8 +2858,12 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       }
       waveset={body,bodyFrom,generations:Math.max(1,n??1),ops,...(Object.keys(params).length?{params}:{})};
     }
-    let wave=lyrics&&!lyrics.vocoder?'s':(cloud||waveset)?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;let modalMaterial:ModalMaterial|undefined;
-    if(lyrics&&!lyrics.vocoder){ /* Literal voice uses the ordinary effect suffixes. */ }else if(cloud||waveset){ /* The grain body is the source; what follows ) shapes the whole cloud. */ }else if(this.peek()==='?'){
+    let wave:Wave=lyrics&&!lyrics.vocoder?'s':(cloud||waveset)?'s':this.peek() as Wave;let waveOptions:Wave[]|undefined;let modalMaterial:ModalMaterial|undefined;
+    if(sampleHead){
+      // A sample instrument head already consumed its name and its bank/vowel
+      // selectors. Its material starts where the wave atom would normally sit.
+      wave='s';
+    }else if(lyrics&&!lyrics.vocoder){ /* Literal voice uses the ordinary effect suffixes. */ }else if(cloud||waveset){ /* The grain body is the source; what follows ) shapes the whole cloud. */ }else if(this.peek()==='?'){
       this.p++;waveOptions=['s','t','a','q'];
       if(/^\[\s*[staq](?:[\s,]|\])/.test(this.text.slice(this.p))){
         this.p++;waveOptions=[];
@@ -2815,8 +2883,8 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
     }
     // s_[…] sends this line to the score, exactly like l_ marks a lyric for
     // captions: the marker sits between the atom and its arguments.
-    const scoreMark=this.peek()==='_';
-    if(scoreMark)this.p++;
+    const scoreMark=sampleHead?!!sampleHead.scoreMark:this.peek()==='_';
+    if(scoreMark&&!sampleHead)this.p++;
     // y · a vowel list or a text phrase right after the atom is the vocal-tract path.
     let vocalVowels:string[]|undefined;
     if(wave==='y'&&this.peek()==='['){
@@ -2906,8 +2974,8 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       }
     }
     let explicitDuration=false;
-    const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(noiseChaos!==undefined?{noiseChaos}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
-      index: { value: 1 }, volume: { value: wave==='i'?9:3 }, ...(wave==='y'?{vowels:vocalVowels??['a']}:{}), pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
+    const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(noiseChaos!==undefined?{noiseChaos}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset, ...(sampleHead?{sampleVoice:sampleHead}:{}),
+      index: { value: 1 }, volume: { value: wave==='i'?9:(sampleHead?.defaultVolume??3) }, ...(wave==='y'?{vowels:vocalVowels??['a']}:{}), pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
     if(freqPaths)result.rangePaths={...freqPaths};
     if(waveset){result.waveset=waveset;result.envelope='off';}
     if(cloud){result.cloud=cloud;result.envelope='off';if(cloud.density.duration&&!cloud.density.followGate)result.duration=cloud.density.duration;}
@@ -4470,6 +4538,18 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const rotation=futures.filter(f=>f.name===name).reduce((sum,f)=>sum+Math.min(f.count,Math.floor((elapsed+base+1e-9)/f.every))*f.shift,0);
         if(n.freq.sequence&&n.wave==='i'&&hasChords(n.freq.sequence))fail(n,'Chord lists require a sound generator: s, t, a, q, n or ?.');
         const lists=fields.map(key=>({key,leaves:sequenceLeaves(n[key]!.sequence!,n.duration,sequenceMode==='spatial',rotation)}));
+        if(n.sampleVoice){
+          const head=n.sampleVoice;
+          const freqLeaves=lists.find(list=>list.key==='freq')?.leaves??[];
+          let articulation=sampleInitialState(head);
+          for(const leaf of freqLeaves){
+            if(leaf.sampleSelectors?.length)articulation=applySampleSelectors(articulation,leaf.sampleSelectors);
+            const vowel=articulation.wildcard
+              ? sampleWildcardVowel(head.instrument,head.voice,head.fixedLayer,result.seed,(n.from??0)+leaf.index,cycle)
+              : articulation.vowel;
+            if(vowel!==undefined)leaf.sampleVowel=vowel;
+          }
+        }
         const connectedRef=lists.find(l=>l.leaves.some(leaf=>leaf.portamento||leaf.legato))?.leaves;
         if(connectedRef&&!lists.every(l=>l.leaves.length===connectedRef.length&&l.leaves.every((leaf,i)=>Math.abs(leaf.at-connectedRef[i].at)<1e-9)))
           fail(n,'A portamento or legato group sets the phrase timing; every other parameter list must follow the same cells.');
@@ -4500,6 +4580,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(leaf.rest){rest=true;break;}
             if(leaf.tie){noteLeaf=leaf;tie=true;break;}
             if(key==='freq'||!noteLeaf)noteLeaf=leaf;
+            if(key==='freq'&&leaf.sampleVowel!==undefined)copy.sampleVowel=leaf.sampleVowel;
             // A per-cell modifier that moves becomes a ramp across that cell.
             const localRamp=(value:number|undefined,sweep:{end:number;exponential?:boolean}|undefined)=>{if(value===undefined)return undefined;if(!sweep)return {value};return {value,end:sweep.end,duration:Math.max(.001,end-time),...(sweep.exponential?{exponential:true}:{})};};
             if(leaf.delay!==undefined) copy.delay = localRamp(leaf.delay,leaf.sweep?.delay)!;
@@ -4942,6 +5023,15 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
           ...(n.combDecay!==undefined?{combDecay:n.combDecay}:{}),...(n.spectral?{spectral:n.spectral}:{}),...(pulseWidth?{pulseWidth}:{}),...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), ...(distortSetting?{distort:distortSetting}:{}), ...(n.distortCurve!==undefined?{distortCurve:n.distortCurve}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(fmModulators?{fmModulators}:{}),...(n.durationPeriods?{durationPeriods:n.durationPeriods}:{}),...(n.rangePaths?(compilingCloudBody?{rangePaths:n.rangePaths}:fail(n,"A moving random range needs time to move in: write it inside a cloud, e.g. M40(s?[300:3000>100]'o20eG)'4.")):{}),...(n.cloud?{cloud:resolveCloud(n.cloud,args,n,duration)}:{}),...(n.resonator?{resonator:resolveResonator(n.resonator,n,args)}:{}),...(wavesetResolved?{waveset:{...wavesetResolved.spec,gateExplicit:!!n.gateExplicit}}:{}),...(n.paramMods?{paramMods:n.paramMods.map(m=>{const center=m.target==='volume'?volume:m.target==='pan'?(m.link.depth?pan:{start:1,end:1,duration:0}):m.target==='filter'?filter:m.target==='pulseWidth'?pulseWidth:m.target==='pitch'?{start:1,end:1,duration:0}:m.target==='delay'?delay:reverb;if(m.target==='delay'&&!delay)fail(n,'Delay modulation needs a delay time, e.g. d0.01:s0.2i0.005.');if(m.target==='reverb'&&!(reverb.start>0))fail(n,'Reverb modulation needs a reverb above 0, e.g. r3:s0.2i2.');return {target:m.target,link:resolveModLink(m.link,args,n,duration,center,true)};})}:{}),...(n.conv?{conv:n.conv}:{}), ...(pm?{pm}:{}), ...(n.phaseModulation?{phaseModulation:true}:{}),...(n.tableDomain?{tableDomain:n.tableDomain}:{}),...(n.tableModulator?{tableModulator:n.tableModulator}:{}),...(n.tableCarrier?{tableCarrier:n.tableCarrier}:{}), index, traces: control ? [control, range] : [range], node,...(n.panRandom?{panRandom:n.panRandom}:{}) };
+        if(n.sampleVoice){
+          const vowel=n.sampleVowel??(n.sampleVoice.initialWildcard
+            ? sampleWildcardVowel(n.sampleVoice.instrument,n.sampleVoice.voice,n.sampleVoice.fixedLayer,result.seed,(n.from??0)+result.events.length,cycle)
+            : n.sampleVoice.initialVowel);
+          const bank=resolveSampleInstrumentBank(n.sampleVoice.instrument,n.sampleVoice.voice,n.sampleVoice.fixedLayer,vowel,volume.start,n.sampleVoice.preferredBank);
+          if(!bank)fail(n,`No ${n.sampleVoice.voice??'available'} ${vowel??''} ${n.sampleVoice.fixedLayer??''} sample bank for ${n.sampleVoice.instrument}.`.replace(/\s+/g,' ').replace(' .','.'));
+          e.sample=bank;
+          e.sampleExplicitFreq=true;
+        }
         if(n.sample&&n.samplePitch){
           const target=resolve(n.samplePitch,args,n);
           e.freq={...target,start:Math.max(20,Math.min(20000,target.start)),end:Math.max(20,Math.min(20000,target.end)),...(target.points?{points:target.points.map(p=>({...p,value:Math.max(20,Math.min(20000,p.value))}))}:{})};

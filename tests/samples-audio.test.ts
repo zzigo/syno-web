@@ -193,8 +193,8 @@ test('a pitched internal sample picks the nearest root and transposes by playbac
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requests.push(url);
-    if (url.endsWith('/samples/lib/piano/strudel.json')) {
-      return new Response(JSON.stringify({piano: {C4: 'C4.mp3', C5: 'C5.mp3'}}), {status: 200, headers: {'content-type': 'application/json'}});
+    if (url.endsWith('/library/orchestral/04-keyboard/piano/instrument.json')) {
+      return new Response(JSON.stringify({_base: '/samples/lib/piano/', piano: {C4: 'C4.mp3', C5: 'C5.mp3'}}), {status: 200, headers: {'content-type': 'application/json'}});
     }
     if (/\.(mp3|ogg|wav)$/.test(url)) return new Response(new Uint8Array([1, 2, 3, 4]), {status: 200});
     return new Response('missing', {status: 404});
@@ -207,7 +207,8 @@ test('a pitched internal sample picks the nearest root and transposes by playbac
     const sample = ctx.sources.find(node => 'playbackRate' in node);
     assert.ok(sample, 'the pitched sample source is scheduled');
     assert.ok(Math.abs(sample.playbackRate.value - 2 ** (2 / 12)) < 1e-9, 'D4 over the C4 root is two semitones');
-    assert.ok(requests.some(url => url.endsWith('/samples/lib/piano/strudel.json')));
+    assert.ok(requests.some(url => url.endsWith('/library/orchestral/04-keyboard/piano/instrument.json')));
+    assert.ok(requests.some(url => url.endsWith('/samples/lib/piano/C4.mp3')));
     engine.stop();
   } finally {
     globalThis.fetch = originalFetch;

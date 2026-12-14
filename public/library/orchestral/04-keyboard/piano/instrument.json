@@ -1,0 +1,41 @@
+{
+  "_base": "/samples/lib/piano/",
+  "piano": {
+    "C1": "C1.mp3",
+    "C2": "C2.mp3",
+    "C3": "C3.mp3",
+    "C4": "C4.mp3",
+    "C5": "C5.mp3",
+    "C6": "C6.mp3",
+    "C7": "C7.mp3",
+    "C8": "C8.mp3"
+  },
+  "_syno": {
+    "version": 1,
+    "name": "piano",
+    "aliases": [
+      "pno"
+    ],
+    "catalogue": "04",
+    "kind": "sample",
+    "defaultBank": "piano",
+    "defaultVolume": 3,
+    "defaultFacets": {},
+    "facets": {},
+    "layerAnchors": {},
+    "dynamics": {
+      "ppp": 1,
+      "pp": 2,
+      "p": 3,
+      "mp": 4,
+      "mf": 5,
+      "f": 6,
+      "ff": 7,
+      "fff": 8,
+      "ffff": 9
+    },
+    "banks": {
+      "piano": {}
+    }
+  }
+}

@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compile} from '../src/core/parser';
-import {INTERNAL_SAMPLES} from '../src/core/internal-samples';
+import {INTERNAL_SAMPLES,INTERNAL_SAMPLE_ALIASES} from '../src/core/internal-samples';
 import {noteNameMidi,midiToHz,pitchedRoots,choosePitched} from '../src/audio/sample-loader';
 
 test('named internal banks compile directly and keep a sample when o sets their pitch',()=>{
-  assert.equal(INTERNAL_SAMPLES.piano,'/samples/lib/piano');
-  assert.equal(INTERNAL_SAMPLES.choir,'/samples/lib/choir');
+  assert.equal(INTERNAL_SAMPLES.piano,'/library/orchestral/04-keyboard/piano/instrument.json');
+  assert.equal(INTERNAL_SAMPLES.choir,'/library/orchestral/10-vocal/choir/instrument.json');
   for(const [sound,repo] of Object.entries(INTERNAL_SAMPLES)){
     const c=compile(`s[${sound}]oC4'1`);
     assert.deepEqual(c.diagnostics,[],sound);
     const e=c.events[0];
     assert.equal(e.sample?.repo,repo);
-    assert.equal(e.sample?.name,sound);
+    assert.equal(e.sample?.name,INTERNAL_SAMPLE_ALIASES[sound]??sound);
     assert.equal(e.sampleExplicitFreq,true);
     assert.ok(Math.abs(e.freq.start-261.6255653005986)<1e-9);
   }

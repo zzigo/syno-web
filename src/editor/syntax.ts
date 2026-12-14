@@ -10,6 +10,7 @@ import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
 import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
+import {SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS} from '../core/internal-samples';
 import type {Range} from '@codemirror/state';
 import {EditorView,Decoration,ViewPlugin,type DecorationSet} from '@codemirror/view';
 
@@ -18,6 +19,17 @@ export interface SyntaxSpan {
   to: number;
   cls: string;
 }
+
+const SAMPLE_INSTRUMENT_HEADS_SORTED=[...SAMPLE_INSTRUMENT_HEADS].sort((a,b)=>b.length-a.length);
+const SAMPLE_INSTRUMENT_HEAD_PATTERN=SAMPLE_INSTRUMENT_HEADS_SORTED.join('|');
+const SAMPLE_INSTRUMENT_HEAD_TOKEN=SAMPLE_INSTRUMENT_HEAD_PATTERN
+  ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=(?:[vpfdrhiexwo](?![A-Za-z_])|f[hb](?![A-Za-z_]))))`
+  : '';
+const SAMPLE_ARTICULATION_PATTERN=[...SAMPLE_ARTICULATION_TOKENS,'?'].sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|');
+const SAMPLE_ARTICULATION_RE=new RegExp(`\\.(?:${SAMPLE_ARTICULATION_PATTERN})`);
+const SAMPLE_ARTICULATION_TOKEN=SAMPLE_ARTICULATION_RE.source;
+const SAMPLE_ARTICULATION_FULL=new RegExp(`^\\.(?:${SAMPLE_ARTICULATION_PATTERN})$`);
+const SAMPLE_ARTICULATION_GLOBAL=new RegExp(`\\.(?:${SAMPLE_ARTICULATION_PATTERN})`,'g');
 
 function maskBracketComments(body: string): string {
   let out = '';
@@ -814,7 +826,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
+  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|${SAMPLE_INSTRUMENT_HEAD_TOKEN?SAMPLE_INSTRUMENT_HEAD_TOKEN+'|':''}${SAMPLE_ARTICULATION_TOKEN}|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
@@ -827,7 +839,8 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     }
     if (s[0] === '#' && isMusicalSharp(source, at)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = m.groups?.dval ? 'name' : role && role.kind !== 'value' ? role.kind : /^\$(?:\(|\d|$)/.test(s) ? 'param' : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : s === 'dc' ? 'modifier' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const headName=SAMPLE_INSTRUMENT_HEADS.has(s)&&!/^[ \t]*=/.test(source.slice(at+s.length));
+    const cls = m.groups?.dval ? 'name' : SAMPLE_ARTICULATION_FULL.test(s) ? 'modifier' : headName ? 'atom' : role && role.kind !== 'value' ? role.kind : /^\$(?:\(|\d|$)/.test(s) ? 'param' : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : s === 'dc' ? 'modifier' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   // Repository links on the right of = (alias definitions such as
@@ -843,7 +856,25 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     spans.push({ from, to, cls: 'syno-repo' });
   }
   const musical=arpeggioSpans(source, splitByAxis(spans.filter(s=>!inVisual(s)).sort((a, b) => a.from - b.from || a.to - b.to), axisColours(source, worlds)));
-  return [...musical.filter(s=>!inVisual(s)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to);
+  const sampleBases=new Set(['syno-atom','syno-pitch','syno-note']);
+  const articulations=[...source.matchAll(SAMPLE_ARTICULATION_GLOBAL)]
+    .map(match=>({from:match.index!,to:match.index!+match[0].length}))
+    .filter(articulation=>!literals.some(range=>articulation.from>=range.from&&articulation.from<range.to)&&!inVisual(articulation));
+  const withArticulations=articulations.length?musical.flatMap(span=>{
+    if(!sampleBases.has(span.cls))return [span];
+    const inside=articulations.filter(articulation=>articulation.from>=span.from&&articulation.to<=span.to);
+    if(!inside.length)return [span];
+    const pieces:SyntaxSpan[]=[];
+    let cursor=span.from;
+    for(const articulation of inside){
+      if(articulation.from>cursor)pieces.push({from:cursor,to:articulation.from,cls:span.cls});
+      pieces.push({from:articulation.from,to:articulation.to,cls:'syno-modifier'});
+      cursor=articulation.to;
+    }
+    if(cursor<span.to)pieces.push({from:cursor,to:span.to,cls:span.cls});
+    return pieces;
+  }):musical;
+  return [...withArticulations.filter(s=>!inVisual(s)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to);
 }
 
 /** Camera → sound: @cam.speed[2>8] / @shot.near:3[0>1] / @pelota.hit[2>8]. The source glows
