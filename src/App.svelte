@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {hasHydraDirector} from './core/hydra-scenes';
+  import {needsWorldPod} from './core/world-pod';
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
   import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box } from '@lucide/svelte';
@@ -324,8 +324,18 @@
     {name:'Save score to file',key:'⌘ S',run:save},
     ...presets.map(p=>({name:`Load study: ${p.name}`,key:'',run:()=>{loadStudy(p);}}))
   ].filter(c=>c.name.toLowerCase().includes(query.toLowerCase())));
-  let visualDocument='';
-  $effect(()=>{if((session.score.visual?.length||session.score.shader||hasHydraDirector(session.score))&&!session.score.diagnostics.length&&visualDocument!==session.activeDocumentId){visualDocument=session.activeDocumentId;workspace?.open('world');}});
+  let worldPatchKey='';
+  // A valid patch that declares x[] (or nests v[]/timed h[]) opens the WORLD pod.
+  // The key covers the editor tab and the loaded patch, so replacing a patch in
+  // the same tab opens it too; plain edits never steal the panel back.
+  $effect(()=>{
+    const score=session.score;
+    if(score.diagnostics.length)return;
+    const key=session.activeDocumentId+'|'+session.fileName+'|'+session.title;
+    if(!needsWorldPod(score)){worldPatchKey='';return;}
+    if(worldPatchKey===key)return;
+    worldPatchKey=key;workspace?.open('world');
+  });
   function loadStudy(p:StudyPreset,event?:MouseEvent){workspace?.openFile(p.code,p.name,p.file?.split('/').at(-1)??p.name+'.syn','library:'+p.file,p.seed,p.loop,event?.metaKey||event?.ctrlKey?'split':event?.shiftKey?'tab':'replace');}
   function openContextHelp(){const command=session.contextCommand;if(!command){workspace?.open('help');return;}session.helpFocus={section:command.section,request:(session.helpFocus?.request??0)+1};workspace?.open('help');}
   function setZen(phase:number){session.zenPhase=phase;workspace?.zen(phase);palette=false;if(!libraryPinned)library=false;if(phase===0||phase===2||phase===4)requestAnimationFrame(focusEditor);else if(phase===6)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-score .score-scroll')?.focus());else if(phase>=3)requestAnimationFrame(()=>document.querySelector<HTMLElement>('.zen-world canvas:not([hidden]):not(.hide)')?.focus());else requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.scene-orbit-zone')?.focus());}
