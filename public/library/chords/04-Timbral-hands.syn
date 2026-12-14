@@ -1,5 +1,5 @@
 # Chord notes use the same oscillator, FM and effects as other sound lists.
-# Written time is the whole chord; four Alberti attacks fit inside it.
+# Written time is the whole chord; the default pad holds for that gate.
 !b80
 {se1322[c c7+ a2 f7+ g9-]:s55i0.2>4>0.2v0.7f3>8>3r2'n1}r4
 # Contrast two different timbres and harmonic rates:

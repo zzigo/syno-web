@@ -9,14 +9,14 @@ const pcs=(events:{freq:{start:number}}[])=>[...new Set(events.map(e=>(Math.roun
 const score=(source:string)=>{const c=compile(source);assert.deepEqual(c.diagnostics,[],source);return c;};
 const load=(name:string)=>readFileSync('library/chords/macroharmony/'+name+'.syn','utf8');
 test('named pitch data accepts camelCase, whitespace and repeated degrees without sounding at definition',()=>{
- const source="chordTym = [n 2 4 1 4 1 7]\nuMAJ o220 s[c chordTym]v1r2";
+ const source="chordTym = [n 2 4 1 4 1 7]\nuMAJ o220 s[c chordTym]v1r2'alberti";
  const c=score(source);assert.equal(c.events.length,8);assert.equal(c.duration,4);assert.deepEqual(pcs(c.events),[2,8,9,11]);
  assert.equal(chordTokens(source).find(t=>t.reference)?.reference,true);
  assert.ok(numberRoles(source).filter(r=>r.kind==='pitch').length>=6);
  assert.deepEqual(c.events,compile(source).events);
 });
 test('the same definition resolves in the active tuning at each call, including microtonality',()=>{
- const source="chordTym=[n 1 3 5]\no220\nu12 s[c chordTym]'1\n;\nu31 s[c chordTym]'1";
+ const source="chordTym=[n 1 3 5]\no220\nu12 s[c chordTym]'1'alberti\n;\nu31 s[c chordTym]'1'alberti";
  const c=score(source);const before=c.events.filter(e=>e.t<1),after=c.events.filter(e=>e.t>=1);assert.equal(before.length,8);assert.equal(after.length,8);
  const pitchClass=(hz:number)=>(69+12*Math.log2(hz/440))%12;
  const allowed=[0,2,4].map(d=>pitchClass(degreeHz(d,parseTuning('31'),220)));
@@ -24,7 +24,7 @@ test('the same definition resolves in the active tuning at each call, including 
  assert.notDeepEqual(before.map(e=>e.freq.start),after.map(e=>e.freq.start));
 });
 test('custom Hz collections retain their interval classes and arbitrary chords avoid needless duplication',()=>{
- const c=score('glassChord=[220 275 330]\ns[c glassChord]');assert.equal(c.events.length,8);
+ const c=score("glassChord=[220 275 330]\ns[c glassChord]'alberti");assert.equal(c.events.length,8);
  const chord=chordFromFrequencies('glass',[220,275,330]),v=voiceChord(chord);
  assert.equal(v.left.length,2);assert.equal(v.right.length,2);
  for(const hz of [220,275,330])assert.ok(c.events.some(e=>Math.abs(Math.log2(e.freq.start/hz)-Math.round(Math.log2(e.freq.start/hz)))<1e-8));
@@ -34,7 +34,7 @@ test('strict data definitions reject zero, nested/rhythm/random/function data an
  for(const source of ["chordTym=[n 0 2 4]\ns[c chordTym]","chordTym=[n0 2 4]\ns[c chordTym]","chordTym=[n1 n3 n5]\ns[c chordTym]","chordTym=[n 1 ~ 3]\ns[c chordTym]","chordTym=[n 1 [3 5]]\ns[c chordTym]","chordTym=[n 1 ?]\ns[c chordTym]","chordTym=[n 1 3]\nchordTym","s[c chordTym]\nchordTym=[n 1 3]","tone=(s220)\ns[c tone]","glass=[0 220]\ns[c glass]","chordTym=[c c g]\ns[c chordTym]"]){assert.ok(compile(source).diagnostics.length,source);}
 });
 test('collections coexist with chord symbols, nested lists, functions, loops, FM and static growth',()=>{
- const c=score("chordTym=[n 1 3 5]\nuMAJ o220\ncellTym=(s[c chordTym [g7 chordTym]]:s55i0.2v0.4'1)\n{(cellTym)2}r4");assert.equal(c.events.length,48);assert.equal(c.outputBuses.length,1);
+ const c=score("chordTym=[n 1 3 5]\nuMAJ o220\ncellTym=(s[c chordTym [g7 chordTym]]:s55i0.2v0.4'1'alberti)\n{(cellTym)2}r4");assert.equal(c.events.length,48);assert.equal(c.outputBuses.length,1);
  const g=score("chordTym=[n 1 3 5]\nuJMA o220 G034@pof s[c chordTym]v0.2'1");assert.ok(g.events.some(e=>e.node));
  const callable=score("playTym=(s220'0.2)\nplayTym");assert.equal(callable.events.length,1);
 });

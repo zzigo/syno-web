@@ -1,8 +1,7 @@
 # c inside [] selects chord names. The next c is a C-major chord.
-# Default: two complementary Alberti hands, four alternating attacks per chord.
-# Each hand selects 2–3 notes. Distinct tones first; never double the third.
-# MI starts in octave 3; MD uses octave 4 with nearby voice leading.
-# Time after the sound is one whole chord, not one Alberti attack.
+# Default: a sustained pad; add 'alberti for two complementary hands with four
+# alternating attacks per chord. Each hand selects 2–3 notes. Distinct tones
+# first; never double the third. Time is one whole chord, not one attack.
 !b100
 se1322[c f#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1.2r3'n1
 

@@ -14,5 +14,5 @@ s55v0>0.8'1e0'12
 # The same just pitch classes return as two Alberti hands.
 uJMA o55
 triadVogler = [n 1 3 5]
-se1322[c triadVogler triadVogler]v0.8r2
+se1322[c triadVogler triadVogler]v0.8r2'alberti
 # This realizes an acoustic/metaphorical idea. It is not a new harmonic grammar.

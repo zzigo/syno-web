@@ -73,7 +73,7 @@ test('@alias sets repository for sample sequences', () => {
 });
 
 test('super-operator s combines samples, numerical Hz, chords and pitch classes in one sequence', () => {
-  const c = score('s[yaxu/clean-breaks clean 100 c/e 3 sport]');
+  const c = score("s[yaxu/clean-breaks clean 100 c/e 3 sport]'alberti");
   // clean (sample) + 100 (single event) + c/e (4 Alberti beats * 2 hands = 8 events) + 3 (single event) + sport (sample)
   assert.equal(c.events[0].sample?.name, 'clean');
   assert.equal(c.events[0].sample?.repo, 'yaxu/clean-breaks');

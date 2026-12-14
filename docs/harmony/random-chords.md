@@ -22,7 +22,7 @@ s[c ?/? ?+? c+g/eb warmChord+?/?]
 
 ### Chord Unions: `+`
 `+` sums between one and four chords or named collections into a single expanded collection (`collection: true`):
-- `?+?`: union of two independent random chords, voiced across the two Alberti hands.
+- `?+?`: union of two independent random chords, voiced across the two hands.
 - `c+g`: polytonal union of C major and G major (C, E, G, B, D).
 - `c+g/eb`: combined chord with an explicit designated lowest bass note (Eb).
 - `warmChord+?/?`: combines a user-defined microtonal/modal collection (`[n 1 3 5 ...]`) with a random chord and bass.

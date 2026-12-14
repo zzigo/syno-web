@@ -26,12 +26,19 @@ test('chord roots, flats, inversions and conventional altered extensions',()=>{
  assert.deepEqual(pcs('cm'),[0,3,7]);assert.deepEqual(pcs('f#4'),[6,11,1]);
  assert.throws(()=>parseChord('g99'));assert.throws(()=>parseChord('c/zz'));
 });
-test('two complementary Alberti hands articulate even in continuous mode',()=>{
- const c=score('!b60 !sc s[c c]');assert.equal(c.duration,4);assert.equal(c.events.length,8);
+test('explicit alberti keeps two complementary hands in continuous mode',()=>{
+ const c=score("!b60 !sc s[c c]'alberti");assert.equal(c.duration,4);assert.equal(c.events.length,8);
  const byTime=Array.from({length:4},(_,i)=>c.events.filter(e=>e.t===i).map(e=>midi(e.freq.start)));
  const v=voiceChord(parseChord('c'));
  assert.deepEqual(byTime,[[v.left[0],v.right.at(-1)],[v.left.at(-1),v.right[0]],[v.left[1],v.right.at(-1)],[v.left.at(-1),v.right[0]]]);
  assert.ok(c.events.every(e=>e.sequence?.mode==='articulated'&&e.dur===1));
+});
+test('chord lists default to a sustained pad and keep alberti as a parameter',()=>{
+ const pad=score('!b60 s[c c]');
+ const explicit=score("!b60 s[c c]'pad");
+ const alberti=score("!b60 s[c c]'alberti");
+ assert.deepEqual(pad.events.map(e=>[e.t,e.dur,e.freq.start]),explicit.events.map(e=>[e.t,e.dur,e.freq.start]));
+ assert.ok(alberti.events.length>pad.events.length);
 });
 test('voicing avoids duplicated thirds and only doubles root or fifth',()=>{
  for(const name of ['c','cm','g7','g7+','g9-','g5+','g11+','e6/g#','c/d','b/d#','db','bb']){
@@ -44,7 +51,7 @@ test('voicing avoids duplicated thirds and only doubles root or fifth',()=>{
  }
 });
 test('exact requested modifier-first list, # accidentals and following comments survive',()=>{
- const source="se1322[c a#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1r3'2 # comment\nt220'1";
+ const source="se1322[c a#4 a2 e6/g# g.#11 b/d# d.#11 c#4 c#]v1r3'2'alberti # comment\nt220'1";
  const c=score(source);assert.equal(c.events.length,65);assert.ok(c.events.filter(e=>e.wave==='s').every(e=>e.wave==='s'&&e.envelope==='1322'&&e.reverb===3));
  assert.ok(c.canonical.includes('g.#11'));assert.ok(!c.canonical.includes('comment'));assert.ok(c.canonical.endsWith("t220'1"));
  assert.equal(stripScoreComments('s[c c# db] # tail'),'s[c c# db] ');
@@ -58,7 +65,7 @@ test('minor, diminished aliases, and slash chords with flats or alterations reso
 });
 
 test('noise resonators n[c ...] compile into modal bandpass resonant chord events',()=>{
- const source="ne1322[c c7/bb a7/g c#dim7/Bb c#dim7/g]v0.8r3";
+ const source="ne1322[c c7/bb a7/g c#dim7/Bb c#dim7/g]v0.8r3'alberti";
  const score=compile(source);
  assert.deepEqual(score.diagnostics,[]);
  assert.equal(score.events.length,32);
@@ -77,7 +84,7 @@ test('chord context protects lyrics, comments, highlighting tokens and editable 
  assert.equal(chordRanges('l[literal [c c#] text]').length,0);
 });
 test('nested cells, rests, functions, finite loops, FM and shared effects compose',()=>{
- const a=score("tone=(se1322[c c ~ [f g7]]:s55i2v0.8'n1)\n{(tone)2}r4");
+ const a=score("tone=(se1322[c c ~ [f g7]]:s55i2v0.8'n1'alberti)\n{(tone)2}r4");
  assert.equal(a.events.length,48);assert.equal(a.outputBuses.length,1);assert.ok(a.events.every(e=>e.outputBus!==undefined&&e.modulation?.start===55&&e.index.start===2));
  assert.equal(a.duration,24);
  for(const invalid of ["n1[c c]","i1[c c]","s220f[c c]","s220p[c c]","s[c g99]","s[c h]","s[c]","s[c c/]"]){assert.ok(compile(invalid).diagnostics.length,invalid);}
@@ -94,8 +101,8 @@ test('biomorphic growth in chord fields compiles with G, A, H, S and snaps to ch
  const source=readFileSync('library/chords/10-Biomorphic-growth.syn','utf8');
  const s=score(source);
  assert.deepEqual(s.diagnostics,[]);
- assert.ok(s.events.length>=500&&s.events.length<=1024);
- assert.ok(Math.abs(s.duration-34.08)<1e-2);
+ assert.ok(s.events.length>=300&&s.events.length<=1024);
+ assert.ok(Math.abs(s.duration-35.52)<1e-2);
  assert.ok(s.events.some(e=>e.growthInstance!==undefined));
  assert.ok(s.events.some(e=>e.node));
 });
@@ -107,7 +114,7 @@ test('chords default to 60 BPM, explicit tempo and chord times override without 
 });
 
 test('nested C is a chord, not a second mode selector; chord tempo does not leak',()=>{
- assert.equal(score("s[c [c f]]:2").events.length,16);
+ assert.equal(score("s[c [c f]]:2'alberti").events.length,16);
  const c=score("s[c c] t220'n4");assert.equal(c.events.find(e=>e.wave==='t')?.dur,.5);
  assert.equal(score("s220'n4 s[c c]").events.find(e=>e.wave==='s'&&e.freq.start===220)?.dur,.5);
 });
@@ -119,7 +126,7 @@ test('supplied suspended/altered progressions retain each distinctive chord tone
  assert.deepEqual(parseChord('ab7+9').tones,[8,0,3,7,10]);
  assert.deepEqual(parseChord('f7+').tones,[5,9,0,4]);
  for(const symbol of ['g7.#9.#5','e7.#9.#5']){const chord=parseChord(symbol),intervals=chord.tones.map(t=>(t-chord.root+12)%12);assert.deepEqual([...intervals].sort((a,b)=>a-b),[0,3,4,8,10]);assert.ok(!intervals.includes(7));}
- const c=score(readFileSync('library/chords/08-Suspended-alterations.syn','utf8'));assert.equal(c.events.length,64);assert.equal(c.duration,32);
+ const c=score(readFileSync('library/chords/08-Suspended-alterations.syn','utf8'));assert.equal(c.events.length,47);assert.equal(c.duration,32);
  const first=c.events.filter(e=>e.t<4).map(e=>midi(e.freq.start)%12);assert.ok(first.includes(4));assert.equal(midi(c.events[0].freq.start)%12,4);
  const symbols=['c.2/e','fm11','ab7+9','g7.#9.#5','e7.#9.#5','f7+','ab7+9','g7.#9.#5'];
  symbols.forEach((symbol,i)=>{const chord=parseChord(symbol),pcs=[...new Set(c.events.filter(e=>e.t>=i*4&&e.t<(i+1)*4).map(e=>midi(e.freq.start)%12))];assert.deepEqual(pcs.sort((a,b)=>a-b),[...new Set([...chord.tones,chord.bass])].sort((a,b)=>a-b),symbol);});
@@ -129,11 +136,11 @@ test('supplied suspended/altered progressions retain each distinctive chord tone
 test('alterations after a chord quality need no dots; root accidentals remain distinct',()=>{
  for(const [short,long] of [['g7#9#5','g7.#9.#5'],['e7#9#5','e7.#9.#5'],['g7b9b5','g7.b9.b5']])assert.deepEqual(parseChord(short).tones,parseChord(long).tones);
  assert.equal(parseChord('g#11').root,8);assert.equal(parseChord('g.#11').root,7);
- assert.equal(score('s[c g7#9#5 e7#9#5 g7b9b5]').events.length,24);
+ assert.equal(score("s[c g7#9#5 e7#9#5 g7b9b5]'alberti").events.length,24);
 });
 
 test('chord playback ranges individualize each chord token instead of underlining the entire line',()=>{
- const source="s[c c7/bb a7/g c#dim7/Bb c#dim7/g]";
+ const source="s[c c7/bb a7/g c#dim7/Bb c#dim7/g]v1r2'alberti";
  const c=score(source);
  assert.equal(c.events.length,32);
  const tokens=['c7/bb','a7/g','c#dim7/Bb','c#dim7/g'];

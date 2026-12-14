@@ -4564,8 +4564,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           }
           const start=result.events.length;
           if(chord){
-            const hasRhythmicGate = n.rhythmTransforms?.some(t => t.kind === 'talea' || t.kind === 'euclid' || t.kind === 'mask' || t.kind === 'regular');
-            const artic = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.style ?? (hasRhythmicGate ? 'pad' : 'alberti');
+            const artic = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.style ?? 'pad';
             const strumDelay = n.rhythmTransforms?.find(t => t.kind === 'chordArtic')?.chordArtic?.delay ?? 0.02;
             const voicing = voiceChord(chord, previousVoicing);
             previousVoicing = voicing;
@@ -4622,7 +4621,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
                 emit([part], base + n.offset + time + attack * attackGate, args, call, depth + 1);
               }
             } else {
-              // Default: alberti
+              // Explicit 'alberti only; pad is the default above.
               const pattern = albertiNotes(voicing), pulse = (end - time) / 4;
               for (let beat = 0; beat < 4; beat++) {
                 for (const hand of ['left', 'right'] as const) {

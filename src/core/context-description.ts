@@ -3,7 +3,7 @@ import {lyricRanges} from './lyrics';
 import {cursorEvent} from './envelope';
 import type {CompiledScore} from './types';
 export function describeAt(source:string,cursor:number,score:CompiledScore){
- const chord=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(chord)return chord.selector?'Chords · two-hand Alberti · one 4/4 bar per chord':`Chord · ${source.slice(chord.from,chord.to)} · Alberti`;
+ const chord=chordTokens(source).find(t=>cursor>=t.from&&cursor<=t.to);if(chord)return chord.selector?'Chords · sustained pad · one 4/4 bar per chord':`Chord · ${source.slice(chord.from,chord.to)} · pad`;
  const lyric=lyricRanges(source).find(r=>cursor>=r.from&&cursor<r.to);if(lyric){if(lyric.kind==='directive')return `Agent directive · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`;if(lyric.kind==='quilt')return `Quilt · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`;return lyric.kind==='hydra'?`Hydra · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`:`${source[lyric.from]==='!'?'Piece title':'Lyrics'} · ${lyric.text}`;}
  const from=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,to=source.indexOf('\n',cursor),line=source.slice(from,to<0?undefined:to);
  if([...line.matchAll(/#/g)].some(m=>cursor>=from+m.index!&&!isMusicalSharp(source,from+m.index!)&&!chordRanges(source).some(r=>from+m.index!>=r.from&&from+m.index!<r.to)))return '';

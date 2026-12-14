@@ -32,11 +32,11 @@ bassChorus=(q[77.8 77.8 ~ 55 68.9 68.9 ~ 65.4]v1.1e0162:n8f3>6p-0.1)
 # ==============================================================================
 # LAYER 3: CHROMATIC & ALTERED HARMONY (2-hand Alberti piano, 4 chords = 4 bars = 8.0s)
 # ==============================================================================
-introChords=se1322[c f#4 a2 e6/g# g.#11]v0.8r3
-verseChords=se1322[c b/d# d.#11 c#4 c#]v0.85r3
-chorusChords=se1322[c eb7+ a7#11 f#m7/c# c+f#]v0.95r3
-soloChords=se1322[c dm7+eb ab7#9#5 bm11 e7b9]v0.9r3
-outroChords=se1322[c g.#11 d.#11 c#4 c#]v0.75r4
+introChords=se1322[c f#4 a2 e6/g# g.#11]v0.8r3'alberti
+verseChords=se1322[c b/d# d.#11 c#4 c#]v0.85r3'alberti
+chorusChords=se1322[c eb7+ a7#11 f#m7/c# c+f#]v0.95r3'alberti
+soloChords=se1322[c dm7+eb ab7#9#5 bm11 e7b9]v0.9r3'alberti
+outroChords=se1322[c g.#11 d.#11 c#4 c#]v0.75r4'alberti
 
 # ==============================================================================
 # LAYER 4: ELECTRONIC EFFECTS & SOUND DESIGN

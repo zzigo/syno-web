@@ -363,7 +363,7 @@
   },
   {
     "name": "01 · First chord",
-    "detail": "One bar / two Alberti hands / default 60 BPM",
+    "detail": "One bar / pad default / 60 BPM",
     "file": "chords/01-First-chord.syn",
     "category": "Pitch",
     "group": "Chords"
@@ -650,7 +650,7 @@
   },
   {
     "name": "Chords · two hands",
-    "detail": "[c ...] / Alberti / inversions / altered extensions",
+    "detail": "[c ...] / pad default / inversions / altered extensions",
     "file": "chords/05-Progression.syn",
     "category": "Pitch",
     "group": "Chords"

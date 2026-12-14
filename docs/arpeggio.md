@@ -90,7 +90,7 @@ rest of the time the viewer shows the usual green ADSR of the event at the caret
 - Articulation styles are exclusive per sound: `'pad`, `'block`, `'up`, `'down`,
   `'alberti`, `'strum` or `'arp`; the last one written wins.
 - The arpeggio reads the voicing `voiceChord` produces (the same two-hand
-  voicing the Alberti default uses), so extended chords beyond six tones use the
+  voicing the chord default uses), so extended chords beyond six tones use the
   reduced voicing.
 - Named instruments and chord collections (`chordTym = [n 1 3 5]`) work the
   same way; write the operator inside the definition.
