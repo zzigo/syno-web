@@ -62,6 +62,14 @@ test('sample heads reuse chord lists, timing, pad default and alberti',()=>{
   assert.ok(alberti.events.length>pad.events.length);
 });
 
+test('pitched sample-instrument sequences keep each note target for playback',()=>{
+  const melody=ok('choir[n c a f]').events;
+  assert.deepEqual(melody.map(event=>+event.freq.start.toFixed(2)),[261.63,440,349.23]);
+  assert.ok(melody.every(event=>event.sampleExplicitFreq===true));
+  const chords=ok('pno[c c]').events;
+  assert.ok(chords.every(event=>event.sampleExplicitFreq===true));
+});
+
 test('stateful vowel articulations survive notes, chords, alterations and reports',()=>{
   assert.deepEqual(
     names('choir[n4 c.ah d.oh f g a.ah]'),

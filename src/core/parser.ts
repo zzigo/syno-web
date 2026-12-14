@@ -4745,7 +4745,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           for(const event of slotSlice){
             event.soli = isSoli;
             event.exprRange = call ? { from: call.from, to: call.to } : { from: n.from, to: n.to };
-            event.sampleExplicitFreq = (copy as any).sampleExplicitFreq;
+            event.sampleExplicitFreq = (copy as any).sampleExplicitFreq || !!n.sampleVoice;
             event.sequence={mode:(chord||hasArticulationCells)?'articulated':sequenceMode,step:n.duration,length:duration/n.duration,slot:rawTime/n.duration,name};
             if (hasDirectAccents) {
               event.volume = scaleAccentVolume(event.volume, !!noteLeaf?.accent, true);
