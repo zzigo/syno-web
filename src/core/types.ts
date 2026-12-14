@@ -101,6 +101,8 @@ export interface MidiInstrument {
   velocityFromKey: boolean;
   gateFromKey: boolean;
   fields: import('./midi-fields').MidiFieldBinding[];
+  /** Present when the template generator is a folder-backed sample head. */
+  sample?: {fixedLayer?: string; preferredBank?: string};
   /** Relative event template: t starts at 0 for one incoming note. */
   events: NoteEvent[];
 }

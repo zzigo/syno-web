@@ -1,6 +1,6 @@
 # MIDI IN · live instruments
 
-Library → **Inputs**. This file and `PLAN.md` live beside the three executable MIDI studies.
+Library → **Inputs**. This file and `PLAN.md` live beside the seven executable MIDI studies.
 
 Live MIDI in syNo. `!mlist` writes the input list into the patch as `#`
 comments, `!mdev4` / `!mdev=4` selects an input, and `m1…m16` play a live
@@ -11,6 +11,22 @@ and `m1g` are read at note-on. Without a gate the written duration plays out
 after note-off; `instA=sm1nvm1v'm1g` holds the note while the key is down and
 releases with its envelope. The arp from a written note and the
 chord arp (`s[cm gm]'arp5s`) remain executable.
+
+Sample instrument heads are live templates too:
+
+```
+instB=banm1nvm1v
+instB
+instC=pianom1nvm1v
+instC
+```
+
+The incoming key re-selects the nearest recorded sample root and its sprite
+timecode; velocity re-selects the nearest recorded P/MF/F layer and supplies
+gain. A full bank head (`instE=ban_sus_pm1nvm1v`) keeps its named layer. Head
+selectors stay in force (`instD=ban.octm1nvm1v`). Every called template on the
+same MIDI channel receives the note, so the two calls above layer ban and
+piano; comment out one to isolate it.
 
 ## Devices and channels
 
@@ -96,6 +112,9 @@ single-event count, `*` stays arguments.
 - `m1…m16` listen on those channels and play a default sine; note-off releases. A 5 px LED left of Play shows the last MIDI message on hover.
 - `'arp` from a **single written tone** is executable: `s220'1'arp` (tap),
   `s220'1'arp7'/2)3` (fifths), `s220'1'arp[0 7 14 7 0]` (list).
+- Sample instrument heads (`ban`, `piano`, `choir`, aliases and full bank names)
+  work as live templates; incoming note/velocity re-resolve root, timecode and
+  dynamic layer. Multiple called templates on one channel layer together.
 - Dotted fields (`m1.n`, `m1.v`, …), `!` inversion and cross-mapping are
   executable. The per-cell local form (`s[n3 1 2 3 4'arp5]'n1`) remains planned.
 
@@ -122,4 +141,3 @@ s220'12v3:m1.a,3    # aftertouch deepens a tremolo
 Sources: `m1.b` bend, `m1.ccN` any CC, `m1.a` aftertouch, `m1.v` last velocity,
 `m1.n` last note; all map to −1…1 around the written value and glide in ~10 ms.
 Feedback circuits with `g` do not take them yet.
-

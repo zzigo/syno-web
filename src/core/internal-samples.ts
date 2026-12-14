@@ -76,7 +76,7 @@ for (const spec of SPECS) {
 }
 export const SAMPLE_INSTRUMENT_HEADS: ReadonlySet<string> = new Set(HEADS.keys());
 
-const SAMPLE_HEAD_SUFFIX_START = new Set(['v','p','f','d','r','h','i','e','w','x','o']);
+const SAMPLE_HEAD_SUFFIX_START = new Set(['v','p','f','d','r','h','i','e','w','x','o','m']);
 /**
  * A bare head may be followed immediately by an ordinary sound suffix:
  * `choirv3`, `pianof300>1200`. Only accept a short suffix start so a longer
@@ -353,6 +353,54 @@ export function sampleBankTimecode(
   if (!meta) return undefined;
   const timecode = timecodeForBank(meta, targetHz, seed, id, cycle);
   return timecode || meta.unpitched ? {...timecode, ...(meta.unpitched ? {unpitched: true} : {})} : undefined;
+}
+
+/**
+ * Re-resolve a live MIDI template's sample bank for the incoming key and
+ * velocity. `currentBank` supplies the selected voice/vowel/mode facets;
+ * a full-bank head keeps its fixed layer, while a family head re-chooses the
+ * nearest dynamic layer from the live velocity. The new bank also carries the
+ * nearest-root timecode for the incoming note.
+ */
+export function resolveMidiSampleBank(
+  repo: string | undefined,
+  currentBank: string,
+  fixedLayer: string | undefined,
+  preferredBank: string | undefined,
+  volume: number,
+  targetHz: number,
+  seed = 0,
+  eventId = 0,
+  cycle = 0
+): ResolvedSampleBank | undefined {
+  if (!repo) return undefined;
+  const spec = SPECS.find(candidate => candidate.manifest === repo);
+  const meta = spec?.banks[currentBank];
+  if (!spec || !meta) return undefined;
+  return resolveSampleInstrumentBank(
+    spec.id, meta.voice, fixedLayer, meta.vowel, volume, preferredBank, meta.mode,
+    targetHz, seed, eventId, cycle
+  );
+}
+
+/**
+ * Banks that a live MIDI sample template may select for any incoming velocity.
+ * Family heads keep every dynamic layer of their current voice/vowel/mode;
+ * full bank heads keep the single selected layer.
+ */
+export function midiSampleBankCandidates(
+  repo: string | undefined,
+  currentBank: string,
+  fixedLayer: string | undefined
+): string[] {
+  if (!repo) return [];
+  const spec = SPECS.find(candidate => candidate.manifest === repo);
+  const meta = spec?.banks[currentBank];
+  if (!spec || !meta) return [];
+  if (fixedLayer !== undefined) return [currentBank];
+  return Object.entries(spec.banks)
+    .filter(([, bank]) => bank.voice === meta.voice && bank.vowel === meta.vowel && bank.mode === meta.mode)
+    .map(([name]) => name);
 }
 
 function seededIndex(count: number, seed: number, id: number, cycle: number): number {

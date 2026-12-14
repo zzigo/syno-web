@@ -1295,7 +1295,7 @@ ih3r3v3e0'30</pre><p>i means i1: channel 1 of the browser input device. i2 uses 
 <details>
 <summary>MIDI IN · live instruments · arp from a note</summary>
 
-<div class="eyebrow">LIVE INSTRUMENTS · SCORE TIMBRE</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) work inside <code>instA=sm1nvm1v</code>: call <code>instA</code> once and each incoming note becomes a template with that sound's wave, effects and arp. A controller can also move any running control live, outside instruments: <code>{…}r2fm1.b</code> or <code>f5:m1.cc74,2</code> (see Modulation). Without a gate field the written duration plays out after note-off; with <code>'m1g</code> as the duration (<code>instA=sm1nvm1v'm1g</code>) the note sustains while the key is held, up to a minute, and releases with its envelope's own release. A retriggered key fades in 12 ms instead of cutting. Without a template, <code>m1</code> keeps the default sine. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
+<div class="eyebrow">LIVE INSTRUMENTS · SCORE TIMBRE</div><h3>MIDI IN</h3><p><code>!mlist</code> writes the input list as <code>#</code> comments and <code>!mdev</code> selects a device. <code>m1…m16</code> now listen on those channels and play a default sine with the incoming note and velocity; note-off releases it. A 5 px LED left of Play reports the last note, CC or sysex on hover. Sample heads use the same fields (<code>instB=banm1nvm1v</code>, <code>instC=pianom1nvm1v</code>; see the next section). The note/velocity/gate fields (<code>m1n/m1v/m1g</code>) work inside <code>instA=sm1nvm1v</code>: call <code>instA</code> once and each incoming note becomes a template with that sound's wave, effects and arp. A controller can also move any running control live, outside instruments: <code>{…}r2fm1.b</code> or <code>f5:m1.cc74,2</code> (see Modulation). Without a gate field the written duration plays out after note-off; with <code>'m1g</code> as the duration (<code>instA=sm1nvm1v'm1g</code>) the note sustains while the key is held, up to a minute, and releases with its envelope's own release. A retriggered key fades in 12 ms instead of cutting. Without a template, <code>m1</code> keeps the default sine. The arp from a written note and the local per-cell arp are executable today, like the chord arp (<code>s[cm gm]'arp5s</code>).</p><pre>!mlist
 # MIDI inputs · !mlist
 # 1 · Klais
 # /MIDI inputs
@@ -1339,6 +1339,25 @@ instA                           activate it; notes follow the key
 'arp                            tap: the note, repeated
 'arp7'/2)3                      fifths as echoes, half the parent each
 s[n3 1 2 3 4'arp5]:n1           local arp on one cell</pre><p>The device messages are accepted: <code>!mlist</code> writes the inputs as <code>#</code> comments under the command and <code>!mdev</code> selects one. <code>m1…m16</code> play the default sine live. With <code>instA=sm1.nvm1.v</code> and a call <code>instA</code>, each note uses that sound's wave, effects and arp; dotted fields cover note/velocity/gate/channel/bend/aftertouch/program/CC, <code>!</code> inverts, and cross-mapping is allowed. Note-off releases. The arp from a note is executable on written tones: <code>s220'1'arp</code> is a tap, <code>s220'1'arp7'/2)3</code> fifths at half the parent, <code>s220'1'arp[0 7 14 7 0]</code> a written list. The local per-cell form <code>s[n3 1 2 3 4'arp5]'n1</code> is executable and expands only that cell. The chord arp (<code>s[cm]'arp5s</code>) is unchanged. Full guide: <code>library/inputs/README.md</code> · fields: <code>library/inputs/MIDI-fields.md</code>.</p>
+
+</details>
+
+<details>
+<summary>MIDI IN · sample instruments · ban, piano and full banks</summary>
+
+<h3>MIDI IN · sample instruments</h3>
+<p>Sample instrument heads are live MIDI templates too. The head names the instrument; <code>m1n</code> supplies the incoming key and <code>m1v</code> its velocity. At every note-on syNo re-selects the nearest recorded sample root and that root's sprite timecode, then re-selects the nearest P/MF/F recorded layer from velocity. A full bank head such as <code>ban_sus_p</code> keeps its named layer. The note is not stuck at the numeric placeholder written while editing.</p>
+<pre>!mdev1
+instB=banm1nvm1v
+instB
+instC=pianom1nvm1v
+instC
+instD=ban.octm1nvm1v
+instD
+instE=ban_sus_pm1nvm1v
+instE</pre>
+<p>All sample heads work: <code>ban</code>/<code>bandoneon</code>, <code>piano</code>/<code>pno</code>, <code>choir</code>/<code>cho</code>, aliases and every full bank name. The dotted forms <code>instB=banm1.nvm1.v</code>, velocity cross-mapping and the <code>!</code> inversions use the same grammar as oscillator templates. An arp inside the sample template expands per incoming key. Sample modes and vowel selectors on the head remain in force: <code>instD=ban.octm1nvm1v</code> plays OCTAVE, and <code>instE=choir.ahm1nvm1v</code> plays the ah vowel. Without a gate the written template duration plays out; add <code>'m1g</code> to hold the sample while the key is down.</p>
+<p>Every called template on the same MIDI channel receives the note. The two calls above therefore layer ban and piano; comment out one call to audition only one. Each channel selects all active templates for that channel; if no template is active it keeps the default sine. Velocity still supplies volume, while the selected recorded layer supplies the dynamic bank.</p>
 
 </details>
 

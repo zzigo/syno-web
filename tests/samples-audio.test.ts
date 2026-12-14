@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { compile } from '../src/core/parser';
 import { AudioEngine } from '../src/audio/engine';
 import {
@@ -236,6 +237,59 @@ test('a sample slice starts at its timecode and keeps its slice duration', async
     assert.ok(sample, 'the sliced sample source is scheduled');
     assert.ok(Math.abs(sample.offset - 1.25) < 1e-9, 'the source starts at the written timecode');
     assert.equal(sample.duration, 0.5, 'the source keeps the timecode duration');
+    engine.stop();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}));
+
+test('all active MIDI templates on one channel receive an incoming key', async () => withContext(async (engine) => {
+  const score = compile("instA=sm1nvm1v\ninstA\ninstB=tm1nvm1v\ninstB");
+  assert.deepEqual(score.diagnostics, []);
+  assert.equal(score.midiInstruments?.length, 2);
+  await engine.start(score);
+  engine.triggerMidi(60, 100, 1);
+  const ctx = engine.context as unknown as MockAudioContext;
+  assert.equal(ctx.sources.filter(node => 'frequency' in node).length, 2);
+  engine.stop();
+}));
+
+test('live MIDI sample templates preload their banks and resolve the note-on timecode', async () => withContext(async (engine) => {
+  const originalFetch = globalThis.fetch;
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.endsWith('/library/orchestral/05-free-reeds/bandoneon/instrument.json')) {
+      return new Response(JSON.stringify({
+        _base: '/samples/lib/bandoneon/',
+        ban_sus_p: {C4: 'one.ogg'},
+        ban_sus_mf: {C4: 'one.ogg'},
+        ban_sus_f: {C4: 'one.ogg'},
+      }), {status: 200, headers: {'content-type': 'application/json'}});
+    }
+    if (url.endsWith('/samples/lib/bandoneon/one.ogg')) return new Response(new Uint8Array([1, 2, 3, 4]), {status: 200});
+    return new Response('missing', {status: 404});
+  }) as typeof fetch;
+  try {
+    const score = compile("instB=banm1nvm1v\ninstB");
+    assert.deepEqual(score.diagnostics, []);
+    await engine.start(score);
+    engine.triggerMidi(60, 120, 1);
+    const ctx = engine.context as unknown as MockAudioContext;
+    const source = ctx.sources.find(node => 'playbackRate' in node);
+    assert.ok(source, 'the live sample source is scheduled');
+    const spec = JSON.parse(readFileSync(new URL('../library/orchestral/05-free-reeds/bandoneon/instrument.json', import.meta.url), 'utf8'));
+    const targetMidi = 60;
+    const slices = spec._syno.banks.ban_sus_f.slices;
+    const expected = Object.values(slices) as {midi: number; start: number; duration: number}[];
+    const nearest = expected.sort((a, b) => a.midi - b.midi)
+      .reduce((best, current) => Math.abs(current.midi - targetMidi) < Math.abs(best.midi - targetMidi) ? current : best);
+    assert.ok(Math.abs(source.offset - nearest.start) < 1e-9, 'the source starts at the resolved root timecode');
+    assert.equal(source.duration, nearest.duration, 'the source keeps the resolved take duration');
+    assert.equal(source.buffer?.duration, 1, 'the preloaded sample buffer is used instead of the placeholder');
+    assert.ok(requests.some(url => url.endsWith('/library/orchestral/05-free-reeds/bandoneon/instrument.json')));
+    assert.ok(requests.some(url => url.endsWith('/samples/lib/bandoneon/one.ogg')));
     engine.stop();
   } finally {
     globalThis.fetch = originalFetch;

@@ -32,6 +32,7 @@ import {generatorWaves} from './generator-morph';
 import {chopClock} from './chop-clock';
 import {adsrPoints,isWindow,windowCurve,windowValue} from '../core/envelope';
 import {compile} from '../core/parser';
+import {midiSampleBankCandidates,resolveMidiSampleBank} from '../core/internal-samples';
 import {durationForCycle,panForCycle,frequencyRampForCycle,timbreForCycle} from '../core/timbre';
 import {createEcho} from './delay';
 import {createOutputBus} from './output-bus';
@@ -494,17 +495,30 @@ export class AudioEngine {
     if(!ctx||!destination||!this.running)return;
     const key=`${channel}:${note}`;
     this.releaseMidi(note,channel,true);
-    const instrument=this.score?.midiInstruments?.find(item=>item.channel===channel);
-    if(instrument?.events.length){
+    const instruments=this.score?.midiInstruments?.filter(item=>item.channel===channel&&item.events.length)??[];
+    if(instruments.length){
       const handles:{source:AudioScheduledSourceNode;nodes:AudioNode[];release:number}[]=[];
-      for(const template of instrument.events){
-        const event=mapMidiTemplate(template,instrument.fields,note,velocity,channel,this.midiState);
-        const handle=this.schedule(event,ctx.currentTime+.006+template.t);
-        // Release on note-off: the template's own ADSR release, or 80 ms for e0 and windows.
-        const release=/^\d{4}$/.test(event.envelope)?(()=>{const p=adsrPoints(event.envelope,event.dur);return Math.max(.005,p[4].time-p[3].time);})():.08;
-        if(handle)handles.push({...handle,release});
+      for(const instrument of instruments){
+        for(const template of instrument.events){
+          const event=mapMidiTemplate(template,instrument.fields,note,velocity,channel,this.midiState);
+          if(instrument.sample&&event.sample){
+            const resolved=resolveMidiSampleBank(
+              event.sample.repo,event.sample.name,instrument.sample.fixedLayer,instrument.sample.preferredBank,
+              event.volume.start,event.freq.start,this.score?.seed??3181,event.id,0
+            );
+            if(resolved){
+              const {slice:_previous,...sample}=event.sample;
+              event.sample={...sample,repo:resolved.repo,name:resolved.name,...(resolved.slice?{slice:resolved.slice}:{})};
+              event.sampleExplicitFreq=!resolved.unpitched;
+            }
+          }
+          const handle=this.schedule(event,ctx.currentTime+.006+template.t);
+          // Release on note-off: the template's own ADSR release, or 80 ms for e0 and windows.
+          const release=/^\d{4}$/.test(event.envelope)?(()=>{const p=adsrPoints(event.envelope,event.dur);return Math.max(.005,p[4].time-p[3].time);})():.08;
+          if(handle)handles.push({...handle,release});
+        }
       }
-      this.midiTemplateVoices.set(key,{handles,gate:instrument.gateFromKey});
+      this.midiTemplateVoices.set(key,{handles,gate:instruments.some(instrument=>instrument.gateFromKey)});
       return;
     }
     const at=ctx.currentTime+.006,peak=Math.max(.0005,Math.min(1,velocity/127))*.24;
@@ -671,7 +685,16 @@ export class AudioEngine {
     if(requestVersion!==this.startVersion)return false;
     try{
       await this.track(this.prepareLyricsLive(score));
-      const samples=[...score.events.flatMap(e=>[...(e.sample?[e.sample]:[]),...(e.conv?[e.conv]:[])]),...score.outputBuses.flatMap(bus=>bus.effects.flatMap(effect=>effect.conv?[effect.conv]:[]))];
+      const midiSamples=(score.midiInstruments??[]).flatMap(instrument=>{
+        if(!instrument.sample)return [];
+        return instrument.events.flatMap(template=>{
+          const sample=template.sample;
+          if(!sample)return [];
+          return midiSampleBankCandidates(sample.repo,sample.name,instrument.sample?.fixedLayer)
+            .map(name=>({repo:sample.repo,name}));
+        });
+      });
+      const samples=[...score.events.flatMap(e=>[...(e.sample?[e.sample]:[]),...(e.conv?[e.conv]:[])]),...score.outputBuses.flatMap(bus=>bus.effects.flatMap(effect=>effect.conv?[effect.conv]:[])),...midiSamples];
       if(samples.length)await this.track(preloadScoreSamples(this.context,samples));
       if(score.events.some(e=>e.sample?.scrub?.some(st=>st.stretch!==undefined)))await this.track(this.prepareStretches(score,this.context));
       if(score.events.some(e=>e.phaseModulation))await ensurePhaseWorklet(this.context);

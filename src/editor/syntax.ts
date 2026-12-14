@@ -23,9 +23,11 @@ export interface SyntaxSpan {
 const SAMPLE_INSTRUMENT_HEADS_SORTED=[...SAMPLE_INSTRUMENT_HEADS].sort((a,b)=>b.length-a.length);
 const SAMPLE_INSTRUMENT_HEAD_PATTERN=SAMPLE_INSTRUMENT_HEADS_SORTED.join('|');
 const SAMPLE_INSTRUMENT_HEAD_TOKEN=SAMPLE_INSTRUMENT_HEAD_PATTERN
-  ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=(?:[vpfdrhiexwo](?![A-Za-z_])|f[hb](?![A-Za-z_]))))`
+  ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=(?:[vpfdrhiexwom](?![A-Za-z_])|f[hb](?![A-Za-z_]))))`
   : '';
 const SAMPLE_ARTICULATION_PATTERN=[...SAMPLE_ARTICULATION_TOKENS,...(SAMPLE_VOWEL_TOKENS.size?['?']:[])].sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|');
+const MIDI_FIELD_TOKEN='m\\d{1,2}(?:\\.(?:cc\\d{1,3}|[nNvVgcbBAp])|(?:[nvg]))!?';
+const MIDI_FIELD_FULL=new RegExp(`^${MIDI_FIELD_TOKEN}$`);
 const SAMPLE_ARTICULATION_RE=new RegExp(`\\.(?:${SAMPLE_ARTICULATION_PATTERN})`);
 const SAMPLE_ARTICULATION_TOKEN=SAMPLE_ARTICULATION_RE.source;
 const SAMPLE_ARTICULATION_FULL=new RegExp(`^\\.(?:${SAMPLE_ARTICULATION_PATTERN})$`);
@@ -826,7 +828,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|${SAMPLE_INSTRUMENT_HEAD_TOKEN?SAMPLE_INSTRUMENT_HEAD_TOKEN+'|':''}${SAMPLE_ARTICULATION_TOKEN}|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
+  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|${SAMPLE_INSTRUMENT_HEAD_TOKEN?SAMPLE_INSTRUMENT_HEAD_TOKEN+'|':''}${SAMPLE_ARTICULATION_TOKEN}|${MIDI_FIELD_TOKEN}|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&]|m\\d)|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
@@ -840,7 +842,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     if (s[0] === '#' && isMusicalSharp(source, at)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
     const headName=SAMPLE_INSTRUMENT_HEADS.has(s)&&!/^[ \t]*=/.test(source.slice(at+s.length));
-    const cls = m.groups?.dval ? 'name' : SAMPLE_ARTICULATION_FULL.test(s) ? 'modifier' : headName ? 'atom' : role && role.kind !== 'value' ? role.kind : /^\$(?:\(|\d|$)/.test(s) ? 'param' : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : s === 'dc' ? 'modifier' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = m.groups?.dval ? 'name' : MIDI_FIELD_FULL.test(s) ? 'midi' : SAMPLE_ARTICULATION_FULL.test(s) ? 'modifier' : headName ? 'atom' : role && role.kind !== 'value' ? role.kind : /^\$(?:\(|\d|$)/.test(s) ? 'param' : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : s === 'dc' ? 'modifier' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   // Repository links on the right of = (alias definitions such as

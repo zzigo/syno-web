@@ -16,6 +16,18 @@ instA
 
 The definition is the template; the call `instA` activates it. Each incoming
 note evaluates the fields and reuses the template's wave, effects and arp.
+Sample instrument heads are templates too:
+
+```sy
+instB=banm1nvm1v        # incoming key -> sample pitch/timecode; velocity -> P/MF/F
+instC=pianom1nvm1v
+instD=ban.octm1nvm1v    # head selector stays: OCTAVE
+```
+
+A full bank head (`instE=ban_sus_pm1nvm1v`) keeps its named layer. A family
+head re-selects the nearest recorded layer from velocity, and the incoming note
+re-selects the nearest sample root and its recorded sprite timecode. Every
+called template on the same MIDI channel receives the note.
 
 ## Values
 
@@ -70,7 +82,8 @@ instA=sm1.nvm1.v!       # pitch from the note, volume from inverted velocity
 
 ## Limits
 
-- A field only works inside an `instA=…` definition plus its call.
+- A field only works inside an `instA=…` definition (oscillator or sample head)
+  plus its call.
 - The template is live: it cannot be rendered offline.
 - The gate field is released by note-off; the written template duration is a
   default.
