@@ -9,13 +9,16 @@
   import { BYOA_MODELS, isByoaModel, loadByoaKey, saveByoaKey, resolveByoaKey, streamByoaChat, type ByoaChunk } from '../integrations/byoa';
   import AgentScore from './AgentScore.svelte';
   import {Copy,Check,Play,Square,OctagonX,Pause,Undo2,RefreshCw,Info,ChevronDown,ChevronUp,Send} from '@lucide/svelte';
-  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel,addEditorFile } from '../state.svelte';
+  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel,addEditorFile,setFormPlan } from '../state.svelte';
   import {mutationRange} from '../editor/mutation-range';
   import { compile, sha256 } from '../core/parser';
   import {parseDaughter,daughterCode,apomicticMessages} from '../core/apomictic-agent';
-  import {parseAddition,additionProtocolError,validateAccretion,accretionCapacity,accretionMessages} from '../core/accretion';
+  import {parseAddition,additionProtocolError,validateAccretion,accretionCapacity,accretionMessages,safeAccretion} from '../core/accretion';
   import {assembleDevelopmentMessages,parseDevelopmentProposal,developmentProtocolError,applyAndEvaluateDevelopment} from '../agents/composition/development-protocol';
-  import {directedOptions,decisionIndex,type MutationRegion} from '../core/mutation';
+  import {directedOptions,decisionIndex,weightBrief,mutateLocal,type MutationRegion} from '../core/mutation';
+  import {temporalSection} from '../core/temporal-growth';
+  import {conjectureForm,type FormPlan} from '../core/form-plan';
+  import {formPlanMessages,parseFormPlan} from '../agents/composition/form-plan-protocol';
   import {directorMessages,parseProposal,directStep,readState,directorDenylist,initialState,promptLang,interlude,readAsides,readTakes,loadCast,saveCast,saveTake,loadTakes,freezeScore,type Proposal} from '../agents/director/director';
   import type { TelemetryMetrics } from '@orf/core';
   let choosing=$state(false);let models=$derived(session.aiModels),model=$derived(session.aiSelectedModel);let instruction=$state('Make the growth more sparse and the notes shorter.');
@@ -42,6 +45,12 @@
   }
   let before='';let history=$state<object[]>([]);
   const proposed=$derived(edited??(choosing?(session.mutationMode==='accumulate'?compactAgentNumbers(parseAddition(output)??''):''):compactAgentNumbers(extractScore(output))));
+  const formGhost=$derived(session.formPlan);
+  const formPoints=$derived(formGhost?formGhost.sections.map((section,index)=>`${(index/Math.max(1,formGhost.sections.length-1))*62},${12-section.tension*10}`).join(' '):'');
+  const formComplexityPoints=$derived(formGhost?formGhost.sections.map((section,index)=>{
+    const c=section.complexity? (section.complexity.spectral+section.complexity.rhythmic+section.complexity.organological+section.complexity.spatial)/4 : 0;
+    return `${(index/Math.max(1,formGhost.sections.length-1))*62},${12-c*1.1}`;
+  }).join(' '):'');
   const validation=$derived(compile(proposed,session.seed));
   async function refresh(){
     const abort=new AbortController();controller=abort;
@@ -159,7 +168,7 @@
     status=`Frozen · ${Object.keys(takes).length} scenes in a new tab; it replays without a model.`;
   }
   async function evolveRegion(region:MutationRegion){
-    if(busy||!model)return;if(region.target==='world'){if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await directRegion(region);return;}if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;if(session.mutationMode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(session.mutationMode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
+    if(busy||!model)return;if(region.target==='world'){if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await directRegion(region);return;}if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;const mode=region.mode??session.mutationMode;if(mode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(mode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
     const options=directedOptions(beforeSource,region,session.seed,session.mutationGeneration,session.mutationHistory.flatMap(edit=>[edit.before,edit.after]));
     if(!options.length){session.mutationStatus='AI · no valid mutation options';return;}
     const describe=(after:string)=>{let from=0,end=0;while(beforeSource[from]===after[from]&&from<beforeSource.length&&from<after.length)from++;while(end<beforeSource.length-from&&end<after.length-from&&beforeSource[beforeSource.length-1-end]===after[after.length-1-end])end++;return JSON.stringify({remove:beforeSource.slice(from,beforeSource.length-end).slice(0,120),insert:after.slice(from,after.length-end).slice(0,120)});};
@@ -182,14 +191,63 @@
     finally{archiveResponse();if(activityTimer)clearInterval(activityTimer);elapsed=(performance.now()-startedAt)/1000;busy=false;publishActivity();}
   }
   let growthAttempt=0;let directedAttempt=0;
+  // The agent never stops the music because a proposal was invalid: it gets two
+  // correction turns, then the host repairs the region itself (a slot default or a
+  // validated local mutation). Only the performer pauses; growth limits do not.
+  let failureKey='',failures=0;
+  function noteRejection(key:string){if(key!==failureKey){failureKey=key;failures=0;}failures++;return failures;}
+  function clearRejections(){failureKey='';failures=0;}
+  const SLOT_DEFAULTS:Record<string,string>={time:'1',freq:'440',volume:'3',filter:'6',pan:'0',delay:'0.3',reverb:'3',index:'2',chop:'2',wet:'5'};
+  function slotRepair(source:string,region:MutationRegion){
+    if(!region.locus)return;
+    const token=SLOT_DEFAULTS[region.target??'']??'1';
+    const candidate=source.slice(0,region.locus.from)+token+source.slice(region.locus.to);
+    if(compile(candidate,session.seed).diagnostics.length)return;
+    return {source:candidate,description:`${region.target??'slot'} ${token}`};
+  }
+  function localFallback(source:string,region:MutationRegion){
+    const recent=session.mutationHistory.flatMap(edit=>[edit.before,edit.after]);
+    const options=directedOptions(source,region,session.seed,session.mutationGeneration,recent);
+    if(options.length)return options[0];
+    for(let i=1;i<=8;i++){const found=mutateLocal(source,region,session.seed,session.mutationGeneration+i);if(found)return found;}
+    return undefined;
+  }
+  async function repairLocally(source:string,region:MutationRegion,reason:string,label:string){
+    // Law 2 before law 3: a delegated slot may change, but otherwise try a new
+    // related layer first and mutate the human material only if nothing fits.
+    const slot=region.locus&&region.target&&SLOT_DEFAULTS[region.target]?slotRepair(source,region):undefined;
+    const repair=slot??safeAccretion(source,region,session.seed,session.mutationLayerLimit)??localFallback(source,region);
+    if(!repair){session.mutationStatus=`Rejected (${label}) · ${reason} · retrying`;activityPhase='error';return false;}
+    try{await commitMutation(repair.source,`Local repair · ${repair.description}`);clearRejections();session.mutationStatus=`Rejected (${label}) · ${reason} · repaired locally`;activityPhase='writing';return true;}
+    catch{activityPhase='error';return false;}
+  }
+  /** Weighted &k on a short score grows a section, not another layer at t=0. */
+  async function growTemporal(region:MutationRegion,beforeSource:string){
+    if(!(region.algorithm==='&'&&region.weightLevel&&['free','section','form'].includes(region.target??'free')&&session.score.duration<6))return false;
+    const seedSource=session.mutationHistory[0]?.before??beforeSource;
+    const grown=temporalSection(beforeSource,seedSource,session.seed,region.weightLevel);
+    if(!grown)return false;
+    busy=true;
+    try{await commitMutation(grown.source,`Temporal growth · +1 s · ${grown.duration.toFixed(1)} s total`);}
+    catch(error){session.mutationStatus='Temporal growth · '+(error instanceof Error?error.message:String(error));}
+    finally{busy=false;}
+    return true;
+  }
   async function growRegion(region:MutationRegion){
     const beforeSource=session.source,body=beforeSource.slice(region.from,region.to),capacity=accretionCapacity(beforeSource,region,session.seed,session.mutationLayerLimit);
-    if(capacity.full){session.mutationPaused=true;session.mutationStatus='Growth limit reached · earlier music retained';return;}
+    if(await growTemporal(region,beforeSource))return;
+    // A sound-suffix region has no closing delimiter: its previous layers live after
+    // the marker, in the same statement/section. Show them, or the model repeats them.
+    const locusText=region.locus?beforeSource.slice(region.locus.from,region.locus.to):'';
+    const soundSuffix=!!locusText&&locusText.startsWith('&')&&beforeSource.slice(region.to-locusText.length,region.to)===locusText;
+    const contextEnd=soundSuffix?(beforeSource.indexOf(';',region.to)<0?beforeSource.length:beforeSource.indexOf(';',region.to)):region.to;
+    const context=beforeSource.slice(region.from,contextEnd);
+    if(capacity.full){busy=true;try{await repairLocally(beforeSource,region,'growth full','limit');}finally{busy=false;}return;}
     busy=true;choosing=true;output='';edited=undefined;reasoning='';telemetry=undefined;controller=new AbortController();startedAt=performance.now();elapsed=0;receivedChunks=0;
     activityTimer=setInterval(()=>{elapsed=(performance.now()-startedAt)/1000;publishActivity();},200);
     session.mutationStatus=`AI ${region.algorithm} · writing a new layer`;status=session.mutationStatus;
-    let messages;try{messages=region.algorithm==='A'?apomicticMessages(beforeSource,region,session.seed,session.mutationLastRejection,session.mutationGeneration):accretionMessages(body,region.algorithm,session.score.duration,capacity.limit-capacity.expressions,session.mutationLastRejection,region.parameters,model,region.directive);}catch(error){session.mutationPaused=true;session.mutationStatus=error instanceof Error?error.message:String(error);status=session.mutationStatus;if(activityTimer)clearInterval(activityTimer);busy=false;publishActivity();return;}
-    const request={...proposalRequest(model,body,'Grow by adding a new layer',controller.signal),messages,maxTokens:-1,format:'json',temperature:.35,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
+    let messages;try{const directive=region.directive??(region.weightLevel?weightBrief(region.weightLevel,'append'):undefined);messages=region.algorithm==='A'?apomicticMessages(beforeSource,region,session.seed,session.mutationLastRejection,session.mutationGeneration):accretionMessages(context,region.algorithm,session.score.duration,capacity.limit-capacity.expressions,session.mutationLastRejection,region.parameters,model,directive);}catch(error){session.mutationLastRejection=error instanceof Error?error.message:String(error);session.mutationStatus=session.mutationLastRejection+' · retrying';status=session.mutationStatus;if(activityTimer)clearInterval(activityTimer);busy=false;publishActivity();return;}
+    const request={...proposalRequest(model,context,'Grow by adding a new layer',controller.signal),messages,maxTokens:-1,format:'json',temperature:.35,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
     beginActivity(region.algorithm,request.messages);let receivedAddition:string|undefined,daughter:unknown,conversionError='',protocolError:string|undefined;
     try{
       try{telemetry=await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.telemetry)telemetry=chunk.telemetry;if(chunk.delta){output+=chunk.delta;receivedChunks++;protocolError=additionProtocolError(output,region.algorithm==='A'?'daughter':'append');if(region.algorithm==='A'){daughter=parseDaughter(output);if(daughter!==undefined){try{receivedAddition=daughterCode(beforeSource,region,session.seed,daughter,session.mutationGeneration);}catch(error){conversionError=error instanceof Error?error.message:String(error);}}}else receivedAddition=parseAddition(output);}if(chunk.reasoningDelta)reasoning+=chunk.reasoningDelta;activityPhase='streaming';publishActivity();if(receivedAddition!==undefined||daughter!==undefined||protocolError)controller?.abort();});}catch(error){if(receivedAddition===undefined&&daughter===undefined&&!protocolError)throw error;}
@@ -197,24 +255,61 @@
       if(session.source!==beforeSource){session.mutationStatus='Growth discarded · source edited during generation';}
       else if(!session.mutationPaused&&session.playing){
         const addition=receivedAddition??(region.algorithm==='A'?undefined:parseAddition(output)),checked=addition?validateAccretion(beforeSource,region,addition,session.seed,session.mutationLayerLimit):undefined;
-        if(!checked?.ok){session.mutationLastRejection=protocolError??checked?.error??(conversionError||(region.algorithm==='A'?'Expected JSON with a daughter object; no syNo syntax should be generated.':'Incomplete or invalid append JSON; no complete quoted append string was received'));session.mutationStatus='Growth rejected · '+session.mutationLastRejection+' · paused; inspect response and Resume';session.mutationPaused=true;activityPhase='error';}
-        else {mutationSucceeded();session.mutationLastRejection='';activityPhase='writing';publishActivity();edited=checked.source;await commitMutation(checked.source,`AI ${region.algorithm} · added ${checked.addedEvents} events · ${checked.expressions}/${capacity.limit} expressions`);session.mutationStatus='New layer added · earlier music retained';if(checked.expressions>=capacity.limit)session.mutationPaused=true;}
+        if(!checked?.ok){
+          const reason=protocolError??checked?.error??(conversionError||(region.algorithm==='A'?'Expected JSON with a daughter object; no syNo syntax should be generated.':'Incomplete or invalid append JSON; no complete quoted append string was received'));
+          session.mutationLastRejection=reason;
+          const attempt=noteRejection(`${region.from}:${region.to}:${region.target??''}`);
+          if(attempt>=3)await repairLocally(beforeSource,region,reason,'growth');
+          else{session.mutationStatus=`Rejected (${region.algorithm}) · ${reason} · correcting ${attempt}/3`;activityPhase='error';}
+        }
+        else {mutationSucceeded();session.mutationLastRejection='';clearRejections();activityPhase='writing';publishActivity();edited=checked.source;await commitMutation(checked.source,`AI ${region.algorithm} · added ${checked.addedEvents} events · ${checked.expressions}/${capacity.limit} expressions`);session.mutationStatus='New layer added · earlier music retained';}
       }else session.mutationStatus='Growth stopped · proposal not applied';
       if(activityPhase!=='error')activityPhase='done';status=session.mutationStatus;
     }catch(error){activityPhase=controller?.signal.aborted?'stopped':'error';session.mutationStatus=controller?.signal.aborted?'Growth generation stopped':mutationFailure(error);status=session.mutationStatus;}
     finally{archiveResponse();if(activityTimer)clearInterval(activityTimer);elapsed=(performance.now()-startedAt)/1000;busy=false;publishActivity();}
   }
+  async function requestFormPlan():Promise<FormPlan|undefined>{
+    if(!model)return undefined;
+    const controller=new AbortController();
+    const messages=formPlanMessages(session.source,session.seed,model);
+    const request={...proposalRequest(model,session.source,'Conjecture the form',controller.signal),messages,maxTokens:-1,format:'json' as const,temperature:.4,seed:session.seed+session.mutationGeneration+7919};
+    let text='';
+    const started=performance.now();
+    const archive=(reason:string)=>session.agentResponses=[...session.agentResponses,{model,kind:'form',raw:text,reason,seconds:(performance.now()-started)/1000}];
+    try{await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.delta)text+=chunk.delta;});}
+    catch{archive('form request failed');return undefined;}
+    const plan=parseFormPlan(text,session.score.duration);
+    archive(plan?'form plan':'invalid form plan');
+    return plan;
+  }
+  async function conjectureWithModel(){
+    if(busy)return;
+    busy=true;session.mutationStatus='AI · conjecturing the form';
+    try{const plan=await requestFormPlan();setFormPlan(plan??conjectureForm(session.score.duration||8));}
+    finally{busy=false;}
+  }
   async function developRegion(rawRegion:MutationRegion){
     const fallbackPrompt=session.score.agentConfig?.prompt;
     const region:MutationRegion=!rawRegion.directive&&fallbackPrompt?{...rawRegion,directive:fallbackPrompt}:rawRegion;
     const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
+    // First Development turn: the model conjectures the macroformal curve. If it
+    // fails, the host fallback keeps the music going; the code request follows.
+    if(!session.formPlan&&['free','section','form'].includes(region.target??'free')){
+      busy=true;
+      try{const plan=await requestFormPlan();setFormPlan(plan??conjectureForm(session.score.duration||8));}
+      finally{busy=false;}
+    }
+    if(await growTemporal(region,beforeSource))return;
     if(['free','section'].includes(region.target??'free')&&accretionCapacity(beforeSource,region,session.seed,session.mutationLayerLimit).full){
-      session.mutationStatus=`Section & limit (${region.maxExpressions??session.mutationLayerLimit}) reached · music retained`;
+      busy=true;try{await repairLocally(beforeSource,region,`section limit ${region.maxExpressions??session.mutationLayerLimit} reached`,'development');}finally{busy=false;}
       return;
     }
     busy=true;choosing=true;output='';edited=undefined;reasoning='';telemetry=undefined;controller=new AbortController();startedAt=performance.now();elapsed=0;receivedChunks=0;
     activityTimer=setInterval(()=>{elapsed=(performance.now()-startedAt)/1000;publishActivity();},200);
-    const {messages,decision}=assembleDevelopmentMessages(beforeSource,region,session.seed,session.complexityProfile,session.genealogy,session.mutationLastRejection,model,session.mutationLayerLimit);
+    // The first Development turn conjectures the macroformal ghost if there is
+    // none: a memory of the plan, not a gate. A later &() may revise it.
+    if(!session.formPlan)setFormPlan(conjectureForm(session.score.duration||8));
+    const {messages,decision}=assembleDevelopmentMessages(beforeSource,region,session.seed,session.complexityProfile,session.genealogy,session.mutationLastRejection,model,session.mutationLayerLimit,session.formPlan);
     session.mutationStatus=`AI ${decision.stageName} (${decision.operation}) · composing`;status=session.mutationStatus;
     const request={...proposalRequest(model,body,`Develop stage ${decision.stageName}`,controller.signal),messages,maxTokens:-1,format:'json',temperature:.4,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
     beginActivity(`${region.algorithm}·${decision.operation}`,request.messages);let parsed:ReturnType<typeof parseDevelopmentProposal>,protocolError:string|undefined;
@@ -226,11 +321,15 @@
         const evaluated=proposal?applyAndEvaluateDevelopment(beforeSource,region,proposal,session.seed,session.mutationLayerLimit,session.genealogy):undefined;
         if(!evaluated?.ok){
           const reason=protocolError??evaluated?.error??'Expected JSON {"operation":"...","intent":"...","code":"..."}';
+          // The agent keeps the music going: the host feeds the reason back for one
+          // correction turn, then repairs the region itself instead of pausing.
           session.mutationLastRejection=reason;
           session.genealogy=[...session.genealogy.slice(-24),{generation:session.mutationGeneration+1,stage:decision.stage,stageName:decision.stageName,operation:proposal?.operation??decision.operation,intent:proposal?.intent??decision.rationale,capabilities:decision.targetCapabilities,beforeVector:session.complexityProfile,afterVector:session.complexityProfile,accepted:false,reason}];
-          session.mutationStatus=`Rejected (${decision.operation}) · ${reason} · paused`;session.mutationPaused=true;activityPhase='error';
+          const attempt=noteRejection(`${region.from}:${region.to}:${region.target??''}`);
+          if(attempt>=2)await repairLocally(beforeSource,region,reason,decision.operation);
+          else{session.mutationStatus=`Rejected (${decision.operation}) · ${reason} · correcting ${attempt}/2`;activityPhase='error';}
         }else{
-          mutationSucceeded();session.mutationLastRejection='';activityPhase='writing';publishActivity();edited=evaluated.source;
+          mutationSucceeded();session.mutationLastRejection='';clearRejections();activityPhase='writing';publishActivity();edited=evaluated.source;
           await commitMutation(evaluated.source,`AI ${evaluated.decision.stageName} · ${evaluated.summary}`);
           session.genealogy=[...session.genealogy.slice(-24),{generation:session.mutationGeneration,stage:evaluated.decision.stage,stageName:evaluated.decision.stageName,operation:evaluated.proposal.operation,intent:evaluated.proposal.intent,capabilities:evaluated.proposal.capabilities??evaluated.decision.targetCapabilities,beforeVector:evaluated.beforeVector,afterVector:evaluated.afterVector,accepted:true,reason:evaluated.summary}];
           session.mutationStatus=evaluated.summary;
@@ -262,6 +361,14 @@
   <section class="agent-settings" aria-label="Agent parameters">
     <div class="setting"><label>Model · default<select aria-label="Installed model" title="This selection is saved as the syNo default model" value={model} onchange={(event)=>chooseAgentModel(event.currentTarget.value)} disabled={busy}>{#each models as m}<option value={m.id}>{m.name}</option>{/each}</select></label><button class="icon-button" onclick={()=>void refresh()} disabled={busy} aria-label="Refresh model inventory" title="Refresh installed models"><RefreshCw size={13}/></button></div>
     <div class="setting"><label>Behavior<select aria-label="Agent mutation behavior" bind:value={session.mutationMode} disabled={busy}><option value="directed">Directed edits</option><option value="accumulate">Accumulate</option><option value="development">Development (stages)</option></select></label><button class="icon-button info-help" aria-label="About mutation behavior" title="Directed chooses varied validated edits. Accumulate writes audible new layers while retaining earlier events. Development uses ontogenetic stages (Germination to Macroformation) with typed operations, compiled score analysis and a musical critic."><Info size={12}/></button></div>
+    <div class="setting form-ghost-setting">
+      <button class="icon-button form-button" onclick={()=>void conjectureWithModel()} title="Conjecture the form with the model (host fallback): the macro sections and tension curve the agent is thinking with. It is a memory, not a gate; a new &() can revise it." aria-label="Conjecture a form ghost">FORM</button>
+      {#if formGhost}
+        <button class="form-spark" onclick={()=>setFormPlan(undefined)} title={`Form ghost · tension (cyan) / mean complexity S/R/O/Sp (violet) · ${formGhost.sections.map(section=>section.name).join(' · ')} · click to clear`} aria-label="Clear form ghost">
+          <svg width="62" height="14" viewBox="0 0 62 14" aria-hidden="true"><polyline points={formPoints} fill="none" stroke="#9ad7ff" stroke-width="1" stroke-linejoin="round"/><polyline points={formComplexityPoints} fill="none" stroke="#c9a7ff" stroke-width="0.8" stroke-opacity=".8" stroke-linejoin="round"/></svg>
+        </button>
+      {/if}
+    </div>
     {#if session.mutationMode==='development'}
       <details class="setting instruction-field"><summary class="muted">Complexity profile · S{session.complexityProfile.spectral} R{session.complexityProfile.rhythmic} O{session.complexityProfile.organological} Sp{session.complexityProfile.spatial} F{session.complexityProfile.formal} AV{session.complexityProfile.audiovisual}</summary>
         <div class="agent-settings">
@@ -318,6 +425,10 @@
  .agents-header .agent-activity{margin:0 auto 0 0;font-size:10px;gap:6px}
  .agents-header .icon-button,.agent-settings .icon-button{width:27px;height:27px;border-radius:2px;flex-shrink:0}
  .info-help{opacity:.48}.info-help:hover{opacity:1}
+ .form-ghost-setting{display:flex;align-items:center;gap:4px}
+ .form-button{font:8px var(--mono);letter-spacing:.08em;color:#9ad7ff;border-color:#9ad7ff44;width:auto!important;padding:0 6px}
+ .form-spark{display:flex;align-items:center;background:transparent;border:0;padding:0 2px;cursor:pointer;opacity:.85}
+ .form-spark:hover{opacity:1}
  .agent-pod{container-type:inline-size;padding:12px}
  .agent-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-items:end}
  .setting{display:flex;align-items:end;gap:3px;min-width:0}.setting label{flex:1}

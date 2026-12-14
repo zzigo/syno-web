@@ -1,0 +1,19 @@
+# PARTICLES 05 · geometry → particles → lines. Lines open, a dot field takes
+# over, and the field closes into faster lines. The FM cascade and the detuned
+# fifth keep the transition audible, not just visible.
+# Every picture value that can move does, on $u. > walks the written points
+# forward and < walks them backward. ^ stays a power, so a speed written
+# a*(b/a)^$u accelerates. Parentheses keep a path inside a product: v*(12>30).
+# Each smoothstep keeps its lower edge below its upper edge for the whole score.
+!t[Tunnel · geometry to particles]
+!b60
+spk5.1
+s110:s220i3>1>6:s55i2>3>4'16v2'16f2>9>2r2>6>2p-0.6>0.6>-0.2
+v[
+ q[max((1-smoothstep(.02>.008,.05>.018,abs(fract(v*(12>30)+$t*(.04*(.18/.04)^$u))-.5)))*(1-smoothstep(.12>.40,.40>.72,$u)),(1-smoothstep(.16>.05,(.18>.08)+(.16>.5)*$o,max(abs(fract(u*(36>10)+$t*(.04<-.06))-.5),abs(fract(v*(36>14))-.5))))*smoothstep(.06>.02,.34>.18,$u)*(1-smoothstep(.60>.44,.90>.74,$u)),(1-smoothstep(.015>.006,.04>.016,abs(fract(v*(16>48)-$t*(.06>.24))-.5)))*smoothstep(.55>.28,.86>.58,$u))]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.5>.92'16]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

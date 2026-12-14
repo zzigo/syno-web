@@ -1,6 +1,7 @@
 import {chordRanges,isMusicalSharp} from './chords';
 import type {NoteEvent} from './types';
 import {hydraRanges} from './hydra';
+import {quiltRanges} from './quilt';
 export interface LyricScan {
  end:number;
  spokenText:string;
@@ -9,7 +10,7 @@ export interface LyricScan {
  hasIllegalNestedBracket:boolean;
 }
 
-export const AGENT_DIRECTIVE_HEAD_RE=/^&(?:\d+)?(?:'(?:[bn])?(?:\d+(?:\.\d*)?|\.\d+))?[dae]?\[/;
+export const AGENT_DIRECTIVE_HEAD_RE=/^&(?:\d+)?(?::\d+)?(?:'(?:[bn])?(?:\d+(?:\.\d*)?|\.\d+))?[dae]?\[/;
 
 /** Scans inside l[...] / l_[...] allowing inline &[directive] prompts while rejecting bare nested brackets. */
 export function scanLyricLiteral(source:string,openBracketIndex:number):LyricScan{
@@ -41,8 +42,9 @@ export function scanLyricLiteral(source:string,openBracketIndex:number):LyricSca
 
 /** Lyric payloads, Hydra chains, directives and piece titles are literal text, never numeric notation or comments. */
 export function lyricRanges(source:string){
- const ranges:{from:number;to:number;text:string;kind?:'hydra'|'directive';bracketFrom?:number}[]=[],chords=chordRanges(source),hydra=hydraRanges(source);
+ const ranges:{from:number;to:number;text:string;kind?:'hydra'|'quilt'|'directive';bracketFrom?:number}[]=[],chords=chordRanges(source),hydra=hydraRanges(source),quilt=quiltRanges(source);
  for(let at=0;at<source.length;at++){
+  const shader=quilt.find(r=>r.from===at);if(shader){ranges.push({from:shader.from,to:shader.to,text:shader.text,kind:'quilt'});at=shader.to-1;continue;}
   const visual=hydra.find(r=>r.from===at);if(visual){ranges.push({from:visual.from,to:visual.to,text:visual.text,kind:'hydra'});at=visual.to-1;continue;}
   const chord=chords.find(r=>r.from===at);if(chord){at=chord.to-1;continue;}
   if(source[at]==='#'&&!isMusicalSharp(source,at)){const end=source.indexOf('\n',at);at=end<0?source.length:end;continue;}

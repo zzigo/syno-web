@@ -1,0 +1,15 @@
+# Host law 1 · keep making music
+# The one-second vertical seed: three FM cascades with &3 and a textural
+# ornament group. It is a mass, not a form; the first repair must create span.
+# If a proposal fails, the host corrects, adds a safe related layer, and only
+# then mutates. The music never stops.
+!t[Host law 1 · keep making music]
+!b100
+!&accu
+?400:s200:s100i2.2&3
+?635:s400:s200i2.2&3
+?952:s600:s300i1.4&3
+(t400:s200i2v1.8'0.1p0.3)3 t[400 300 200]'[x . X]'0.2v1.6f5r3 t200:s100i3v1.5'0.2p-0.4
+# With &3 the host adds one 1 s section per mutation until the score has span:
+# 1 s -> 2 s -> 3 s, with ; separators and the original phrase untouched.
+&3[create span before adding another vertical layer]

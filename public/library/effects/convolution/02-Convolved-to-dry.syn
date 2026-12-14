@@ -1,0 +1,8 @@
+# CONVOLUTION 02 · convolved → dry.
+# The same phrase returns from the glass convolution while the dry bus takes over.
+@v = /samples
+!t[Convolution · wet to dry]
+!b60
+spk5.1
+{ s[220 277 330 392]'16v2e0f4 }c[@v glass]v9@0>0@8
+{ s[220 277 330 392]'16v2e0f4 }v0@0>9@8

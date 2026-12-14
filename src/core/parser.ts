@@ -1,7 +1,11 @@
+import {validateDomeWorld,domeWorldDuration} from '../packages/world/surface';
+import {growthVisuals} from '../visuals/growth';
+import {visualControlRamp} from '../visuals/control';
+import {delayTail} from '../audio/effects';
 import {signalFormula} from './signal-functions';
 import {hydraReads} from './hydra';
 import {visualRanges} from '../visuals/visual-ranges';
-import {parseVisual,VisualError,type VisualEvent} from '../visuals/native';
+import {parseVisual,resolveVisualControls,VisualError,type VisualEvent} from '../visuals/native';
 import {readCamMod,isEntitySource,type CamMod,type CamTarget} from './cam-signals';
 import {foleyScore,FOLEY_MATERIALS} from '../packages/world/foley';
 import {performedWorld} from '../packages/world/motion';
@@ -25,6 +29,7 @@ import {randomBracket,type RandomSpec,type RangePath} from './random-brackets';
 import {GENE_SIZES} from './wavesets';
 import {lyricDuration,stripScoreComments,splitLyricSyllables,scanLyricLiteral} from './lyrics';
 import {parseTuning,degreeHz,quantizeHz,type Tuning} from './tuning';
+import {parseTableDomain,resolveTable,type TableExpr,type TableSpec} from './table-domain';
 import {pitchClass,pitchClassToken,parseRowReference,applyForm,pitchClassHz,parseRowBody} from './rows';
 import {sequenceLeaves,hasChords,hasSamples,stepped,compactGrowth,traverseNodes,euclideanPattern,parseTaleaPattern,flattenTaleaPattern,taleaTopWeight,type Sequence,type Cell,type SequenceMode,type ModifierSweeps} from './sequences';
 import {turtleGeometry,computeSegmentMorphology,MORPH_SOURCES,type MorphSource} from './lsystem-turtle';
@@ -34,6 +39,7 @@ import {intensityContour,parameterContour,fitRampDuration,rampPeak,rampValueAt,M
 import {deriveLSystem,type RewriteRule} from './lsystem';
 import type { VisualMode } from './visualization';
 import {hydraRanges,parseHydra,HydraError,type HydraProgram} from './hydra';
+import {parseQuilt,quiltRanges,looksLikeQuilt,QuiltError,type QuiltProgram} from './quilt';
 import {parseWorld,WorldError,type World} from '../packages/world/model';
 import { createGenerator, rng } from '../vendor/fold-generators.js';
 import {modalSpec,isModalMaterial,isBowed,naturalModeCount,DEFAULT_STRIKE,type ModalMaterial} from './modal';
@@ -301,6 +307,7 @@ export interface ConditionalSpec extends Range {
   filterType?: 'lowpass' | 'highpass' | 'bandpass';
   filterQ?: number;
   vowels?: string[];
+  combDecay?: number;
   delay?: Setting;
   reverb?: Setting;
   roomSize?: number;
@@ -309,7 +316,7 @@ export interface ConditionalSpec extends Range {
 }
 type FmOperatorAst={wave:TonalWave;freq:Setting;index:Setting;modulators?:FmOperatorAst[]};
 type ScalarDef={kind:'number';value:number}|{kind:'time';raw:string}|{kind:'value';base:number;direction:'>'|'<'|'^';target?:number;hasParam:boolean};
-interface CallSuffix{invert?:boolean;transpose?:number;distortAmp?:{tone:number;tight:number;bias:number;mix:number};volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting;distort?:Setting;distortCurve?:number}
+interface CallSuffix{combDecay?:number;invert?:boolean;transpose?:number;chopPartner?:{name:string;talea?:number[]};distortAmp?:{tone:number;tight:number;bias:number;mix:number};volume?:Setting;pan?:Setting;filter?:Setting;filterType?:'lowpass'|'highpass'|'bandpass';filterQ?:number;vowels?:string[];chop?:Setting;delay?:Setting;reverb?:Setting;roomSize?:number;index?:Setting;wet?:Setting;envelope?:string;duration?:number;skew?:Setting;distort?:Setting;distortCurve?:number}
 type Ast = Range & { soli?: boolean } & (
   | {kind:'shift';nodes:Ast[];offset:number}
   | {kind:'rest';nodes:Ast[];chance:number;chanceControl?:ControlExpr}
@@ -319,16 +326,17 @@ type Ast = Range & { soli?: boolean } & (
   | {kind:'speakers';speakers:Speaker[];compact?:boolean}
   | {kind:'section';wait:number;name?:string;mutation?:MutationRegion}
   | {kind:'title';text:string}
-  | { kind: 'sound'; invert?:boolean; spectral?:import('./types').SpectralSpec; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];pulseWidth?:Setting;wet?:Setting;durationControl?:ControlExpr;durationPeriods?:number;resonator?:ResonatorAst;waveset?:WavesetAst;rangePaths?:Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',RangePath>>;cloud?:{async:boolean;density:Setting;body:string;bodyFrom:number};durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; paramMods?:ParamModAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
+  | { kind: 'sound'; phaseModulation?:boolean;tableDomain?:TableExpr;tableModulator?:TableSpec;tableCarrier?:TableSpec;tableError?:string; noiseChaos?:number; chopPartner?:{name:string;talea?:number[]}; invert?:boolean; spectral?:import('./types').SpectralSpec; camMods?:CamMod[]; sample?:import('./sequences').SampleSpec; chord?:Chord; spatial?:SpatialSetting; lyrics?:NoteEvent['lyrics'];combDecay?:number;pulseWidth?:Setting;wet?:Setting;durationControl?:ControlExpr;durationPeriods?:number;resonator?:ResonatorAst;waveset?:WavesetAst;rangePaths?:Partial<Record<'freq'|'freqEnd'|'dur'|'panStart'|'panEnd',RangePath>>;cloud?:{async:boolean;density:Setting;body:string;bodyFrom:number};durationValue?:Argument;durationChoices?:number[]; modal?:{material:ModalMaterial;modes?:Value;strike?:Value}; distort?:Setting; distortCurve?:number; distortAmp?:{tone:number;tight:number;bias:number;mix:number}; pm?:(Omit<import('./types').PulsePmSpec,'jumpRamp'|'leakRamp'>&{jumpRamp?:Setting;leakRamp?:Setting}); z?:import('./types').FeedbackPmSpec; scoreMark?:boolean; wave: Wave;waveOptions?:Wave[];freqRange?:[number,number];freqEndRange?:[number,number];freqRandomSweep?:boolean;freqSweepFollowsGate?:boolean;durationRange?:[number,number];durationEnd?:number;durationPath?:number[];gateExplicit?:boolean;totalDuration?:number;cellDurations?:number[];cellDurationExplicit?:boolean; freq: Setting; modulation?: Setting; modulatorWave?: TonalWave; subModulators?:{wave:TonalWave;freq:Setting;index:Setting}[]; fmModulators?:FmOperatorAst[]; paramMods?:ParamModAst[]; skew?:Setting; conv?:import('./sequences').SampleSpec; index: Setting; volume: Setting; pan: Setting;panRandom?:import('./types').PanRandom; panExplicit:boolean; duration: number; envelope: string; reverb: Setting;roomSize?:number;delay?:Setting; filter?: Setting; filterType?:'lowpass'|'highpass'|'bandpass'; filterQ?:number; vowels?:string[]; chop?: Setting; offset: number; noteArp?: ArpNoteSpec; rhythmTransforms?: RhythmTransform[]; conditionals?: ConditionalSpec[]; mutations?: MutationRegion[] }
   | { kind:'lsystem'; iterations:number; axiom?:string; angle?:number;taper?:number; headerTo:number; rules:(RewriteRule&Range)[]; bindings:({symbol:string;name:string;args:({kind:'control';expression:ControlExpr}|{kind:'literal';value:number}|{kind:'morph';source:MorphSource;min:number;max:number;from:number;to:number})[]}&Range)[] }
-  | {kind:'config';plot?:string[];worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;mapB?:string;mapAt?:number;mapWidth?:number;heredity?:number;hereditySlots?:string[];walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;midiIn?:number;stretch?:'wsola'|'paul';agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string}}
-  | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number }
+  | {kind:'config';plot?:string[];worldRenderer?:'canvas'|'three';bpm?:number;mode?:SequenceMode;tuning?:Tuning;root?:Argument;map?:string;mapB?:string;mapAt?:number;mapWidth?:number;heredity?:number;hereditySlots?:string[];walk?:string;input?:{channel:number;gain:number};future?:{name:string;every:number;count:number;shift:number};monitor?:boolean;midiList?:boolean;midiDevice?:string|number;midiIn?:number;stretch?:'wsola'|'paul';agentConfig?:{provider?:'deepseek'|'ollama';model?:string;apiKey?:string;expressions?:number;interval?:number;prompt?:string;mode?:'directed'|'accumulate'|'development'}}
+  | { kind: 'agent'; directive?: string; maxExpressions?: number; interval?: number; level?: number; mode?: 'directed'|'accumulate'|'development' }
   | { kind: 'view'; mode: VisualMode }
-  | {kind:'visual';events:VisualEvent[];duration:number}
+  | {kind:'visual';events:VisualEvent[];duration:number;quilt?:QuiltProgram;shader?:import('./types').ShaderProgram}
   | { kind: 'hydra'; program: HydraProgram; duration?:number;memory?:'carry'|'reset';transition?:number;mutation?: MutationRegion }
+  | { kind: 'quilt'; program: QuiltProgram }
   | { kind: 'world'; world: World }
   | { kind: 'director'; prompt: string }
-  | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
+  | { kind: 'loop'; nodes: Ast[]; count: number; repeatRandom?:RandomSpec; scoped?:boolean;period?:number;measured?:number[];mutation?:MutationRegion; conditionals?: ConditionalSpec[] }
   | {kind:'bus';nodes:Ast[];effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting;modAst?:ModLinkAst;resonatorAst?:ResonatorAst})[];volume?:Setting;duration?:number}
   | {kind:'feedback';camMods?:CamMod[];nodes:Ast[];delay:Setting;delayRight?:Setting;gain:Setting;gainRight?:Setting;filter:Setting;volume:Setting;cross:number;crossSetting?:Setting;band?:[Setting,Setting];rq?:[Setting,Setting];drive?:Setting;filterExplicit?:boolean;duration?:number}
   | { kind: 'definition'; name: string; nodes: Ast[]; parameters: number; defaults?:(number|undefined)[]; collection?:Sequence; row?:number[]; control?:ControlExpr; points?:{t:number;v:number}[]; scalar?:ScalarDef }
@@ -369,7 +377,7 @@ export const STANDARD_DRUMS = new Set([
   'bd','sd','sn','hh','oh','cp','cb','cl','rm','rim','lt','mt','ht','cr','cy','rd','sh','tam','wb','ag','cg','bg','cu','pe'
 ]);
 class Reader {
-  p = 0; parameter = 0;cycle=0;tempo=120;tempoExplicit=false;voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
+  p = 0; parameter = 0;cycle=0;tempo=120;tempoExplicit=false;pendingAgentMode?:{mode:'directed'|'accumulate'|'development';line:number};voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
   /** Voice and language of one phrase; omitted for the default English voice. */
   lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
   controlNames=new Set<string>();genNames=new Set<string>();rows=new Map<string,number[]>();
@@ -381,6 +389,10 @@ class Reader {
   constructor(private text: string, public trace?: CompileTrace) {}
   error(message: string): never { throw new SyntaxIssue(this.p, Math.min(this.text.length, this.p + 1), message); }
   peek() { return this.text[this.p] || ''; }
+  /** A function argument hole: `$` (current) or legacy `*`. */
+  parameterAhead(){return this.peek()==='$'||this.peek()==='*';}
+  /** Zero-based line of an offset; used by per-line agent regimes. */
+  lineOf(offset:number){let n=0;for(let i=0;i<offset&&i<this.text.length;i++)if(this.text[i]==='\n')n++;return n;}
   spaces() {
     while (this.p < this.text.length) {
       if (/\s/.test(this.peek())) this.p++;
@@ -461,6 +473,7 @@ class Reader {
     else if(m[1]==='n'){if(!(value>0))this.error('Note value must be positive.');const isTuplet=m[3]===undefined&&Number.isInteger(value)&&value>=3&&(value&(value-1))!==0;value=(isTuplet?1/value:4/value)*60/tempo;}
     if(!(value>=0&&value<=MAX_TIME_SECONDS))this.error('Time must fit within 86400 seconds.');return value;
   }
+  combDecay():number{const decay=this.peek()===','?(this.p++,this.number()):1;if(decay===undefined||!Number.isFinite(decay)||Math.abs(decay)>60)this.error('Comb decay is a scalar T60 in seconds, between -60 and 60.');return decay!;}
   callSuffix():CallSuffix|undefined{
     const suffix:CallSuffix={};let any=false;
     for(;;){
@@ -479,8 +492,8 @@ class Reader {
           if(this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Filter Q must be greater than 0 and at most 36.');suffix.filterQ=q;}
         }
       }
-      else if(op==='h')suffix.chop=this.value(1);
-      else if(op==='d')suffix.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
+      else if(op==='h'){const read=this.readChop(1);suffix.chop=read.chop;if(read.partner)suffix.chopPartner=read.partner;}
+      else if(op==='d'){const comb=this.peek()==='c';if(comb)this.p++;suffix.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);if(comb){if(suffix.delay.sequence)this.error('dc takes a scalar time or numeric path, not a list.');suffix.combDecay=this.combDecay();}}
       else if(op==='r'){suffix.reverb=this.value(1);if(this.peek()===','){this.p++;const room=this.number();if(room!==undefined)suffix.roomSize=room;}}
       else if(op==='i')suffix.index=this.value(1,undefined,[0,20]);
       else if(op==='e'){
@@ -561,9 +574,9 @@ class Reader {
   }
   /** `*`, `*(440)` or `*2` read from a token: the same allocation as parameterValue, for text the parser keeps as text. */
   parameterToken(token:string):{index:number;length:number}|undefined{
-    const m=token.match(/^\*(?:\(\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*\)|(\d+))?/);if(!m)return undefined;
+    const m=token.match(/^(?:\$|\*)(?:\(\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*\)|(\d+))?/);if(!m)return undefined;
     if(m[1]!==undefined){const index=this.parameter++;this.paramDefaults[index]=Number(m[1]);return {index,length:m[0].length};}
-    if(m[2]!==undefined){const r=Number(m[2]);if(!Number.isInteger(r)||r<1||r>this.parameter)this.error('Parameter references *1, *2 ... must refer to an already opened argument. Write a default as *(440).');return {index:r-1,length:m[0].length};}
+    if(m[2]!==undefined){const r=Number(m[2]);if(!Number.isInteger(r)||r<1||r>this.parameter)this.error('Parameter references $1, $2 ... must refer to an already opened argument. Write a default as $(440).');return {index:r-1,length:m[0].length};}
     return {index:this.parameter++,length:1};
   }
   /** A cloud or waveset body is compiled on its own: its * arguments become placeholders filled at each call. */
@@ -571,7 +584,7 @@ class Reader {
     let out='';
     for(let i=0;i<body.length;){
       if(body.startsWith('[=',i)){let d=0,j=i;for(;j<body.length;j++){if(body[j]==='[')d++;else if(body[j]===']'&&!--d){j++;break;}}out+=body.slice(i,j);i=j;continue;}
-      if(body[i]==='*'){const t=this.parameterToken(body.slice(i))!;out+='\u0001'+t.index+'\u0001';i+=t.length;continue;}
+      if(body[i]==='$'||body[i]==='*'){const t=this.parameterToken(body.slice(i))!;out+='\u0001'+t.index+'\u0001';i+=t.length;continue;}
       out+=body[i++];
     }
     return out;
@@ -587,7 +600,7 @@ class Reader {
     }
     const reference=this.number(false);
     if(reference!==undefined){
-      if(!Number.isInteger(reference)||reference<1||reference>this.parameter)this.error('Parameter references *1, *2 ... must refer to an already opened argument. Write a default as *(440).');
+      if(!Number.isInteger(reference)||reference<1||reference>this.parameter)this.error('Parameter references $1, $2 ... must refer to an already opened argument. Write a default as $(440).');
       return {parameter:reference-1};
     }
     return {parameter:this.parameter++};
@@ -596,13 +609,27 @@ class Reader {
     this.p++;if(this.peek()!=='[')return {range:defaults};this.p++;const end=this.text.indexOf(']',this.p);if(end<0)this.error('Close the random bracket with ].');const body=this.text.slice(this.p,end);this.p=end+1;
     try{return randomBracket(body,defaults,legal);}catch(error){this.error(error instanceof Error?error.message:String(error));}
   }
-  readAgentDirective():{directive?:string;maxExpressions?:number;interval?:number;end:number}{
-    let maxExpressions:number|undefined,interval:number|undefined;
+  readAgentDirective(weighted=false):{directive?:string;maxExpressions?:number;interval?:number;level?:number;end:number}{
+    let maxExpressions:number|undefined,interval:number|undefined,level:number|undefined;
     const expMatch=this.text.slice(this.p).match(/^(\d+)(?![.\d])/);
     if(expMatch){
       const n=Number(expMatch[1]);
-      if(n<1||n>24)this.error('Agent expression count is 1–24, e.g. &3[prompt].');
-      maxExpressions=n;this.p+=expMatch[0].length;
+      // A weighted & owns one digit: 1–9 is the change weight, 0 is "no weight".
+      // 10–24 remain the legacy expression counts; expressions with a weight are &k:n.
+      if(weighted&&n<=9){level=n;this.p+=expMatch[0].length;}
+      else{
+        if(n<1||n>24)this.error(weighted?'Agent weight is 0–9, e.g. &3; for expressions use &0:3[prompt] (1–24).':'Agent expression count is 1–24, e.g. &3[prompt].');
+        maxExpressions=n;this.p+=expMatch[0].length;
+      }
+    }
+    if(weighted&&this.peek()==':'){
+      if(maxExpressions!==undefined)this.error('Write the expression count once: &k:n[prompt].');
+      this.p++;
+      const count=this.text.slice(this.p).match(/^(\d+)(?![.\d])/);
+      if(!count)this.error('After &k: write the expression count, e.g. &3:5[prompt].');
+      const n=Number(count[1]);
+      if(n<1||n>24)this.error('Agent expression count is 1–24, e.g. &3:5[prompt].');
+      maxExpressions=n;this.p+=count[0].length;
     }
     if(this.peek()==="'"&&/^(?:[bn])?(?:\d|\.\d)/.test(this.text.slice(this.p+1))){
       this.p++;
@@ -611,7 +638,7 @@ class Reader {
       interval=sec;
     }
     if(/^[dae]$/.test(this.peek())&&(this.text[this.p+1]==='['||this.text[this.p+1]==='('||!this.text[this.p+1]||/\s/.test(this.text[this.p+1])))this.p++;
-    if(this.peek()!=='[')return {maxExpressions,interval,end:this.p};
+    if(this.peek()!=='[')return {maxExpressions,interval,...(level!==undefined?{level}:{}),end:this.p};
     this.p++;let depth=1;const start=this.p;
     while(this.p<this.text.length&&depth>0){
       if(this.text[this.p]==='[')depth++;
@@ -620,7 +647,7 @@ class Reader {
     }
     if(this.peek()!==']')this.error('Close the agent directive &[...] with ].');
     const raw=this.text.slice(start,this.p).trim();this.p++;
-    return {directive:raw||undefined,maxExpressions,interval,end:this.p};
+    return {directive:raw||undefined,maxExpressions,interval,...(level!==undefined?{level}:{}),end:this.p};
   }
   /** A portamento/legato group connects written pitches only. */
   validateConnectedGroup(cells: Cell[]): void {
@@ -685,12 +712,12 @@ class Reader {
     if(this.peek()==='['&&(this.text[this.p+1]==='='||this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)?.[1]&&this.controlNames.has(this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_0-9]*)\s*\]/)![1]))){result.durationControl=this.controlBracket();result.duration=1;result.durationRange=undefined;result.durationChoices=undefined;}
     else if(this.peek()==='o'&&/[\d.]/.test(this.text[this.p+1]??'')){
       // 'o20: twenty periods of the sound's own frequency (Gabor, fig. 16.1).
-      this.p++;const periods=this.number()!;if(!(periods>=.5&&periods<=100000))this.error("'o counts 0.5–100000 periods of the sound's own frequency, e.g. s?'o20.");
+      this.p++;const periods=this.number()!;if(!(periods>=.001&&periods<=100000))this.error("'o counts 0.001–100000 periods of the sound's own frequency, e.g. s?'o20.");
       if(result.freq.sequence)this.error("'o counts periods of one frequency; repeat a single sound instead, e.g. (s?'o20)32.");
       if(result.wave==='n'||result.wave==='i'||result.wave==='z'||result.wave==='k')this.error("'o needs a pitched sound: s t a q or y, e.g. s?'o20.");
       result.durationPeriods=periods;result.duration=periods/440;result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;
     }
-    else if(this.peek()==='*'){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
+    else if(this.parameterAhead()){result.durationValue=this.parameterValue();result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;}
     else if(this.peek()==='?'){
       const spec=this.randomSpec([.1,2],[.001,MAX_TIME_SECONDS]);if('path'in spec&&spec.path)(result.rangePaths??={}).dur=spec.path;result.durationChoices='choices'in spec?spec.choices:undefined;const range:[number,number]='choices'in spec?[Math.min(...spec.choices),Math.max(...spec.choices)]:spec.range;result.durationRange=range;result.duration=range[1];
     }else {result.duration=this.time(tempo);result.durationRange=undefined;result.durationChoices=undefined;result.durationEnd=undefined;if(this.peek()==='>'||this.peek()==='<'){const direction=this.peek(),values=[result.duration];while(this.peek()==='>'||this.peek()==='<'){if(this.peek()!==direction)this.error('Use one direction throughout a time path.');this.p++;values.push(this.time(tempo));if(values.length>16)this.error('Time paths support at most 16 values.');}if(direction==='<')values.reverse();result.duration=values[0];result.durationEnd=values.at(-1);if(values.length>2)result.durationPath=values;}}
@@ -868,7 +895,7 @@ class Reader {
           }
         }
       } else if (op === 'd') {
-        spec.delay = this.value(0.3, undefined, [MIN_DELAY_SECONDS, MAX_DELAY_SECONDS]);
+        const comb=this.peek()==='c';if(comb)this.p++;spec.delay = this.value(0.3, undefined, [MIN_DELAY_SECONDS, MAX_DELAY_SECONDS]);if(comb){if(spec.delay.sequence)this.error('dc takes a scalar time or numeric path, not a list.');spec.combDecay=this.combDecay();}
       } else if (op === 'r') {
         if(this.controlSettingAhead()){spec.reverb=this.value(4);}
         else if (this.peek() === '[') {
@@ -973,7 +1000,7 @@ class Reader {
       };
       // A factor/option number stops before a dotted tag: 40.w4096 is 40, then .w.
       const numberBeforeTag=():number|undefined=>{const m=this.text.slice(this.p).match(/^-?(?:\d+(?:\.\d+)?|\.\d+)/);if(!m)return undefined;this.p+=m[0].length;return Number(m[0]);};
-      if(this.peek()==='*'){const t=this.parameterToken(this.text.slice(this.p))!;this.p+=t.length;const step:import('./sequences').ScrubStep={pos:0,posParam:t.index};
+      if(this.parameterAhead()){const t=this.parameterToken(this.text.slice(this.p))!;this.p+=t.length;const step:import('./sequences').ScrubStep={pos:0,posParam:t.index};
         for(;;){if(this.peek()==="'"){this.p++;step.hold=this.time();if(!(step.hold>0))this.error('A scrub hold time must be positive.');continue;}if(this.peek()===':'){this.p++;const sp=this.number()!;if(sp===0||Math.abs(sp)>16)this.error('A scrub speed is −16…16 and not 0.');step.speed=sp;continue;}break;}
         return step;}
       if(!isRandom()&&!/[-.\d@]/.test(this.peek()))return undefined;
@@ -1224,7 +1251,7 @@ class Reader {
         const name=str.split('/').pop()?.replace(/\.[^.]+$/,'')||'sample';
         cell={sample:{url:str,name}};
       }
-      else if(this.peek()==='*'){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:clef==='degree',...(clef==='degree'?{octave:degreeShift()}:{})};}
+      else if(this.parameterAhead()){const p=this.parameterValue() as {parameter:number};cell={parameter:p.parameter,degree:clef==='degree',...(clef==='degree'?{octave:degreeShift()}:{})};}
       else if(this.peek()==='~'){this.p++;cell={rest:true};}
       else if(clef==='pc'&&this.peek()==='?'){
         this.p++;let choices=Array.from({length:12},(_,i)=>i);
@@ -1612,17 +1639,29 @@ class Reader {
     if(this.peek()==='['){const sequence=this.sequence(0,false,false,false,false,']',bounds[1]===20000);if((hasChords(sequence)||hasSamples(sequence))&&bounds[1]!==20000&&bounds[1]!==3)this.error('Chord and sample lists belong to a tonal sound frequency or noise resonator.');return {value:fallback,sequence};}
     const random:([number,number]|undefined)[]=[];let part=0;const read = (): Value => {
       const index=part++;if(onRandom&&this.peek()==='?')return onRandom(index);if(this.peek()==='?'){const spec=this.randomSpec(bounds);if('choices'in spec)return {choices:spec.choices};random[index]=spec.range;return fallback;}
-      if (this.peek() === '*') return this.parameterValue();
+      if (this.parameterAhead()) return this.parameterValue();
       return this.number(false) ?? fallback;
     };
-    const values=[read()],times:(number|undefined)[]=[undefined],directions:string[]=[];
+    const values=[read()],times:(number|undefined)[]=[undefined],directions:string[]=[],absolute:(number|undefined)[]=[undefined];
+    const readAbsolute=()=>{let time:number|undefined;if(this.peek()==='@'&&/^[\d.]/.test(this.text[this.p+1]??'')){this.p++;time=this.time();if(!(time>=0&&time<=MAX_TIME_SECONDS))this.error('An @ keypoint time is 0–86400 seconds.');}return time;};
+    absolute[0]=readAbsolute();
     while('><^'.includes(this.peek())&&this.peek()){
       if(values.length>=16)this.error('Control contours support at most 16 values.');
-      directions.push(this.peek());this.p++;values.push(read());
+      directions.push(this.peek());this.p++;values.push(read());absolute.push(readAbsolute());
       let time:number|undefined;if(this.peek()==="'"&&this.text[this.p+1]!=='?'&&this.text[this.p+1]!=='&'){this.p++;time=this.time();if(!(time>0&&time<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');}times.push(time);
     }
     const result:Setting={value:values[0]};
-    if(values.length===2){const direction=directions[0];result.end=values[1];result.duration=times[1]??2;result.followGate=times[1]===undefined;if(direction==='^')result.exponential=true;if(direction==='<'){[result.value,result.end]=[result.end,result.value];random.reverse();}}
+    if(absolute.some(t=>t!==undefined)){
+      if(absolute.some(t=>t===undefined))this.error('Absolute @keypoints need a time on every value, e.g. v1@0>6@5>9@10.');
+      if(absolute[0]!==0)this.error('The first @keypoint starts at 0 seconds.');
+      for(let i=1;i<absolute.length;i++)if(absolute[i]!<=absolute[i-1]!)this.error('@keypoint times must strictly increase.');
+      if(new Set(directions).size>1)this.error('Use one direction throughout an absolute contour: >, < or ^.');
+      const reverse=directions[0]==='<';
+      if(values.some(value=>typeof value!=='number'))this.error('Absolute @keypoints need numeric values.');
+      const points=values.map((value,i)=>({time:absolute[i]!,value:value as number}));
+      if(reverse)points.reverse().forEach((point,i)=>point.time=absolute.at(-1)!-absolute[absolute.length-1-i]!);
+      result.end=points.at(-1)!.value;result.duration=absolute.at(-1)!;result.followGate=false;result.points=points;if(directions[0]==='^')result.exponential=true;
+    } else if(values.length===2){const direction=directions[0];result.end=values[1];result.duration=times[1]??2;result.followGate=times[1]===undefined;if(direction==='^')result.exponential=true;if(direction==='<'){[result.value,result.end]=[result.end,result.value];random.reverse();}}
     else if(values.length>2){
       if(new Set(directions).size>1)this.error('Use one direction throughout a control path: >, < or ^.');
       const reverse=directions[0]==='<',exponential=directions[0]==='^';let duration:number;
@@ -1632,7 +1671,47 @@ class Reader {
     this.functionApply(result);
     if(random.some(Boolean))result.random=random;return result;
   }
+  /** h[air] or h[air'0.1'0.9], glued to the sound. A bare [function] stays a control or GEN binding. */
+  partnerBracketAhead(){
+    if(this.peek()!=='[')return false;
+    const match=this.text.slice(this.p).match(/^\[\s*([a-z_][A-Za-z_]+)/);
+    if(!match)return false;
+    if(this.controlNames.has(match[1])||this.genNames.has(match[1]))return false;
+    return /^\s*(?:'|])/.test(this.text.slice(this.p+match[0].length));
+  }
+  readChopPartner():{name:string;talea?:number[]}{
+    if(this.peek()!=='[')this.error("A chopper partner is glued to its sound: toneh[air] or toneh[air'0.1'0.9].");
+    this.p++;while(/\s/.test(this.peek()))this.p++;
+    const name=this.text.slice(this.p).match(/^[a-z_][A-Za-z_]+/)?.[0];
+    if(!name)this.error('Name the sound that fills the closed chopper: toneh[air].');
+    this.p+=name.length;
+    if(this.controlNames.has(name)||this.genNames.has(name))this.error(name+' is a control, not a chopper partner.');
+    if(!this.definitionParams.has(name))this.error('Define '+name+' before the chopper.');
+    const talea:number[]=[];
+    while(/\s/.test(this.peek()))this.p++;
+    while(this.peek()==="'"){
+      this.p++;const seconds=this.time();
+      if(!(seconds>0))this.error("Chopper talea times are positive seconds: toneh[air'0.1'0.9].");
+      talea.push(seconds);while(/\s/.test(this.peek()))this.p++;
+      if(talea.length>16)this.error('A chopper talea has at most 16 times.');
+    }
+    if(this.peek()===':')this.error("The chopper takes one partner: toneh[air'0.25'0.75]. A colon is modulation, not a second sound.");
+    if(talea.length===1)this.error("A chopper talea needs both sides: toneh[air'0.1'0.9].");
+    while(/\s/.test(this.peek()))this.p++;
+    if(this.peek()!==']')this.error('Close the chopper partner with ].');
+    this.p++;
+    return talea.length?{name,talea}:{name};
+  }
+  readChop(fallback:number):{chop:Setting;partner?:{name:string;talea?:number[]}}{
+    if(this.partnerBracketAhead())return {chop:{value:fallback},partner:this.readChopPartner()};
+    const chop=this.value(fallback);
+    if(!this.partnerBracketAhead())return {chop};
+    const partner=this.readChopPartner();
+    if(partner.talea&&(chop.sequence||chop.contour||(chop.end!==undefined&&chop.end!==chop.value)))this.error("A talea sets the clock. Write one h value for the fade: toneh1[air'0.1'0.9].");
+    return {chop,partner};
+  }
   functionApply(result:Setting){
+    if(this.partnerBracketAhead())return;
     if(this.peek()==='['&&this.text[this.p+1]==='='){result.control=this.controlBracket(true);result.followGate=true;return;}
     if(this.peek()!=='['||!/[a-z_]/.test(this.text[this.p+1]??''))return;
     const close=this.text.indexOf(']',this.p);
@@ -1648,7 +1727,7 @@ class Reader {
     if(!/^[a-z_][A-Za-z_0-9]*$/.test(name))return;
     this.p=this.p+1+semi+1;
     const skip=()=>{while(/\s/.test(this.peek())&&this.peek())this.p++;};
-    const argument=():Value=>{skip();if(this.peek()==='*')return this.parameterValue();const value=this.number(false);if(value===undefined)this.error('Time-warp arguments are seconds or *parameters.');return value;};
+    const argument=():Value=>{skip();if(this.parameterAhead())return this.parameterValue();const value=this.number(false);if(value===undefined)this.error('Time-warp arguments are seconds or *parameters.');return value;};
     skip();
     if(/[a-z_]/.test(this.peek())){
       const pointer=this.text.slice(this.p).match(/^[a-z_][A-Za-z_0-9]*/)![0];
@@ -1677,6 +1756,9 @@ class Reader {
       const from = this.p; let ch = this.peek();
       const groupDelay=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=[({])/);
       if(groupDelay){this.p+=groupDelay[0].length;ch=this.peek();}
+      const tableDelay=this.text.slice(this.p).match(/^(\d+(?:\.\d*)?|\.\d+)(?=T\[)/);
+      let tableOffset:number|undefined;
+      if(tableDelay){this.p+=tableDelay[0].length;ch=this.peek();tableOffset=Number(tableDelay[1]);}
       const growthAgentHead=this.text.slice(this.p).match(GROWTH_AGENT_RE);
       const prefix=this.text.slice(this.p).match(GROWTH_PREFIX_RE);
       const legacyArgs=prefix&&!prefix[2]&&/^\s*\d+(?:\.\d+)?\s*,/.test(this.text.slice(this.p+prefix[0].length));
@@ -1711,22 +1793,26 @@ class Reader {
         nodes.push({kind:'loop',nodes:[...controls,...children],count:1,scoped:true,from,to:this.p});
       }else if(ch==='&'){
         this.p++;
-        const dir=this.readAgentDirective();
+        const dir=this.readAgentDirective(true);
         const locus={from,to:dir.end};
+        const weight=dir.level?{weightLevel:dir.level,weight:dir.level/9}:{};
+        const mode=this.pendingAgentMode&&this.lineOf(from)===this.pendingAgentMode.line?this.pendingAgentMode.mode:undefined;
+        const modeExtra=mode?{mode}:{};
         while(this.peek()===' '||this.peek()==='\t')this.p++;
         if(this.peek()==='('){
           this.p++;
           const bodyFrom=this.p,children=this.nodes(')',depth+1);
           if(this.peek()!==')')this.error('Missing closing agent scope.');
           const bodyTo=this.p++;
-          nodes.push({kind:'loop',nodes:children,count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),locus}});
+          nodes.push({kind:'loop',nodes:children,count:1,scoped:true,from,to:this.p,mutation:{from:bodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),...weight,...modeExtra,locus}});
         }else{
-          nodes.push({kind:'agent',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),from,to:dir.end});
+          nodes.push({kind:'agent',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),...(dir.level?{level:dir.level}:{}),...(mode?{mode}:{}),from,to:dir.end});
         }
       }else if(ch===';'){
         this.p++;
-        let hasAgent=false,directive:string|undefined,maxExpressions:number|undefined,interval:number|undefined;
-        if(this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective();directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;}
+        let hasAgent=false,directive:string|undefined,maxExpressions:number|undefined,interval:number|undefined,level:number|undefined;
+        const sectionMode=this.pendingAgentMode&&this.lineOf(from)===this.pendingAgentMode.line?this.pendingAgentMode.mode:undefined;
+        if(this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective(true);directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;level=d.level;}
         // Only an adjacent value belongs to the separator; a following line can start with an onset.
         const wait=/^(?:[bn])?-?(?:\d|\.\d)/.test(this.text.slice(this.p))?this.time():0;
         let name:string|undefined;
@@ -1735,8 +1821,8 @@ class Reader {
           else {name=this.text.slice(this.p).match(/^[A-Za-z_][A-Za-z_0-9-]*/)?.[0];if(name)this.p+=name.length;}
           if(hasAgent&&!directive&&this.peek()==='[')directive=this.readAgentDirective().directive;
         }
-        if(!hasAgent&&this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective();directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;}
-        const mutation:MutationRegion|undefined=hasAgent?{from:0,to:this.text.length,algorithm:';',agent:true,target:'form',...(directive?{directive}:{}),...(maxExpressions?{maxExpressions}:{}),...(interval?{interval}:{}),locus:{from,to:this.p},...(name?{seedText:name}:{})}:undefined;
+        if(!hasAgent&&this.peek()==='&'){hasAgent=true;this.p++;const d=this.readAgentDirective(true);directive=d.directive;maxExpressions=d.maxExpressions;interval=d.interval;level=d.level;}
+        const mutation:MutationRegion|undefined=hasAgent?{from:0,to:this.text.length,algorithm:';',agent:true,target:'form',...(directive?{directive}:{}),...(maxExpressions?{maxExpressions}:{}),...(interval?{interval}:{}),...(level?{weightLevel:level,weight:level/9}:{}),...(sectionMode?{mode:sectionMode}:{}),locus:{from,to:this.p},...(name?{seedText:name}:{})}:undefined;
         nodes.push({kind:'section',wait,...(name?{name}:{}),...(mutation?{mutation}:{}),from,to:this.p});
       }else if(ch==='m'&&depth===0&&/^m\d{1,2}(?=\s|;|$)/.test(this.text.slice(this.p))){
         const channel=Number(this.text.slice(this.p).match(/^m(\d{1,2})/)![1]);
@@ -1746,8 +1832,19 @@ class Reader {
       }else if(ch==='!'){
         this.p++;
         if(this.peek()==='&'){
-          if(depth)this.error('Agent declarations !& belong at score level.');
           this.p++;
+          const modeMatch=this.text.slice(this.p).match(/^(dir|directed|accu|accumulate|dev|development)\b/i);
+          if(modeMatch){
+            const word=modeMatch[1].toLowerCase();
+            const mode=word.startsWith('dir')?'directed':word.startsWith('acc')?'accumulate':'development';
+            this.p+=modeMatch[0].length;
+            const rest=(this.text.slice(this.p).match(/^[^\n]*/)?.[0]??'').replace(/#.*$/,'').trim();
+            const configOnly=!rest||rest.startsWith('!&');
+            if(depth===0&&configOnly)nodes.push({kind:'config',agentConfig:{mode},from,to:this.p});
+            if(!configOnly||rest.startsWith('!&'))this.pendingAgentMode={mode,line:this.lineOf(from)};
+            this.spaces();continue;
+          }
+          if(depth)this.error('Agent declarations !& belong at score level.');
           const kvMatch=this.text.slice(this.p).match(/^(exp|int|prompt)=/i);
           if(kvMatch){
             const key=kvMatch[1].toLowerCase();this.p+=kvMatch[0].length;
@@ -1767,7 +1864,7 @@ class Reader {
             this.spaces();continue;
           }
           const target=this.text.slice(this.p).match(/^[a-z0-9_-]+(?::[a-z0-9_.-]+)?/i)?.[0];
-          if(!target)this.error('Expected an agent provider after !&, e.g. !&dpsk.');
+          if(!target)this.error('Expected an agent behavior or provider after !&, e.g. !&dev or !&dpsk.');
           this.p+=target!.length;
           const [rawProv,rawModel]=target!.toLowerCase().split(':');
           if(rawProv==='dpsk'||rawProv==='deepseek'){
@@ -1902,7 +1999,7 @@ class Reader {
       } else if(ch==='o'&&/[\d.*a-gA-G]/.test(this.text[this.p+1]??'')&&!this.text.slice(this.p).startsWith('off')){
         this.p++;
         let root: Argument | undefined;
-        if(this.peek()==='*'){root=this.parameterValue();}
+        if(this.parameterAhead()){root=this.parameterValue();}
         else {
           const noteMatch=this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
           if(noteMatch){
@@ -1951,8 +2048,10 @@ class Reader {
           }
           else if(op==='h')add('chop',this.value(1));
           else if(op==='p'){if(/^\[\s*(?:(?:xyz|x|o)(?:[\s,])|o\d|\d{3}(?:[><]|\]))/.test(this.text.slice(this.p)))effects.push({kind:'pan',value:0,spatialSetting:this.spatialValue()});else add('pan',this.value(0,undefined,[-1,1]));}
+          else if(op==='d'&&this.peek()==='c'){this.p++;const setting=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]),combDecay=this.combDecay();add('delay',setting);effects.at(-1)!.combDecay=combDecay;}
           else if(op==='d'){circuit.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);add('delay',circuit.delay);if(this.peek()===','){requiresReturn=true;this.p++;circuit.delayRight=this.value(.029,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);}}
           else if(op==='X'){effects.push({kind:'spectral',value:0,spectral:this.spectralSpec()});}
+          else if(op==='c'){effects.push({kind:'conv',value:0,conv:this.convIR()});}
           else if(op==='g'){hasReturn=true;circuit.gain=this.value(.85,undefined,[0,1.5]);if(this.peek()===','){this.p++;circuit.gainRight=this.value(.68,undefined,[0,1.5]);}}
           else if(op==='b'){requiresReturn=true;const left=this.value(220,undefined,[40,8000]);let right=left;if(this.peek()===','){this.p++;right=this.value(880,undefined,[40,8000]);}circuit.band=[left,right];}
           else if(op==='q'){requiresReturn=true;const left=this.value(.25,undefined,[.01,1]);let right=left;if(this.peek()===','){this.p++;right=this.value(.2,undefined,[.01,1]);}circuit.rq=[left,right];}
@@ -1973,7 +2072,7 @@ class Reader {
           }
           else if(op==='v'){const v=this.intensity();circuit.volume=v.setting;if(v.gate!==undefined)circuit.duration=v.gate;add('volume',v.setting);}
           else if(op==='j'){const res=this.resonator();effects.push({kind:'resonator',value:Math.max(res.ring,...res.modes.map(m=>m.ring??0)),resonatorAst:res});}
-          else if(op==='x'){requiresReturn=true;circuit.crossSetting=this.value(.35,undefined,[0,1]);}else if(op==="'")circuit.duration=this.time();else this.error(`Unknown bus/circuit control '${op}'. Use v/p/f/h/d/r/j; g explicitly enables feedback.`);
+          else if(op==='x'){requiresReturn=true;circuit.crossSetting=this.value(.35,undefined,[0,1]);}else if(op==="'")circuit.duration=this.time();else this.error(`Unknown bus/circuit control '${op}'. Use v/p/f/h/d/r/j/c; g explicitly enables feedback.`);
           // }f5:m1.b,2 · }v6:s0.2i2: the : modulation of the processor just written.
           if('vpfdr'.includes(op)&&this.peek()===':'&&this.paramModAhead()){const last=effects.at(-1);if(!last||last.spatialSetting||last.vowels)this.error('This bus processor takes no : modulation.');this.p++;last.modAst=this.modLink(true);}
         }
@@ -1981,6 +2080,7 @@ class Reader {
         if(hasReturn&&effects.some(e=>e.modAst))this.error('Live MIDI and : modulation work on buses; a feedback circuit with g does not take them yet.');
         if(circuit.camMods&&!hasReturn)this.error('Camera mappings on {…} need a feedback return g for now; on a plain sound write v@cam.…, f@cam.… or p@cam.….');
         if(requiresReturn&&!hasReturn)this.error('Feedback controls b/q/k/x and paired delays require an explicit return g.');
+        if(hasReturn&&effects.some(e=>e.combDecay!==undefined))this.error('dc is a plain bus processor; put it outside the explicit feedback circuit.');
         if(hasReturn&&effects.some(e=>e.kind==='filter'&&(e.vowels||e.setting?.sequence||e.filterType||e.filterQ!==undefined)))this.error('A feedback filter takes a scalar 0–9; sequence, Hz and vowel filters apply to plain {…} buses.');
         if(hasReturn)for(let i=effects.length-1;i>=0;i--)if(['delay','filter','volume'].includes(effects[i].kind))effects.splice(i,1);
         if(effects.length>8)this.error('At most eight effects per output bus.');
@@ -2001,10 +2101,35 @@ class Reader {
         const prompt=this.text.slice(this.p+3,end).replace(/\s+/g,' ').trim();if(!prompt||prompt.length>2000)this.error('x&[prompt] needs 1–2000 characters.');
         this.p=end+1;nodes.push({kind:'director',prompt,from,to:this.p});
       } else if(ch==='v'&&this.text[this.p+1]==='['&&visualRanges(this.text).some(r=>r.from===this.p)){
-        if(depth)this.error('v[] visual fields belong at score level; use ; to cue a new section.');
         const range=visualRanges(this.text).find(r=>r.from===this.p)!;
         if(!range.closed)this.error('Close the visual material with ].');
-        try{const parsed=parseVisual(this.text,this.p,range.to);this.p=range.to;nodes.push({kind:'visual',...parsed,from,to:this.p});}
+        let source=this.text,quilt:QuiltProgram|undefined;
+        const bodyFrom=this.p+2;
+        let body=this.text.slice(bodyFrom,range.to-1);
+        const qrs=quiltRanges(body);
+        if(qrs.length>1)this.error('One q[] shader per visual material.');
+        if(qrs.length){
+          const qr=qrs[0];
+          try{quilt=parseQuilt(qr.text,bodyFrom+qr.from+2);}catch(error){if(error instanceof QuiltError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
+          source=this.text.slice(0,bodyFrom+qr.from)+' '.repeat(qr.to-qr.from)+this.text.slice(bodyFrom+qr.to);
+          body=body.slice(0,qr.from)+' '.repeat(qr.to-qr.from)+body.slice(qr.to);
+        }
+        let shader:import('./types').ShaderProgram|undefined;
+        const shaderMatch=body.match(/(?:^|[\s;])shader\s*\[/);
+        if(shaderMatch){
+          const shaderStart=shaderMatch.index!+shaderMatch[0].indexOf('shader');
+          const open=shaderMatch.index!+shaderMatch[0].lastIndexOf('[');
+          let depth=0,end=-1;
+          for(let i=open;i<body.length;i++){if(body[i]==='[')depth++;else if(body[i]===']'&&--depth===0){end=i;break;}}
+          if(end<0)this.error('Close the shader material with ].');
+          const code=body.slice(open+1,end);
+          if(!code.trim())this.error('shader[] needs GLSL code with void mainImage(out vec4 o, in vec2 p).');
+          shader={source:code,from:bodyFrom+open+1,to:bodyFrom+end};
+          source=this.text.slice(0,bodyFrom+shaderStart)+' '.repeat(end-shaderStart+1)+this.text.slice(bodyFrom+end+1);
+          body=body.slice(0,shaderStart)+' '.repeat(end-shaderStart+1)+body.slice(end+1);
+        }
+        if(shader&&body.trim())this.error('A shader[] is the whole visual material; write fields in another v[].');
+        try{const parsed=body.trim()?parseVisual(source,this.p,range.to):{events:[],duration:0};this.p=range.to;nodes.push({kind:'visual',...parsed,...(quilt?{quilt}:{}),...(shader?{shader}:{}),from,to:this.p});}
         catch(error){if(error instanceof VisualError)throw new SyntaxIssue(error.from,error.to,error.message);throw error;}
       } else if(ch==='x'&&this.text[this.p+1]==='['){
         if(depth)this.error('x[] world material belongs at score level.');
@@ -2027,6 +2152,8 @@ class Reader {
           if(this.peek()==='>'){this.p++;if(mode!==0||this.number(true)!==1||this.peek()!=="'")this.error('A scene crossfade is m0>1\'seconds.');this.p++;transition=this.time();if(transition<.001||transition>duration)this.error('A crossfade must be positive and fit inside its scene.');}
         }
         nodes.push({kind:'hydra',program:program!,...(duration!==undefined?{duration}:{}),...(memory?{memory}:{}),...(transition!==undefined?{transition}:{}),...(mutation?{mutation}:{}),from,to:this.p});
+      } else if(ch==='q'&&this.text[this.p+1]==='['&&(()=>{const rope=quiltRanges(this.text.slice(this.p))[0];return !!rope&&rope.from===0&&looksLikeQuilt(rope.text);})()){
+        this.error('q[] is the oscillator here. Write the score shader inside v[], e.g. v[q[band(u-$t*.0625,.02)]].');
       } else if (ch === '(') {
         const groupBodyFrom=++this.p; const children = this.nodes(')', depth + 1);
         if (this.peek() !== ')') this.error('Missing closing parenthesis.');
@@ -2046,6 +2173,20 @@ class Reader {
           if(depth!==0||count!==undefined||repeatRandom)this.error('A recurring period belongs on one uncounted root loop.');
           if(!(period!>=.025&&period!<=86400))this.error('Loop period must be 0.025–86400 seconds.');
         }
+        let measured:number[]|undefined;
+        if(count===undefined&&!repeatRandom&&period===undefined&&(this.peek()==='n'||this.peek()==='b')){
+          const line=this.lineOf(this.p);const values:number[]=[];
+          while(this.peek()==='n'||this.peek()==='b'){
+            const unit=this.peek();
+            if(unit==='n'){const raw=this.text.slice(this.p).match(/^n(\d+)/);if(!raw||Number(raw[1])<4)break;}
+            values.push(this.time());
+            const save=this.p;this.spaces();
+            const next=this.peek();
+            const nextUnit=next==='b'||(next==='n'&&(()=>{const raw=this.text.slice(this.p).match(/^n(\d+)/);return !!raw&&Number(raw[1])>=4;})());
+            if(this.lineOf(this.p)!==line||!nextUnit){this.p=save;break;}
+          }
+          if(values.length)measured=values;
+        }
         let mutation:MutationRegion|undefined;const agent=this.peek()==='&';
         if(agent){
           this.p++;
@@ -2054,8 +2195,9 @@ class Reader {
             const dir=this.readAgentDirective();
             mutation={from:groupBodyFrom,to:bodyTo,algorithm,agent:true,...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{})};
           }else{
-            const dir=this.readAgentDirective();
-            mutation={from:groupBodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{})};
+            const dir=this.readAgentDirective(true);
+            const mode=this.pendingAgentMode&&this.lineOf(from)===this.pendingAgentMode.line?this.pendingAgentMode.mode:undefined;
+            mutation={from:groupBodyFrom,to:bodyTo,algorithm:'&',agent:true,target:'free',...(dir.directive?{directive:dir.directive}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),...(dir.level?{weightLevel:dir.level,weight:dir.level/9}:{}),...(mode?{mode}:{})};
           }
         }else if(/[GASHRKL]/.test(this.peek())&&this.peek()){
           const algorithm=this.peek() as MutationAlgorithm;this.p++;
@@ -2063,10 +2205,11 @@ class Reader {
         }
         const groupConds:ConditionalSpec[]=[];
         while(this.isConditionalHead()){const cf=this.p;this.p++;groupConds.push(this.readConditionalSpec(cf));}
-        const group:Ast={kind:'loop',from,to:this.p,nodes:children,count:count??0,repeatRandom,period,mutation,...(groupConds.length?{conditionals:groupConds}:{})};
+        const group:Ast={kind:'loop',from,to:this.p,nodes:children,count:count??0,repeatRandom,period,...(measured?{measured}:{}),mutation,...(groupConds.length?{conditionals:groupConds}:{})};
         const effects:(BusEffect&{setting?:Setting;spatialSetting?:SpatialSetting})[]=[];let lifetime:number|undefined;
-        while(this.peek()&&'vrhd'.includes(this.peek())){
+        while(this.peek()&&'vrhdc'.includes(this.peek())){
           const op=this.peek();this.p++;let setting:Setting;let roomSize:number|undefined;
+          if(op==='c'){effects.push({kind:'conv',value:0,conv:this.convIR()});continue;}
           if(op==='v'){const volume=this.intensity();setting=volume.setting;if(volume.gate!==undefined)lifetime=volume.gate;}
           else if(op==='r'){
             if(this.controlSettingAhead()){setting=this.value(1);}
@@ -2089,6 +2232,10 @@ class Reader {
         nodes.push(effects.length?{kind:'bus',nodes:[group],effects,duration:lifetime,from,to:this.p}:group);
       } else if ((ch==='M'&&/^M\??[\d.?([*]/.test(this.text.slice(this.p)))||(ch==='W'&&/^W[\d<!\-?]*\(/.test(this.text.slice(this.p)))) {
         nodes.push(this.sound(depth));
+      } else if (ch==='T'&&/^T\[/.test(this.text.slice(this.p))) {
+        const node=this.tableCarrier(depth);
+        if(tableOffset!==undefined)node.offset=tableOffset;
+        nodes.push(node);
       } else if (/[A-Z]/.test(ch)) {
         if (!'GASHRKBNUD'.includes(ch)) this.error(`Operator ${ch} is not implemented in this prototype. Open the language guide for supported syntax.`);
         this.p++;
@@ -2197,6 +2344,17 @@ class Reader {
             nodes.push({ kind: 'definition', from, to: this.p, name, nodes: children, parameters, defaults, collection });
             this.definitionParams.set(name,{parameters,defaults:[...defaults]});
           } else {
+            // toneh1[air] is the call tone plus a glued chopper. The name is the longest
+            // defined prefix; h stays a suffix, the same way s220h1 stays a modifier.
+            if(!this.definitionParams.has(name)){
+              let best='';
+              for(const known of this.definitionParams.keys()){
+                if(!name.startsWith(known)||known.length<=best.length||name[known.length]!=='h')continue;
+                const after=this.text[this.p-name.length+known.length+1]??'';
+                if(/[\d\[]/.test(after)||!/[A-Za-z_]/.test(after))best=known;
+              }
+              if(best){this.p-=name.length-best.length;name=best;}
+            }
             const callMark=this.peek()==='_';
             if(callMark)this.p++;
             const args: (number|undefined)[] = [];
@@ -2273,7 +2431,7 @@ class Reader {
     const saved=this.p,parameter=this.parameter,candidate=this.value(0,undefined,[-1,1]);if(candidate.contour)return {setting:candidate,random:undefined};this.p=saved;this.parameter=parameter;
     const ranges:([number,number]|undefined)[]=[];
     const paths:(RangePath|undefined)[]=[];
-    const read=():Value=>{if(this.peek()==='?'){const spec=this.randomSpec([-1,1]);if('choices'in spec){ranges.push(undefined);paths.push(undefined);return {choices:spec.choices};}ranges.push(spec.range);paths.push(spec.path);return 0;}paths.push(undefined);ranges.push(undefined);if(this.peek()==='*')return this.parameterValue();return this.number(false)??0;};
+    const read=():Value=>{if(this.peek()==='?'){const spec=this.randomSpec([-1,1]);if('choices'in spec){ranges.push(undefined);paths.push(undefined);return {choices:spec.choices};}ranges.push(spec.range);paths.push(spec.path);return 0;}paths.push(undefined);ranges.push(undefined);if(this.parameterAhead())return this.parameterValue();return this.number(false)??0;};
     const setting:Setting={value:read()};let sweep=false,explicitTime=false;
     const direction=this.peek();if(direction==='>'||direction==='<'||direction==='^'){this.p++;sweep=true;setting.end=read();setting.duration=2;if(direction==='^')setting.exponential=true;if(this.peek()==="'"&&this.text[this.p+1]!=='?'&&this.text[this.p+1]!=='&'){this.p++;setting.duration=this.time();explicitTime=true;}if(!(setting.duration!>0&&setting.duration!<=MAX_TIME_SECONDS))this.error('Sweep time must be positive and at most 86400 seconds.');if(direction==='<'){[setting.value,setting.end]=[setting.end!,setting.value];ranges.reverse();}}
     const random=ranges.some(Boolean)?{start:ranges[0],end:ranges[1],sweep,followDuration:sweep&&!explicitTime}:undefined;
@@ -2286,13 +2444,24 @@ class Reader {
     const formula=this.controlSetting([0,9]);if(formula)return {setting:formula};
     if(this.peek()==='[')return {setting:{value:3,sequence:this.sequence()}};
     if(this.peek()==='?')return {setting:this.value(3)};
-    const read=():Value=>{if(this.peek()==='*')return this.parameterValue();return this.number(false)??3;};
-    const values:Value[]=[read()],times:(number|undefined)[]=[],directions:string[]=[];
+    const read=():Value=>{if(this.parameterAhead())return this.parameterValue();return this.number(false)??3;};
+    const values:Value[]=[read()],times:(number|undefined)[]=[],directions:string[]=[],absolute:(number|undefined)[]=[];
     const time=()=>{if(this.peek()!=="'"||this.text[this.p+1]==='?'||this.text[this.p+1]==='&')return undefined;this.p++;return this.time();};
-    times.push(time());
+    const abs=()=>{if(this.peek()!=='@'||!/^[\d.]/.test(this.text[this.p+1]??''))return undefined;this.p++;const value=this.time();if(!(value>=0&&value<=MAX_TIME_SECONDS))this.error('An @keypoint time is 0–86400 seconds.');return value;};
+    absolute.push(abs());times.push(time());
     while(this.peek()==='>'||this.peek()==='<'||this.peek()==='^'){
       if(values.length>=16)this.error('Intensity contours support at most 16 values.');
-      directions.push(this.peek());this.p++;values.push(read());times.push(time());
+      directions.push(this.peek());this.p++;values.push(read());absolute.push(abs());times.push(time());
+    }
+    if(absolute.some(value=>value!==undefined)){
+      if(absolute.some(value=>value===undefined))this.error('Absolute @keypoints need a time on every value, e.g. v1@0>6@5>9@10.');
+      if(absolute[0]!==0)this.error('The first @keypoint starts at 0 seconds.');
+      for(let i=1;i<absolute.length;i++)if(absolute[i]!<=absolute[i-1]!)this.error('@keypoint times must strictly increase.');
+      if(new Set(directions).size>1)this.error('Use one direction throughout an absolute contour: >, < or ^.');
+      const points=values.map((value,i)=>{if(typeof value!=='number')this.error('Absolute @keypoints need numeric values.');return {time:absolute[i]!,value};});
+      if(directions[0]==='<')points.reverse().forEach((point,i)=>point.time=absolute.at(-1)!-absolute[absolute.length-1-i]!);
+      const setting:Setting={value:points[0].value,end:points.at(-1)!.value,duration:absolute.at(-1)!,followGate:false,points,...(directions[0]==='^'?{exponential:true}:{})};
+      this.functionApply(setting);return {setting};
     }
     if(values.length===1){const setting:Setting={value:values[0]};this.functionApply(setting);if(setting.func)return {setting};return {setting,gate:times[0]};}
     const exponential=directions.includes('^');
@@ -2402,8 +2571,8 @@ class Reader {
     if(!modes.length||modes.length>32)fail('A resonator has 1–32 modes.');
     let ring=1,dry=0,ringParam:number|undefined,dryParam:number|undefined;
     const arg=()=>{const t=this.parameterToken(this.text.slice(this.p))!;this.p+=t.length;return t.index;};
-    if(this.peek()===','){this.p++;if(this.peek()==='*')ringParam=arg();else{ring=this.number()!;if(!(ring>=.01&&ring<=60))this.error('Resonator ring is 0.01–60 seconds to fall 60 dB.');}
-      if(this.peek()===','){this.p++;if(this.peek()==='*')dryParam=arg();else{dry=this.number()!;if(!(dry>=0&&dry<=1))this.error('The dry part of a resonator is 0–1.');}}}
+    if(this.peek()===','){this.p++;if(this.parameterAhead())ringParam=arg();else{ring=this.number()!;if(!(ring>=.01&&ring<=60))this.error('Resonator ring is 0.01–60 seconds to fall 60 dB.');}
+      if(this.peek()===','){this.p++;if(this.parameterAhead())dryParam=arg();else{dry=this.number()!;if(!(dry>=0&&dry<=1))this.error('The dry part of a resonator is 0–1.');}}}
     return {comb,degrees,modes,ring,dry,...(ringParam!==undefined?{ringParam}:{}),...(dryParam!==undefined?{dryParam}:{})};
   }
   /** True when `:` after a control letter opens a modulation: :s4 :n1 :i1 … */
@@ -2419,7 +2588,7 @@ class Reader {
   }
   /** Depth after a source: i<value>, or ,<value> after an input. */
   modDepth():Setting|undefined{
-    if(this.peek()!=='i'||!/[\d.?*>]/.test(this.text[this.p+1]??''))return undefined;
+    if(this.peek()!=='i'||!/[\d.?*>+-]/.test(this.text[this.p+1]??''))return undefined;
     this.p++;return this.value(1,undefined,[0,20]);
   }
   /** One link after `:`; `first` links carry depth in the units of the modulated control. */
@@ -2496,6 +2665,46 @@ class Reader {
     }
     return node;
   }
+  /** T[harmonics](frequency): a table-lookup carrier, the IOS-like source. */
+  tableCarrier(_depth:number):Ast&{kind:'sound'}{
+    const from=this.p;
+    let depthBracket=0,harmonicsEnd=-1;
+    for(let i=this.p;i<this.text.length;i++){
+      if(this.text[i]==='[')depthBracket++;
+      else if(this.text[i]===']'&&!--depthBracket){harmonicsEnd=i;break;}
+    }
+    if(harmonicsEnd<0)this.error('Close the table harmonics with ].');
+    let end=harmonicsEnd+1;
+    while(/\s/.test(this.text[end]??''))end++;
+    if(this.text[end]==='('){
+      let parens=0;
+      for(let i=end;i<this.text.length;i++){
+        if(this.text[i]==='(')parens++;
+        else if(this.text[i]===')'&&!--parens){end=i+1;break;}
+      }
+    }
+    const raw=this.text.slice(from,end);
+    let spec:TableSpec|string;
+    try{spec=resolveTable(parseTableDomain(raw));}catch(error){this.error(error instanceof Error?error.message:String(error));}
+    if(typeof spec==='string')this.error(spec);
+    this.p=end;
+    const baseFrequency=typeof spec.frequency==='number'?spec.frequency:('start' in spec.frequency?spec.frequency.start:spec.frequency.base);
+    const result:Ast&{kind:'sound'}={kind:'sound',wave:'s',freq:{value:baseFrequency},index:{value:1},volume:{value:3},pan:{value:0},panExplicit:false,duration:1,envelope:'0253',reverb:{value:0},from,to:this.p,offset:0,tableCarrier:spec};
+    if(this.peek()==="'"){this.p++;result.duration=this.time();}
+    while(this.p<this.text.length&&!/[\s#)}_\]]/.test(this.peek())){
+      const op=this.peek();this.p++;
+      if(op==='v'){const value=this.intensity();result.volume=value.setting;if(value.gate!==undefined)result.duration=value.gate;}
+      else if(op==='p'){result.pan=this.value(0,undefined,[-1,1]);result.panExplicit=true;}
+      else if(op==='r')result.reverb=this.value(0,undefined,[0,9]);
+      else if(op==='f')result.filter=this.value(0,undefined,[0,9]);
+      else if(op==='d')result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);
+      else if(op==='e'){const m=this.text.slice(this.p).match(/^\d{1,4}/);if(m){result.envelope=m[0];this.p+=m[0].length;}}
+      else if(op==='x')result.distort=this.value(4,undefined,[0,9]);
+      else this.error(`Unknown TABLE carrier suffix '${op}'.`);
+    }
+    result.to=this.p;
+    return result;
+  }
   sound(_depth: number): Ast {
     const from = this.p,soundTempo=this.tempo;
     // Musical time shifts and silent gaps in written figures: n4s100, n8s100,
@@ -2509,10 +2718,11 @@ class Reader {
     if(figure){const save=this.p;this.p+=figure[0].length;try{figureOffset=figureWait(figure[1].toLowerCase(),Number(figure[2]));}catch{this.p=save;figureOffset=undefined;}}
 if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.tempo=60;
     const offset = figureOffset ?? this.number(false) ?? 0;
-    const pendingMutations:{target:MutationTarget;directive?:string;locus:{from:number;to:number};seedText?:string;algorithm?:MutationAlgorithm}[]=[];
+    const pendingMutations:{target:MutationTarget;directive?:string;locus:{from:number;to:number};seedText?:string;algorithm?:MutationAlgorithm;maxExpressions?:number;interval?:number;weightLevel?:number;weight?:number;mode?:'directed'|'accumulate'|'development'}[]=[];
     const captureParamAgent=(target:MutationTarget,seedText?:string,algorithm:MutationAlgorithm='p')=>{
-      const ampFrom=this.p;this.p++;const dir=this.readAgentDirective();
-      pendingMutations.push({target,...(dir.directive?{directive:dir.directive}:{}),locus:{from:ampFrom,to:dir.end},...(seedText!==undefined?{seedText}:{}),algorithm});
+      const ampFrom=this.p;this.p++;const dir=this.readAgentDirective(true);
+      const mode=this.pendingAgentMode&&this.lineOf(ampFrom)===this.pendingAgentMode.line?this.pendingAgentMode.mode:undefined;
+      pendingMutations.push({target,...(dir.directive?{directive:dir.directive}:{}),locus:{from:ampFrom,to:dir.end},...(seedText!==undefined?{seedText}:{}),...(dir.maxExpressions?{maxExpressions:dir.maxExpressions}:{}),...(dir.interval?{interval:dir.interval}:{}),...(dir.level?{weightLevel:dir.level,weight:dir.level/9}:{}),...(mode?{mode}:{}),algorithm});
     };
     let lyrics:NoteEvent['lyrics'];
     if(/^l_?&/.test(this.text.slice(this.p))){
@@ -2565,11 +2775,11 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       const bodyFrom=this.p+1;this.p=close+1;
       if(u)ops.mutation=u/10;if(d!==undefined)ops.gene=GENE_SIZES[d];
       for(;;){
-        if(this.peek()==='*'){opParam('repeat');continue;}
-        if(this.peek()==='/'&&this.text[this.p+1]==='*'){this.p++;opParam('shrink');continue;}
-        if(this.peek()==='~'&&this.text[this.p+1]==='?'&&this.text[this.p+2]==='*'){this.p+=2;opParam('omit');continue;}
-        if(this.peek()==='%'&&this.text[this.p+1]==='*'){this.p++;opParam('average');continue;}
-        if(this.peek()==='^'&&this.text[this.p+1]==='*'){this.p++;opParam('mutation');continue;}
+        if(this.parameterAhead()){opParam('repeat');continue;}
+        if((this.peek()==='/'&&this.text[this.p+1]==='*')||(this.peek()==='/'&&this.text[this.p+1]==='$')){this.p++;opParam('shrink');continue;}
+        if(this.peek()==='~'&&this.text[this.p+1]==='?'&&(this.text[this.p+2]==='*'||this.text[this.p+2]==='$')){this.p+=2;opParam('omit');continue;}
+        if(this.peek()==='%'&&(this.text[this.p+1]==='*'||this.text[this.p+1]==='$')){this.p++;opParam('average');continue;}
+        if(this.peek()==='^'&&(this.text[this.p+1]==='*'||this.text[this.p+1]==='$')){this.p++;opParam('mutation');continue;}
         if(/\d/.test(this.peek())){const k=this.number()!;if(!Number.isInteger(k)||k<1||k>64)this.error('Repeat each gene 1–64 times: W(…)3.');ops.repeat=k;continue;}
         if(this.peek()==='/'){this.p++;const k=this.number()!;if(!Number.isInteger(k)||k<2||k>64)this.error('Keep one gene in 2–64: W(…)/3.');ops.shrink=k;continue;}
         if(this.peek()==='~'&&this.text[this.p+1]==='?'){this.p+=2;const k=this.number(false)??5;if(!(k>=0&&k<=10))this.error('Delete genes with ~?0 to ~?10 (tenths): W(…)~?3.');ops.omit=k/10;continue;}
@@ -2623,6 +2833,11 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       this.p+=pmHead[0].length;
       pmSpec={base,rates,jump:rates.length?50:0,leak:1000,follow:true,source:'none',feedback:1,drive:1,delaySamples:64};
       freq={value:Math.max(base,0.01)};
+    }else if((!lyrics||lyrics.vocoder)&&this.peek()==='&'&&/^\d/.test(this.text.slice(this.p+1))){
+      // s = s440: a weighted suffix after the implicit frequency is a free
+      // sound scope, exactly like s440&5. A bracket or a bare & stays the
+      // frequency slot (s&[prompt], s&).
+      freq={value:wave==='n'||wave==='i'?1:440};
     }else if((!lyrics||lyrics.vocoder)&&this.peek()==='&'){
       captureParamAgent('freq');
       freq={value:wave==='n'||wave==='i'?1:440};
@@ -2632,11 +2847,20 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
         if(wave==='k')this.error('A struck body needs one fixed frequency; write one k per key.');
         if(wave==='z')this.error('A z oscillator takes fixed impulse rates: write each z separately.');
         const spec=this.randomSpec([55,1760],[20,20000]);if('path'in spec&&spec.path)(freqPaths??={})[part===0?'freq':'freqEnd']=spec.path;if('choices'in spec){ranges[part]=undefined;return {choices:spec.choices};}ranges[part]=spec.range;return 440;
-      },wave==='n'?[1,3]:wave==='i'?[1,8]:wave==='z'?[0.01,2000]:[20,20000]);
+      },wave==='n'?[1,4]:wave==='i'?[1,8]:wave==='z'?[0.01,2000]:[20,20000]);
     }
     if(hasChords(freq.sequence)&&!this.tempoExplicit)this.tempo=60;
     if(freq.contour&&ranges.some(Boolean)){freq.contour.ranges=ranges;freq.contour.logarithmic=true;}
     const frequencyText=this.text.slice(frequencyFrom,this.p);if(!freq.contour&&frequencyText.includes('<')){const first=ranges[0];ranges[0]=ranges[1];ranges[1]=first;}
+    let noiseChaos:number|undefined;
+    if(wave==='n'&&this.peek()===','){
+      this.p++;
+      const variant=typeof freq.value==='number'?freq.value:NaN;
+      if(freq.end!==undefined||freq.sequence||!Number.isInteger(variant)||variant!==4)this.error('Only crackle n4 takes a chaos parameter: n4,1.32.');
+      const chaos=this.number()!;
+      if(!(chaos>=1&&chaos<=2))this.error('Crackle chaos is 1–2: n4 or n4,1.32.');
+      noiseChaos=chaos;
+    }
     const freqRange=freq.contour?undefined:ranges[0],freqEndRange=freq.contour?undefined:ranges[1],freqRandomSweep=(!!freqRange||!!freqEndRange)&&freq.end!==undefined,freqSweepFollowsGate=freqRandomSweep&&!frequencyText.includes("'");
     if(wave==='k'&&freq.end!==undefined)this.error('A struck body keeps its pitch; no frequency sweep. Write each key separately.');
     let modalModes:Value|undefined,modalStrike:Value|undefined;
@@ -2645,10 +2869,10 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
     while(wave==='k'&&this.peek()===','){
       this.p++;
       if(modalMaterial===undefined&&isModalMaterial(this.peek())){modalMaterial=this.peek() as ModalMaterial;this.p++;continue;}
-      if(this.peek()==='*'){
+      if(this.parameterAhead()){
         const parameter=this.parameterValue();
         if(modalModes===undefined)modalModes=parameter;else if(modalStrike===undefined)modalStrike=parameter;
-        else this.error('A modal body takes modes, strike and material only; leave a * default in the definition for each.');
+        else this.error('A modal body takes modes, strike and material only; leave a $ default in the definition for each.');
         continue;
       }
       const value=this.number();
@@ -2678,7 +2902,7 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       }
     }
     let explicitDuration=false;
-    const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
+    const result: Ast & {kind:'sound'} = { kind: 'sound', ...(scoreMark?{scoreMark:true}:{}), ...(noiseChaos!==undefined?{noiseChaos}:{}), ...(wave==='k'?{modal:{material:modalMaterial??'b',modes:modalModes,strike:modalStrike}}:{}), ...(zSpec?{z:zSpec}:{}),...(pmSpec?{pm:pmSpec}:{}), lyrics,wave,waveOptions,freqRange,freqEndRange,freqRandomSweep,freqSweepFollowsGate, freq, from, to: this.p, offset,
       index: { value: 1 }, volume: { value: wave==='i'?9:3 }, ...(wave==='y'?{vowels:vocalVowels??['a']}:{}), pan: { value: 0 }, panExplicit:false, duration: freq.duration ?? (lyrics?lyricDuration(lyrics.text):wave==='i'?8:1), envelope: lyrics||wave==='i'||wave==='z'?( 'off'):wave==='k'?(isBowed(modalMaterial??'b')?'1454':'off'):'0253', reverb: {value:0} };
     if(freqPaths)result.rangePaths={...freqPaths};
     if(waveset){result.waveset=waveset;result.envelope='off';}
@@ -2723,6 +2947,8 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
       if(op==='&'){this.p--;captureParamAgent('free',undefined,'&');continue;}
       if(op==='['){this.p--;if(!/^\[\s*c(?=[\s,\]])/.test(this.text.slice(this.p)))this.error('A delayed pitch list uses [c ...].');if(result.freq.sequence)this.error('Use only one frequency list per sound.');if(result.wave==='n'&&/^[123]/.test(frequencyText))this.error('Noise resonators use n[c ...]; omit the noise variant number.');result.freq={value:440,sequence:this.sequence()};}
       else if (op === ':') {
+        const phaseOperator=this.peek()===':';
+        if(phaseOperator)this.p++;
         if(this.hasSoundSequence(result)&&this.cellDurationAhead()){
           if(result.totalDuration!==undefined)this.error("Use either a total duration ('n1) or per-cell durations (:n4), not both.");
           if(result.cellDurationExplicit)this.error('Write the per-cell durations once.');
@@ -2734,11 +2960,28 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
         }
         if(result.wave==='k')this.error('A struck body is not an FM carrier; write the modes directly with k<f0>,<modes>.');
         if(this.peek()==='['){
+          let depth=0,close=-1;
+          for(let i=this.p;i<this.text.length;i++){
+            if(this.text[i]==='[')depth++;
+            else if(this.text[i]===']'&&!--depth){close=i;break;}
+          }
+          if(close<0)this.error('Close the TABLE domain with ].');
+          const tableBody=this.text.slice(this.p+1,close);
+          if(/^\s*T(?![A-Za-z])/.test(tableBody)){
+            try{result.tableDomain=parseTableDomain(tableBody);}catch(error){this.error(error instanceof Error?error.message:String(error));}
+            const table=resolveTable(result.tableDomain!);
+            if(typeof table==='string')result.tableError=table;else result.tableModulator=table;
+            if(phaseOperator)result.phaseModulation=true;
+            this.p=close+1;
+            continue;
+          }
+        }
+        if(this.peek()==='['){
           if(result.conv)this.error('One impulse response per sound.');
           if(this.looksLikeFmGroup()){
             if(result.fmModulators)this.error('One parallel FM group per sound; nest further groups inside it.');
             if(result.sample||hasSamples(result.freq.sequence)||lyrics?.vocoder)this.error('Parallel FM is for tonal carriers; a sampled or lyric carrier takes one : voice.');
-            result.fmModulators=this.fmGroup(0);continue;
+            result.fmModulators=this.fmGroup(0);if(phaseOperator)result.phaseModulation=true;continue;
           }
           result.conv=this.convIR();continue;
         }
@@ -2747,9 +2990,13 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
         if (!mod||!'staq'.includes(mod)) this.error('FM requires a sound atom after colon, or :[repo ir] for convolution.');
         this.p++;
         const modFreq=this.peek()==='&'?(captureParamAgent('freq'),{value:110}):this.value(100,undefined,[20,12000]);
-        if(!result.modulation){ result.modulatorWave=mod as TonalWave; result.modulation=modFreq; fmDepth=1; }
+        if(!result.modulation){ result.modulatorWave=mod as TonalWave; result.modulation=modFreq; fmDepth=1; if(phaseOperator)result.phaseModulation=true; }
         else if(hasSamples(result.freq.sequence)||lyrics?.vocoder){ this.error('A sampled or lyric carrier takes one : voice; cascade FM is for tonal sounds.'); }
         else { (result.subModulators??=[]).push({wave:mod as TonalWave,freq:modFreq,index:{value:1}}); fmDepth++; if(result.subModulators.length>2)this.error('FM cascade is at most four operators: carrier and three : modulators.'); }
+      } else if(op==='o'&&this.paramModAhead()){
+        if(!'staq'.includes(wave)||lyrics||result.sample||result.cloud||result.waveset||hasSamples(result.freq.sequence))this.error('Exponential pitch modulation o: needs a plain tonal carrier.');
+        if((result.paramMods??[]).filter(m=>m.target==='pitch').length>=8)this.error('At most eight parallel exponential pitch sources.');
+        this.p++;(result.paramMods??=[]).push({target:'pitch',link:this.modLink(true)});
       } else if (op === 'o') {
         const noteMatch=this.text.slice(this.p).match(/^([a-gA-G][#b]?(?:-?\d+(?:\.\d+)?|\b))/);
         let noteHz: number | null = null;
@@ -2980,7 +3227,7 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
             (this.trace.sequenceDurations??=[]).push(this.p-1);
             this.readDurationSetting(result);
           } else {
-            if(this.peek()==='['||this.peek()==='*'||this.peek()==='?')this.error("A total sequence duration takes one written time; use :n… for per-cell timing.");
+            if(this.peek()==='['||this.parameterAhead()||this.peek()==='?')this.error("A total sequence duration takes one written time; use :n… for per-cell timing.");
             const total=this.time(hasChords(result.freq.sequence)&&!this.tempoExplicit?60:this.tempo);
             if(this.peek()==='>'||this.peek()==='<')this.error("A total sequence duration takes one written time; use :n… for per-cell timing.");
             if(result.cellDurationExplicit)this.error("Use either a total duration ('n1) or per-cell durations (:n4), not both.");
@@ -3044,8 +3291,9 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
           if(this.peek()===','){this.p++;const q=this.number()!;if(!(q>0&&q<=36))this.error('Filter Q must be greater than 0 and at most 36.');result.filterQ=q;}
         }
       }
+      else if(op==='d'&&this.peek()==='c'){this.p++;result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);if(result.delay.sequence)this.error('dc takes a scalar time or numeric path, not a list.');result.combDecay=this.combDecay();}
       else if(op==='d'){if(this.peek()==='&'){captureParamAgent('delay');result.delay={value:.3};}else result.delay=this.value(.3,undefined,[MIN_DELAY_SECONDS,MAX_DELAY_SECONDS]);}
-      else if (op === 'h') {if(this.peek()==='&'){captureParamAgent('chop');result.chop={value:2};}else result.chop = this.value(1);}
+      else if (op === 'h') {if(this.peek()==='&'){captureParamAgent('chop');result.chop={value:2};}else{const read=this.readChop(1);result.chop=read.chop;if(read.partner)result.chopPartner=read.partner;}}
       else if (op === '?') {(result.conditionals ??= []).push(this.readConditionalSpec(this.p - 1));}
       else if(op==='j'&&/^c?\[/.test(this.text.slice(this.p))){if(result.resonator)this.error('One resonator per sound; put all modes in one j[…].');result.resonator=this.resonator();}
       else if (op==='j'||op==='y'||op==='~') {
@@ -3093,6 +3341,10 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
         ...(m.directive?{directive:m.directive}:{}),
         locus:m.locus,
         ...(m.seedText!==undefined?{seedText:m.seedText}:{}),
+        ...(m.maxExpressions?{maxExpressions:m.maxExpressions}:{}),
+        ...(m.interval?{interval:m.interval}:{}),
+        ...(m.weightLevel?{weightLevel:m.weightLevel,weight:m.weight}:{}),
+        ...(m.mode?{mode:m.mode}:{}),
       }));
     }
     // Inside a cloud a grain may be one sample long (an impulse); elsewhere a note lasts at least 1 ms.
@@ -3199,7 +3451,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   let count = 24, mu = .08, spread = 1, control: Range | undefined;
   let boids: {sep:number;ali:number;coh:number;perception:number;vmax:number;speed?:number}|undefined;
   let growthMode:string|null=null;const usedGrowthModes=new Set<string>();
-  let workBudget = 20000,growthInstance=0;
+  let workBudget = 20000,growthInstance=0,chopPartnerDepth=0;
   const inputGains:Record<number,number>={};
   const functions=new Map<string,{t:number;v:number}[]>();
   const controls=new Map<string,ControlExpr>(),constants=new Map<string,number>();
@@ -3462,7 +3714,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     const previous=compilingCloudBody;compilingCloudBody=true;let body:CompiledScore;try{body=compile(fillArgs(cloud.body,args,n),seed,0,0,false,undefined,activeControl.morph);}finally{compilingCloudBody=previous;}
     if(body.diagnostics.length){const d=body.diagnostics[0];throw new SyntaxIssue(cloud.bodyFrom+d.from,cloud.bodyFrom+d.to,'In the cloud: '+d.message);}
     if(body.events.length!==1)fail(n,'A cloud grain is one sound; a list or a group gives several. Draw the variety with ?, e.g. M40(s?[300:3000]\'o20eG).');
-    const grain=body.events[0];if(grain.pulseWidth)fail(n,'Pulse width in cloud grains is not supported yet; use a plain q voice.');
+    const grain=body.events[0];if(grain.paramMods?.some(m=>m.target==='pitch'))fail(n,'Exponential pitch sources are not supported inside cloud grains.');if(grain.pulseWidth)fail(n,'Pulse width in cloud grains is not supported yet; use a plain q voice.');
     if(!'staqn'.includes(grain.wave)||grain.sample||grain.lyrics||grain.cloud||grain.fmModulators||grain.subModulators)fail(n,'A grain is s t a q or n, optionally with one FM modulator.');
     if(grain.dur>30)fail(n,'A grain lasts at most 30 seconds.');
     return {density,async:cloud.async,grain};
@@ -3584,6 +3836,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       ev.filterType = spec.filterType && spec.filterType !== 'lowpass' ? spec.filterType : undefined;
       ev.filterQ = spec.filterQ;
     }
+    if(spec.delay)ev.combDecay=spec.combDecay;
     if (spec.delay) ev.delay = fitCondRamp(resolve(spec.delay, args, spec), spec.delay, ev.dur);
     if (spec.reverb) {
       const rev = fitCondRamp(resolve(spec.reverb, args, spec), spec.reverb, ev.dur);
@@ -3679,17 +3932,42 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (node.kind === 'loop' || node.kind === 'shift' || node.kind === 'cond' || node.kind === 'bus' || node.kind === 'feedback') return total + musicalLeaves(node.nodes);
     return total;
   }, 0);
+  const growthViews:{events:import('../visuals/native').VisualEvent[];duration:number;hosts:NoteEvent[];library:ControlLibrary;range:Range}[]=[];
+  let growthViewId=-1;
   const emit = (nodes: Ast[], base: number, args: number[] = [], call?: Range & {soli?: boolean}, depth = 0, parentSoli = false, defaultDuration?: number): number => {
     if (--workBudget < 0) fail(call || nodes[0] || {from:0,to:1}, 'Score exceeds the expansion budget.');
     if (depth > 16) fail(call || nodes[0] || {from:0,to:1}, 'Recursive definition exceeds 16 calls.');
     let finish = base, sectionStartT = base;
+    const scaleGate=(ramp:Ramp|undefined,factor:number):Ramp|undefined=>!ramp||factor===1?ramp:{...ramp,duration:ramp.duration*factor,...(ramp.points?{points:ramp.points.map(point=>({...point,time:point.time*factor}))}:{})};
+    /** The closed half is the named sound, fitted into this host gate and masked by the same clock. */
+    function spawnChopPartner(host:NoteEvent,partner:{name:string;talea?:number[]},atDepth:number){
+      const def=defs.get(partner.name);
+      if(!def?.nodes.length||def.scalar||def.control||def.collection||def.points)fail(host,partner.name+' is not a sound.');
+      const first=result.events.length;
+      chopPartnerDepth++;
+      try{emit([{kind:'call',name:partner.name,args:[],from:host.from,to:host.to}],host.t,[],undefined,atDepth+1,!!host.soli,host.dur);}
+      finally{chopPartnerDepth--;}
+      const born=result.events.slice(first);
+      if(!born.length)fail(host,'The closed half of the chopper is empty.');
+      const origin=Math.min(...born.map(event=>event.t)),span=Math.max(...born.map(event=>event.t+event.dur))-origin,factor=span>1e-9?host.dur/span:1;
+      for(const event of born){
+        event.t=host.t+(event.t-origin)*factor;event.dur*=factor;
+        event.volume=scaleGate(event.volume,factor)!;event.pan=scaleGate(event.pan,factor)!;event.freq=scaleGate(event.freq,factor)!;
+        event.filter=scaleGate(event.filter,factor);event.delay=scaleGate(event.delay,factor);event.index=scaleGate(event.index,factor)!;
+        event.modulation=scaleGate(event.modulation,factor);event.chopRamp=scaleGate(event.chopRamp,factor);event.reverbRamp=scaleGate(event.reverbRamp,factor);
+        event.vocoderMix=scaleGate(event.vocoderMix,factor);event.distort=scaleGate(event.distort,factor);event.pulseWidth=scaleGate(event.pulseWidth,factor);event.skew=scaleGate(event.skew,factor);
+        event.chop=host.chop;event.chopRamp=host.chopRamp;if(partner.talea)event.chopTalea=partner.talea;event.chopRole='partner';
+      }
+    }
     let activeSectionAgents: MutationRegion[] = [];
     const closeSectionAgents = (endT: number) => {
       for (const m of activeSectionAgents) m.sectionTime = [sectionStartT, Math.max(sectionStartT, endT)];
       activeSectionAgents = [];
     };
-    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','visual','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
-    for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++) {
+    const autoSections=new Set<Ast>();if(depth===0&&nodes.some(n=>n.kind==='section')){let segment:Ast[]=[];const flush=()=>{if(segment.length===1&&segment[0].kind==='call'&&!segment[0].args.length&&segment[0].offset===undefined)autoSections.add(segment[0]);segment=[];};for(const node of nodes){if(node.kind==='section')flush();else if(!['definition','config','title','view','hydra','quilt','visual','world','control','speakers','speakerPreset','room','agent'].includes(node.kind))segment.push(node);}flush();}
+    let lastAudioStart=result.events.length,currentAudioStart=lastAudioStart;
+    for (let nodeIdx = 0; nodeIdx < nodes.length; nodeIdx++,lastAudioStart=currentAudioStart) {
+      currentAudioStart=result.events.length;
       let n = nodes[nodeIdx];
       if(n.kind==='sound'&&defaultDuration!==undefined&&!n.gateExplicit&&n.totalDuration===undefined&&!n.cellDurationExplicit&&!n.cellDurations?.length&&n.durationControl===undefined&&n.durationValue===undefined&&n.durationRange===undefined&&n.durationChoices===undefined&&n.durationEnd===undefined&&n.durationPath===undefined){
         const sequenced=!!(n.freq.sequence||n.volume.sequence||n.pan.sequence||n.filter?.sequence||n.chop?.sequence||n.index.sequence||n.modulation?.sequence||n.delay?.sequence||n.reverb?.sequence||n.wet?.sequence||n.pulseWidth?.sequence);
@@ -3750,6 +4028,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           ...(n.directive?{directive:n.directive}:{}),
           ...(n.maxExpressions?{maxExpressions:n.maxExpressions}:{}),
           ...(n.interval?{interval:n.interval}:{}),
+          ...(n.level?{weightLevel:n.level,weight:n.level/9}:{}),
+          ...(n.mode?{mode:n.mode}:{}),
           ...(prevSec?.name?{sectionName:prevSec.name}:{}),
           locus:{from:n.from,to:n.to},
         };
@@ -3776,21 +4056,21 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       if(n.kind==='bus'){
         if(result.outputBuses.length>=32)fail(n,'At most 32 output buses.');
         const busControl=activeControl;
-        const effects:BusEffect[]=n.effects.map(e=>{if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.kind==='spectral'&&e.spectral)return {kind:'spectral',value:0,spectral:e.spectral};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
+        const effects:BusEffect[]=n.effects.map(e=>{if(e.kind==='conv'&&e.conv)return {kind:'conv',value:0,conv:e.conv};if(e.spatialSetting)return {kind:e.kind,value:0,spatial:resolveSpatial(e.spatialSetting,args,n,0),roomSize:e.roomSize};if(e.kind==='spectral'&&e.spectral)return {kind:'spectral',value:0,spectral:e.spectral};if(e.vowels)return {kind:e.kind,value:0,vowels:e.vowels};
           if(e.kind==='filter'&&e.setting?.sequence){const cells=e.setting.sequence.cells;if(cells.some(c=>c.children||c.random||c.rest||c.chord||c.chordRef||c.chordExpression||c.parameter!==undefined||typeof c.value!=='number'))fail(n,'A bus filter sequence is a flat list of cutoff values, e.g. f[400 800 1600].');const vals=cells.map(c=>c.value as number);const points=vals.map((v,i)=>({time:vals.length>1?i/vals.length:0,value:v}));points.push({time:1,value:vals.at(-1)!});return {kind:'filter',value:vals[0],ramp:stepped(points,1),...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};}
-          const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize,...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};});
+          const r=e.setting?resolve(e.setting,args,n):{start:e.value,end:e.value,duration:0},follow=e.setting?.followGate&&(['pan','filter'].includes(e.kind)||e.setting?.contour?.control);return {kind:e.kind,value:r.start,...(e.combDecay!==undefined?{combDecay:e.combDecay}:{}),...(r.duration||follow?{ramp:r}:{}),roomSize:e.roomSize,...(e.filterType?{filterType:e.filterType}:{}),...(e.filterQ?{filterQ:e.filterQ}:{})};});
         if(effects.some(e=>e.vowels?false:[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:e.kind==='filter'?v<0||v>20000:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h must be 0–9; f is 0–9 or 20–20000 Hz; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
         if(result.outputBuses.reduce((sum,b)=>sum+b.effects.length,0)+n.effects.length>32)fail(n,'At most 32 shared output effects.');
         const volume=resolve(n.volume??{value:9},args,n);
         if([volume.start,volume.end,...(volume.points?.map(p=>p.value)||[])].some(v=>v<0||v>9))fail(n,'Bus output v must be 0–9.');
         const firstEvent=result.events.length,firstCircuit=result.feedback.length,id=result.outputBuses.length;
-        const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='resonator'?e.value:e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?echoTail((e.ramp?rampPeak(e.ramp):e.value)):0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
+        const bus={id,t:base,dur:0,tail:effects.reduce((sum,e)=>sum+(e.kind==='resonator'?e.value:e.kind==='reverb'?(e.roomSize??reverbSeconds((e.ramp?rampPeak(e.ramp):e.value))):e.kind==='delay'?delayTail((e.ramp?rampPeak(e.ramp):e.value),e.combDecay):e.kind==='conv'?2:0),0),effects,volume,from:n.from,to:n.to};result.outputBuses.push(bus);
         const previousGate=inheritedGate,gate=n.duration??Math.max(0,...n.effects.map((e,i)=>e.setting?.followGate===false?effects[i].ramp?.duration??0:0));if(gate>0)inheritedGate=base+gate;let end:number;try{end=emit(n.nodes,base,args,call,depth+1,isSoli,defaultDuration);}finally{inheritedGate=previousGate;}bus.dur=n.duration??Math.max(.001,end-base,volume.duration,...effects.map((e,i)=>(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control))?0:e.ramp?.duration??0));
         activeControl={...busControl,duration:bus.dur};
         effects.forEach((effect,i)=>{const resonatorAst=n.effects[i].resonatorAst;delete (effect as {resonatorAst?:unknown}).resonatorAst;if(resonatorAst)effect.resonator=resolveResonator(resonatorAst,n,args);const modAst=n.effects[i].modAst;delete (effect as {modAst?:unknown}).modAst;if(modAst){const centre=effect.ramp??{start:effect.value,end:effect.value,duration:0};effect.mod=resolveModLink(modAst,args,n,Math.max(bus.dur,.001),effect.kind==='pan'&&!modAst.depth?{start:1,end:1,duration:0}:centre,true);}const setting=n.effects[i].setting;if(dynamic(setting)){const ramp=controlSettingRamp(setting!,args,n,bus.dur);effect.value=ramp.start;effect.ramp=ramp.duration?ramp:undefined;}if(effect.spatial)effect.spatial=resolveSpatial(n.effects[i].spatialSetting!,args,n,bus.dur);if(effect.ramp&&(n.effects[i].setting?.followGate&&(['pan','filter'].includes(n.effects[i].kind)||n.effects[i].setting?.contour?.control)))effect.ramp=fitRampDuration(effect.ramp,bus.dur);});
         if(dynamic(n.volume))bus.volume=controlSettingRamp(n.volume!,args,n,bus.dur);
         if(effects.some(e=>e.vowels?false:[e.value,e.ramp?.end??e.value,...(e.ramp?.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||(e.kind==='delay'?v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS:e.kind==='pan'?v< -1||v>1:e.kind==='filter'?v<0||v>20000:v<0||v>9))||(e.roomSize!==undefined&&(e.roomSize<0.05||e.roomSize>60))))fail(n,'Bus v/r/h must be 0–9; f is 0–9 or 20–20000 Hz; p is -1–1; d is 0.001–9 seconds; roomsize is 0.05–60 seconds.');
-        bus.tail=effects.reduce((sum,e)=>sum+(e.kind==='resonator'?e.value:e.kind==='reverb'?(e.roomSize??reverbSeconds(e.ramp?rampPeak(e.ramp):e.value)):e.kind==='delay'?echoTail(e.ramp?rampPeak(e.ramp):e.value):0),0);
+        bus.tail=effects.reduce((sum,e)=>sum+(e.kind==='resonator'?e.value:e.kind==='reverb'?(e.roomSize??reverbSeconds(e.ramp?rampPeak(e.ramp):e.value)):e.kind==='delay'?delayTail(e.ramp?rampPeak(e.ramp):e.value,e.combDecay):e.kind==='conv'?2:0),0);
         if(firstEvent===result.events.length)fail(n,'An output bus needs a sound or a circuit.');
         if(n.duration!==undefined&&result.events.slice(firstEvent).some(e=>e.t+(e.durationRange?.[1]??e.dur)>base+bus.dur)||bus.dur<end-base||bus.dur<=0||base+bus.dur>MAX_TIME_SECONDS)fail(n,'Output bus lifetime must cover its contents and fit within 86400 seconds.');
         let childTail=0;
@@ -3889,7 +4169,17 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       }
       if(n.kind==='view'){result.visualization=n.mode;result.viewMessages.push({from:n.from,to:n.to});continue;}
       if(n.kind==='visual'){
-        const fields=n.events.map(e=>({...e,t:e.t+base}));(result.visual??=[]).push(...fields);
+        if(n.shader){if(result.shader)fail(n,'One shader[] per score.');result.shader=n.shader;}
+        if(n.quilt){if(result.quilt)fail(n,'One q[] shader per score.');result.quilt=n.quilt;}
+        if(depth){
+          if(!growthMode)fail(n,'Nested v[] needs a growth body and a preceding sound. Independent v[] belongs at score level.');
+          const hosts=result.events.slice(lastAudioStart,currentAudioStart);
+          if(!hosts.length||hosts.some(e=>!e.node))fail(n,'Place the visual template immediately after its growth sound or named sound call.');
+          if(n.events.some(e=>e.audio))fail(n,'A growth visual template follows an existing sound; keep ! audio sends in independent v[].');
+          growthViews.push({events:n.events,duration:n.duration,hosts,range:n,library:{definitions:new Map(controlLibrary.definitions),tables:new Map(controlLibrary.tables),constants:new Map(controlLibrary.constants)}});
+          continue;
+        }
+        const fields=resolveVisualControls(n.events.map(e=>({...e,t:e.t+base})),(control,duration,origin)=>{const ramp=(()=>{try{return visualControlRamp(control,duration,origin,controlLibrary);}catch(error){return fail(control,error instanceof Error?error.message:String(error));}})();controlPointBudget-=ramp.points?.length??1;if(controlPointBudget<0)fail(control,'Control automation exceeds the 262144-point compilation budget.');return ramp;});(result.visual??=[]).push(...fields);
         for(const field of fields)if(field.audio){
           const range={from:field.from,to:field.to};
           result.events.push({...range,id:result.events.length,t:field.t,dur:field.dur,wave:field.wave,freq:field.frequency,volume:field.volume,index:field.index,pan:{start:0,end:0,duration:0},envelope:'off',reverb:0,modulation:field.modulator?.frequency,traces:[range],visualField:{wave:field.wave,modulatorWave:field.modulator?.wave,...(field.phase?{phase:field.phase}:{}),...(field.modulator?.phase?{modPhase:field.modulator.phase}:{}),age:0}});
@@ -3897,6 +4187,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         finish=Math.max(finish,base+n.duration);continue;
       }
       if(n.kind==='hydra'){if(n.mutation)pushMutation(n.mutation);(result.hydra??=[]).push({t:base,program:n.program,from:n.from,to:n.to,...(n.duration!==undefined?{dur:n.duration}:{}),...(n.memory?{memory:n.memory}:{}),...(n.transition!==undefined?{transition:n.transition}:{})});if(n.duration!==undefined)finish=Math.max(finish,base+n.duration);continue;}
+      if(n.kind==='quilt'){if(result.quilt)fail(n,'One q[] shader per score.');result.quilt=n.program;continue;}
       if (n.kind === 'definition') {defs.set(n.name,{...n,soli:isSoli});if(n.control)controls.set(n.name,n.control);if(n.scalar?.kind==='number')constants.set(n.name,n.scalar.value);continue;}
       if (n.kind === 'control') {
         if (modes[n.operator]) { growthMode=modes[n.operator];usedGrowthModes.add(growthMode);result.generator = growthMode; control = n; if(n.operator==='B')boids=n.boids??{sep:.5,ali:.5,coh:.5,perception:.5,vmax:.5}; }
@@ -3956,7 +4247,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(suffix.delay){
               const ramp=fitCondRamp(resolve(suffix.delay,callArgs,n),suffix.delay,event.dur);
               if([ramp.start,ramp.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Call suffix delay must be 0.001–9 seconds.');
-              event.delay=ramp;
+              event.delay=ramp;event.combDecay=suffix.combDecay;
             }
             if(suffix.chop){
               const ramp=fitCondRamp(resolve(suffix.chop,callArgs,n),suffix.chop,event.dur);
@@ -3987,6 +4278,10 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
             if(suffix.envelope)event.envelope=suffix.envelope;
             if(suffix.distort){event.distort=fitCondRamp(resolve(suffix.distort,callArgs,n),suffix.distort,event.dur);if([event.distort.start,event.distort.end].some(v=>v<0||v>9))fail(n,'Call suffix distortion x must be 0–9.');if(suffix.distortCurve!==undefined)event.distortCurve=suffix.distortCurve;if(suffix.distortAmp)event.distortAmp=suffix.distortAmp;}
           }
+          if(suffix.chopPartner){
+            if(chopPartnerDepth)fail(n,'A chopper partner is one sound, not another chopper.');
+            for(const event of added){event.chopRole='host';if(suffix.chopPartner.talea)event.chopTalea=suffix.chopPartner.talea;spawnChopPartner(event,suffix.chopPartner,depth);}
+          }
           if(added.length)finish=Math.max(finishBefore,...added.map(event=>event.t+event.dur));
         }
         if(n.suffix?.transpose!==undefined){const ratio=Math.pow(2,n.suffix.transpose/12);const scale=(ramp:Ramp):Ramp=>({...ramp,start:ramp.start*ratio,end:ramp.end*ratio,...(ramp.points?{points:ramp.points.map(point=>({...point,value:point.value*ratio}))}:{})});const walk=(operators:FmOperator[])=>{for(const operator of operators){operator.freq=scale(operator.freq);if(operator.modulators)walk(operator.modulators);}};for(const event of added){event.freq=scale(event.freq);if(event.modulation)event.modulation=scale(event.modulation);if(event.subModulators)for(const modulator of event.subModulators)modulator.freq=scale(modulator.freq);if(event.fmModulators)walk(event.fmModulators);}}
@@ -4009,10 +4304,23 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         const previousGate=inheritedGate;if(repeats>1)inheritedGate=undefined;
         if(apomicticScope)apomicticScopeDepth++;
         try{
-          for (let i = 0; i < repeats; i++) {
-            const iterEv=result.events.length,iterFb=result.feedback.length;
-            loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli, childDefault);
-            if(n.conditionals?.length)applyConditionalSpecs(iterEv,iterFb,n.conditionals,args,true,n);
+          if(n.measured?.length){
+            for(const duration of n.measured){
+              const iterStart=result.events.length;
+              const naturalEnd=emit(n.nodes,loopEnd,args,call,depth+1,isSoli,childDefault);
+              const slice=result.events.slice(iterStart);
+              const naturalSpan=slice.length?Math.max(...slice.map(event=>event.t+event.dur))-loopEnd:0;
+              if(!(naturalSpan>0))fail(n,'A measured repetition needs a group with a positive duration.');
+              const scale=duration/naturalSpan;
+              for(const event of slice){event.t=loopEnd+(event.t-loopEnd)*scale;event.dur*=scale;}
+              loopEnd+=duration;
+            }
+          }else{
+            for (let i = 0; i < repeats; i++) {
+              const iterEv=result.events.length,iterFb=result.feedback.length;
+              loopEnd = emit(n.nodes, loopEnd, args, call, depth + 1, isSoli, childDefault);
+              if(n.conditionals?.length)applyConditionalSpecs(iterEv,iterFb,n.conditionals,args,true,n);
+            }
           }
         }
         finally{if(apomicticScope)apomicticScopeDepth--;inheritedGate=previousGate;if(n.scoped)({count,mu,spread,boids,growthMode,control,sequenceMode,tuning,root,map,mapB,mapAt,mapWidth,heredity,hereditySlots,walk}=previous);}
@@ -4558,7 +4866,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           if(events[0].t>start||events.some((e,i)=>i&&e.t>events[i-1].t+events[i-1].dur+1e-9)){const points=[{time:0,value:0}];for(const e of events){points.push({time:e.t-start,value:e.volume.start},{time:e.t-start+e.dur,value:0});}merged.volume=stepped(points,duration);}
           if(n.gateExplicit)for(const key of ['freq','pan','volume','filter','delay','index','modulation','chop','reverb'] as const){if(!n[key]?.followGate)continue;const field=key==='chop'?'chopRamp':key==='reverb'?'reverbRamp':key,ramp=merged[field] as Ramp|undefined;if(ramp)(merged as unknown as Record<string,unknown>)[field]={...ramp,duration,...(ramp.points?{points:ramp.points.map(p=>({...p,time:ramp.duration?p.time*duration/ramp.duration:0}))}:{})};}
           if(n.pulseWidth?.followGate&&merged.pulseWidth)merged.pulseWidth=fitRampDuration(merged.pulseWidth,duration);
-          if(n.paramMods)merged.paramMods=n.paramMods.map(m=>({target:m.target,link:resolveModLink(m.link,args,n,duration,m.target==='volume'?merged.volume:m.target==='pan'?(m.link.depth?merged.pan:{start:1,end:1,duration:0}):m.target==='filter'?merged.filter:m.target==='pulseWidth'?merged.pulseWidth:m.target==='delay'?merged.delay:merged.reverbRamp??{start:merged.reverb,end:merged.reverb,duration:0},true)}));
+          if(n.paramMods)merged.paramMods=n.paramMods.map(m=>({target:m.target,link:resolveModLink(m.link,args,n,duration,m.target==='volume'?merged.volume:m.target==='pan'?(m.link.depth?merged.pan:{start:1,end:1,duration:0}):m.target==='filter'?merged.filter:m.target==='pulseWidth'?merged.pulseWidth:m.target==='pitch'?{start:1,end:1,duration:0}:m.target==='delay'?merged.delay:merged.reverbRamp??{start:merged.reverb,end:merged.reverb,duration:0},true)}));
           if(n.wet?.followGate&&merged.vocoderMix)merged.vocoderMix={...merged.vocoderMix,duration};
           merged.id=first;result.events.splice(first,events.length,merged);
         }
@@ -4570,9 +4878,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
       let distortSetting=n.distort&&resolve(n.distort,args,n);if(distortSetting&&[distortSetting.start,distortSetting.end,...(distortSetting.points?.map(point=>point.value)??[])].some(value=>value<0||value>9))fail(n,'Distortion x must be 0–9.');
       if ([pan.start, pan.end].some(v => v < -1 || v > 1)) fail(n, 'Pan must be between -1 and 1.');
       if (!n.sample && n.wave==='z' && !n.pm && (freq.start < 0.01 || freq.start > 2000 || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start))) fail(n,'z impulse rates are fixed Hz between 0.01 and 2000.');
-      else if (!n.sample && n.wave!=='z' && ((n.wave === 'n' && !n.chord) || n.wave === 'i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:3) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000))) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':(n.wave === 'n' && !n.chord) ? 'Noise variants: n1 white, n2 pink, n3 brown.' : 'Frequency must be between 20 and 20000 Hz.');
+      else if (!n.sample && n.wave!=='z' && ((n.wave === 'n' && !n.chord) || n.wave === 'i' ? freq.start < 1 || freq.start > (n.wave==='i'?8:4) || freq.start !== freq.end || freq.points?.some(p=>p.value!==freq.start) || !Number.isInteger(freq.start) : [freq.start, freq.end].some(v => v < 20 || v > 20000))) fail(n, n.wave==='i'?'Input channel must be an integer from 1 to 8.':(n.wave === 'n' && !n.chord) ? 'Noise variants: n1 white, n2 pink, n3 brown, n4 crackle.' : 'Frequency must be between 20 and 20000 Hz.');
       let reverb=resolve(n.reverb,args,n),chop=n.chop&&resolve(n.chop,args,n);if([reverb.start,reverb.end].some(v=>v<0||v>9)||chop&&[chop.start,chop.end].some(v=>v<0||v>9)||(n.roomSize!==undefined&&(n.roomSize<0.05||n.roomSize>60)))fail(n,'Reverb r and chopper h must be 0–9; roomsize is 0.05–60 seconds.');
-      let delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
+      let delay=n.delay&&resolve(n.delay,args,n);if(delay&&[delay.start,delay.end,...(delay.points?.map(p=>p.value)??[])].some(v=>v<MIN_DELAY_SECONDS||v>MAX_DELAY_SECONDS))fail(n,'Delay d must be 0.001–9 seconds.');
       let filter=n.filter&&resolve(n.filter,args,n);
       if(filter&&[filter.start,filter.end,...(filter.points?.map(p=>p.value)??[])].some(v=>v<0||v>20000))fail(n,'Filter value must be 0–9 (perceptual) or 20–20000 (Hz).');
       let modulation = n.modulation && resolve(n.modulation, args, n);
@@ -4624,7 +4932,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
           ...(randomRange?{freqRange:randomRange}:{}),...(randomEndRange?{freqEndRange:randomEndRange}:{}),...(n.freqRandomSweep?{freqRandomSweep:true,freqSweepFollowsGate:n.freqSweepFollowsGate}:{}),
           freq: { ...freq, start: Math.min(20000, freq.start * ratio), end: Math.min(20000, freq.end * ratio),...(freq.points?{points:freq.points.map(p=>({...p,value:Math.min(20000,p.value*ratio)}))}:{}) },
           volume:n.wave==='i'?{...volume,start:volume.start*(inputGains[freq.start]??1),end:volume.end*(inputGains[freq.start]??1),points:volume.points?.map(p=>({...p,value:p.value*(inputGains[freq.start]??1)}))}:volume, pan: node&&!map&&!n.panExplicit ? { start: node.x, end: node.x, duration: 0 } : pan,
-          ...(n.spectral?{spectral:n.spectral}:{}),...(pulseWidth?{pulseWidth}:{}),...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), ...(distortSetting?{distort:distortSetting}:{}), ...(n.distortCurve!==undefined?{distortCurve:n.distortCurve}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(fmModulators?{fmModulators}:{}),...(n.durationPeriods?{durationPeriods:n.durationPeriods}:{}),...(n.rangePaths?(compilingCloudBody?{rangePaths:n.rangePaths}:fail(n,"A moving random range needs time to move in: write it inside a cloud, e.g. M40(s?[300:3000>100]'o20eG)'4.")):{}),...(n.cloud?{cloud:resolveCloud(n.cloud,args,n,duration)}:{}),...(n.resonator?{resonator:resolveResonator(n.resonator,n,args)}:{}),...(wavesetResolved?{waveset:{...wavesetResolved.spec,gateExplicit:!!n.gateExplicit}}:{}),...(n.paramMods?{paramMods:n.paramMods.map(m=>{const center=m.target==='volume'?volume:m.target==='pan'?(m.link.depth?pan:{start:1,end:1,duration:0}):m.target==='filter'?filter:m.target==='pulseWidth'?pulseWidth:m.target==='delay'?delay:reverb;if(m.target==='delay'&&!delay)fail(n,'Delay modulation needs a delay time, e.g. d0.01:s0.2i0.005.');if(m.target==='reverb'&&!(reverb.start>0))fail(n,'Reverb modulation needs a reverb above 0, e.g. r3:s0.2i2.');return {target:m.target,link:resolveModLink(m.link,args,n,duration,center,true)};})}:{}),...(n.conv?{conv:n.conv}:{}), ...(pm?{pm}:{}), index, traces: control ? [control, range] : [range], node,...(n.panRandom?{panRandom:n.panRandom}:{}) };
+          ...(n.combDecay!==undefined?{combDecay:n.combDecay}:{}),...(n.spectral?{spectral:n.spectral}:{}),...(pulseWidth?{pulseWidth}:{}),...(n.spatial?{spatial:resolveSpatial(n.spatial,args,n,duration)}:node&&result.room&&result.speakers&&!n.panExplicit?{spatial:{mode:'xyz' as const,values:[node.x,node.y,node.z].map(value=>({start:value,end:value,duration:0}))}}:{}),envelope: n.envelope,...(wet?{vocoderMix:n.wet?.followGate?{...wet,duration}:wet}:{}),delay, filter,...(n.filterType&&n.filterType!=='lowpass'?{filterType:n.filterType}:{}),...(n.filterQ?{filterQ:n.filterQ}:{}),...(n.vowels?{vowels:n.vowels}:{}), chop:chop?.start,...(chop?.duration?{chopRamp:chop}:{}), ...(distortSetting?{distort:distortSetting}:{}), ...(n.distortCurve!==undefined?{distortCurve:n.distortCurve}:{}), reverb:Math.max(reverb.start,reverb.end,...(reverb.points?.map(p=>p.value)??[])),...(reverb.duration?{reverbRamp:reverb}:{}),...(n.roomSize!==undefined?{roomSize:n.roomSize}:{}), modulation, modulatorWave:n.modulatorWave,...(subModulators?{subModulators}:{}),...(fmModulators?{fmModulators}:{}),...(n.durationPeriods?{durationPeriods:n.durationPeriods}:{}),...(n.rangePaths?(compilingCloudBody?{rangePaths:n.rangePaths}:fail(n,"A moving random range needs time to move in: write it inside a cloud, e.g. M40(s?[300:3000>100]'o20eG)'4.")):{}),...(n.cloud?{cloud:resolveCloud(n.cloud,args,n,duration)}:{}),...(n.resonator?{resonator:resolveResonator(n.resonator,n,args)}:{}),...(wavesetResolved?{waveset:{...wavesetResolved.spec,gateExplicit:!!n.gateExplicit}}:{}),...(n.paramMods?{paramMods:n.paramMods.map(m=>{const center=m.target==='volume'?volume:m.target==='pan'?(m.link.depth?pan:{start:1,end:1,duration:0}):m.target==='filter'?filter:m.target==='pulseWidth'?pulseWidth:m.target==='pitch'?{start:1,end:1,duration:0}:m.target==='delay'?delay:reverb;if(m.target==='delay'&&!delay)fail(n,'Delay modulation needs a delay time, e.g. d0.01:s0.2i0.005.');if(m.target==='reverb'&&!(reverb.start>0))fail(n,'Reverb modulation needs a reverb above 0, e.g. r3:s0.2i2.');return {target:m.target,link:resolveModLink(m.link,args,n,duration,center,true)};})}:{}),...(n.conv?{conv:n.conv}:{}), ...(pm?{pm}:{}), ...(n.phaseModulation?{phaseModulation:true}:{}),...(n.tableDomain?{tableDomain:n.tableDomain}:{}),...(n.tableModulator?{tableModulator:n.tableModulator}:{}),...(n.tableCarrier?{tableCarrier:n.tableCarrier}:{}), index, traces: control ? [control, range] : [range], node,...(n.panRandom?{panRandom:n.panRandom}:{}) };
         e.soundRange={from:n.from,to:n.to};e.exprRange=call?{from:call.from,to:call.to}:{from:n.from,to:n.to};
         if(node){
           const routeA=map??'pov',traj=node.trajectory,weightB=mapB?Math.max(0,Math.min(1,axisWeight??0)):0;
@@ -4712,7 +5020,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(e.filter)e.filter=fit(e.filter,n.filter);if(e.delay)e.delay=fit(e.delay,n.delay);if(e.modulation)e.modulation=fit(e.modulation,n.modulation);if(dynamic(n.chop)){const r=fit(chop!,n.chop);e.chop=r.start;e.chopRamp=r.duration?r:undefined;}else if(e.chopRamp)e.chopRamp=fit(e.chopRamp,n.chop);if(dynamic(n.reverb)){const r=fit(reverb,n.reverb);e.reverb=Math.max(r.start,r.end,...(r.points?.map(p=>p.value)??[]));e.reverbRamp=r.duration?r:undefined;}else if(e.reverbRamp)e.reverbRamp=fit(e.reverbRamp,n.reverb);if(skewValue)e.skew=mapRamp(fit(skewValue,n.skew),value=>Math.max(.01,1+value));
         if(dynamic(n.wet)&&wet)e.vocoderMix=fit(wet,n.wet);if(dynamic(n.distort)&&distortSetting)e.distort=fit(distortSetting,n.distort);
         const checkControl=(s:Setting|undefined,r:Ramp|undefined,lo:number,hi:number,label:string)=>{if(dynamic(s)&&r&&[r.start,r.end,...(r.points?.map(p=>p.value)??[])].some(v=>!Number.isFinite(v)||v<lo||v>hi))fail(n,label+' control is outside '+lo+'–'+hi+'; use clip.');};
-        checkControl(n.freq,e.freq,n.wave==='n'||n.wave==='i'?1:20,n.wave==='n'?3:n.wave==='i'?8:20000,'Frequency');
+        checkControl(n.freq,e.freq,n.wave==='n'||n.wave==='i'?1:20,n.wave==='n'?4:n.wave==='i'?8:20000,'Frequency');
         checkControl(n.pulseWidth,e.pulseWidth,0,1,'Pulse width');
         checkControl(n.volume,e.volume,0,9,'Intensity');checkControl(n.pan,e.pan,-1,1,'Pan');checkControl(n.index,e.index,0,20,'FM index');
         checkControl(n.filter,e.filter,0,20000,'Filter');checkControl(n.delay,e.delay,MIN_DELAY_SECONDS,MAX_DELAY_SECONDS,'Delay');checkControl(n.modulation,e.modulation,.1,12000,'Modulator');
@@ -4721,7 +5029,9 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
         if(n.panRandom)e.pan=panForCycle(pan,n.panRandom,result.seed,e.id,cycle,duration);
         if (time + (n.durationRange?.[1]??duration) > MAX_TIME_SECONDS) fail(n, 'Cycle exceeds the 86400-second budget.');
         // A resonator rings past its exciter: the next section waits for the ring; repeats do not.
-        eventControls.set(e.id,activeControl);result.events.push(e); finish = Math.max(finish, time + duration);if(e.resonator)ringEnd=Math.max(ringEnd,time+duration+Math.max(...e.resonator.modes.map(m=>m.ring)));
+        if(n.wave==='n'&&!n.chord&&freq.start===4)e.noiseChaos=n.noiseChaos??1.5;
+        if(n.chopPartner){if(chopPartnerDepth)fail(n,'A chopper partner is one sound, not another chopper.');e.chopRole='host';if(n.chopPartner.talea)e.chopTalea=n.chopPartner.talea;}
+        eventControls.set(e.id,activeControl);result.events.push(e);if(n.chopPartner)spawnChopPartner(e,n.chopPartner,depth); finish = Math.max(finish, time + duration);if(e.resonator)ringEnd=Math.max(ringEnd,time+duration+Math.max(...e.resonator.modes.map(m=>m.ring)));
       };
       if(n.wave==='i'&&growthMode)fail(n,'Keep input channels beside growth voices, in a separate expression.');
       if (growthMode) {
@@ -4901,7 +5211,7 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     }
     if(result.period!==undefined){
       if(result.hydra?.some(c=>c.dur!==undefined))fail({from:0,to:source.length},'Timed Hydra scenes need a finite score clock; use finite repeats inside sections rather than a recurring root period.');
-      if(ast.filter(n=>!['view','hydra','visual','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
+      if(ast.filter(n=>!['view','hydra','quilt','visual','world','director','config','control','definition','speakers','speakerPreset','room','title','agent'].includes(n.kind)).length!==1)fail({from:0,to:source.length},'A timed root loop must contain all musical actions.');
       if(result.feedback.length||result.outputBuses.length)fail({from:0,to:source.length},'Timed recurrence of feedback circuits is not supported yet.');
       if(result.events.some(e=>e.envelope!=='off'))fail({from:0,to:source.length},'Timed overlapping recurrence currently requires e0; shape the voice with v instead.');
       if(result.events.some(e=>e.t>=result.period!))fail({from:0,to:source.length},'Recurring note onsets must be before the loop period.');
@@ -4910,11 +5220,26 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     if (!result.events.length && !allowSilence && !result.world && !result.visual?.length && !result.hydra?.some(c=>c.dur!==undefined) && !result.midiInstruments?.length) throw new SyntaxIssue(0, Math.min(1, source.length), 'Write a sound, e.g. s220\'1.');
     if(result.hydra?.some(c=>hydraReads(c.program,'v'))&&!result.visual?.length)throw new SyntaxIssue(0,Math.min(1,source.length),'src(v) needs native v[] material in the same score.');
     for(let i=0;i<(result.hydra?.length??0);i++){const cue=result.hydra![i],next=result.hydra![i+1];if(cue.transition&&next&&next.t<cue.t+cue.transition-1e-9)throw new SyntaxIssue(next.from,next.to,'Finish the scene crossfade before entering another Hydra cue.');}
+    // Resolve against the final excitations, including apomictic alignment, inheritance and call suffixes.
+    const growthHosts=new Set(result.events);
+    for(const view of growthViews)for(const host of view.hosts){
+      if(!growthHosts.has(host))continue;
+      const morph={...(eventControls.get(host.id)?.morph??{}),x:host.node!.x,y:host.node!.y,z:host.node!.z};
+      const fields=(()=>{try{return growthVisuals(view.events,view.duration,host,(control,duration,origin)=>{
+        try{const ramp=visualControlRamp(control,duration,origin,view.library,morph);controlPointBudget-=ramp.points?.length??1;if(controlPointBudget<0)fail(control,'Control automation exceeds the 262144-point compilation budget.');return ramp;}
+        catch(error){return fail(control,error instanceof Error?error.message:String(error));}
+      },()=>growthViewId--);}catch(error){if(error instanceof VisualError)return fail(error,error.message);throw error;}})();
+      controlPointBudget-=fields[0]?.compositions?.[0].amount.points?.length??0;
+      if(controlPointBudget<0)fail(view.range,'Control automation exceeds the 262144-point compilation budget.');
+      (result.visual??=[]).push(...fields);
+    }
+    if(result.world&&!result.world.dome&&(result.world.environment||result.world.props.some(p=>p.texture)))fail(worlds[0],'Generated texture/environment resources currently need an authored dome[] camera.');
+    if(result.world?.dome){try{validateDomeWorld(result.world,!!result.visual?.length,!!result.hydra?.length);}catch(error){fail(worlds[0],error instanceof Error?error.message:String(error));}}
     const visualBounds=(result.visual??[]).flatMap(e=>[{t:e.t,d:1},{t:e.t+e.dur,d:-1}]).sort((a,b)=>a.t-b.t||a.d-b.d);let visualCount=0;for(const b of visualBounds){visualCount+=b.d;if(visualCount>16)throw new SyntaxIssue(0,Math.min(1,source.length),'At most 16 simultaneous visual fields.');}
     const boundaries=result.events.flatMap(e=>[{t:e.t,delta:1},{t:e.t+(e.durationRange?.[1]??e.dur),delta:-1}]).sort((a,b)=>a.t-b.t||a.delta-b.delta);
     let polyphony=0;for(const boundary of boundaries){polyphony+=boundary.delta;if(polyphony>128)throw new SyntaxIssue(0,Math.min(1,source.length),'Score exceeds 128 simultaneous voices.');}
     if(result.events.some(e=>e.durationRange)||futures.length)result.randomTimeSource=source;
-    result.duration = Math.max(scoreEnd,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));if(result.midiInstruments?.length)result.duration=Math.max(result.duration,1);
+    result.duration = Math.max(scoreEnd,result.world?domeWorldDuration(result.world):0,...result.events.map(e => e.t + e.dur),...result.feedback.map(c=>c.t+c.dur),...result.outputBuses.map(b=>b.t+b.dur));if(result.midiInstruments?.length)result.duration=Math.max(result.duration,1);
     if(directors.length){
       if(!result.events.length)result.duration=Math.max(result.duration,8);
       const d=directors[0];pushMutation({from:0,to:source.length,algorithm:'&',agent:true,target:'world',directive:d.prompt,locus:{from:d.from,to:d.to},interval:2});
@@ -4922,6 +5247,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
     // credits[] run after the film: after the music and the camera, plus their pause; the score lasts through them.
     if(result.world?.credits){const camEnd=result.world.camera?.shots.reduce((sum,shot)=>sum+shot.seconds,0)??0,credits=result.world.credits;credits.start=Math.max(result.duration,camEnd)+credits.pause;result.duration=credits.start+credits.duration;}
     result.sections?.sort((a,b)=>a.t-b.t||a.from-b.from);result.tempos?.sort((a,b)=>a.t-b.t||a.from-b.from);
+    const tableEvent=result.events.find(event=>event.tableDomain&&!event.tableModulator);
+    if(tableEvent)result.diagnostics.push({from:tableEvent.from,to:tableEvent.to,message:`TABLE domain [T …] is parsed but cannot run yet: ${tableEvent.tableError??'this expression needs a later step.'}`});
     return result;
   } catch (e) {
     if (!(e instanceof SyntaxIssue)) throw e;

@@ -1,3 +1,4 @@
+import {createTimedComb} from './timed-comb';
 import {nativeFilterQ} from './filter-q';
 import {rampPeak} from '../core/curves';
 import {createSpatialPanner} from './spatial';
@@ -6,6 +7,7 @@ import {chopClock} from './chop-clock';
 import {createEcho} from './delay';
 import {createResonator} from './resonator';
 import {createSpectral} from './spectral';
+import {getCachedSampleBuffer} from './sample-loader';
 import type {BusEffect,OutputBus,Ramp} from '../core/types';
 /** Connects an effect's `:` modulation (live MIDI, oscillators, noise…) to one of its AudioParams. */
 export type BusModulate=(effect:BusEffect,param:AudioParam,scale:number,nodes:AudioNode[])=>void;
@@ -13,13 +15,17 @@ const CENTS_PER_F=1200*Math.log2(18000/40)/9;
 import {automateMapped,automate,updateAutomation} from './automation';
 import {chopCurve,chopPeriod,reverbMix,filterFreq,VOWEL_FORMANTS} from './effects';
 /** Every effect consumes the previous stage, preserving source order. */
-function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,modulate?:BusModulate){
+function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,modulate?:BusModulate,channels=2){
  const input=ctx.createGain(),volume=ctx.createGain(),nodes:AudioNode[]=[input,volume];let tail:AudioNode=input;
  const clocks:ReturnType<typeof chopClock>[]=[];
  const updates:((value:Ramp,now:number,age:number)=>void)[]=[];const stops:AudioBufferSourceNode[]=[];
  for(const effect of bus.effects){
   const ramp=effect.ramp??{start:effect.value,end:effect.value,duration:0};
-  if(effect.kind==='reverb'){
+  if(effect.kind==='conv'&&effect.conv){
+   const buffer=getCachedSampleBuffer(ctx,effect.conv);
+   if(buffer){const conv=ctx.createConvolver();conv.buffer=buffer;tail.connect(conv);tail=conv;nodes.push(conv);}
+   updates.push(()=>{});
+  }else if(effect.kind==='reverb'){
    const dry=ctx.createGain(),wet=ctx.createGain(),sum=ctx.createGain(),reverb=ctx.createConvolver();nodes.push(dry,wet,sum,reverb);
    tail.connect(dry).connect(sum);tail.connect(reverb).connect(wet).connect(sum);
    const update=(value:Ramp,now:number,age=0)=>{const peak=rampPeak(value);if(peak){const next=impulse(peak,effect.roomSize);if(reverb.buffer!==next)reverb.buffer=next;}automateMapped(dry.gain,value,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,value,v=>reverbMix(v).wet,now,age);};
@@ -49,7 +55,7 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
    const spectral=createSpectral(ctx,effect.spectral,((bus.id+1)*2654435761)>>>0,at,bus.dur+bus.tail);
    if(spectral){nodes.push(spectral.node);tail.connect(spectral.input);tail=spectral.output;updates.push(()=>{});}
   }else if(effect.kind==='delay'){
-   const echo=createEcho(ctx,ramp,at);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
+   const echo=effect.combDecay===undefined?createEcho(ctx,ramp,at):createTimedComb(ctx,ramp,effect.combDecay,at,at+bus.dur+bus.tail,!!effect.mod,channels);nodes.push(...echo.nodes);tail.connect(echo.input);tail=echo.output;updates.push((value,now,age)=>echo.update(value,now,age));
    if(effect.mod&&modulate)modulate(effect,echo.delayTime,1,nodes);
   }else{
    const chopper=ctx.createGain(),gate=ctx.createBufferSource(),curve=chopCurve(),buffer=ctx.createBuffer(1,curve.length,ctx.sampleRate);
@@ -81,7 +87,7 @@ export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,des
    const split=ctx.createChannelSplitter(n),merge=ctx.createChannelMerger(n);nodes.push(split,merge);tail.connect(split);
    for(let ch=0;ch<n;ch++){
     const mono=ctx.createGain();mono.channelCount=1;mono.channelCountMode='explicit';nodes.push(mono);mono.connect(merge,0,ch);
-    const part=ordinaryBus(ctx,{...bus,effects:[effect],volume:{start:9,end:9,duration:0}},at,mono,impulse,modulate);split.connect(part.input,ch);parts.push(part);
+    const part=ordinaryBus(ctx,{...bus,effects:[effect],volume:{start:9,end:9,duration:0}},at,mono,impulse,modulate,1);split.connect(part.input,ch);parts.push(part);
    }tail=merge;
   }
  }

@@ -273,8 +273,8 @@ test('development protocol executes lyric, slot, form, and hydra visual fine-tun
   }
 });
 
-test('dynamic section &<modifiers>[<prompt>] and score !&exp/int/prompt persist in patch and cap expressions', () => {
-  const src = ";seccion1\ns100\n;seccion2\n?400'? &3[add drums and pads to previous event]";
+test('dynamic section &<weight>:<count>[<prompt>] and score !&exp/int/prompt persist in patch and cap expressions', () => {
+  const src = ";seccion1\ns100\n;seccion2\n?400'? &0:3[add drums and pads to previous event]";
   const score = compile(src, 3181);
   assert.deepEqual(score.diagnostics, []);
   assert.equal(score.mutations?.length, 1);
@@ -308,7 +308,7 @@ test('dynamic section &<modifiers>[<prompt>] and score !&exp/int/prompt persist 
   );
   assert.equal(tooMany.ok, false);
 
-  // Accepts 3 expressions, preserves &3[...] in the patch, keeps s100 & ?400'? intact, and marks section full
+  // Accepts 3 expressions, preserves &0:3[...] in the patch, keeps s100 & ?400'? intact, and marks section full
   const threeOk = applyAndEvaluateDevelopment(
     src,
     region,
@@ -321,7 +321,7 @@ test('dynamic section &<modifiers>[<prompt>] and score !&exp/int/prompt persist 
   );
   assert.equal(threeOk.ok, true);
   if (threeOk.ok) {
-    assert.ok(threeOk.source.includes('&3[add drums and pads to previous event]'));
+    assert.ok(threeOk.source.includes('&0:3[add drums and pads to previous event]'));
     const nextScore = compile(threeOk.source, 3181);
     assert.deepEqual(nextScore.diagnostics, []);
     const capAfter = accretionCapacity(threeOk.source, nextScore.mutations![0], 3181, 12);
@@ -330,8 +330,8 @@ test('dynamic section &<modifiers>[<prompt>] and score !&exp/int/prompt persist 
     assert.equal(capAfter.full, true);
   }
 
-  // Interval + count modifier &2'5[...] and score-level !&exp= !&int= !&prompt=
-  const cfgSrc = "!&dpsk !&exp=4 !&int=6 !&prompt=[metallic sparse]\n;a\ns220'2 &2'5[sub pulse]";
+  // Interval + count modifier &0:2'5[...] and score-level !&exp= !&int= !&prompt=
+  const cfgSrc = "!&dpsk !&exp=4 !&int=6 !&prompt=[metallic sparse]\n;a\ns220'2 &0:2'5[sub pulse]";
   const cfgScore = compile(cfgSrc, 3181);
   assert.deepEqual(cfgScore.diagnostics, []);
   assert.equal(cfgScore.agentConfig?.expressions, 4);
@@ -358,4 +358,92 @@ test('all new library/autocode 09..14 examples compile cleanly with agentic loci
     assert.ok((score.mutations?.length ?? 0) > 0, `No agentic mutations in ${file}`);
     assert.equal(score.agentConfig?.provider, 'deepseek');
   }
+});
+
+test('&k is a change weight without an inline prompt; &k:n and &0:n keep counts', () => {
+  const weighted = compile('s200&3', 3181);
+  assert.deepEqual(weighted.diagnostics, []);
+  assert.equal(weighted.mutations?.[0].weightLevel, 3);
+  assert.ok(Math.abs((weighted.mutations?.[0].weight ?? 0) - 1 / 3) < 1e-9);
+  assert.equal(weighted.mutations?.[0].maxExpressions, undefined);
+
+  const both = compile('&3:2[dark]\ns200', 3181);
+  assert.equal(both.mutations?.[0].weightLevel, 3);
+  assert.equal(both.mutations?.[0].maxExpressions, 2);
+  assert.equal(both.mutations?.[0].directive, 'dark');
+
+  const counted = compile('&0:3\ns200', 3181);
+  assert.equal(counted.mutations?.[0].maxExpressions, 3);
+  assert.equal(counted.mutations?.[0].weightLevel, undefined);
+
+  const legacy = compile('&12\ns200', 3181);
+  assert.equal(legacy.mutations?.[0].maxExpressions, 12);
+  assert.equal(legacy.mutations?.[0].weightLevel, undefined);
+
+  const unweighted = compile('&0\ns200', 3181);
+  assert.equal(unweighted.mutations?.[0].weightLevel, undefined);
+});
+
+test('weighted agent directives &k:n[…] highlight and protect their bracket text', () => {
+  const src = "s100&0:3[add drums and pads to previous event]";
+  const ranges = lyricRanges(src);
+  assert.equal(ranges.length, 1);
+  assert.equal(ranges[0].kind, 'directive');
+  assert.equal(ranges[0].text, 'add drums and pads to previous event');
+  const spans = syntaxSpans(src);
+  assert.ok(spans.some(s => s.cls === 'syno-agent' && src.slice(s.from, s.to) === '&'));
+  assert.ok(spans.some(s => s.cls === 'syno-directive' && src.slice(s.from, s.to).includes('add drums')));
+  assert.equal(compactDomainNumbers(src), src);
+
+  const weighted = compile("s100&3:2[sparse high]", 3181);
+  assert.deepEqual(weighted.diagnostics, []);
+  assert.equal(weighted.mutations?.[0].weightLevel, 3);
+  assert.equal(weighted.mutations?.[0].maxExpressions, 2);
+  assert.equal(weighted.mutations?.[0].directive, 'sparse high');
+});
+
+test('score-level !&dir !&accu !&dev select the agent behavior', () => {
+  assert.equal(compile('!&dir\ns200', 3181).agentConfig?.mode, 'directed');
+  assert.equal(compile('!&accu\ns200', 3181).agentConfig?.mode, 'accumulate');
+  assert.equal(compile('!&dev\ns200', 3181).agentConfig?.mode, 'development');
+  // The last declaration wins, and the provider flags still compose with it.
+  assert.equal(compile('!&dev !&accu\ns200', 3181).agentConfig?.mode, 'accumulate');
+  const both = compile('!&dir !&dpsk\ns200', 3181);
+  assert.equal(both.agentConfig?.mode, 'directed');
+  assert.equal(both.agentConfig?.provider, 'deepseek');
+  const spans = syntaxSpans('!&dev\n!&accu\ns200');
+  assert.ok(spans.some(s => s.cls === 'syno-message' && s.from === 0));
+  assert.ok(spans.some(s => s.cls === 'syno-message' && s.from === 6));
+});
+
+test('a per-line !&mode scopes only that line', () => {
+  const score = compile('!&dev s100&2\n!&accu s100&5\ns200&2', 3181);
+  assert.deepEqual(score.diagnostics, []);
+  assert.equal(score.agentConfig?.mode, undefined);
+  const [dev, acc, plain] = score.mutations ?? [];
+  assert.equal(dev.mode, 'development');
+  assert.equal(dev.weightLevel, 2);
+  assert.equal(acc.mode, 'accumulate');
+  assert.equal(acc.weightLevel, 5);
+  assert.equal(plain.mode, undefined);
+
+  const global = compile('!&dev\ns100&2', 3181);
+  assert.equal(global.agentConfig?.mode, 'development');
+  assert.equal(global.mutations?.[0].mode, undefined);
+});
+
+test('a weighted suffix after the implicit 440 is a free sound scope', () => {
+  const free = compile('10s&5', 3181);
+  assert.deepEqual(free.diagnostics, []);
+  assert.equal(free.events[0].freq.start, 440);
+  assert.equal(free.mutations?.[0].target, 'free');
+  assert.equal(free.mutations?.[0].weightLevel, 5);
+
+  // A bracket or a bare & stays the frequency slot; an explicit frequency is free.
+  assert.equal(compile('s&[dark]', 3181).mutations?.[0].target, 'freq');
+  assert.equal(compile('s440&[dark]', 3181).mutations?.[0].target, 'free');
+
+  const mode = compile('!&accu 10s&5', 3181).mutations?.[0];
+  assert.equal(mode?.target, 'free');
+  assert.equal(mode?.mode, 'accumulate');
 });

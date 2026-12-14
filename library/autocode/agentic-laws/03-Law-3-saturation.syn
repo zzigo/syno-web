@@ -1,0 +1,15 @@
+# Law 3 · saturation and reset
+# The same premise accumulates: faster, higher, denser; then a low new premise.
+# The reset is not a return; it is a new order after the saturation.
+!t[Law 3 · saturation and reset]
+!b100
+!&dev
+(s220v1e0'0.5)4
+;
+(s330v1e0'0.25)4
+;
+(s440v1e0'0.125)8
+;
+(s110v1e0'1)4
+# &3 asks to prolong the accumulation and make the reset unmistakable.
+&3[accumulate to saturation, then reset on a new low premise]

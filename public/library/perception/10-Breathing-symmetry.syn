@@ -1,0 +1,18 @@
+!t[Perception · breathing symmetry]
+spk5.1
+# 1. One named function controls six points' intensity on the global score clock.
+# 2. Numeric > paths still own radial motion and rotation over twenty seconds.
+# 3. Change the .1 Hz function rate, leaving the written > paths untouched.
+# Six partials breathe with the function. One revolution in twenty seconds is a vibrato at .05 Hz.
+breath=[=.5+.5*sin(tau*.1*$t)]
+s220v[=1+2*breath]'20e0
+s330v[=1+2*breath]'20e0
+s440v[=1+2*breath]'20e0
+s550v[=1+2*breath]'20e0
+s660v[=1+2*breath]'20e0
+s770v[=1+2*breath]'20e0
+s110o:s.05i8v1'20e0
+v[
+ R0>360(S6(p.025x.3>.7>.3v[=2+5*breath]'20))
+ p.012v2'20
+]

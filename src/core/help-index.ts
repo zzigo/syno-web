@@ -1,3 +1,4 @@
+import {CONTROL_FUNCTION_NAMES} from './control-functions';
 // SPDX-License-Identifier: 0BSD
 import {VISUAL_COMMAND_INFO} from '../visuals/native-reference';
 import type {HelpSection} from './help-content';
@@ -19,7 +20,7 @@ export type CommandOrder='asc'|'desc'|'topic';
 
 /** Brief descriptions come from the language catalogue, cursor Help and existing references. */
 export function commandSummary(entry:HelpCommand):string{
-  const name=(entry.aliasOf??entry.command).replace(/\(\)$/,''),info=entry.domain==='Formula'?SIGNAL_FUNCTION_INFO[name]:undefined;
+  const name=(entry.aliasOf??entry.command).replace(/\(\)$/,''),info=entry.domain==='Formula'||entry.domain==='Visual'&&CONTROL_FUNCTION_NAMES.includes(name)?SIGNAL_FUNCTION_INFO[name]:undefined;
   let summary=info?.summary??(entry.domain==='Visual'?VISUAL_COMMAND_INFO[entry.command]:undefined);
   if(!summary&&entry.domain==='Formula')summary=({'+':'Adds two values.','-':'Subtracts or negates values.','*':'Multiplies two values.','/':'Divides one value by another.','^':'Raises a value to a power.'} as Record<string,string>)[entry.command];
   if(!summary&&entry.domain==='Hydra'&&entry.command.endsWith('()')){
@@ -27,7 +28,7 @@ export function commandSummary(entry:HelpCommand):string{
   }
   if(!summary&&entry.references.every(ref=>ref.direct===false))summary='Dedicated explanation pending; see the family reference.';
   if(!summary&&(entry.domain==='Audio'||entry.domain==='Messages')){
-    summary=({'w':'Pulse width on q; wet/dry blend on sampled or vocoded voices.','j':'Modal resonance; inside z, frequency jump per pulse.','y':'Vocal-tract synthesis; inside z, leaky phase memory.','x':'Saturation, or stereo cross-feedback inside feedback circuits.','M':'Creates a cloud of regularly or randomly timed grains.','W':'Cuts audio into wavesets and transforms their genome.'} as Record<string,string>)[entry.command];
+    summary=({'dc':'Undamped comb return: delay in seconds and signed T60, without a dry path.','o':'Sets frequency; o: adds audio-rate exponential pitch modulation in semitones.','w':'Pulse width on q; wet/dry blend on sampled or vocoded voices.','j':'Modal resonance; inside z, frequency jump per pulse.','y':'Vocal-tract synthesis; inside z, leaky phase memory.','x':'Saturation, or stereo cross-feedback inside feedback circuits.','M':'Creates a cloud of regularly or randomly timed grains.','W':'Cuts audio into wavesets and transforms their genome.'} as Record<string,string>)[entry.command];
     const command=contextCommandAt(entry.command,0);
     if(!summary&&command&&!['Message','Named expression','Sound'].includes(command.name))summary=command.name;
   }
@@ -65,12 +66,12 @@ export function buildCommandIndex(sections:readonly HelpSection[]):HelpCommand[]
       for(const start of source.matchAll(/\[=/g)){let end=start.index!+2,depth=1;for(;end<source.length&&depth;end++){if(source[end]==='[')depth++;if(source[end]===']')depth--;}formulas.push({from:start.index!,to:end});}
       const inside=(at:number,ranges:{from:number;to:number}[])=>ranges.some(r=>at>=r.from&&at<r.to);
       const topicDomain=section.domain??(/Native|native|domemaster|Dome/.test(section.title)?'Visual':/Hydra/.test(section.title)?'Hydra':decode(section.html).includes('x[')?'WORLD':'Audio');
-      const domainAt=(at:number)=>inside(at,formulas)?'Formula':inside(at,visual)?'Visual':inside(at,world)?'WORLD':inside(at,hydra)?'Hydra':fragment[1]==='code'?topicDomain:'Audio';
+      const domainAt=(at:number)=>inside(at,visual)?'Visual':inside(at,formulas)?'Formula':inside(at,world)?'WORLD':inside(at,hydra)?'Hydra':fragment[1]==='code'?topicDomain:'Audio';
       for(const span of syntaxSpans(source)){
         const token=source.slice(span.from,span.to),role=span.cls.replace('syno-',''),domain=domainAt(span.from);
         if(['comment','number','frequency','intensity','pitch','note','midi','repo','directive'].includes(role)&&!(role==='intensity'&&token==='v'))continue;
-        if(role==='builtin'){add(token+'()','Formula','Function',section,source);continue;}
-        if(role==='math-operator'){add(token==='|'?'|…|':token,'Formula','Operator',section,source);continue;}
+        if(role==='builtin'){add(token+'()',domain==='Visual'?'Visual':'Formula','Function',section,source);continue;}
+        if(role==='math-operator'){add(token==='|'?'|…|':token,domain==='Visual'?'Visual':'Formula','Operator',section,source);continue;}
         if(role==='message'){const message=token.match(/^![a-z]+/i)?.[0];if(message)add(message,'Messages','Message',section,source);continue;}
         if(['atom','modifier','process','intensity','timeshift','arp','clef','agent','audio-send','phase-modulation'].includes(role)&&token.length<=12){
           const key=role==='timeshift'?token.replace(/[\d.]+.*$/,''):token;
@@ -89,7 +90,9 @@ export function buildCommandIndex(sections:readonly HelpSection[]):HelpCommand[]
       }
       if(fragment[1]==='code'){
         const text=source.trim();
-        if(functions.has(text)&&section.chapterTitle==='Signals & arithmetic')add(text+'()','Formula','Function',section,source);
+        if(topicDomain==='Visual'&&/^\[=/.test(text))add('[=…]','Visual','Control',section,source);
+        else if(topicDomain==='Visual'&&/^\[[a-z_][A-Za-z_0-9]*\]$/.test(text))add('[name]','Visual','Control',section,source);
+        else if(functions.has(text)&&section.chapterTitle==='Signals & arithmetic')add(text+'()','Formula','Function',section,source);
         else if(/^(?:f[hb]|jc|n[123]|[staq]_?|[GASHRKLMWNUD]|'[nbo]|'arp|'bass|[<>^:;~?&_=])$/.test(text))add(text,topicDomain,'Operator',section,source);
         else if(['WORLD','Hydra','Visual'].includes(topicDomain)&&/^[a-z][A-Za-z_0-9]{1,24}$/.test(text)&&!definitions.has(text))add(text,topicDomain,'Keyword',section,source);
       }
@@ -110,6 +113,8 @@ export function buildCommandIndex(sections:readonly HelpSection[]):HelpCommand[]
   for(const command of LANGUAGE_CATALOG.messages)facts(command,'Messages','Message',()=>true);
   for(const symbol of LANGUAGE_CATALOG.scoreSymbols)facts(pair[symbol]??symbol,'Audio','Operator',section=>section.chapter<10);
   for(const keyword of LANGUAGE_CATALOG.worldKeywords){if(!entries.has('WORLD:'+keyword+'[]')&&!entries.has('WORLD:'+keyword+'()'))facts(keyword,'WORLD','Keyword',section=>decode(section.html).includes('x[')&&!/Native|native/.test(section.title));}
+  for(const name of ['$x','$y','$z','$gen','$born','$energy','$kin'])facts(name,'Visual','Source',section=>section.title==='Growth visuals · shared node excitations');
+  for(const name of CONTROL_FUNCTION_NAMES)facts(name+'()','Visual','Function',section=>section.title==='Visual functions · [=] · clocks and paths');
   for(const name of SIGNAL_FUNCTION_NAMES)facts(name+'()','Formula','Function',section=>section.chapterTitle==='Signals & arithmetic');
   for(const name of Object.keys(HYDRA_FUNCTIONS))facts(name+'()','Hydra','Function',section=>/Hydra/.test(section.title));
   for(const name of Object.keys(HYDRA_SIGNALS))facts('$'+name,'Hydra','Source',section=>/Hydra/.test(section.title));

@@ -26,7 +26,7 @@ const initialSource=initialFile?.source??savedSource();
 export const session = $state({
   /** Running preparations: voices, samples, stretches, renders. Drives the wheel by Play. */
   busy:0,
-  editorFiles:initialFiles as EditorFile[],activeDocumentId:initialFile?.id??'editor',fileName:initialFile?.name??'score.syn',playbackDocumentId:'editor',playbackFileName:'score.syn',playbackScore:undefined as CompiledScore|undefined,selectedSection:-1,pendingSection:undefined as string|undefined,
+  editorFiles:initialFiles as EditorFile[],activeDocumentId:initialFile?.id??'editor',fileName:initialFile?.name??'score.syn',playbackDocumentId:'editor',playbackFileName:'score.syn',playbackScore:undefined as CompiledScore|undefined,localPlayFrom:0,localPlayScore:undefined as CompiledScore|undefined,selectedSection:-1,pendingSection:undefined as string|undefined,
   contextCommand:undefined as ContextCommand|undefined,helpFocus:undefined as {section:string;request:number}|undefined,
   followTime:false,performanceMode:false,performanceAnchor:0,performancePulse:-1,
   navigatorOpen:(()=>{try{return localStorage.getItem('syno.lab.navigator')==='true';}catch{return false;}})(),
@@ -39,13 +39,13 @@ export const session = $state({
   aiActivity:{working:false,phase:'idle',algorithm:'',elapsed:0,promptTokens:0,completionTokens:0,estimated:true} as import('./integrations/model-activity').ModelActivity,
   /** True while a visible WORLD pod shows the l_ cinema subtitles itself. */
   worldCaptions:false,
-  draggingPod:undefined as import('./core/types').PodId|undefined,mutationVisual:undefined as {id:number;from:number;to:number;revealed:number;removed:string;agent:boolean;settled:boolean}|undefined,agentResponses:[] as {model:string;kind:string;raw:string;reason:string;seconds:number}[],mutationMode:'accumulate' as 'directed'|'accumulate'|'development',complexityProfile:{...DEFAULT_COMPLEXITY_PROFILE},genealogy:[] as GenealogyEntry[],mutationLayerLimit:12,mutationPaused:false,mutationEvery:4,mutationGeneration:0,mutationStatus:'Waiting for a mutable region',mutationHistory:[] as {before:string;after:string;description:string}[],wrapMode:0,audioHealth:{state:'idle',voices:0,tails:0,reverbs:0,late:0,dropped:0,peak:0,reduction:0,invalid:0,error:''},pendingHotEdit:false,captureCrop:undefined as import('./capture/composition').CropTransform|undefined,hotEditSeconds:(()=>{try{const saved=localStorage.getItem('syno.lab.hotEditSeconds');return saved===null?1:Math.max(0,Math.min(10,Number(saved)||0));}catch{return 1;}})(),subtitles:false,subtitle:'',captureGuide:false,captureModal:false,captureFormat:'portrait' as import('./capture/composition').CaptureFormat,captureCode:false,recording:false,
+  draggingPod:undefined as import('./core/types').PodId|undefined,mutationVisual:undefined as {id:number;from:number;to:number;revealed:number;removed:string;agent:boolean;settled:boolean}|undefined,agentResponses:[] as {model:string;kind:string;raw:string;reason:string;seconds:number}[],mutationMode:'accumulate' as 'directed'|'accumulate'|'development',formPlan:undefined as import('./core/form-plan').FormPlan|undefined,complexityProfile:{...DEFAULT_COMPLEXITY_PROFILE},genealogy:[] as GenealogyEntry[],mutationLayerLimit:12,mutationPaused:false,mutationEvery:4,mutationGeneration:0,mutationStatus:'Waiting for a mutable region',mutationHistory:[] as {before:string;after:string;description:string}[],wrapMode:1,audioHealth:{state:'idle',voices:0,tails:0,reverbs:0,late:0,dropped:0,peak:0,reduction:0,invalid:0,error:''},pendingHotEdit:false,captureCrop:undefined as import('./capture/composition').CropTransform|undefined,hotEditSeconds:(()=>{try{const saved=localStorage.getItem('syno.lab.hotEditSeconds');return saved===null?1:Math.max(0,Math.min(10,Number(saved)||0));}catch{return 1;}})(),subtitles:false,subtitle:'',captureGuide:false,captureModal:false,captureFormat:'portrait' as import('./capture/composition').CaptureFormat,captureCode:false,recording:false,
   envelopeOwner:'editor' as 'editor'|'agent',envelopeCursor:0,envelopeAgentSource:'',
   spatialOverlay:false,
   visualization: compile(initialSource).visualization,
   playbackOwner:'editor' as 'editor'|'agent'|'help',
   source: initialSource, seed: initialFile?.seed??3181, playing: false, time: 0, totalTime: 0, level: 0,
-  dirty: false, hash: '', message: 'Ready to play', activeIds: [] as number[], visualEvents:[] as NoteEvent[],
+  dirty: false, hash: '', message: 'Ready to play', consoleOpen: false, activeIds: [] as number[], visualEvents:[] as NoteEvent[],
   score: compile(initialSource), applied: undefined as CompiledScore | undefined,
   title: initialFile?.title??'Untitled score', loop: initialFile?.loop??true, master: .6, codeRevision: 0, focusMode: false, infoHidden:false, zenPhase:0
 });
@@ -75,14 +75,33 @@ export function chooseVisualization(mode:VisualMode){
 export function replaceSource(source: string, title='Untitled score',name?:string) {
   session.mutationVisual=undefined;session.mutationLastRejection='';session.title=title;session.fileName=name??(title==='Untitled score'?'score.syn':title.endsWith('.syn')?title:title+'.syn');session.selectedSection=-1;updateSource(source);session.codeRevision++;
 }
-export function stop() { cancelEditorTimer(); if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:stop-agents'));session.mutationVisual=undefined;session.pendingHotEdit=false;session.pendingSection=undefined;engine.stop();session.playing=false;session.time=0;session.totalTime=0;session.level=0;session.activeIds=[];session.visualEvents=[];session.message='Stopped'; }
+export function stop() { cancelEditorTimer(); if(typeof window!=='undefined')window.dispatchEvent(new Event('syno:stop-agents'));session.mutationVisual=undefined;session.pendingHotEdit=false;session.pendingSection=undefined;engine.stop();session.playing=false;session.time=0;session.totalTime=0;session.localPlayFrom=0;session.localPlayScore=undefined;session.level=0;session.activeIds=[];session.visualEvents=[];session.message='Stopped'; }
 export async function play(source?: string, offset=0, scope:'line'|'selection'='selection', owner:'editor'|'agent'|'help'='editor') {
   cancelEditorTimer();
   const full=compile(source ?? session.source,session.seed);let result=full;
   if(!source&&session.selectedSection>=0&&!full.diagnostics.length){try{result=sectionScore(full,session.selectedSection);}catch(error){session.message=String(error);return false;}}
   if(result.diagnostics.length) {session.message=result.diagnostics[0].message;return false;}
-  if(result.world&&!hasHydraDirector(result)&&!result.visual?.length&&!result.events.length&&!result.world.props.some(p=>p.kind==='sims')){session.message='WORLD preview · no sounding events. Navigate in the WORLD pod.';return false;}
-  if(offset) result.events=result.events.map(e=>({...e,from:e.from+offset,to:e.to+offset,traces:e.traces.map(r=>({from:r.from+offset,to:r.to+offset}))}));
+  if(result.world&&!result.world.dome&&!hasHydraDirector(result)&&!result.visual?.length&&!result.events.length&&!result.world.props.some(p=>p.kind==='sims')){session.message='WORLD preview · no sounding events. Navigate in the WORLD pod.';return false;}
+  let localStart=0;
+  if(source){
+    const times=result.events.map(event=>event.t);
+    localStart=times.length?Math.min(...times):0;
+    if(localStart>0){
+      result={...result,
+        events:result.events.map(event=>({...event,t:Math.max(0,event.t-localStart)})),
+        ...(result.visual?{visual:result.visual.map(event=>({...event,t:Math.max(0,event.t-localStart)}))}:{}),
+        ...(result.hydra?{hydra:result.hydra.map(cue=>({...cue,t:Math.max(0,cue.t-localStart)}))}:{}),
+        duration:Math.max(.001,result.duration-localStart)};
+    }
+    // Local line/selection auditions jump to the written onset instead of
+    // waiting through its leading silence. Navigator adds playbackRange.from.
+    result.playbackRange={index:-1,from:localStart,to:localStart+result.duration};session.localPlayFrom=localStart;
+  } else {session.localPlayFrom=0;session.localPlayScore=undefined;}
+  if(offset) result.events=result.events.map(e=>({...e,from:e.from+offset,to:e.to+offset,
+    ...(e.soundRange?{soundRange:{from:e.soundRange.from+offset,to:e.soundRange.to+offset}}:{}),
+    ...(e.exprRange?{exprRange:{from:e.exprRange.from+offset,to:e.exprRange.to+offset}}:{}),
+    traces:e.traces.map(r=>({from:r.from+offset,to:r.to+offset}))}));
+  if(source) session.localPlayScore=result;
   try {
     engine.loop=session.loop; const started=await engine.start(result);if(!started)return false;session.applied=result;session.playbackScore=full;session.playbackFileName=session.fileName;session.playbackDocumentId=session.activeDocumentId;session.pendingSection=undefined;session.pendingHotEdit=false;session.playing=true;session.visualization=result.visualization;session.playbackOwner=owner;
     session.dirty=false;session.message=source?(scope==='line'?'Playing line':'Playing selection'):'Playing';return true;
@@ -152,6 +171,7 @@ export async function commitMutation(candidate:string,description:string){
  if(session.mutationVisual?.id===id){session.mutationVisual.settled=true;await new Promise(resolve=>setTimeout(resolve,900));if(session.mutationVisual?.id===id)session.mutationVisual=undefined;}
  return true;
 }
+export function setFormPlan(plan:import('./core/form-plan').FormPlan|undefined){session.formPlan=plan;}
 export function undoMutation(){const edit=session.mutationHistory.at(-1);if(!edit)return;session.mutationPaused=true;if(session.source!==edit.after){session.mutationStatus='Source changed since mutation; undo in the editor to preserve intervening edits.';return;}session.mutationHistory=session.mutationHistory.slice(0,-1);replaceSource(edit.before,session.title);session.mutationStatus='Mutation reverted · paused';void applyHotEdit();}
 
 export function chooseAgentModel(id:string){if(!session.aiModels.some(m=>m.id===id))return;session.aiSelectedModel=id;session.defaultModel=id;try{localStorage.setItem(DEFAULT_MODEL_KEY,id);}catch{};}
@@ -182,7 +202,7 @@ export function navigateSection(direction:number,target?:number){
  const full=session.playing?(session.playbackScore??session.score):session.score,sections=scoreSections(full);if(!sections.length){session.message='Name sections with ;intro ;chorus or ;<section name>';return;}
  const current=session.playing?(engine.queuedScore?.playbackRange?.index??sectionAtTime(full,session.time+(engine.currentScore?.playbackRange?.from??0))):session.selectedSection>=0?session.selectedSection:sectionAtCursor(full,session.envelopeCursor);
  const index=target??Math.max(0,Math.min(sections.length-1,current+direction));
- if(index>=sections.length)return;session.selectedSection=index;
+ if(index>=sections.length)return;session.selectedSection=index;session.localPlayFrom=0;session.localPlayScore=undefined;
  if(session.playing){try{const score=sectionScore(full,index);if(!score.events.length){session.message='This section has no sounding events.';return;}if(engine.queueUpdate(score)){session.pendingSection=index<0?'whole piece':sections[index].name;session.message=`Section queued · ${session.pendingSection} · ${engine.loop?'next loop':'next Play (Loop off)'}`;}}catch(error){session.message=String(error);}}
  else {const section=sections[index];session.envelopeCursor=section?.from??0;window.dispatchEvent(new CustomEvent('syno:section-cursor',{detail:{from:section?.from??0}}));session.message=index<0?'Whole piece selected':`Section · ${section.name}`;}
 }

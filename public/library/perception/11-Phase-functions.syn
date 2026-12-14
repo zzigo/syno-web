@@ -1,0 +1,17 @@
+!t[Perception · phase functions]
+spk5.1
+# 1. $e is elapsed time inside the field. Phase stays in radians.
+# 2. Each section changes which generator reads the temporal function.
+# 3. Compare carrier motion, modulator motion and opposite phase trajectories.
+phase=[=tau*.15*$e]
+;<Carrier>
+# The pitch sweeps with the same .15 Hz phase law, restarted in each section.
+s220o:[=12*sin(tau*.15*$u*6)],1v2'6e0
+v[s12p[phase]:s3i3v4'6]
+;<Modulator>
+s330o:[=12*sin(tau*.15*$u*6)],1v2'6e0
+v[s12:s3p[phase]i3v4'6]
+;<Relative>
+s220o:[=12*sin(tau*.15*$u*6)],1v2'6e0
+s440o:[=-12*sin(tau*.15*$u*6)],1v1.4'6e0
+v[s12p[phase]:s3p[=-phase]i3v4'6]

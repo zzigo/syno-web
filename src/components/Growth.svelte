@@ -1,5 +1,6 @@
 <script lang="ts">
   import SignalPlot from './SignalPlot.svelte';
+  import TableScope from './TableScope.svelte';
   import type {SignalPlotData} from '../audio/signal-plot';
   import {drawSignalPlot} from '../visuals/signal-plot';
   import {signalPlotView} from '../visuals/signal-plot-view.svelte';
@@ -29,6 +30,18 @@
   const hydraLive=$derived(session.visualization==='hydra'&&!!hydraCues()?.length);
   const displayedScore=$derived(session.playing&&session.applied?session.applied:session.score);
   const axes=$derived(cubeAxes(displayedScore.events));
+  const tableEvents=$derived(displayedScore.events.filter(event=>event.tableModulator||event.tableCarrier));
+  const tableLocal=(event:NoteEvent)=>{
+    const span=Math.max(.001,event.dur),local=((session.time-event.t)%span+span)%span;
+    return local>=0&&local<span?local:undefined;
+  };
+  const tableEvent=$derived(tableEvents.find(event=>session.activeIds.includes(event.id))??tableEvents.find(event=>session.playing&&tableLocal(event)!==undefined)??tableEvents[0]);
+  const activeTableEvent=$derived.by(()=>{
+    if(!tableEvent||!session.playing)return undefined;
+    if(session.activeIds.includes(tableEvent.id))return tableEvent;
+    const local=tableLocal(tableEvent);
+    return local!==undefined?tableEvent:undefined;
+  });
   const physicalDisplay=$derived(session.visualization==='spatial'||session.visualization==='cube'&&!!(displayedScore.room||displayedScore.speakers));
   const soundTrajectories=$derived(displayedScore.events.length>0&&displayedScore.events.every(event=>!event.node&&event.sequence?.mode!=='spatial'));
   onMount(() => {
@@ -95,6 +108,64 @@
       }
       if(flower){ctx.setLineDash([3,8]);line(project(0,-1,0),project(0,1,0),'#6b897450');ctx.setLineDash([]);}
       else if(!branches)for(let y=-.5;y<1;y+=.5){line(project(-1,y,1),project(1,y,1),'#1b2b26');line(project(-1,y,-1),project(-1,y,1),'#1b2b26');}
+      // TABLE ribbon: the local table domain drawn as a minimal harmonic plane in
+      // the cube, without borders, labels or values. The pod adds the detailed inset.
+      const tableEvents=score.events.filter(event=>event.tableModulator||event.tableCarrier);
+      const tableLocal=(event:NoteEvent)=>{
+        const span=Math.max(.001,event.dur),local=((time-event.t)%span+span)%span;
+        return local>=0&&local<span?local:undefined;
+      };
+      const tableEvent=tableEvents.find(event=>activeSourceIds.includes(event.id))??tableEvents.find(event=>playing&&tableLocal(event)!==undefined);
+      if(tableEvent&&!branches&&session.visualization==='cube'&&playing){
+        const spec=tableEvent.tableModulator??tableEvent.tableCarrier!;
+        const gate=Math.max(.001,tableEvent.dur);
+        const local=playing?((time-tableEvent.t)%gate+gate)%gate:gate*.5;
+        const progress=Math.max(0,Math.min(1,local/gate));
+        const isRange=(v:any)=>typeof v==='object'&&v!==null&&'start' in v;
+        const isSignal=(v:any)=>typeof v==='object'&&v!==null&&'lfos' in v;
+        const wave=(kind:string,phase:number)=>kind==='t'?Math.asin(Math.sin(phase))*2/Math.PI:kind==='a'?((phase/(Math.PI*2))%1)*2-1:kind==='q'?Math.sin(phase)>=0?1:-1:Math.sin(phase);
+        const value=(v:any,seconds:number)=>{
+          if(typeof v==='number')return v;
+          if(isRange(v))return (v.direction==='<'?v.end:v.start)+((v.direction==='<'?v.start:v.end)-(v.direction==='<'?v.end:v.start))*progress;
+          return v.base+(v.lfos??[]).reduce((sum:number,lfo:any)=>sum+lfo.amplitude*wave(lfo.wave,Math.PI*2*lfo.frequency*seconds),0);
+        };
+        const harmonics=spec.harmonics.map((h:any)=>{
+          const start=typeof h==='number'?h:h.direction==='<'?h.end:h.start;
+          const end=typeof h==='number'?h:h.direction==='<'?h.start:h.end;
+          return {start,end,now:start+(end-start)*progress};
+        });
+        const peak=Math.max(.001,...harmonics.flatMap((h:any)=>[Math.abs(h.start),Math.abs(h.end)]));
+        // Anchor at the sounding generator point; the table is not a side panel.
+        const activePoint=playing?points.find(point=>point.id===String(tableEvent.id)):undefined;
+        const ax=activePoint?.x??0,ay=activePoint?.y??0,az=activePoint?.z??0;
+        const floorY=-.98;
+        const fh=Math.max(.001,Math.abs(value(spec.frequency,local)));
+        const shift=spec.shifter?Math.abs(value(spec.shifter,local)):0;
+        const tableScale=Math.abs(value(spec.scale,local));
+        const scaleGain=Math.min(1,tableScale/300);
+        const fan=Math.log2(Math.max(20,fh)/110)*.55+Math.min(.4,shift/200);
+        const xs=(i:number)=>harmonics.length===1?0:(i/(harmonics.length-1)-.5)*1.1;
+        const px=(i:number)=>ax+Math.cos(fan)*xs(i),pz=(i:number)=>az+Math.sin(fan)*xs(i);
+        const floor=project(ax-.72,floorY,az-.34),ceiling=project(ax+.72,floorY,az+.34);
+        line(project(ax-.72,floorY,az),project(ax+.72,floorY,az),background?'#9ad7ff12':'#9ad7ff22',.6);
+        line(project(ax,floorY,az-.34),project(ax,floorY,az+.34),background?'#9ad7ff12':'#9ad7ff22',.6);
+        line(floor,ceiling,background?'#9ad7ff08':'#9ad7ff12',.5);
+        const height=(amplitude:number)=>Math.abs(amplitude)/peak*.6*(.15+.85*scaleGain);
+        const starts:number[][]=[],ends:number[][]=[],nows:number[][]=[],shadows:number[][]=[];
+        harmonics.forEach((h:any,i:number)=>{
+          const x=px(i),z=pz(i),base=project(x,ay,z),start=project(x,ay+height(h.start),z),end=project(x,ay+height(h.end),z),current=project(x,ay+height(h.now),z);
+          const shadow=project(x,floorY,z);
+          line(base,start,background?'#c9a7ff22':'#c9a7ff44',.7);
+          line(base,end,background?'#9ad7ff22':'#9ad7ff44',.7);
+          line(base,current,background?'#9ad7ff88':'#9ad7ffcc',background?.9:1.2);
+          line(current,shadow,background?'#9ad7ff18':'#9ad7ff33',.6);
+          starts.push(start);ends.push(end);nows.push(current);shadows.push(shadow);
+        });
+        for(let i=1;i<nows.length;i++){line(starts[i-1],starts[i],background?'#c9a7ff18':'#c9a7ff33',.6);line(ends[i-1],ends[i],background?'#9ad7ff18':'#9ad7ff33',.6);line(nows[i-1],nows[i],background?'#9ad7ff99':'#9ad7ff',.9);line(shadows[i-1],shadows[i],background?'#9ad7ff12':'#9ad7ff22',.6);}
+        const ring=project(ax+Math.cos(fan)*Math.min(.55,fh/700)*.55,floorY,az+Math.sin(fan)*Math.min(.55,fh/700)*.55-Math.min(.35,shift/160)*.25);
+        for(let i=0;i<24;i++){const a=i/24*Math.PI*2,b=(i+1)/24*Math.PI*2;line(project(ax+Math.cos(a)*.18,floorY,az+Math.sin(a)*.18),project(ax+Math.cos(b)*.18,floorY,az+Math.sin(b)*.18),background?'#f0c67422':'#f0c67455',.5);}
+        line(project(ax-.55,floorY,az),ring,background?'#f0c67433':'#f0c67477',.6);
+      }
       // Biological structures retain their generated positions; plain voices follow audio time.
       const runtimeEvents=new Map(visualEvents.map(e=>[e.originId,e]));
       let moving=trajectories?points.map(point=>{const played=runtimeEvents.get(point.event.id);if(played&&(point.event.freqRange||point.event.freqEndRange||point.event.panRandom||point.event.durationRange))point={...point,event:{...point.event,freq:played.freq,pan:played.pan,dur:played.dur}};return {...point,...soundPositionAt(point.event,playing?(score.period?totalTime:time):0)};}):points.map(point=>{
@@ -133,7 +204,27 @@
       const sorted=flower?[...moving].sort((a,b)=>(a.x-b.x)*Math.sin(angle)+(a.z-b.z)*Math.cos(angle)):moving;
       for(const point of sorted){
         const {event,x,y,z}=point,runtime=score.period!==undefined?event:runtimeEvents.get(event.id),gate=runtime?.gateLevel??1,active=playing&&(score.period!==undefined||activeIds.has(event.id))&&gate>.02,xy=project(x,y,z);
+        const age=Math.max(0,(score.period?totalTime:time)-event.t);
+        const transitional=event.volume.start!==event.volume.end||(event.volume.points?.length??0)>0;
+        // A moving volume is also the object's opacity: v1..v9 -> 10%..100%.
+        const transitionAlpha=transitional?.1+.9*Math.max(0,Math.min(9,rampValueAt(event.volume,Math.min(age,event.dur))))/9:undefined;
         const parent=point.parent?lookup.get(point.parent):undefined;
+        if(event.cloud){
+          // A cloud is one event but many grains: show a deterministic halo whose
+          // count and radius follow the current density ramp. No extra audio nodes.
+          const density=rampValueAt(event.cloud.density,Math.min(age,event.dur));
+          const count=Math.min(28,Math.max(4,Math.round(5+Math.sqrt(Math.max(.1,density))*.55)));
+          const spread=5+Math.min(22,Math.sqrt(Math.max(.1,density))*1.1);
+          const paint=transitionAlpha??(playing?(active?.95:.3):.6);
+          ctx.strokeStyle=`hsla(${(event.id*47)%360},72%,76%,${paint*.34})`;ctx.lineWidth=1;
+          ctx.beginPath();ctx.arc(xy[0],xy[1],spread+2,0,Math.PI*2);ctx.stroke();
+          for(let grain=0;grain<count;grain++){
+            const h=(n:number)=>{const x=Math.sin((event.id+1)*97.13+n*131.71)*43758.5453;return x-Math.floor(x);};
+            const a=h(grain*.73+1)*Math.PI*2+time*.12*(grain%3-1),rr=spread*(.25+.75*h(grain*1.91+2));
+            ctx.fillStyle=`hsla(${(event.id*47+grain*23)%360},72%,76%,${paint*(.18+.32*h(grain*2.7+3))})`;
+            ctx.beginPath();ctx.arc(xy[0]+Math.cos(a)*rr,xy[1]+Math.sin(a)*rr,Math.max(.6,1.2+2.2*h(grain*1.37+4)),0,Math.PI*2);ctx.fill();
+          }
+        }
         if(!flower&&!branches&&parent&&!event.node?.capsule)line(project(parent.x,parent.y,parent.z),xy,active?'#b7f5a0':playing?'#56724b70':'#65835190',active?1.6:.8);
         if(!flower&&!branches&&event.node?.trajectory&&event.node.trajectory.length>=2){
           const tr=event.node.trajectory;for(let k=1;k<tr.length;k++)line(project(tr[k-1].x,tr[k-1].y,tr[k-1].z),project(tr[k].x,tr[k].y,tr[k].z),active?'#9edbd888':'#7aa89930',active?1.2:.6);
@@ -141,7 +232,7 @@
         if(flower){
           const tint=Math.max(0,Math.min(1,(y+1)/2));
           const depth=x*Math.sin(angle)+z*Math.cos(angle);
-          const alpha=playing?(active?1:event.t>time ? .25 : .68):.86;
+          const baseAlpha=playing?(active?1:event.t>time ? .25 : .68):.86,alpha=transitionAlpha??baseAlpha;
           ctx.fillStyle=`rgba(${Math.round(82+58*tint)},${Math.round(154+65*tint)},${Math.round(105+125*tint)},${alpha})`;
           const radius=playing&&!active?2:2.6+(event.volume.start+event.volume.end)/18*2.2+(depth+1)*.65;
           if(active){ctx.shadowColor='#91e8eb';ctx.shadowBlur=12;}
@@ -151,7 +242,7 @@
           const hue=trajectories?(event.id*137.508+90)%360:85+y*25;
           const perspective=camera.projection==='perspective'?5/Math.max(1,5+y*Math.sin(pitch)+(x*Math.sin(angle)+z*Math.cos(angle))*Math.cos(pitch)):1;const radius=(points.length>256?(active?5:2.8):active?9:6.5)*perspective*(event.node?.capsule?.scale??1);
           const wave=event.waveOptions&&playing?runtimeWaves.get(event.id)??event.wave:event.wave,morph=event.generatorMix===undefined?undefined:generatorMorph(event.generatorMix),fmAmount=morph?.fmMix??(event.modulation?1:0);
-          const seed=(score.seed+event.id*997)>>>0,glyphTime=playing?totalTime:0,alpha=playing&&!active?.4:.95*gate;
+          const seed=(score.seed+event.id*997)>>>0,glyphTime=playing?totalTime:0,baseAlpha=playing&&!active?.4:.95*gate,alpha=transitionAlpha??baseAlpha;
           const carrier=(r:number,opacity:number)=>{if(morph){morph.carrier.forEach((weight,i)=>{if(weight>1e-6)drawWaveGlyph(ctx,TONAL_WAVES[i],seed,glyphTime,[x,y,z],r,scale*perspective,angle,pitch,project,hue,active,opacity*weight);});}else drawWaveGlyph(ctx,wave,seed,glyphTime,[x,y,z],r,scale*perspective,angle,pitch,project,hue,active,opacity);};
           if(!active){ctx.fillStyle=`hsla(${hue},42%,60%,${playing?.4:.75})`;ctx.beginPath();ctx.arc(xy[0],xy[1],2,0,Math.PI*2);ctx.fill();}
           else if(fmAmount>0){
@@ -179,7 +270,8 @@
 <div bind:this={pod} class:background class="growth-pod" data-hydra={hydraLive?'on':undefined} data-axis-x={physicalDisplay?'X · RIGHT':axes.labels[0]} data-axis-y={physicalDisplay?'Y · UP':axes.labels[1]} data-axis-z={physicalDisplay?'Z · DEPTH':axes.labels[2]} data-visualization={session.visualization}>
   <canvas class="fold-canvas" bind:this={canvas} use:orbitDrag tabindex={background?-1:0} aria-label={session.visualization==='plot'?'Signal plot: separate measured waveform rows over time. '+(displayedScore.signalPlot?.traces.map(t=>t.label).join(', ')??''):physicalDisplay?'Spatial speaker positions and source trajectories. X right, Y up, Z depth. Camera movement does not change audio.':session.visualization==='stocky'?'Stocky score. Frequency bands in Hz above; intensity envelopes in dB below. Playhead follows transport.':session.visualization==='vocalTract'?'Vocal tract: the 44 tube sections from glottis to lips, shaped by the vowels of the y[] voice at the playhead.':session.visualization==='lsystem'?'L-system branches. Timed trunk, forks and veins; noise and complex sound bodies. Drag to orbit.':soundTrajectories?'Sound trajectories. X pan, Y frequency, Z intensity. One moving point per voice. Drag to orbit.':session.visualization==='phyllotaxis'?'Phyllotaxis points. One point per note; golden-angle event layout. Drag to orbit.':`FOLD growth cube. ${axes.labels.join('; ')}. Drag to orbit; three-finger touch or trackpad drag. Arrow keys rotate the view.`}></canvas>
   {#if !background&&session.visualization==='plot'}<div class="fold-plot-controls"><SignalPlot/></div>{/if}
-  {#if !background&&session.visualization!=='stocky'&&session.visualization!=='plot'}<div class="growth-caption"><span>{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
+  {#if !background&&activeTableEvent}<TableScope event={activeTableEvent}/>{/if}
+  {#if !background&&session.visualization!=='stocky'&&session.visualization!=='plot'}<div class="growth-caption"><span>{activeTableEvent?'TABLE · ':''}{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
 </div>
 
 <style>.fold-plot-controls{position:absolute;bottom:8px;right:12px}</style>

@@ -1,0 +1,11 @@
+# Mutations · mode 3 · seventh Chebyshev
+# P(s) = T7(s); at full mutation the sine becomes the seventh harmonic.
+# The table carrier moves from a pure fundamental to a seventh-heavy body.
+!t[Risset · Mutations · mode 3 · seventh harmonic]
+!b60
+#low
+T[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](110)'12v0>9>0p-0.35
+#high
+T[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](330)'12v0>9>0p0.35
+#shimmer
+T[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](660)'12v0>9>0p0

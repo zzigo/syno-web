@@ -101,3 +101,20 @@ Proposed examples:
 - A rest does not stop the global transport or act as an instruction to cancel agents or other independent processes.
 
 Before implementation, settle the legal suffix order relative to finite counts, `*` and output processors, and how rest decisions appear in compiled data and visuals. The nested examples above make the intended per-execution grouping explicit without claiming those suffixes already parse.
+
+
+## Measured repetitions
+
+A group can be repeated by measured duration instead of an integer count:
+
+```
+(cell)n4 n8 n16
+```
+
+Each value is the duration of one repetition; the group's material is
+time-scaled to fit that duration, so the same cell accelerates from a quarter
+to an eighth to a sixteenth. `b1`/`b2`/`b3` may be used where `n1`–`n3` would be
+ambiguous with the noise atoms. The feature is a group postfix, not a global
+clock; it composes with sections and onset prefixes. Instrumentation that
+depends on wall-clock audio time (long feedback tails, sample playback) may not
+scale perfectly, so prefer it for pitched cells and short gestures.

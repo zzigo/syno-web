@@ -1,0 +1,13 @@
+# Major scale → panegyric monster
+# The seed is only a rising C-major scale, stated twice (8 s). Development must
+# keep the ascent as a motto and turn it into a panegyric: low brass, high
+# answer, feedback, talea, tutti mass. The host rejects a branch that only adds time.
+!t[Major scale → panegyric monster]
+!b96
+!&dev
+;scale
+(0s261.6'0.5 0.5s293.7'0.5 1s329.6'0.5 1.5s349.2'0.5
+ 2s392'0.5 2.5s440'0.5 3s493.9'0.5 3.5s523.3'0.5)2
+0s130.8'8v0.15
+;monster
+;&[turn the major scale into a panegyric monster: keep its ascent as a motto, then add low brass FM, a high answer, feedback roar, a talea and a tutti mass; change the form and at least two non-formal dimensions]

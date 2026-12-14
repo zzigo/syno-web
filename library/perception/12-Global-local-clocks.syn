@@ -1,0 +1,24 @@
+!t[Perception · global and local clocks]
+spk5.1
+# 1. Inner bar uses global $t; outer bar uses owner elapsed $e.
+# 2. Both turn at 60 degrees per second.
+# 3. In section Two the global bar continues its written phase; elapsed time restarts.
+# 4. $u always spans 0–1 across its owning event or complete process.
+# Both bars turn at 60 degrees per second, so both voices vibrate at one sixth of a hertz.
+# The second voice restarts with the local clock; the first keeps the same rate.
+;<One>
+s220o:s.1667i12v2'8e0
+s330o:s.1667i12v2'8e0
+v[
+ R[=60*$t](b.04,.15x.4v5'8)
+ R[=60*$e](b.04,.15x.65v5'8)
+ p.012v2'8
+]
+;<Two>
+s220o:s.1667i12v2'8e0
+s330o:s.1667i12v2'8e0
+v[
+ R[=60*$t](b.04,.15x.4v5'8)
+ R[=60*$e](b.04,.15x.65v5'8)
+ p.012v2'8
+]

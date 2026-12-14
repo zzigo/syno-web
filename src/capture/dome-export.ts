@@ -2,10 +2,10 @@
 import {compile} from '../core/parser';
 import {AudioEngine} from '../audio/engine';
 import {encodeWav,protectPeak} from '../audio/render-file';
-import {domeOptions,validateDomeScore,exactAudio} from './dome';
+import {coveredDuration,domeOptions,validateDomeScore,exactAudio} from './dome';
 import {NativeVisualMaster} from '../visuals/native-master';
 export interface DomeFiles {video:boolean;surround:boolean;images:boolean;stereo:boolean;score:boolean}
-export interface DomeExportRequest {source:string;seed:number;name:string;size:number;fps:number;master:number;files:DomeFiles}
+export interface DomeExportRequest {source:string;seed:number;name:string;size:number;fps:number;master:number;files:DomeFiles;start?:number;end?:number}
 export interface ExportDestination {
  write(path:string,blob:Blob):Promise<void>;
  videoStream?(path:string):Promise<FileSystemWritableFileStream>;
@@ -41,10 +41,12 @@ export async function exportDome(request:DomeExportRequest,destination:ExportDes
  const check=()=>{if(signal.aborted)throw new DOMException('Export cancelled.','AbortError');};check();
  if(!Object.values(files).some(Boolean))throw Error('Select at least one output.');
  if(score.diagnostics.length)throw Error(score.diagnostics[0].message);
+ const from=Math.max(0,Math.min(score.duration,request.start??0)),to=Math.max(from,Math.min(score.duration,request.end??score.duration));let duration=to-from;
+ if(!(duration>0))throw Error('Choose an export interval with end after start.');
  const media=files.video||files.surround||files.stereo||files.images;
- const options=domeOptions({size,fps,master,duration:score.duration});if(media)validateDomeScore(score,options);
+ const options=domeOptions({size,fps,master,duration});if(media)validateDomeScore(score,domeOptions({size,fps,master,duration:score.duration}));
  const sourceHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))),b=>b.toString(16).padStart(2,'0')).join('');
- const manifest:Record<string,unknown>={version:1,sourceHash,status:'rendering',name,seed,duration:score.duration,size,fps,master,files,projection:'180-degree equidistant azimuthal fisheye',front:'bottom',visualSimulationFps:60,audio:{sampleRate:48000,bitDepth:24,channelOrder:['L','R','C','LFE','Ls','Rs'],stereo:'Lo/Ro: centre and surrounds -3 dB; LFE omitted; fixed gain 1/(1+sqrt(2))'},frameCount:Math.round(score.duration*fps)};
+ const manifest:Record<string,unknown>={version:1,sourceHash,status:'rendering',name,seed,duration,range:{from,to},size,fps,master,files,projection:'180-degree equidistant azimuthal fisheye',front:'bottom',visualSimulationFps:60,audio:{sampleRate:48000,bitDepth:24,channelOrder:['L','R','C','LFE','Ls','Rs'],stereo:'Lo/Ro: centre and surrounds -3 dB; LFE omitted; fixed gain 1/(1+sqrt(2))'},frameCount:Math.round(duration*fps)};
  const json=()=>new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'});
  let renderer:NativeVisualMaster|undefined,host:HTMLDivElement|undefined,output:import('mediabunny').Output|undefined,encoderOutput:import('mediabunny').Output|undefined,stream:FileSystemWritableFileStream|undefined;
  try{
@@ -61,14 +63,19 @@ export async function exportDome(request:DomeExportRequest,destination:ExportDes
   let stereo:Float32Array<ArrayBuffer>[]|undefined;
   if(files.video||files.surround||files.stereo){
    progress('Rendering audio…');const result=await new AudioEngine().render(score,true,master,progress);check();
-   const channels=exactAudio(Array.from({length:6},(_,i)=>result.buffer.getChannelData(i)),Math.round(score.duration*48000));manifest.peakProtection=protectPeak(channels);
+   const full=Array.from({length:6},(_,i)=>result.buffer.getChannelData(i));
+   // An interval deliberately cuts the tail at To; a full-score export still requires the tail to fit.
+   const rendered=to<score.duration-1e-9?full:exactAudio(full,Math.round(score.duration*48000));
+   const mediaEnd=to>=score.duration-1/48000?coveredDuration(rendered[0].length,to,fps):to;
+   duration=mediaEnd-from;manifest.duration=duration;manifest.frameCount=Math.round(duration*fps);manifest.tailSeconds=Math.max(0,mediaEnd-to);
+   const startSample=Math.round(from*48000),endSample=Math.round(mediaEnd*48000),channels=rendered.map(channel=>{const out=new Float32Array(endSample-startSample);out.set(channel.subarray(startSample,Math.min(endSample,channel.length)));return out;});manifest.peakProtection=protectPeak(channels);
    if(files.video||files.stereo){stereo=stereoReduction(channels);protectPeak(stereo);}
    if(files.surround){progress('Writing 5.1 WAV…');await destination.write(`${name}-5.1.wav`,encodeWav(channels,48000,score.speakerLayout!.channelMask));check();}
    if(files.stereo){progress('Writing stereo WAV…');await destination.write(`${name}-ST.wav`,encodeWav(stereo!,48000,3));check();}
   }
   if(files.video||files.images){
    host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;pointer-events:none';document.body.append(host);
-   renderer=new NativeVisualMaster(size,host);await renderer.prepare(score);check();
+   renderer=new NativeVisualMaster(size,host,'gpu');await renderer.prepare(score);check();
    let video:import('mediabunny').CanvasSource|undefined,audio:import('mediabunny').AudioBufferSource|undefined,target:import('mediabunny').BufferTarget|undefined,encodedAudio:import('mediabunny').EncodedAudioPacketSource|undefined;
    let audioWrites=Promise.resolve();
    if(codec){
@@ -80,14 +87,14 @@ export async function exportDome(request:DomeExportRequest,destination:ExportDes
     // Encode through a null sink and forward priming-corrected packets to the real muxer.
     // Clip the final packet's presentation duration to omit codec padding from the movie.
     encodedAudio=new codec.EncodedAudioPacketSource('aac');
-    audio=new codec.AudioBufferSource({codec:'aac',bitrate:320_000,onEncodedPacket(packet,meta){if(packet.timestamp>=score.duration)return;const clipped=packet.clone({duration:Math.min(packet.duration,score.duration-packet.timestamp)});audioWrites=audioWrites.then(()=>encodedAudio!.add(clipped,meta));}});
+    audio=new codec.AudioBufferSource({codec:'aac',bitrate:320_000,onEncodedPacket(packet,meta){if(packet.timestamp>=duration)return;const clipped=packet.clone({duration:Math.min(packet.duration,duration-packet.timestamp)});audioWrites=audioWrites.then(()=>encodedAudio!.add(clipped,meta));}});
     encoderOutput=new codec.Output({format:new codec.AdtsOutputFormat(),target:new codec.NullTarget()});encoderOutput.addAudioTrack(audio);
     output.addVideoTrack(video,{frameRate:fps});output.addAudioTrack(encodedAudio);await output.start();await encoderOutput.start();
    }
-   const count=Math.round(score.duration*fps),chunkFrames=48000;
+   const count=Math.round(duration*fps),chunkFrames=48000;
    // Interleave audio and video: bounded mux queues, exact timestamps starting at zero.
    for(let frame=0;frame<count;frame++){
-    check();renderer.renderFrame(score,frame,fps);
+    check();renderer.renderFrame(score,frame,fps,from);
     if(video)await video.add(frame/fps,1/fps);
     if(audio&&stereo&&(frame%fps===0)){
      const start=Math.round(frame/fps*48000),length=Math.min(chunkFrames,stereo[0].length-start);

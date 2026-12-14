@@ -1,9 +1,13 @@
 !t[Perception · differential ensemble]
 spk5.1
 # 1. Four points share one clock, with rates 1:2:3:4.
-# 2. Each rate is revolutions per 8 seconds, not audio frequency.
+# 2. Each rate is revolutions per 8 seconds. The vibrato uses that same rate; the pitch tells the points apart.
 # 3. Watch the split at 4 seconds and the common return at 8 seconds.
 # 4. Keep radii and levels fixed while editing one R endpoint.
+s220o:s.125i12v2'16e0
+s330o:s.25i12v2'16e0
+s440o:s.375i12v2'16e0
+s550o:s.5i12v2'16e0
 v[
  R-90>630(p.025x.26v6'16)
  R-90>1350(p.025x.40v6'16)

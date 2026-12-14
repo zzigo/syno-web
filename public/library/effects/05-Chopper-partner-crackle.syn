@@ -1,0 +1,18 @@
+# CHOPPER PARTNER AND CRACKLE
+# s220h1 still closes to silence.
+# toneh1[air] plays air in the closed half, on the existing h clock.
+# toneh[air'0.25'0.75] uses those seconds as the clock; h stays the fade.
+# n4 is crackle. n4,1.32 sets the chaos (1–2). The map runs for the whole gate.
+
+!t[Chopper partner and crackle]
+!b60
+
+tone=s220v4
+air=n2v2
+
+;half
+toneh1[air]'4
+;talea
+toneh[air'0.25'0.75]'4
+;crackle
+n4,1.32v3'4

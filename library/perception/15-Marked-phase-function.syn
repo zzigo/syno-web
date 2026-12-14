@@ -1,0 +1,8 @@
+!t[Perception · marked phase function]
+spk5.1
+# 1. s! sends this actual field generator to audio at its written frequencies.
+# 2. Carrier phase, PM depth and intensity reuse the resolved visual control curves.
+# 3. This differs from lesson 14, which shares a control across independent generators.
+# 4. Geometry and masks remain visual transformations, without implicit audio processing.
+breath=[=.5+.5*sin(tau*.2*$e)]
+v[s!110p[=sin(tau*.2*$e)]:s27.5i[=1+3*breath]v[=1+2*breath]'12]

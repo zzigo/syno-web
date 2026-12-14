@@ -1,0 +1,8 @@
+# CONVOLUTION 04 · cloud → convolution.
+# A microsound cloud smears into the impulse response; a dry bass holds the floor.
+@v = /samples
+!t[Convolution · cloud to IR]
+!b60
+spk5.1
+{ M?24(s?[220:440]'o20p?)'16 }c[@v glass]v0@0>9@12
+{ s[55 82.5 110]'16v2e0f4 }v9@0>0@12

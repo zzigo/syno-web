@@ -1,0 +1,16 @@
+!t[Tunnel · quilt onset]
+!b60
+spk5.1
+# 16 seconds / Loop off. Eight notes, two seconds each.
+# q[] is one UV expression, read as data. u is across the surface.
+# $t is score seconds. $o is the written attack: it rises with each note and falls within a few hundredths of a second.
+# The stripe scrolls one turn across the phrase and widens on each attack.
+s[220 277 330 392 440 494 554 659]'16v3e0
+v[
+ q[band(u-$t*.0625, .02+.06*$o)]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'16]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

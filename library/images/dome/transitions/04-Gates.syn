@@ -1,0 +1,33 @@
+# TRANSITIONS 04 · five gates, one pair of drawings.
+# The dot grid is the product of a horizontal band and a vertical band.
+# The other drawing is a helical stripe, six turns in u and two in v, scrolling.
+# Both are 0–1. Each gate is a function of those two drawings:
+#   or(a,b)    max(a,b)                 the union
+#   and(a,b)   a*b                      lit only where both are lit
+#   diff(a,b)  abs(a-b)                 how much they disagree
+#   xor(a,b)   a+b-2*a*b                both lit cancels
+#   blend(a,b,t) a*(1-t)+b*t           t moves 0→1 inside the last slice
+# $u cuts the 40 s score into five equal slices. Neighbouring gates overlap
+# for under a second at each edge. The sound changes with the slice: an open
+# fifth, a thin filtered tone, an FM disagreement, a slow beat, then a filter
+# that opens as blend's t goes from the grid to the stripe.
+!t[Transitions · gates]
+!b60
+spk5.1
+s220'8v4e0f6
+8s330'8v2e0f2
+16s220:s55i4'8v3e0f5
+24s220:s221i2'8v3e0f4
+32s277'8v3e0f2>8
+v[
+ q[or(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*(1-smoothstep(.19,.21,$u))
+  +and(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.19,.21,$u)*(1-smoothstep(.39,.41,$u))
+  +diff(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.39,.41,$u)*(1-smoothstep(.59,.61,$u))
+  +xor(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.59,.61,$u)*(1-smoothstep(.79,.81,$u))
+  +blend(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06),clip(($u-.8)/.2,0,1))*smoothstep(.79,.81,$u)]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'40]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

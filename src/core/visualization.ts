@@ -1,3 +1,4 @@
+import {domeWorldDuration} from '../packages/world/surface';
 import {hydraSceneRanges} from './hydra-scenes';
 import {parseVisual} from '../visuals/native';
 import {visualRanges} from '../visuals/visual-ranges';
@@ -19,14 +20,36 @@ export function setViewMessage(source: string, mode: VisualMode, messages: Range
   for(let i=ordered.length-1;i>=0;i--){const range=ordered[i];text=text.slice(0,range.from)+(i===0?command:'')+text.slice(range.to);}
   return text;
 }
+/** Source positions are editor metadata, not part of an audible formula's identity. */
+function visualRampIdentity(ramp:unknown):unknown{
+ if(!ramp||typeof ramp!=='object')return ramp;
+ const value=ramp as Record<string,unknown>,control=value.visualControl as Record<string,unknown>|undefined;
+ return control?{...value,visualControl:{expression:control.expression,lo:control.lo,hi:control.hi}}:ramp;
+}
+/** Prune unused control/scalar declarations after view-only material has been removed.
+ * Substring matching is conservative for compact audio references such as vbreath. */
+function pruneVisualControls(source:string):string{
+ const literals=lyricRanges(source),definitions:{name:string;from:number;to:number;text:string}[]=[];
+ for(const match of source.matchAll(/\b([a-z_][A-Za-z_0-9]*)\s*=\s*(?=\[=|[-+]?(?:\d|\.\d))/g)){
+  const from=match.index!;if(literals.some(r=>from>=r.from&&from<r.to))continue;
+  let to=from+match[0].length;
+  if(source[to]==='['){let depth=1;for(to++;to<source.length&&depth;to++){if(source[to]==='[')depth++;else if(source[to]===']')depth--;}if(depth)continue;}
+  else{const number=source.slice(to).match(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);if(!number)continue;to+=number[0].length;if(!/[\s;]|$/.test(source[to]??''))continue;}
+  definitions.push({name:match[1],from,to,text:source.slice(from,to)});
+ }
+ let roots=source;for(const d of [...definitions].reverse())roots=roots.slice(0,d.from)+' '+roots.slice(d.to);
+ const used=new Set<string>();let changed=true;
+ while(changed){changed=false;for(const d of definitions)if(!used.has(d.name)&&(roots.includes(d.name)||definitions.some(parent=>used.has(parent.name)&&parent.text.includes(d.name)))){used.add(d.name);changed=true;}}
+ let result=source;for(const d of [...definitions].reverse())if(!used.has(d.name))result=result.slice(0,d.from)+' '+result.slice(d.to);return result;
+}
 /** Geometry and visual material keep musical identity; world sound bindings remain musical data. */
 export function musicalCanonical(canonical:string){for(const range of hydraSceneRanges(canonical).reverse())canonical=canonical.slice(0,range.from)+(range.duration?' HYDRA_DURATION_'+range.duration+' ':' ')+canonical.slice(range.to);for(const range of visualRanges(canonical).reverse()){
- let binding=' ';try{const {events}=parseVisual(canonical,range.from,range.to);binding=' VISUAL_TIMING'+JSON.stringify(events.map(e=>e.audio?{t:e.t,dur:e.dur,wave:e.wave,frequency:e.frequency,...(e.phase?{phase:e.phase}:{}),modulator:e.modulator,index:e.index,volume:e.volume}:{t:e.t,dur:e.dur}))+' ';}catch{/* Invalid drafts do not update audio. */}
+ let binding=' ';try{const {events}=parseVisual(canonical,range.from,range.to);binding=' VISUAL_TIMING'+JSON.stringify(events.map(e=>e.audio?{t:e.t,dur:e.dur,wave:e.wave,frequency:visualRampIdentity(e.frequency),...(e.phase?{phase:visualRampIdentity(e.phase)}:{}),modulator:e.modulator?{...e.modulator,frequency:visualRampIdentity(e.modulator.frequency),...(e.modulator.phase?{phase:visualRampIdentity(e.modulator.phase)}:{})}:undefined,index:visualRampIdentity(e.index),volume:visualRampIdentity(e.volume)}:{t:e.t,dur:e.dur}))+' ';}catch{/* Invalid drafts do not update audio. */}
  canonical=canonical.slice(0,range.from)+binding+canonical.slice(range.to);
 } for(const range of worldRanges(canonical).reverse()){
-  let binding='';try{const sounds=parseWorld(canonical,range.from).world.props.flatMap((prop,index)=>[...(prop.sound?[[index,prop.sound.name]]:[]),...(prop.parts??[]).map(part=>[index,part.index,part.sound.name])]);if(sounds.length)binding=' WORLD_SOUND'+JSON.stringify(sounds)+' ';}catch{/* Invalid drafts never refresh running audio. */}
+  let binding='';try{const world=parseWorld(canonical,range.from).world;if(world.dome)binding+=' WORLD_DOME_DURATION'+domeWorldDuration(world)+' ';const sounds=world.props.flatMap((prop,index)=>[...(prop.sound?[[index,prop.sound.name]]:[]),...(prop.parts??[]).map(part=>[index,part.index,part.sound.name])]);if(sounds.length)binding+=' WORLD_SOUND'+JSON.stringify(sounds)+' ';}catch{/* Invalid drafts never refresh running audio. */}
   canonical=canonical.slice(0,range.from)+binding+canonical.slice(range.to);
-}let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!vplot(?:\s*\[[^\]]*\])?(?=\s|$)/g,' ').replace(/(?:^|\s)!(?:vplot(?:[ \t]*\[[^\]]*\])?|v[pclsfthg]|st(?:ocky)?|xcanvasmode|xthreemode)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+(range.kind==='hydra'?' ':canonical.slice(range.from,range.to));at=range.to;}text=(text+strip(canonical.slice(at))).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
+}let text='',at=0;const strip=(part:string)=>part.replace(/(?:^|\s)!vplot(?:\s*\[[^\]]*\])?(?=\s|$)/g,' ').replace(/(?:^|\s)!(?:vplot(?:[ \t]*\[[^\]]*\])?|v[pclsfthg]|st(?:ocky)?|xcanvasmode|xthreemode)(?=\s|$)/g,' ');for(const range of lyricRanges(canonical)){text+=strip(canonical.slice(at,range.from))+(range.kind==='hydra'||range.kind==='quilt'?' ':canonical.slice(range.from,range.to));at=range.to;}text=(text+strip(canonical.slice(at))).trim();text=pruneVisualControls(text).trim();return /!sx(?:\s|$)/.test(text)?text:text.replace(/\s+/g,' ');}
 export interface VisualPoint { event:NoteEvent; id:string; parent:string|null; x:number; y:number; z:number; progress:number }
 const GOLDEN=Math.PI*(3-Math.sqrt(5));
 export function layoutEvents(events:NoteEvent[],mode:VisualMode):VisualPoint[]{

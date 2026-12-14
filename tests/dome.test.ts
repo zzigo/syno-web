@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compile} from '../src/core/parser';
-import {domeOptions,domeDirection,frameTime,validateDomeScore,exactAudio,domeSignal} from '../src/capture/dome';
+import {domeOptions,domeDirection,frameTime,validateDomeScore,exactAudio,coveredDuration,domeSignal} from '../src/capture/dome';
 import {encodeMonoWav} from '../src/audio/mono-wav';
 import {protectPeak} from '../src/audio/render-file';
 const fixture=(name:string)=>readFileSync(new URL(`./fixtures/fulldome/${name}.syn`,import.meta.url),'utf8');
@@ -27,7 +27,11 @@ test('offline export rejects unavailable signals and media rather than substitut
 });
 test('tail alignment trims only silence and shares protection between mono and interleaved files',async()=>{
  const channels=Array.from({length:6},(_,i)=>new Float32Array([i===0?2:.5,0,0]));const exact=exactAudio(channels,2);const result=protectPeak(exact);assert.equal(result.gain,.475);assert.ok(Math.abs(exact[1][0]-.2375)<1e-7);
- assert.throws(()=>exactAudio(channels,0));channels[5][2]=.01;assert.throws(()=>exactAudio(channels,2),/tail/);
+ assert.throws(()=>exactAudio(channels,0));
+ const short=channels.map(channel=>channel.subarray(0,1));assert.equal(exactAudio(short,2)[0].length,2);assert.equal(exactAudio(short,2)[0][1],0);
+ channels[5][2]=.01;const kept=exactAudio(channels,2);assert.equal(kept[5].length,3);assert.ok(Math.abs(kept[5][2]-.01)<1e-7);
+ assert.equal(coveredDuration(2*48000,2,30),2);assert.ok(coveredDuration(2*48000+100,2,30)>2);assert.equal(Math.round(coveredDuration(2*48000+100,2,30)*30),Math.ceil((2+100/48000)*30));
+ channels[0][2]=NaN;assert.throws(()=>exactAudio(channels,2),/Non-finite/);
  const wav=new DataView(await encodeMonoWav(exact[0]).arrayBuffer());assert.equal(wav.getUint16(20,true),1);assert.equal(wav.getUint32(16,true),16);assert.equal(wav.getUint32(24,true),48000);assert.equal(wav.getUint32(40,true),6);
  assert.throws(()=>encodeMonoWav(new Float32Array([NaN])));assert.throws(()=>encodeMonoWav(new Float32Array([2])));
 });

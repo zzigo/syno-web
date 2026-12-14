@@ -1,0 +1,8 @@
+# TABLE 08 · the complex one
+# PM at index 6.3, a table that morphs 1>.4, .5>.1, .25>.8, and a +15 Hz
+# frequency shifter: the harmonic body dissolves into inharmonic sidebands.
+# Change one parameter at a time: o15, the morph targets, or i6.3.
+!t[TABLE 08 · complex table]
+!b88
+;complex
+s220::[T[1>.4 .5>.1 .25>.8](110)o15*6.3]'6

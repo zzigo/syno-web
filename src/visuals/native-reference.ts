@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: 0BSD
 /** Help descriptions for existing native syntax, scoped strictly to the Visual domain. */
 export const VISUAL_COMMAND_INFO:Record<string,string>={
- 'v[]':'Schedules native visual material on the score clock.',
+ '[=…]':'Evaluates a bounded temporal control using score or owner clocks.',
+ '[name]':'Reads a previously defined temporal function or GEN table.',
+ '$x':'Reads the excitation node’s horizontal birth coordinate inside a growth template.',
+ '$y':'Reads the excitation node’s vertical birth coordinate inside a growth template.',
+ '$z':'Reads the excitation node’s depth birth coordinate inside a growth template.',
+ '$gen':'Reads normalized ancestry depth from the shared excitation node.',
+ '$born':'Reads normalized birth order from the shared excitation node.',
+ '$energy':'Reads the shared excitation node’s normalized energy.',
+ '$kin':'Reads the shared excitation node’s normalized lineage sector.',
+ 'v[]':'Schedules independent visuals or fits a template to preceding growth excitations.',
  s:'Generates a spatial sine field; its frequency counts angular cycles.',
  n:'Generates a deterministic seeded spatial noise field.',
  p:'Creates a point; after a field generator, sets phase position in radians.',

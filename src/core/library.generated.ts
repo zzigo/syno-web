@@ -414,6 +414,78 @@ export const libraryStudies = [
     "category": "Rows"
   },
   {
+    "name": "01 · One table",
+    "detail": "T[harmonics](frequency) · FM : and PM ::",
+    "file": "table/01-One-table.syn",
+    "code": "# TABLE 01 · one table, FM and PM\n# T[harmonics](frequency) is a one-cycle table. `*` scales the signal.\n# : injects frequency; :: injects phase.\n!t[TABLE 01 · one table]\n!b110\n;fm\ns220:[T[1 .5 .25](110)*200]'4\n;pm\ns220::[T[1 .5 .25](110)*6.3]'4\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "02 · Table shifter",
+    "detail": "o30 moves every partial · inharmonic up and down",
+    "file": "table/02-Table-shifter.syn",
+    "code": "# TABLE 02 · the local frequency shifter o\n# Every partial moves by +30 / -30 Hz; the spectrum becomes inharmonic.\n!t[TABLE 02 · shifted table]\n!b110\n;up\ns220:[T[1 .5 .25](110)o30*200]'4\n;down\ns220::[T[1 .5 .25](110)o-30*6.3]'4\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "03 · Table sweeps",
+    "detail": "Frequency, shifter and scale interpolation over the gate",
+    "file": "table/03-Table-sweeps.syn",
+    "code": "# TABLE 03 · one-shot sweeps over the gate\n# > linear, < reverse, ^ exponential.\n!t[TABLE 03 · table sweeps]\n!b104\n;frequency\ns220:[T[1 .5 .25](110>20)*200]'6\n;shifter\ns220::[T[1 .5 .25](110)o30>60*6.3]'6\n;scale\ns220:[T[1 .5 .25](110)*200>0]'6\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "04 · Table LFOs",
+    "detail": "Periodic t/s/a/q LFOs on frequency, shifter and scale",
+    "file": "table/04-Table-LFOs.syn",
+    "code": "# TABLE 04 · periodic LFOs inside the table\n# t1 = 1 Hz triangle, amplitude 1; t1*10 = amplitude 10; t2 = 2 Hz.\n# Parenthesise an LFO that belongs to o or *.\n!t[TABLE 04 · table LFOs]\n!b100\n;frequency\ns220:[T(100+t1*10)*200]'4\n;shifter\ns220::[T(100)o(30+t2*10)*6.3]'4\n;scale\ns220:[T(100)*(200+t1*80)]'4\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "05 · Harmonic morph",
+    "detail": "Each harmonic amplitude interpolates across the gate",
+    "file": "table/05-Harmonic-morph.syn",
+    "code": "# TABLE 05 · harmonic morphing\n# Each amplitude moves from its start to its end across the gate.\n!t[TABLE 05 · harmonic morph]\n!b96\n;morph\ns220:[T[1>.2 .5>.7 .25>.1](110)*200]'6\n;pm\ns220::[T[1>.4 .5>.1 .25>.8](110)o15*6.3]'6\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "06 · Table choir",
+    "detail": "Three fundamentals, ratios, shifts and morphs",
+    "file": "table/06-Table-choir.syn",
+    "code": "# TABLE 06 · a small table choir\n# Three tables at different fundamentals, ratios and morphs.\n!t[TABLE 06 · table choir]\n!b100\n;choir\ns110:[T[1 .5 .25](55)*100]'4\ns165::[T[1 .3 .1](82.5)o12*4]'4\ns220:[T[1>.2 .5>.8](110)o30>60*120>0]'4\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "07 · Table monster",
+    "detail": "Table material left for an agent to grow the form",
+    "file": "table/07-Table-monster.syn",
+    "code": "# TABLE 07 · table material for an agent\n# The tables are the seed; the agent grows the form around them.\n!t[TABLE 07 · table monster]\n!b96\n!&dev\n;seed\ns110:[T[1 .5 .25](55)o30*120]'2\ns165::[T[1 .3 .1](82.5)*5]'2\ns220:[T[1>.2 .5>.7](110)*180>0]'2\n;grow\n;&[grow a monstrous table section: keep the table colours, add density, a low body and a high answer; change the form and at least two non-formal dimensions]\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "08 · Complex table",
+    "detail": "PM 6.3 + harmonic morph + o15: the complex one",
+    "file": "table/08-Complex-table.syn",
+    "code": "# TABLE 08 · the complex one\n# PM at index 6.3, a table that morphs 1>.4, .5>.1, .25>.8, and a +15 Hz\n# frequency shifter: the harmonic body dissolves into inharmonic sidebands.\n# Change one parameter at a time: o15, the morph targets, or i6.3.\n!t[TABLE 08 · complex table]\n!b88\n;complex\ns220::[T[1>.4 .5>.1 .25>.8](110)o15*6.3]'6\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "09 · After Risset · JCR513",
+    "detail": "10 IOS components and a high cross-mod layer, ported to PM tables",
+    "file": "table/09-Risset-JCR513.syn",
+    "code": "# After Risset · JCR513 · endless glissandi\n# Source studied: M5Live, server/musicV/scores/cat513.txt,\n# \"ENDLESS GLISSANDI WITH 3 IOS\", tape M1913.\n# Lazzarini restored IOS as an interpolating oscillator (table lookup).\n# syNo has no IOS carrier: T is a table modulator. This study keeps the\n# 10-component phase cluster and the glissando, but renders it as PM with\n# table modulators. The original ten notes start at t=0 with phase offsets;\n# syNo has no per-event phase, so the entries are staggered in time. That also\n# avoids a phase-coherent pile-up of ten shifters and table modulators. The\n# v0>9>0 arch makes each entry emerge and dissolve into the next. Alternate\n# entries use o/::; the rest use plain table FM.\n!t[After Risset · JCR513]\n!b60\n;cluster\n0s850>3900:[T[1 .5 .25](170)*1]'2v0>9>0\n1s852>3910:[T[1 .5 .25](172)o2*1]'2v0>9>0\n2s854>3920::[T[1 .5 .25](174)*1]'2v0>9>0\n3s856>3930:[T[1 .5 .25](176)o4*1]'2v0>9>0\n4s858>3940::[T[1 .5 .25](178)*1]'2v0>9>0\n5s860>3950:[T[1 .5 .25](180)o6*1]'2v0>9>0\n6s862>3960::[T[1 .5 .25](182)*1]'2v0>9>0\n7s864>3970:[T[1 .5 .25](184)o8*1]'2v0>9>0\n8s866>3980::[T[1 .5 .25](186)*1]'2v0>9>0\n9s868>3990:[T[1 .5 .25](188)o10*1]'2v0>9>0\n# third IOS layer: high cross-modulated\n4s1700>7800:[T[1 .5 .25](340)*1]'4v0>9>0\n",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
     "name": "PLAY · keyboard and touch",
     "detail": "Cmd E / Q-A pairs / eleven values from cursor / custom faders",
     "file": "PLAY-values.syn",
@@ -615,6 +687,42 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "13 · Timed comb",
+    "detail": "Return period / T60 / feedback polarity / dry versus wet",
+    "file": "modulation/13-Timed-comb.syn",
+    "code": "!t[Timed comb · hear the returns]\n# 1. A short sine burst makes separate returns easy to hear.\n# 2. dc.2,1 has a 200 ms period and a one-second T60.\n# 3. The next section changes only T60; the final section reverses feedback polarity.\n# 4. dc has no dry path. Compare with ordinary d.2, which keeps the existing echo mix.\n# Explicit waits let each return decay before the next example.\n;<Short return>\ns440'0.03e0v3dc.2,1\n;1.3\n;<Long return>\ns440'0.03e0v3dc.2,3\n;3.3\n;<Alternating polarity>\ns440'0.03e0v3dc.2,-1\n;1.3\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "14 · Exponential pitch",
+    "detail": "Semitone sources / additive pitch offsets / audio formulas",
+    "file": "modulation/14-Exponential-pitch.syn",
+    "code": "!t[Exponential pitch · semitone sources]\n# 1. o: moves frequency exponentially; i is depth in semitones, default 1.\n# 2. Two independent o: sources add their pitch offsets.\n# 3. The formula version is another sample-rate source, not a 100 Hz control curve.\n# 4. Ordinary s220:s55 remains linear FM; s110o220 still sets frequency to 220 Hz.\n;<One slow source>\ns220o:s.2i12'5v2e0\n;<Two sources>\ns220o:s.2i12o:s2i3'5v2e0\n;<Formula source>\ns220o:[=12*sin(tau*.2*$t)+3*sin(tau*2*$t)],1'5v2e0\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "15 · Bubble motion",
+    "detail": "Two saw-driven exponential trajectories / stereo / timed comb",
+    "file": "modulation/15-Bubble-motion.syn",
+    "code": "!t[Bubble motion · two exponential trajectories]\n# 1. Both carriers start at 880 Hz, MIDI note 81.\n# 2. A shared .4 Hz saw trajectory covers two octaves either side of the centre.\n# 3. Independent 8 / 7.23 Hz saw trajectories add three semitones of motion.\n# 4. The final bus has a 200 ms undamped comb, T60 four seconds, no dry signal.\n# Native oscillators, levels and phase conventions remain those of syNo.\n{\n s880o:a.4i24o:a8i3'12v2e0p-1\n s880o:a.4i24o:a7.23i3'12v2e0p1\n}dc.2,4\n# Keep the written transport open for the final comb tail, including dome exports.\n;4.2\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "16 · Pulse, filter and comb",
+    "detail": "Continuous pitch steps / PWM / resonant cutoff / stereo return",
+    "file": "modulation/16-Pulse-filter-comb.syn",
+    "code": "!t[Pulse, resonant filter and timed comb]\n!sc\n# 1. Each frequency lasts four seconds; !sc keeps oscillator and LFO phase running.\n# 2. The channels are separated by .5 Hz, with .2 Hz PWM from .01 to .99.\n# 3. The .14 Hz filter sweep covers about 100–6000 Hz with ordinary Q 10.\n# 4. dc.27,2 gives a 270 ms undamped comb return with T60 two seconds.\n# Phases are deterministic. PWM and filter use syNo's native implementations.\n{\n q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-1\n q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p1\n}dc.27,2\n;2.27\n",
+    "category": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "01 · The Gabor grain",
     "detail": "'o20 periods / the pitch threshold / windows eG eH eX eR",
     "file": "microsound/01-Gabor-grain.syn",
@@ -799,7 +907,7 @@ export const libraryStudies = [
     "name": "18-gt · classical guitar",
     "detail": "physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords",
     "file": "orchestral/06-plunged/18-gt.syn",
-    "code": "# 18-gt · classical guitar\n#\n# A plucked string is a modal body. Its modes are HARMONIC (f0, 2·f0, 3·f0 …)\n# and the pluck excites mode n with |sin(n·π·x)| / n², where x is the pluck\n# position — 0 is the bridge, 1 is the nut. Near the bridge the low partials\n# weaken and the attack turns bright (sul ponticello); near the soundhole it\n# rounds out. Higher modes die as n^-1.35 of the gate, so the written gate is\n# the T60 of the fundamental, exactly as in the webTar guitar model this comes\n# from. `n` is nylon, `t` is steel.\n#\n# The instrument is a sound function: gt<f0>,<pluck position>, then the usual\n# suffix (gate, velocity, reverb, pan …). The 82.41 default is the low E.\ngt=k*(82.41),12,*(0.2),n\n#\n# THE DISCRETE VERSION of one plucked string, with no modal body at all:\n# one sine per mode and one exponential T60 per sine (^ is the exponential\n# direction), e.g. for 82.41 Hz at x = 0.2 with a 3 s gate:\n#   {s82.41v0.42^0.001'3e0 s164.8v0.17^0.001'1.17e0 s247.2v0.08^0.001'0.69e0\n#    s329.6v0.03^0.001'0.48e0 s412.1v0.02^0.001'0.36e0 s494.5v0.01^0.001'0.29e0}\n!b72\n;pluck-position\ngt82.41,0.08'3v4r6\n1.1gt82.41,0.2'3v4r6\n2.2gt82.41,0.5'3v4r6\n;open-strings\n0gt82.41,0.2'3.5v4r5\n0.35gt110,0.2'3.5v3.9r5\n0.7gt146.83,0.2'3.5v3.8r5\n1.05gt196,0.2'3.5v3.7r5\n1.4gt246.94,0.2'3.5v3.6r5\n1.75gt329.63,0.2'3.5v3.6r5\n;strum\nk[c am7 dm7 g7 c],12,0.2,n'strum.03'2v4r5\n;melody\n0gt329.63,0.25'1.4v4r5\n0.7gt392,0.25'1.4v3.8r5\n1.4gt440,0.2'1.4v3.8r5\n2.1gt392,0.2'1.4v3.7r5\n2.8gt329.63,0.2'1.8v3.9r5\n;ponticello\nk[c am7],12,0.06,n'strum.02'2v4r5\n2.5k[c am7],12,0.35,n'strum.02'2v4r5\n",
+    "code": "# 18-gt · classical guitar\n#\n# A plucked string is a modal body. Its modes are HARMONIC (f0, 2·f0, 3·f0 …)\n# and the pluck excites mode n with |sin(n·π·x)| / n², where x is the pluck\n# position — 0 is the bridge, 1 is the nut. Near the bridge the low partials\n# weaken and the attack turns bright (sul ponticello); near the soundhole it\n# rounds out. Higher modes die as n^-1.35 of the gate, so the written gate is\n# the T60 of the fundamental, exactly as in the webTar guitar model this comes\n# from. `n` is nylon, `t` is steel.\n#\n# The instrument is a sound function: gt<f0>,<pluck position>, then the usual\n# suffix (gate, velocity, reverb, pan …). The 82.41 default is the low E.\ngt=k$(82.41),12,$(0.2),n\n#\n# THE DISCRETE VERSION of one plucked string, with no modal body at all:\n# one sine per mode and one exponential T60 per sine (^ is the exponential\n# direction), e.g. for 82.41 Hz at x = 0.2 with a 3 s gate:\n#   {s82.41v0.42^0.001'3e0 s164.8v0.17^0.001'1.17e0 s247.2v0.08^0.001'0.69e0\n#    s329.6v0.03^0.001'0.48e0 s412.1v0.02^0.001'0.36e0 s494.5v0.01^0.001'0.29e0}\n!b72\n;pluck-position\ngt82.41,0.08'3v4r6\n1.1gt82.41,0.2'3v4r6\n2.2gt82.41,0.5'3v4r6\n;open-strings\n0gt82.41,0.2'3.5v4r5\n0.35gt110,0.2'3.5v3.9r5\n0.7gt146.83,0.2'3.5v3.8r5\n1.05gt196,0.2'3.5v3.7r5\n1.4gt246.94,0.2'3.5v3.6r5\n1.75gt329.63,0.2'3.5v3.6r5\n;strum\nk[c am7 dm7 g7 c],12,0.2,n'strum.03'2v4r5\n;melody\n0gt329.63,0.25'1.4v4r5\n0.7gt392,0.25'1.4v3.8r5\n1.4gt440,0.2'1.4v3.8r5\n2.1gt392,0.2'1.4v3.7r5\n2.8gt329.63,0.2'1.8v3.9r5\n;ponticello\nk[c am7],12,0.06,n'strum.02'2v4r5\n2.5k[c am7],12,0.35,n'strum.02'2v4r5\n",
     "category": "Orchestral instruments",
     "group": "06 plunged",
     "loop": false,
@@ -809,7 +917,7 @@ export const libraryStudies = [
     "name": "19-vl · violin",
     "detail": "bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase",
     "file": "orchestral/20-string/19-vl.syn",
-    "code": "# 19-vl · violin — one body, two excitations, one contact point\n#\n#   vn   arco: one oscillator carries the bow-contact harmonic law\n#        |sin(n·π·β)| / n, where β is where the bow touches the string\n#        (0 = bridge … 1 = fingerboard), through a small body-resonance bank\n#        (≈280 / 460 / 2800 Hz). The written gate holds the note.\n#   vnp  pizz: the modal plucked string from 18-gt, nylon family.\n#\n# The parameter you actually play is β:\n#   β ≈ 0.06  sul ponticello — bright, metallic\n#   β ≈ 0.20  ordinario\n#   β ≈ 0.42  sul tasto — dark and hollow (0.5 has a node on every even harmonic)\n#\n# THE DISCRETE VERSION of an arco note, with no bowed body at all: a hand-built\n# harmonic series on a sine oscillator, held by an ADSR:\n#   {s196v0.11'2.4e1454 s392v0.10'2.4e1454 s588v0.09'2.4e1454 s784v0.08'2.4e1454}\n#\n# A line whose atom carries _ goes to the Score pod (s_ / vn_ / k_); the rest\n# stay in the event stream only. The marker sits between atom and arguments,\n# exactly like l_ marks a lyric for captions.\nvn=k*(196),16,*(0.2),r\nvnp=k*(196),12,*(0.2),n\n!b72\n;ordinario\nvn196,0.2'2.4v4r4\nvn294,0.2'2.4v3.8r4\nvn392,0.2'2v3.8r4\n;ponticello\nvn196,0.06'2.4v4r4\nvn294,0.06'2.4v3.8r4\n;sul-tasto\nvn196,0.42'2.4v4r4\nvn294,0.42'2.4v3.8r4\n;pizz\n0vnp196,0.2'1.2v4r5\n0.6vnp247,0.2'1.2v3.9r5\n1.2vnp294,0.2'1.2v3.8r5\n;phrase\nvn_196,0.2'1.2v4r4\n0.6vn_220,0.2'1.2v3.9r4\n1.2vn_247,0.2'1.2v3.9r4\n1.8vn_294,0.2'2.4v4r4\n2.4vnp_196,0.2'1.6v4r5\n",
+    "code": "# 19-vl · violin — one body, two excitations, one contact point\n#\n#   vn   arco: one oscillator carries the bow-contact harmonic law\n#        |sin(n·π·β)| / n, where β is where the bow touches the string\n#        (0 = bridge … 1 = fingerboard), through a small body-resonance bank\n#        (≈280 / 460 / 2800 Hz). The written gate holds the note.\n#   vnp  pizz: the modal plucked string from 18-gt, nylon family.\n#\n# The parameter you actually play is β:\n#   β ≈ 0.06  sul ponticello — bright, metallic\n#   β ≈ 0.20  ordinario\n#   β ≈ 0.42  sul tasto — dark and hollow (0.5 has a node on every even harmonic)\n#\n# THE DISCRETE VERSION of an arco note, with no bowed body at all: a hand-built\n# harmonic series on a sine oscillator, held by an ADSR:\n#   {s196v0.11'2.4e1454 s392v0.10'2.4e1454 s588v0.09'2.4e1454 s784v0.08'2.4e1454}\n#\n# A line whose atom carries _ goes to the Score pod (s_ / vn_ / k_); the rest\n# stay in the event stream only. The marker sits between atom and arguments,\n# exactly like l_ marks a lyric for captions.\nvn=k$(196),16,$(0.2),r\nvnp=k$(196),12,$(0.2),n\n!b72\n;ordinario\nvn196,0.2'2.4v4r4\nvn294,0.2'2.4v3.8r4\nvn392,0.2'2v3.8r4\n;ponticello\nvn196,0.06'2.4v4r4\nvn294,0.06'2.4v3.8r4\n;sul-tasto\nvn196,0.42'2.4v4r4\nvn294,0.42'2.4v3.8r4\n;pizz\n0vnp196,0.2'1.2v4r5\n0.6vnp247,0.2'1.2v3.9r5\n1.2vnp294,0.2'1.2v3.8r5\n;phrase\nvn_196,0.2'1.2v4r4\n0.6vn_220,0.2'1.2v3.9r4\n1.2vn_247,0.2'1.2v3.9r4\n1.8vn_294,0.2'2.4v4r4\n2.4vnp_196,0.2'1.6v4r5\n",
     "category": "Orchestral instruments",
     "group": "20 string",
     "loop": false,
@@ -844,6 +952,13 @@ export const libraryStudies = [
     "category": "Effects"
   },
   {
+    "name": "05 · Chopper partner and crackle",
+    "detail": "Closed half plays another sound / talea clock / n4 crackle",
+    "file": "effects/05-Chopper-partner-crackle.syn",
+    "code": "# CHOPPER PARTNER AND CRACKLE\n# s220h1 still closes to silence.\n# toneh1[air] plays air in the closed half, on the existing h clock.\n# toneh[air'0.25'0.75] uses those seconds as the clock; h stays the fade.\n# n4 is crackle. n4,1.32 sets the chaos (1–2). The map runs for the whole gate.\n\n!t[Chopper partner and crackle]\n!b60\n\ntone=s220v4\nair=n2v2\n\n;half\ntoneh1[air]'4\n;talea\ntoneh[air'0.25'0.75]'4\n;crackle\nn4,1.32v3'4\n",
+    "category": "Effects"
+  },
+  {
     "name": "Common delay",
     "detail": "d3 seconds · decaying echoes",
     "file": "Common-delay.syn",
@@ -856,6 +971,54 @@ export const libraryStudies = [
     "file": "Effects-paths.syn",
     "code": "# Continuous control paths: the middle value is a real waypoint, not discarded.\n# Every untimed path below follows the ten-second gate; its middle value lands at 5 s.\n# Input version: i1r5h.1>8f9>1>5p-1>1'10~?1 (requires microphone permission).\n!t[Through the middle]\ns110>330>165:s27.5>55>27.5i1>7>2v0>2>0f9>1>5h.1>8>.3r1>5>2d.1>.4>.2p-1>1>0'10\n# Own total time: s220f9>1>5'6\n# Individual segment times: s220f9>1'3>5'7\n# Reverse written order: s220f9<1<5'10\n# More vertices: s220f9>1>5>3'12\n# Shared bus: {s220'4}r0>8>0f9>1>5\n# Feedback: {n1v0.01'0.1}d.01>.03>.02g.5>1.1>.7f3>8>4v1'6\n# Spatial: spk4 s220p[000>999>444]'10\n",
     "category": "Effects"
+  },
+  {
+    "name": "Convolution 00 · the colon mirror",
+    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
+    "file": "effects/convolution/00-Colon-mirror.syn",
+    "code": "# CONVOLUTION — the mirror of the colon. Where s440:s100 is FM and\n# s[break]:s82.5 is the vocoder, s440:[repo ir] convolves the voice with a\n# SAMPLE used as impulse response. The : reads by type: a tonal atom on the\n# right is FM/vocoder; a bracketed sample on the right is convolution.\n#   s440'2:[yaxu/clean-breaks amen]   a tone stamped by the amen spectrum\n#   s[kick]:[switchangel/pad swpad]   a kick smeared through a pad (reverb-like)\n# The IR streams from strudel.json like any sample (github:owner/repo too);\n# convolution output is normalized. Convolution and FM can coexist on one\n# voice. Samples load on first play. Loop OFF.\n@br = yaxu/clean-breaks\n@pad = switchangel/pad\n!b96\n;<tone through a break>\ns220'3:[@br amen]v6p-0.3\n;<break through a pad>\ns[@br think]:[@pad swpad:0]:4v5p0.2\n;<FM convolved>\ns110:s277i5'3:[@br sport]v5\n",
+    "category": "Effects",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 01 · dry to convolved",
+    "detail": "16 s / two buses / glass IR crossfade / dry out, wet in",
+    "file": "effects/convolution/01-Dry-to-convolved.syn",
+    "code": "# CONVOLUTION 01 · dry bus → convolved bus.\n# Two parallel buses share the phrase; @v glass is the impulse response.\n# The dry bus fades out while the convolved bus fades in over 8 s.\n@v = /samples\n!t[Convolution · dry to wet]\n!b60\nspk5.1\n{ s[220 277 330 392]'16v2e0f4 }v9@0>0@8\n{ s[220 277 330 392]'16v2e0f4 }c[@v glass]v0@0>9@8\n",
+    "category": "Effects",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 02 · convolved to dry",
+    "detail": "16 s / two buses / glass IR / wet out, dry in",
+    "file": "effects/convolution/02-Convolved-to-dry.syn",
+    "code": "# CONVOLUTION 02 · convolved → dry.\n# The same phrase returns from the glass convolution while the dry bus takes over.\n@v = /samples\n!t[Convolution · wet to dry]\n!b60\nspk5.1\n{ s[220 277 330 392]'16v2e0f4 }c[@v glass]v9@0>0@8\n{ s[220 277 330 392]'16v2e0f4 }v0@0>9@8\n",
+    "category": "Effects",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 03 · filter before IR",
+    "detail": "16 s / two filtered buses / glass convolution / crossfade",
+    "file": "effects/convolution/03-Filter-before-IR.syn",
+    "code": "# CONVOLUTION 03 · two filters, two IRs.\n# Filter before convolution changes the colour of the same glass response.\n@v = /samples\n!t[Convolution · filter crossfade]\n!b60\nspk5.1\n{ s[180 240 300 360]'16v2e0 }f2>8c[@v glass]v9@0>0@8\n{ t[180 240 300 360]'16v2e0 }f9>3c[@v glass]v0@0>9@8\n",
+    "category": "Effects",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 04 · cloud to IR",
+    "detail": "16 s / M? cloud into glass convolution / dry bass floor",
+    "file": "effects/convolution/04-Cloud-to-IR.syn",
+    "code": "# CONVOLUTION 04 · cloud → convolution.\n# A microsound cloud smears into the impulse response; a dry bass holds the floor.\n@v = /samples\n!t[Convolution · cloud to IR]\n!b60\nspk5.1\n{ M?24(s?[220:440]'o20p?)'16 }c[@v glass]v0@0>9@12\n{ s[55 82.5 110]'16v2e0f4 }v9@0>0@12\n",
+    "category": "Effects",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 05 · two convolved layers",
+    "detail": "16 s / two convolved buses / filter and volume crossfade",
+    "file": "effects/convolution/05-Two-convolved-layers.syn",
+    "code": "# CONVOLUTION 05 · two convolved layers.\n# Both buses are convolved; their filters and volume paths cross without a dry centre.\n@v = /samples\n!t[Convolution · two layers]\n!b60\nspk5.1\n{ s[147 196 294]'16v2e0 }f3>8c[@v glass]v9@0>0@6>9@16\n{ s[220 294 392]'16v2e0 }f8>2c[@v glass]v0@0>9@6>0@16\n",
+    "category": "Effects",
+    "group": "Convolution"
   },
   {
     "name": "Effects in order",
@@ -1205,7 +1368,7 @@ export const libraryStudies = [
     "name": "L · Correlated morphology",
     "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
     "file": "L-correlated-morphology.syn",
-    "code": "# L · CORRELATED MORPHOLOGY / order, depth, coordinates and deterministic seed / seed 3181\n# Correlates global growth order, local branch depth and seeded micro-variation.\n!vl\norgan=s*:s55i*v*p*f*e0252'*\nL335:F F>F[+F][-F]F @F=organ$order[130:520],$depth[0.5:7],$len[0.4:1.8],$x[-0.9:0.9],$rand[3:8],$len[.05:.25]\n",
+    "code": "# L · CORRELATED MORPHOLOGY / order, depth, coordinates and deterministic seed / seed 3181\n# Correlates global growth order, local branch depth and seeded micro-variation.\n!vl\norgan=s$:s55i$v$p$f$e0252'$\nL335:F F>F[+F][-F]F @F=organ$order[130:520],$depth[0.5:7],$len[0.4:1.8],$x[-0.9:0.9],$rand[3:8],$len[.05:.25]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1213,7 +1376,7 @@ export const libraryStudies = [
     "name": "L · FM complexity",
     "detail": "Cumulative $path & $depth drive FM modulation",
     "file": "L-fm-complexity.syn",
-    "code": "# L · FM COMPLEXITY / cumulative path and depth drive FM modulation / seed 3181\n# Deeper branches increase FM index; cumulative path distance shifts modulator frequency.\n!vl\nfmbranch=s*:s*i*v*p*e0253'*\nL334:F F>F[+F][-F] @F=fmbranch$y[110:440],$path[41:330],$depth[0.5:10],$len[0.4:2],$x[-0.85:0.85],$len[.08:.3]\n",
+    "code": "# L · FM COMPLEXITY / cumulative path and depth drive FM modulation / seed 3181\n# Deeper branches increase FM index; cumulative path distance shifts modulator frequency.\n!vl\nfmbranch=s$:s$i$v$p$e0253'$\nL334:F F>F[+F][-F] @F=fmbranch$y[110:440],$path[41:330],$depth[0.5:10],$len[0.4:2],$x[-0.85:0.85],$len[.08:.3]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1229,7 +1392,7 @@ export const libraryStudies = [
     "name": "L · Multi-species",
     "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
     "file": "L-multi-species.syn",
-    "code": "# L · MULTI-SPECIES / trunk, branch and leaf with morphogenetic bindings / seed 3181\n# Three botanical species share parameterized templates modulated by their geometry.\n!vl\ntrunk=s110:s27.5i*v*p*e0243'*\nbranch=t*:s82.5i*v*p*e0242'*\nleaf=n2v0>*>0f*p*e0'*\nL445:F F>F[+B]F[-B]F B>B[+C][-C] C>C @F=trunk$depth[1:4],$len[1:2.4],$x[-0.5:0.5],$len[.1:.22] @B=branch$y[220:660],$depth[0.5:5],$len[0.4:1.4],$x[-0.8:0.8],$len[.06:.16] @C=leaf$len[0.2:0.8],$depth[4:9],$x[-1:1],$len[.03:.08]\n",
+    "code": "# L · MULTI-SPECIES / trunk, branch and leaf with morphogenetic bindings / seed 3181\n# Three botanical species share parameterized templates modulated by their geometry.\n!vl\ntrunk=s110:s27.5i$v$p$e0243'$\nbranch=t$:s82.5i$v$p$e0242'$\nleaf=n2v0>$>0f$p$e0'$\nL445:F F>F[+B]F[-B]F B>B[+C][-C] C>C @F=trunk$depth[1:4],$len[1:2.4],$x[-0.5:0.5],$len[.1:.22] @B=branch$y[220:660],$depth[0.5:5],$len[0.4:1.4],$x[-0.8:0.8],$len[.06:.16] @C=leaf$len[0.2:0.8],$depth[4:9],$x[-1:1],$len[.03:.08]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1237,7 +1400,7 @@ export const libraryStudies = [
     "name": "L · Rhythmic contraction",
     "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
     "file": "L-rhythmic-contraction.syn",
-    "code": "# L · RHYTHMIC CONTRACTION / geometric taper drives temporal contraction / seed 3181\n# Taper 0.55 shrinks both branch length and event duration toward the tips.\n!vl\nbark=n2v0>*>0f*p*e0'*\nL322:F F>F[+F]F[-F]F @F=bark$len[0.2:1.2],$depth[2:9],$x[-0.9:0.9],$len[.04:.32]\n",
+    "code": "# L · RHYTHMIC CONTRACTION / geometric taper drives temporal contraction / seed 3181\n# Taper 0.55 shrinks both branch length and event duration toward the tips.\n!vl\nbark=n2v0>$>0f$p$e0'$\nL322:F F>F[+F]F[-F]F @F=bark$len[0.2:1.2],$depth[2:9],$x[-0.9:0.9],$len[.04:.32]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1245,7 +1408,7 @@ export const libraryStudies = [
     "name": "L · Spatial differentiation",
     "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
     "file": "L-spatial-differentiation.syn",
-    "code": "# L · SPATIAL DIFFERENTIATION / canopy coordinates shape stereo field and pitch / seed 3181\n# Horizontal position pans left-to-right; height raises pitch; heading modulates timbre.\n!vl\ncanopy=t*:s82.5i*p*v*r*e0242'*\nL345:F F>F[+F][-F]F @F=canopy$y[165:990],$heading[0.5:6],$x[-1:1],$len[0.3:1.8],$path[1:5],$len[.07:.24]\n",
+    "code": "# L · SPATIAL DIFFERENTIATION / canopy coordinates shape stereo field and pitch / seed 3181\n# Horizontal position pans left-to-right; height raises pitch; heading modulates timbre.\n!vl\ncanopy=t$:s82.5i$p$v$r$e0242'$\nL345:F F>F[+F][-F]F @F=canopy$y[165:990],$heading[0.5:6],$x[-1:1],$len[0.3:1.8],$path[1:5],$len[.07:.24]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1253,7 +1416,7 @@ export const libraryStudies = [
     "name": "L · Spectral branching",
     "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
     "file": "L-spectral-branching.syn",
-    "code": "# L · SPECTRAL BRANCHING / morphogenetic frequency and filter / seed 3181\n# Depth drives carrier frequency and filter; length scales amplitude and gate.\n!vl\ncell=s*:s55i*v*p*f*e0'*\nL335:F F>F[+F][-F]F @F=cell$depth[110:1320],$depth[1:9],$len[0.4:2.5],$x[-0.8:0.8],$depth[2:8],$len[.06:.28]\n",
+    "code": "# L · SPECTRAL BRANCHING / morphogenetic frequency and filter / seed 3181\n# Depth drives carrier frequency and filter; length scales amplitude and gate.\n!vl\ncell=s$:s55i$v$p$f$e0'$\nL335:F F>F[+F][-F]F @F=cell$depth[110:1320],$depth[1:9],$len[0.4:2.5],$x[-0.8:0.8],$depth[2:8],$len[.06:.28]\n",
     "category": "Growth",
     "group": "L systems"
   },
@@ -1280,6 +1443,20 @@ export const libraryStudies = [
     "code": "# ROOTS · K / space colonisation\n# N 1–128 generations · U 0–1 mutation · D 0.1–3 spread\n!vc\nK N48 U0.08 D1.2\ns110v3e0254'0.18\n",
     "category": "Growth",
     "group": "Operators"
+  },
+  {
+    "name": "Sound solids",
+    "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
+    "file": "Sound-solids.syn",
+    "code": "# CUBE · SOUND SOLIDS\n# s sphere / t pyramid / a ramp / q cube / n Perlin-noise body.\n# Choose cube in the Editor to see the solids; points keeps its point layout.\n!vc\ns110v2p-0.9'12e0\nt220v2p-0.45'12e0\na440v2p0'12e0\nq880v2p0.45'12e0\nn2v2p0.9'12e0\n",
+    "category": "Growth"
+  },
+  {
+    "name": "Stocky · ramp rooms",
+    "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
+    "file": "Stocky-ramps.syn",
+    "code": "# STOCKY / two rooms. Space is time; the lower plot composes ALL written v stages.\n# Pinch out strongly expands time; pinch in closes it. + / - also zoom.\n# 0, double-click or the bottom 1:1 control fits the whole score.\n# Drag / horizontal scroll pans time; F follows the current zoomed window.\n# Detach FOLD with its corner arrow or its tab context menu, then Ctrl+F fullscreen.\n!t[Ramp rooms]\n!vt\nintro=({s220v3'10e0 s330v2'10e0}v0>9>0'10)\nchorus=({s440v3'10e0 s660v2'10e0}v0>9'10)\nintro\n;\nchorus\n# Names come from the calls. No ;intro / ;chorus repetition is necessary.\n",
+    "category": "Growth"
   },
   {
     "name": "Stolon",
@@ -1369,59 +1546,67 @@ export const libraryStudies = [
   },
   {
     "name": "09 · Development (stages)",
-    "detail": "Ontogenetic growth with !&dpsk and free &[directive](...)",
+    "detail": "Ontogenetic growth · !&dev · free &[directive](...)",
     "file": "autocode/09-Development-stages.syn",
-    "code": "# Development (stages) · DeepSeek BYOA & free & scope\n# Open Agents -> Behavior: Development (stages) + enter API key or !api=sk-...\n# &(...) liberates agentic growth beyond biological growth letters.\n!b112  !&dpsk\nbite=[0:0 0.08:1 0.5:0.35 1:0]\n&[evolve through cascade FM, talea, feedback and macroform](\ns[n c3 g3 d4]'[(x . x . X . _ .)]'n8:s55i4[bite]v0.45p-0.25r2\n0.5t146.83:s73.42i1.8v0.25e0254'1.5p0.35\n)\n",
+    "code": "# Development (stages) · DeepSeek BYOA & free & scope\n# Open Agents -> Behavior: Development (stages) + enter API key or !api=sk-...\n# &(...) liberates agentic growth beyond biological growth letters.\n!b112  !&dpsk\n!&dev\nbite=[0:0 0.08:1 0.5:0.35 1:0]\n&[evolve through cascade FM, talea, feedback and macroform](\ns[n c3 g3 d4]'[(x . x . X . _ .)]'n8:s55i4[bite]v0.45p-0.25r2\n0.5t146.83:s73.42i1.8v0.25e0254'1.5p0.35\n)\n",
     "category": "Autocode"
   },
   {
     "name": "10 · Formal macroform (;&)",
-    "detail": "Agentic formal branching via ;&[directive] and living ;&",
+    "detail": "Formal branching · !&dev · ;&[directive] and living ;&",
     "file": "autocode/10-Formal-macroform.syn",
-    "code": "# Formal macroform · ;& and ;&[directive]\n# Agentic formal boundaries evolve longitudinal sections beyond one fixed loop.\n# Set Behavior -> Accumulate or Development; Play starts formal branching automatically.\n!b108  !&dpsk\n;seed\ns[165 220 247.5 330]v0.45e0254:n4p-0.3r2\nt[82.5 110]v0.35e0254:n2p0.3\n;&[branch into a contrasting metallic FM and sparse feedback bridge]\n;&\n",
+    "code": "# Formal macroform · ;& and ;&[directive]\n# Agentic formal boundaries evolve longitudinal sections beyond one fixed loop.\n# !&dev: Play starts formal branching automatically. A macro branch must change\n# the form plus at least one of spectrum, rhythm, organology or space.\n!b108  !&dpsk\n!&dev\n;seed\ns[165 220 247.5 330]v0.45e0254:n4p-0.3r2\nt[82.5 110]v0.35e0254:n2p0.3\n;&[branch into a contrasting metallic FM and sparse feedback bridge; change spectrum and organology]\n;&\n",
     "category": "Autocode"
   },
   {
     "name": "11 · Parametric & time (&)",
-    "detail": "In-place agentic loci on time '& and parameters f& p& i&",
+    "detail": "In-place loci · !&dev · time '& and parameters f& p& i&",
     "file": "autocode/11-Parametric-time-agent.syn",
-    "code": "# Parametric & temporal & loci · '& f& p& i&\n# & operates directly on duration/talea, frequency, filter, pan and FM index.\n# Default fallback values sound immediately while the agent replaces each locus in place.\n!b116  !&dpsk\ns[n a3 c4 e4 g4]'&[polyrhythmic 7/8 talea]v0.45f&[slow vowel formant filter]p&[wide stereo pendulum]r3\na110:s55i&[metallic FM envelope]v0.3e0254'4p0.1\n",
+    "code": "# Parametric & temporal & loci · '& f& p& i&\n# & operates directly on duration/talea, frequency, filter, pan and FM index.\n# Default fallback values sound immediately while the agent replaces each locus in place.\n!b116  !&dpsk\n!&dev\ns[n a3 c4 e4 g4]'&[polyrhythmic 7/8 talea]v0.45f&[slow vowel formant filter]p&[wide stereo pendulum]r3\na110:s55i&[metallic FM envelope]v0.3e0254'4p0.1\n",
     "category": "Autocode"
   },
   {
     "name": "12 · Lyrics & seed directive",
-    "detail": "Inline l_[seed words &[instruction]] lyric realization with vocoder",
+    "detail": "Lyric realization · !&dev · l_[seed words &[instruction]] with vocoder",
     "file": "autocode/12-Lyrics-seed-directive.syn",
-    "code": "# Lyrics + inline &[directive] fine-tuning\n# l_[seed words &[natural language instruction]] speaks initial seed words immediately,\n# then sends the instruction + seed words to the model to realize the full verse.\n!b104  !&dpsk\nl_[shine force life &[write a lyric about the sun with these three first seed-words]]:s[n4 c e g b]w5v0.8'4r3p0\ns[n c2 g2 e3]v0.25f3>6'4e0254:4p-0.4\n",
+    "code": "# Lyrics + inline &[directive] fine-tuning\n# l_[seed words &[natural language instruction]] speaks initial seed words immediately,\n# then sends the instruction + seed words to the model to realize the full verse.\n!b104  !&dpsk\n!&dev\nl_[shine force life &[write a lyric about the sun with these three first seed-words]]:s[n4 c e g b]w5v0.8'4r3p0\ns[n c2 g2 e3]v0.25f3>6'4e0254:4p-0.4\n",
     "category": "Autocode"
   },
   {
     "name": "13 · Hydra audiovisual (&)",
-    "detail": "Co-evolving !vh h&[directive][...] shader + free musical scope",
+    "detail": "Audiovisual co-evolution · !&dev · h&[directive][...] + musical scope",
     "file": "autocode/13-Hydra-audiovisual-agent.syn",
-    "code": "# Audiovisual co-evolution · !vh + h&[directive][hydra] + &(...)\n# Both musical voices and Hydra shaders evolve together as pure syNo data.\n!b106  !vh !&dpsk\nh&[slow amber spectral feedback trails modulated by onsets][osc(8,0.08,0.6).modulate(noise(3,0.1),$o*0.35).color(1,0.75,0.35).out()]\n&[keep high spatial clarity and sparse FM percussion](\ns[220 330 440]'[(x . X .)]'n4:s110i2.2v0.4p-0.4>0.4r3\n)\n",
+    "code": "# Audiovisual co-evolution · !vh + h&[directive][hydra] + &(...)\n# Both musical voices and Hydra shaders evolve together as pure syNo data.\n!b106  !vh !&dpsk\n!&dev\nh&[slow amber spectral feedback trails modulated by onsets][osc(8,0.08,0.6).modulate(noise(3,0.1),$o*0.35).color(1,0.75,0.35).out()]\n&[keep high spatial clarity and sparse FM percussion](\ns[220 330 440]'[(x . X .)]'n4:s110i2.2v0.4p-0.4>0.4r3\n)\n",
     "category": "Autocode"
   },
   {
-    "name": "14 · Dynamic section &N'T[...]",
-    "detail": "Per-section &3[prompt] and &2'5[prompt] regimes saved in the patch",
+    "name": "14 · Dynamic section &k:n[...]",
+    "detail": "Per-section regimes · !&dev · &0:3[prompt] and &0:2'5[prompt]",
     "file": "autocode/14-Section-dynamic-agents.syn",
-    "code": "# Dynamic section agents · &<expressions>'<interval>[prompt]\n# Each ;section carries its own agentic regime saved directly in the .syn patch:\n#   &3[...]     -> compose 3 expressions inside this section\n#   &2'5[...]   -> compose up to 2 expressions, stepping every 5 seconds\n!b112  !&dpsk\n;seccion1\ns100v1.8e0254'2\n;seccion2\n?400'?v1.4 &3[add drums and pads to previous event]\n;seccion3\nt[200 300 450]:n4v1.2r3 &2'5[add metallic FM counterpoint and sub bass]\n",
+    "code": "# Dynamic section agents · &<weight>:<expressions>'<interval>[prompt]\n# Each ;section carries its own agentic regime saved directly in the .syn patch:\n#   &0:3[...]   -> no weight, compose 3 expressions inside this section\n#   &0:2'5[...] -> no weight, compose up to 2 expressions, stepping every 5 seconds\n#   &3[...]     -> weight 3/9 (33 %) with a prompt\n!b112  !&dpsk\n!&dev\n;seccion1\ns100v1.8e0254'2\n;seccion2\n?400'?v1.4 &0:3[add drums and pads to previous event]\n;seccion3\nt[200 300 450]:n4v1.2r3 &0:2'5[add metallic FM counterpoint and sub bass]\n",
     "category": "Autocode"
   },
   {
     "name": "A& · apomixis",
     "detail": "Paired timbral clones · A143&",
     "file": "autocode/02-A-apomixis.syn",
-    "code": "# Apomixis · paired timbral clones\n# A143& : geometry N2 U0.4444 D1.0667; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\nA143& (\ns165:s41.25i1.2v0.6e0254'1.2p-0.5\n0.3t165:s41.25i1.8v0.4e0254'1.2p0.5\n)\n",
+    "code": "# Apomixis · paired timbral clones\n# A143& : geometry N2 U0.4444 D1.0667; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!&accu\nA143& (\ns165:s41.25i1.2v0.6e0254'1.2p-0.5\n0.3t165:s41.25i1.8v0.4e0254'1.2p0.5\n)\n",
     "category": "Autocode"
   },
   {
     "name": "A& · rhythmic and timbral births",
     "detail": "Proportional daughter rhythm · probability rests · related new timbres",
     "file": "autocode/08-A-rhythmic-birth.syn",
-    "code": "# A& · clonal pulse, dormant gaps and timbral births.\n# AI uses the selected model. The mother remains; daughters acquire a proportional rhythm.\n# ~?2 = 20% silence per loop. Change to ~?5 for 50%, ~?9 for 90%.\n# U controls how often a related new timbre is born; N/U/D may be edited compactly.\n!t[Daughters with intervals of absence]\n!vc\nA543&(\ns165:s41.25i1.2v0>0.8>0'1.2e0f6r3p-0.5\n0.3t165:s41.25i1.8v0>0.5>0'1.2e0f5r3p0.5\n)\n",
+    "code": "# A& · clonal pulse, dormant gaps and timbral births.\n# AI uses the selected model. The mother remains; daughters acquire a proportional rhythm.\n# ~?2 = 20% silence per loop. Change to ~?5 for 50%, ~?9 for 90%.\n# U controls how often a related new timbre is born; N/U/D may be edited compactly.\n!&accu\n!t[Daughters with intervals of absence]\n!vc\nA543&(\ns165:s41.25i1.2v0>0.8>0'1.2e0f6r3p-0.5\n0.3t165:s41.25i1.8v0>0.5>0'1.2e0f5r3p0.5\n)\n",
     "category": "Autocode"
+  },
+  {
+    "name": "Agentic test · dev form + accu layers",
+    "detail": "A 7-second playground: !&dev form region + !&accu per-line layers",
+    "file": "autocode/agentic-laws/13-Agentic-test.syn",
+    "code": "# Agentic test · form + per-line modes + complexity\n# Play: the agent starts. Watch the FORM ghost in NAVIGATOR and the Agents sparkline.\n# !&dev: the ;& formal region must grow the form AND at least two non-formal\n# dimensions (spectrum, rhythm, organology, space); a plain new section is rejected.\n# !&accu on the last line grows vertical layers instead, without adding time.\n!t[Agentic test · dev form / accu layers]\n!b100\n!&dev\n;seed\ns[165 220 247 330]v0.5e0254'1\n0.5t110v0.35e0254'0.5\n;bed\n0s55v0.25'4\n;develop\n;&[grow the form: keep the cell recognisable and add a second dimension such as FM, talea, feedback or pan]\n;layers\n!&accu 0s&4\n0s82.5v0.45e0254'1 1s110v0.35e0254'1\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
   },
   {
     "name": "Autocode · agentic &G",
@@ -1441,49 +1626,153 @@ export const libraryStudies = [
     "name": "G& · phyllotaxis",
     "detail": "Interlaced tuned cells · G234&",
     "file": "autocode/01-G-phyllotaxis.syn",
-    "code": "# Phyllotaxis · two interlaced tuned cells\n# G234& : geometry N4 U0.3333 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b100\nG234& (\nuJMA o110\ns[n 1 3 5 3]v0.8e0254:n8p-0.5\nt[n 1 2 4 5]v0.5e0254:n8p0.5r2\n)\n",
+    "code": "# Phyllotaxis · two interlaced tuned cells\n# G234& : geometry N4 U0.3333 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b100\n!&accu\nG234& (\nuJMA o110\ns[n 1 3 5 3]v0.8e0254:n8p-0.5\nt[n 1 2 4 5]v0.5e0254:n8p0.5r2\n)\n",
     "category": "Autocode"
   },
   {
     "name": "Growing organism · keep the past",
-    "detail": "Autonomous additive writing · earlier music and loop remain intact",
+    "detail": "Accumulate layers · !&accu · earlier music and loop remain intact",
     "file": "autocode/08-Growing-organism.syn",
-    "code": "# ACCUMULATE: Play starts the agent automatically. No enable switch.\n# Agents -> Accumulate (default): Llama writes new layers, not a mutation index.\n# Earlier notes, timbres, effects, IDs and the 1.2-second loop are preserved.\n# Quiet new expressions appear in the editor and enter at the next loop.\n# Close Agents: growth continues. Pause / Stop / Undo explicitly control it.\n# Maximum 12 sound expressions by default; change the limit in Agents.\n!b100\nG234& (\ns[165 220 247.5 330]v0.5e0254:n8p-0.4\n0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4\n)\n",
+    "code": "# ACCUMULATE: Play starts the agent automatically. No enable switch.\n# Agents -> Accumulate (default): Llama writes new layers, not a mutation index.\n# Earlier notes, timbres, effects, IDs and the 1.2-second loop are preserved.\n# Quiet new expressions appear in the editor and enter at the next loop.\n# Close Agents: growth continues. Pause / Stop / Undo explicitly control it.\n# Maximum 12 sound expressions by default; change the limit in Agents.\n!b100\n!&accu\nG234& (\ns[165 220 247.5 330]v0.5e0254:n8p-0.4\n0.3t82.5:s20.625i1.5v0.2e0254'0.9p0.4\n)\n",
     "category": "Autocode"
   },
   {
     "name": "H& · apical dominance",
     "detail": "Low stem and upper FM buds · H433&",
     "file": "autocode/04-H-apical.syn",
-    "code": "# Apical dominance · a low stem and upper buds\n# H433& : geometry N12 U0.3333 D1.0667; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\nH433& (\ns82.5v0.8e0254'2p0r2\n0.2t330:s82.5i2v0.25e0254'0.6p-0.7\n0.6a495v0.15f5e0254'0.4p0.7r3\n)\n",
+    "code": "# Apical dominance · a low stem and upper buds\n# H433& : geometry N12 U0.3333 D1.0667; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!&accu\nH433& (\ns82.5v0.8e0254'2p0r2\n0.2t330:s82.5i2v0.25e0254'0.6p-0.7\n0.6a495v0.15f5e0254'0.4p0.7r3\n)\n",
     "category": "Autocode"
+  },
+  {
+    "name": "Host law 1 · keep making music",
+    "detail": "The one-second vertical seed: a mass, not a form; repair creates span",
+    "file": "autocode/agentic-laws/09-Host-law-1-keep-making-music.syn",
+    "code": "# Host law 1 · keep making music\n# The one-second vertical seed: three FM cascades with &3 and a textural\n# ornament group. It is a mass, not a form; the first repair must create span.\n# If a proposal fails, the host corrects, adds a safe related layer, and only\n# then mutates. The music never stops.\n!t[Host law 1 · keep making music]\n!b100\n!&accu\n?400:s200:s100i2.2&3\n?635:s400:s200i2.2&3\n?952:s600:s300i1.4&3\n(t400:s200i2v1.8'0.1p0.3)3 t[400 300 200]'[x . X]'0.2v1.6f5r3 t200:s100i3v1.5'0.2p-0.4\n# With &3 the host adds one 1 s section per mutation until the score has span:\n# 1 s -> 2 s -> 3 s, with ; separators and the original phrase untouched.\n&3[create span before adding another vertical layer]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Host law 2 · human formulas",
+    "detail": "Only the delegated slot may move; the phrase is the contract",
+    "file": "autocode/agentic-laws/10-Host-law-2-human-formulas.syn",
+    "code": "# Host law 2 · compose with the human formulas\n# The phrase is the human formula; only the delegated filter slot may move.\n# A bare vowel returned for the slot is bracketed to [a]; the rest is untouched.\n!t[Host law 2 · human formulas]\n!b100\n!&dev\ns100:s10f4p-1>1v3'4\n5a50:a40i1>9v.8>0'5\ns220f&3[open the filter a little]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Host law 3 · protect growth",
+    "detail": "A scoped group is editable and never replaced",
+    "file": "autocode/agentic-laws/11-Host-law-3-protect-growth.syn",
+    "code": "# Host law 3 · protect the music's growth\n# A scoped group is an editable body, never a replacement. &3 asks for a layer;\n# if the model fails, the safe layer is derived from the group's own parent, and\n# a local mutation is the last resort. Only the performer pauses.\n!t[Host law 3 · protect growth]\n!b100\n!&dev\n&3(\n  s165:s55i2v.6e0254'1.2\n  t330v.4e0254'0.8\n)\n;\ns220v.5e0254'1.5\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
   },
   {
     "name": "K& · colonisation",
     "detail": "Sparse cells and noisy attractors · K354&",
     "file": "autocode/06-K-colonisation.syn",
-    "code": "# Colonisation · sparse grains and noisy attractors\n# K354& : geometry N8 U0.5556 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b90\nK354& (\ns[220 ~ 330 440 ~]v0.4e0254:n8p-0.6r2\nt[660 440 ~ 880]v0.2f5e0254:n16p0.6\nn2v0.06f6h2e0254'0.4p0r3\n)\n",
+    "code": "# Colonisation · sparse grains and noisy attractors\n# K354& : geometry N8 U0.5556 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b90\n!&accu\nK354& (\ns[220 ~ 330 440 ~]v0.4e0254:n8p-0.6r2\nt[660 440 ~ 880]v0.2f5e0254:n16p0.6\nn2v0.06f6h2e0254'0.4p0r3\n)\n",
     "category": "Autocode"
   },
   {
     "name": "L& · living grammar",
     "detail": "Mutate productions, turns and branches · FM / noise",
     "file": "autocode/07-L-living-grammar.syn",
-    "code": "# L&: Directed edits mutates rules; Accumulate preserves them and adds layers.\n# Noise and FM bindings remain musical material, not only pitches.\n# Play starts the agent; bottom AI shows activity even with Agents closed.\n!vl\nL& (\ntrunk=s165:s41.25i2v0.5e0254'0.12\nvein=n2v0.15f4h2'0.08\nL3/25 A>A[+B]A B>BB @A=trunk @B=vein\n)\n",
+    "code": "# L&: Directed edits mutates rules; Accumulate preserves them and adds layers.\n# Noise and FM bindings remain musical material, not only pitches.\n# Play starts the agent; bottom AI shows activity even with Agents closed.\n!&accu\n!vl\nL& (\ntrunk=s165:s41.25i2v0.5e0254'0.12\nvein=n2v0.15f4h2'0.08\nL3/25 A>A[+B]A B>BB @A=trunk @B=vein\n)\n",
     "category": "Autocode"
+  },
+  {
+    "name": "Law 1.1 · variation and repetition",
+    "detail": "A cell, its variations, and an &3 invitation",
+    "file": "autocode/agentic-laws/01-Law-1-1-variation.syn",
+    "code": "# Law 1.1 · variation and repetition\n# A four-note cell is stated, varied by register, timbre and articulation, and\n# restated. The cell is the contract; the variations keep it recognisable.\n!t[Law 1.1 · variation and repetition]\n!b100\n!&dev\ncell=(s[220 247 262 294]v1e0'1)\n(cell)4\n;\n(t[330 392]v1e0'1)2\n;\n(a[220 247]v.8e0254'1)2\n;\n(cell)2\n# Agentic invitation: &3 asks for 33% more variation of the same cell.\n&3[keep the cell, vary register, timbre and articulation]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 2 · deviation and return",
+    "detail": "A A B A: contrast becomes form only when the return is audible",
+    "file": "autocode/agentic-laws/02-Law-2-deviation.syn",
+    "code": "# Law 2 · deviation and return\n# A A B A. B changes register, rhythm and timbre; A returns as the premise.\n# The deviation is legible only because the return is audible.\n!t[Law 2 · deviation and return]\n!b100\n!&dev\n(s220v1e0'0.5)8\n;\n(t330v1e0'0.25 s392'0.25)8\n;\n(s220v1e0'0.5)8\n# &3 asks for a stronger B and an unmistakable return.\n&3[contrast, then return to the opening cell]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 3 · saturation and reset",
+    "detail": "Accumulate, saturate, then a new low premise",
+    "file": "autocode/agentic-laws/03-Law-3-saturation.syn",
+    "code": "# Law 3 · saturation and reset\n# The same premise accumulates: faster, higher, denser; then a low new premise.\n# The reset is not a return; it is a new order after the saturation.\n!t[Law 3 · saturation and reset]\n!b100\n!&dev\n(s220v1e0'0.5)4\n;\n(s330v1e0'0.25)4\n;\n(s440v1e0'0.125)8\n;\n(s110v1e0'1)4\n# &3 asks to prolong the accumulation and make the reset unmistakable.\n&3[accumulate to saturation, then reset on a new low premise]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 4 · information and context",
+    "detail": "Period / varied motif / noise field: Galanter's middle complexity",
+    "file": "autocode/agentic-laws/04-Law-4-information.syn",
+    "code": "# Law 4 · Shannon information with context\n# Three regimes: a period (H=0), a varied motif (middle H with memory), and a\n# dense noise field (high H). Galanter's value is the middle, not the maximum.\n!t[Law 4 · information and context]\n!b100\n!&dev\n(s220v1e0'0.25)8\n;\n(s[220 247 262 294]v1e0'0.25)8\n;\n(n2v.4f5'0.125)16\n# &3 asks for middle complexity with a recognisable cell, not more notes.\n&3[keep a middle Shannon complexity with a recognisable cell]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 5 · order, entropy, new order",
+    "detail": "A plain cell, a dense field, a new plain cell",
+    "file": "autocode/agentic-laws/05-Law-5-order-entropy.syn",
+    "code": "# Law 5 · order → entropy → new order\n# A plain cell, a dense field, then a new plain cell. The third section is a new\n# order, not a return: the same law with a different premise.\n!t[Law 5 · order, entropy, new order]\n!b100\n!&dev\n(s220v1e0'0.5)8\n;\n(s[220 330 440 550]v1e0'0.125)8\n;\n(t330v1e0'0.5)8\n# &3 asks to open the middle and close on a new order.\n&3[open the middle, close on a new order]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 6 · strategic silence",
+    "detail": "A one-second gap at a phrase edge, not a fade",
+    "file": "autocode/agentic-laws/06-Law-6-silence.syn",
+    "code": "# Law 6 · strategic silence\n# A phrase, a one-second gap, a contrasting phrase. The gap is written as a\n# section wait; it is absence of sounding material, not a notated rest inside a\n# continuous texture.\n!t[Law 6 · strategic silence]\n!b100\n!&dev\n(s220v1e0'0.5)8\n;1\n(s330v1e0'0.5)8\n# &3 asks for one strategic silence at the phrase edge, not a fade.\n&3[place one strategic silence at the phrase edge]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 7 · articulation and ornament",
+    "detail": "Same pitch, staccato then sustained, with one appoggiatura",
+    "file": "autocode/agentic-laws/07-Law-7-articulation.syn",
+    "code": "# Law 7 · articulation and ornament\n# The same pitch, first staccato, then sustained. A short appoggiatura sits at\n# 0.9 s of the sustained phrase; articulation, not more notes, carries expression.\n!t[Law 7 · articulation and ornament]\n!b100\n!&dev\n(s220v1'0.05)32\n;\n(s220v1e0'1)4\n0.9s247v1'0.05\n# &3 asks for articulation and one ornament, not another layer.\n&3[articulate the same material; add one ornament]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 8 · mass and tutti",
+    "detail": "Nine voices and a grain cloud: mass, not homophony",
+    "file": "autocode/agentic-laws/08-Law-8-mass.syn",
+    "code": "# Law 8 · mass/tutti\n# Nine simultaneous voices, then a grain cloud. Both are tuttis: a peak of\n# sounding mass, not necessarily a homorhythmic choir.\n!t[Law 8 · mass and tutti]\n!b100\n!&accu\n(s220v1e0'1 s277v1e0'1 s330v1e0'1 s392v1e0'1 s440v1e0'1 s523v1e0'1 s659v1e0'1 s784v1e0'1 s880v1e0'1)2\n;\nM80(n1v.08e0'0.05)'2\n# &3 asks for mass as a climax, then a release.\n&3[build a mass, then release it]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Major scale → panegyric monster",
+    "detail": "A simple 8-second C-major seed that Development must turn into a tutti monster",
+    "file": "autocode/agentic-laws/14-Major-to-monster.syn",
+    "code": "# Major scale → panegyric monster\n# The seed is only a rising C-major scale, stated twice (8 s). Development must\n# keep the ascent as a motto and turn it into a panegyric: low brass, high\n# answer, feedback, talea, tutti mass. The host rejects a branch that only adds time.\n!t[Major scale → panegyric monster]\n!b96\n!&dev\n;scale\n(0s261.6'0.5 0.5s293.7'0.5 1s329.6'0.5 1.5s349.2'0.5\n 2s392'0.5 2.5s440'0.5 3s493.9'0.5 3.5s523.3'0.5)2\n0s130.8'8v0.15\n;monster\n;&[turn the major scale into a panegyric monster: keep its ascent as a motto, then add low brass FM, a high answer, feedback roar, a talea and a tutti mass; change the form and at least two non-formal dimensions]\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Per-line modes · !&dev, !&accu, !&dir",
+    "detail": "A mode prefix scopes one line; the next line keeps the patch default",
+    "file": "autocode/agentic-laws/12-Per-line-modes.syn",
+    "code": "# Per-line agent modes · !&dev, !&accu, !&dir\n# A mode at the start of a line scopes that line only; the next line keeps the\n# patch default. `0s&2` is a free sound at its default 440 with weight 2.\n!t[Per-line modes · dev, accu, dir]\n!b100\n;dev\n!&dev 0s&2\n0s165v.6e0254'1 1s220v.6e0254'1 2s247v.6e0254'1\n;accu\n!&accu 0s&5\n0s110v.6e0254'1 1s165v.6e0254'1 2s220v.6e0254'1\n;dir\n!&dir 0s&3\n0s82.5v.6e0254'1 1s110v.6e0254'1 2s165v.6e0254'1\n",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
   },
   {
     "name": "R& · tropism",
     "detail": "Opposing pan / frequency trajectories · R254&",
     "file": "autocode/05-R-tropism.syn",
-    "code": "# Tropism · two long opposing trajectories\n# R254& : geometry N4 U0.5556 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\nR254& (\ns110>220'8v0>0.6>0'8p-1>1'8f2>7'8e0r3\nt330>165'8v0>0.3>0'8p1>-1'8f7>3'8e0r2\n)\n",
+    "code": "# Tropism · two long opposing trajectories\n# R254& : geometry N4 U0.5556 D1.3889; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!&accu\nR254& (\ns110>220'8v0>0.6>0'8p-1>1'8f2>7'8e0r3\nt330>165'8v0>0.3>0'8p1>-1'8f7>3'8e0r2\n)\n",
     "category": "Autocode"
   },
   {
     "name": "S& · stolon",
     "detail": "Spatial cells, rests and echoes · S342&",
     "file": "autocode/03-S-stolon.syn",
-    "code": "# Stolon · spatial cells, rests and echoes\n# S342& : geometry N8 U0.4444 D0.7444; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b100 !sx\nS342& (\nuPTH o110\nt[n 1  3 5 ~  4]v0.5e0254:n8p-0.6d0.3\na[n 1 ~ 4  7 3]v0.3f4e0254:n8p0.6r2\n)\n",
+    "code": "# Stolon · spatial cells, rests and echoes\n# S342& : geometry N8 U0.4444 D0.7444; no static population expansion.\n# Play starts agentic growth; open Agents to choose model or behavior.\n# Only the parenthesized music is rewritten. Bottom AI shows input/output tokens.\n# Pause / Undo mutation in Agents; Cmd+. stops sound and blocks further adoption.\n!b100 !sx\n!&accu\nS342& (\nuPTH o110\nt[n 1  3 5 ~  4]v0.5e0254:n8p-0.6d0.3\na[n 1 ~ 4  7 3]v0.3f4e0254:n8p0.6r2\n)\n",
     "category": "Autocode"
   },
   {
@@ -1541,7 +1830,7 @@ export const libraryStudies = [
     "name": "08 · Morphological controls",
     "detail": "L-system morphology and GEN share the analytic control evaluator",
     "file": "control-functions/08-Morphology.syn",
-    "code": "!t[Vein pressure]\namp=[0:0 .2:1 .7:.5 1:0]\nvein=(s*(220)v[=.4amp($u)]f[=2+5*$depth]p[=clip($x,-1,1)]e0'.3)\nL3:F/35 F>F[+F]F[-F]F @F=vein[=165+110*$depth]\n# $depth and $x are supplied by each turtle segment; controls never call the renderer.\n",
+    "code": "!t[Vein pressure]\namp=[0:0 .2:1 .7:.5 1:0]\nvein=(s$(220)v[=.4amp($u)]f[=2+5*$depth]p[=clip($x,-1,1)]e0'.3)\nL3:F/35 F>F[+F]F[-F]F @F=vein[=165+110*$depth]\n# $depth and $x are supplied by each turtle segment; controls never call the renderer.\n",
     "category": "Control functions"
   },
   {
@@ -1892,7 +2181,28 @@ export const libraryStudies = [
     "detail": "Metre coordinates / cube and sphere / free wireframe navigation",
     "file": "world/01-First-world.syn",
     "code": "# WORLD 01 — first room / all positions in metres\n# Cmd/Ctrl+6. Focus canvas. WASD / Q E, arrows, drag, wheel. R resets.\n# Touch: one finger looks, two fingers translate, pinch travels.\nx[\n  room0[6,3,6]\n  cube[room0[1.5,1.5,2],.6]\n  sphere[room0[4,1.5,2],.7]\n  player[room0[3,1.5,5]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "01 · One orbit",
+    "detail": "One point / 8-second return / R and >",
+    "file": "perception/01-One-orbit.syn",
+    "code": "!t[Perception · one orbit]\nspk5.1\n# 1. Play in WORLD Master. A point makes one revolution every 8 seconds.\n# 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.\n# 3. Change only the final R angle, then compare the return time.\n# Two revolutions in sixteen seconds: the voice sweeps one octave at one eighth of a hertz.\ns220o:s.125i12v2'16e0\nv[\n R-90>630(p.025x.55v6'16)\n p.012v2'16\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Differential ensemble",
+    "detail": "Four radii / rates 1:2:3:4 / common return",
+    "file": "perception/02-Differential-ensemble.syn",
+    "code": "!t[Perception · differential ensemble]\nspk5.1\n# 1. Four points share one clock, with rates 1:2:3:4.\n# 2. Each rate is revolutions per 8 seconds. The vibrato uses that same rate; the pitch tells the points apart.\n# 3. Watch the split at 4 seconds and the common return at 8 seconds.\n# 4. Keep radii and levels fixed while editing one R endpoint.\ns220o:s.125i12v2'16e0\ns330o:s.25i12v2'16e0\ns440o:s.375i12v2'16e0\ns550o:s.5i12v2'16e0\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
@@ -1901,7 +2211,8 @@ export const libraryStudies = [
     "detail": "hear[12,2] / full-gain reference / finite listening reach",
     "file": "world/02-Hearing-radius.syn",
     "code": "# WORLD 02 — hearing reach / Loop ON\n# hear[12,2]: full gain inside 2 m, smooth fall to silence at 12 m.\n# Change 12 to 6 or 24. Geometry edits do not restart this sounding instrument.\ndrone=(s110v1e0'30 t165v.5e0'30)\nx[\n  hear[12,2]\n  room0[6,3,20]\n  sphere[room0[3,1.5,3],.6,sound[drone]]\n  player[room0[3,1.5,10]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -1910,8 +2221,29 @@ export const libraryStudies = [
     "detail": "x[spk] / shared metre coordinates / four discrete DBAP outputs",
     "file": "world/03-Physical-speakers.syn",
     "code": "# WORLD 03 — shared physical / virtual coordinates\n# Orange SPK markers use exactly these physical metre coordinates, without scaling.\n# N-channel offline render gives four discrete lanes. Browser keeps the ST monitor.\n!spk[[1 0 1.5 0] [2 6 1.5 0] [3 6 1.5 6] [4 0 1.5 6]]\ndrone=s165v1e0'30\nx[\n  spk hear[18,2]\n  room0[6,3,6]\n  sphere[room0[2,1.5,2],.6,sound[drone]]\n  player[room0[3,1.5,4.5]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Rate laws",
+    "detail": "Consecutive versus odd rates / shared period",
+    "file": "perception/03-Rate-laws.syn",
+    "code": "!t[Perception · rate laws]\nspk5.1\n# 1. Compare consecutive rates with odd rates. All other settings stay fixed.\n# 2. Both ensembles return after 8 seconds inside each section.\n# 3. At 4 seconds the odd ensemble aligns on the opposite ray.\n;<Consecutive>\n# Rates 1, 2, 3 and 4 revolutions per 8 seconds.\ns220o:s.125i12v2'16e0\ns330o:s.25i12v2'16e0\ns440o:s.375i12v2'16e0\ns550o:s.5i12v2'16e0\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n;<Odd>\n# Rates 1, 3, 5 and 7 revolutions per 8 seconds.\ns220o:s.125i12v2'16e0\ns330o:s.375i12v2'16e0\ns440o:s.625i12v2'16e0\ns550o:s.875i12v2'16e0\nv[\n R-90>630(p.025x.26v6'16)\n R-90>2070(p.025x.40v6'16)\n R-90>3510(p.025x.54v6'16)\n R-90>4950(p.025x.68v6'16)\n p.012v2'16\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Break and return",
+    "detail": "One displaced phase / recovery / visible hold",
+    "file": "perception/04-Break-and-return.syn",
+    "code": "!t[Perception · break and return]\nspk5.1\n# 1. Four R waypoints divide 24 seconds into three equal 8-second segments.\n# 2. At 8 seconds only the fourth point misses the common ray by 30 degrees.\n# 3. At 16 seconds correspondence returns; the final segment holds it visibly.\n# 4. Remove the 30-degree displacement (1380 becomes 1350) and compare.\n# Each point vibrates while it turns, then holds a plain tone for the last eight seconds.\n# The fourth voice is slightly faster, then slightly slower: that is the 30-degree miss.\ns220o:s.125i12v2'8e0\n8s220o:s.125i12v2'8e0\n16s220v2'8e0\ns330o:s.25i12v2'8e0\n8s330o:s.25i12v2'8e0\n16s330v2'8e0\ns440o:s.375i12v2'8e0\n8s440o:s.375i12v2'8e0\n16s440v2'8e0\ns550o:s.5104i12v2'8e0\n8s550o:s.4896i12v2'8e0\n16s550v2'8e0\nv[\n R-90>270>630>630(p.025x.26v6'24)\n R-90>630>1350>1350(p.025x.40v6'24)\n R-90>990>2070>2070(p.025x.54v6'24)\n R-90>1380>2790>2790(p.025x.68v6'24)\n p.012v2'24\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1919,7 +2251,8 @@ export const libraryStudies = [
     "detail": "Eight fixed speakers / mono objects / DBAP / stereo monitor",
     "file": "world/04-Octophony.syn",
     "code": "# WORLD 04 — eight fixed wires / DBAP, no ambisonic stage\n# Turning the camera does not turn the array. Walking changes listening proximity.\n!spk[[1 0 1.5 0] [2 3 1.5 0] [3 6 1.5 0] [4 6 1.5 3] [5 6 1.5 6] [6 3 1.5 6] [7 0 1.5 6] [8 0 1.5 3]]\nlow=s82.5v.8e0'30\nbright=t330v.6e0'30\nx[\n  spk hear[16,1]\n  room0[6,3,6]\n  cube[room0[1.2,1.5,1],.5,sound[low]]\n  sphere[room0[5,1.5,3],.5,sound[bright]]\n  player[room0[3,1.5,4.5]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -1928,8 +2261,29 @@ export const libraryStudies = [
     "detail": "Existing rewriting / metric turtle / connected sound rooms / free travel",
     "file": "world/05-L-rooms.syn",
     "code": "# WORLD 05 — procedural rooms + passages / Loop ON\n# Existing L rewriting / F forward, + - turns, [ ] branch restore.\n# L[generations:axiom/angle rules,step,roomSize,passageWidth]\n# 6 m between room origins, 3 m rooms, 1 m passages; coordinates stay metric.\n# Walk forward into the first passage; entering another room updates the local room.\nroot=s110v1e0'30\nbranch=t220v.8e0'30\nleaf=s330:s110i2v.6e0'30\nx[\n  hear[24,2]\n  L[2:F/90 F>F[+F]F[-F]F,6,3,1]\n  sphere[room0[1.5,1.5,1.5],.4,sound[root]]\n  cube[room1[1.5,1.5,1.5],.4,sound[branch]]\n  sphere[room3[1.5,1.5,1.5],.4,sound[leaf]]\n  player[room0[1.5,1.5,2.5]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "05 · Stationary adaptation",
+    "detail": "Adapt 12 s / rest 2 s / uniform test 8 s",
+    "file": "perception/05-Stationary-adaptation.syn",
+    "code": "!t[Perception · stationary adaptation]\nspk5.1\n# 1. Play the whole piece: 12 seconds adaptor, 2 rest, 8 test.\n# 2. The small centre cue stays fixed; the rest of the test is uniform grey.\n# 3. Rest and test have identical pixels. No digital trace is retained.\n# 4. v3 is the computational midpoint of the preceding s12v6 field.\n# Observer reports are separate: an afterimage is not guaranteed.\n;<Adapt>\n# Twelve spatial cycles, heard twenty times higher so the pitch sits in range.\ns240v4'12e0\nv[s12v6'12 p.012v2'12]\n;<Rest>\n# The same quiet noise in rest and test: the pixels are the same undifferentiated field.\nn1v1.2'2e0\nv[b2,2v3'2 p.012v2'2]\n;<Test>\nn1v1.2'8e0\nv[b2,2v3'8 p.012v2'8]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Motion adaptation",
+    "detail": "Moving adaptor / rest / stationary test",
+    "file": "perception/06-Motion-adaptation.syn",
+    "code": "!t[Perception · motion adaptation]\nspk5.1\n# 1. The adaptor drifts through six phase cycles over 12 seconds.\n# 2. A 2-second uniform rest precedes an 8-second stationary grating.\n# 3. The test uses the adaptor's final phase; no reverse motion is drawn.\n# 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.\n# Auditioning Test alone skips the adapting exposure.\n;<Adapt>\n# Six phase cycles in twelve seconds: one octave vibrato at one half hertz.\ns240o:s.5i12v4'12e0\nv[s12p0>37.6991118431v6'12 p.012v2'12]\n;<Rest>\nn1v1.2'2e0\nv[b2,2v3'2 p.012v2'2]\n;<Test>\n# The grating is still. The voice holds the same pitch, without the drift.\ns240v4'8e0\nv[s12p37.6991118431v6'8 p.012v2'8]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1937,8 +2291,19 @@ export const libraryStudies = [
     "detail": "Ten distinct sound identities / octophonic DBAP / listener reach",
     "file": "world/06-Ten-objects.syn",
     "code": "# WORLD 06 — ten scattered instruments / Loop ON / 60 s\n# Eight physical outputs via DBAP. Browser monitor stays stereo; N render is discrete.\n# Each amber prop owns a different musical expression. Orange boxes are speakers.\n# hear[12,2]: sensitivity / listening radius 12 m, full gain inside 2 m.\n!spk[[1 0 1.5 0] [2 9 1.5 0] [3 18 1.5 0] [4 18 1.5 12] [5 18 1.5 24] [6 9 1.5 24] [7 0 1.5 24] [8 0 1.5 12]]\nsub=s55v1e0'60\nfm=s110:s27.5i3>7'60v.7e0f1600\nglass=((s660v1.5>0'1r3e0254)60)\nbreath=n1v.3e0'60f[a o u]\npulse=((t165v1.2'0.2e0254 1s220v.8'0.2e0254 ;0.8)30)\ngrain=n2v.4e0'60fb1800,4h5\nchord=(s220v.5e0'60 t275v.4e0'60 s330v.3e0'60)\necho=((s330v1.2>0'1d.2)60)\nsweep=a82.5v.4e0'60f200>3200\nmetal=s440:[s587i2 s911i1]v.5e0'60\nx[\n  spk hear[12,2]\n  room0[18,4,24]\n  player[room0[9,1.6,22]]\n  sphere[room0[2,1.2,3],.6,sound[sub]]\n  cube[room0[7,1.5,5],.5,sound[fm]]\n  sphere[room0[14,2,3],.4,sound[glass]]\n  cube[room0[4,1,9],.7,sound[breath]]\n  sphere[room0[10,1.6,10],.5,sound[pulse]]\n  cube[room0[16,1.3,12],.5,sound[grain]]\n  sphere[room0[3,1.8,16],.6,sound[chord]]\n  cube[room0[8,1.2,18],.4,sound[echo]]\n  sphere[room0[14,2,19],.5,sound[sweep]]\n  cube[room0[11,1.5,22],.5,sound[metal]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Identical targets",
+    "detail": "Equal grey targets / different surrounds / reveal",
+    "file": "perception/07-Identical-targets.syn",
+    "code": "!t[Perception · identical targets]\nspk5.1\n# 1. Both small targets have v4.5, surrounded by different grey levels.\n# 2. O1 makes each target an opaque layer: adding it would change its value.\n# 3. In Reveal the targets approach each other over a common background.\n# 4. Compare appearance with equal digital values; projection is not calibrated here.\n;<Context>\n# The two surrounds differ in pitch and level. The two targets are the same tone, placed left and right.\ns180v1.2'8e0\ns720v5'8e0\ns440p-.45v2.5'8e0\ns440p.45v2.5'8e0\nv[\n b.7,.7x-.45v1.5'8 b.7,.7x.45v7.5'8\n (b.16,.16x-.45v4.5'8)O1\n (b.16,.16x.45v4.5'8)O1\n]\n;<Reveal>\n# One background, and the two targets move toward the centre on the same path as their x positions.\ns360v2'8e0\ns440p-.45>-.1v2.5'8e0\ns440p.45>.1v2.5'8e0\nv[\n b2,2v3'8\n (b.16,.16x-.45>-.1v4.5'8)O1\n (b.16,.16x.45>.1v4.5'8)O1\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1946,7 +2311,8 @@ export const libraryStudies = [
     "detail": "!xcanvasmode / preserved pure wireframe renderer",
     "file": "world/07-Canvas-mode.syn",
     "code": "# Preserve the original Canvas wireframe. Remove this command for Three.js.\n!xcanvasmode\nx[room0[6,3,8]\n  cube[room0[2,1.5,3],.8]\n  sphere[room0[4,1.5,3],.8]\n  player[room0[3,1.5,6]]]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": false,
     "seed": 3181
   },
@@ -1955,8 +2321,19 @@ export const libraryStudies = [
     "detail": "Seeded articulated chains / fixed-step evolution / ordinary DBAP sound",
     "file": "world/08-Sims-genetic.syn",
     "code": "# Seeded genetic articulated chains. Play starts motion; Stop restores spawn.\n# evolve[generations,population]; seed[] overrides the score seed.\n# Spring/oscillator surrogate with gravity, floor contact and motor-driven movement.\nlow=s110v.7e0'30\nhigh=t220v.5e0'30\nx[hear[12,2] room0[8,4,10]\n  sims[room0[2.5,2,3],2,seed[42],evolve[4,8],name[creature01],sound[low]]\n  sims[room0[5.5,2,3],2,seed[73],evolve[6,12],name[creature02],sound[high]]\n  player[room0[4,2,7]]]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Visibility sweep",
+    "detail": "Fixed reference / varying contrast / fixed midpoint",
+    "file": "perception/08-Visibility-sweep.syn",
+    "code": "!t[Perception · visibility sweep]\nspk5.1\n# 1. Left contrast stays fixed; right contrast rises and falls over 12 seconds.\n# 2. Both patterns are composited over a fixed computational midpoint of 0.5.\n# 3. K limits their area; O changes contrast around that midpoint.\n# 4. Change only the right O path. Do not replace it with a v fade.\n# No response log or threshold estimation is implemented: this is a stimulus sweep.\n# Left contrast stays at index 1.2. The right index follows the written opacity path, times ten.\ns330:s82.5i1.2v2'12e0\ns660:s165i0>.2>2>.2>0v2'12e0\nv[\n b2,2v4.5'12\n (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12\n (s12p1.5707963268v9'12)K(b.7,1.2x.45v9'12)O0>.02>.2>.02>0\n p.012v2'12\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1964,8 +2341,29 @@ export const libraryStudies = [
     "detail": "Local IndexedDB originals / fitted named instances / optional animation clips",
     "file": "world/09-Asset-drop.syn",
     "code": "# Drop a self-contained .glb on the editor, or use Import on mobile.\n# Original bytes stay in this browser's IndexedDB; notation gets a fitted named instance.\n# Add clip[0] inside its asset[] to play the first embedded animation.\n# Add sound[tone] to give the imported entity this ordinary SyNo voice.\n# Save the original GLB alongside .syn when moving to another device/origin.\ntone=s165v.5e0'30\nx[hear[12,2] room0[6,4,8]\n  sphere[room0[1,2,2],.25]\n  player[room0[3,2,6]]]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Shared clock, independent sound",
+    "detail": "Differential returns / independent synchronized cues",
+    "file": "perception/09-Shared-clock.syn",
+    "code": "!t[Perception · shared clock, independent sound]\nspk5.1\n# 1. The same four revolution rates as lesson 02, each a vibrato.\n# 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.\n# 3. 440 Hz marks the split at 4 and 12 seconds.\n# 4. Move an audio onset to compare coincidence with deliberate offset.\ns220o:s.125i12v2'16e0\ns330o:s.25i12v2'16e0\ns440o:s.375i12v2'16e0\ns550o:s.5i12v2'16e0\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\ns880'0.08v1>0e0r2\n4s440'0.08v1>0e0r2\n8s880'0.08v1>0e0r2\n12s440'0.08v1>0e0r2\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Breathing symmetry",
+    "detail": "Named function / intensity / numeric radial paths",
+    "file": "perception/10-Breathing-symmetry.syn",
+    "code": "!t[Perception · breathing symmetry]\nspk5.1\n# 1. One named function controls six points' intensity on the global score clock.\n# 2. Numeric > paths still own radial motion and rotation over twenty seconds.\n# 3. Change the .1 Hz function rate, leaving the written > paths untouched.\n# Six partials breathe with the function. One revolution in twenty seconds is a vibrato at .05 Hz.\nbreath=[=.5+.5*sin(tau*.1*$t)]\ns220v[=1+2*breath]'20e0\ns330v[=1+2*breath]'20e0\ns440v[=1+2*breath]'20e0\ns550v[=1+2*breath]'20e0\ns660v[=1+2*breath]'20e0\ns770v[=1+2*breath]'20e0\ns110o:s.05i8v1'20e0\nv[\n R0>360(S6(p.025x.3>.7>.3v[=2+5*breath]'20))\n p.012v2'20\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1973,8 +2371,19 @@ export const libraryStudies = [
     "detail": "Play-driven motor bodies / gravity / independent moving DBAP voices per segment",
     "file": "world/10-Sims-parts.syn",
     "code": "# Play starts the motors, gravity and floor/room contacts. Stop resets the creature.\n# part[0] is the root body, part[1] its first articulated segment (zero-based).\n# Each part has an ordinary SyNo voice and its own moving DBAP output.\n!spk[[1 0 0 0] [2 8 0 0] [3 8 0 10] [4 0 0 10]]\nbody=s110v.6e0'9\nlimb=((t330v.4e0254'.5 s440v.3e0254'.5)9)\nx[spk hear[16,2] room0[8,4,10]\n  sims[room0[4,2,4],3,seed[42],evolve[4,8],name[creature01],\n    part[0,sound[body]],part[1,sound[limb]]]\n  player[room0[4,1,7]]]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Phase functions",
+    "detail": "Carrier / modulator / relative phase",
+    "file": "perception/11-Phase-functions.syn",
+    "code": "!t[Perception · phase functions]\nspk5.1\n# 1. $e is elapsed time inside the field. Phase stays in radians.\n# 2. Each section changes which generator reads the temporal function.\n# 3. Compare carrier motion, modulator motion and opposite phase trajectories.\nphase=[=tau*.15*$e]\n;<Carrier>\n# The pitch sweeps with the same .15 Hz phase law, restarted in each section.\ns220o:[=12*sin(tau*.15*$u*6)],1v2'6e0\nv[s12p[phase]:s3i3v4'6]\n;<Modulator>\ns330o:[=12*sin(tau*.15*$u*6)],1v2'6e0\nv[s12:s3p[phase]i3v4'6]\n;<Relative>\ns220o:[=12*sin(tau*.15*$u*6)],1v2'6e0\ns440o:[=-12*sin(tau*.15*$u*6)],1v1.4'6e0\nv[s12p[phase]:s3p[=-phase]i3v4'6]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1982,8 +2391,29 @@ export const libraryStudies = [
     "detail": "Library GLB kunstfigur01 / clip programs on the score clock / siren partials 5:6:7",
     "file": "world/11-Schlemmer-triadic.syn",
     "code": "# WORLD 11 — Triadisches Ballett for three rooms / Loop ON / 36 s\n#\n# After Oskar Schlemmer, Das Triadische Ballett (Stuttgart 1922; Bauhauswoche,\n# Weimar 1923) and his essay Mensch und Kunstfigur (Die Bühne im Bauhaus, 1925),\n# and Kurt Schmidt's Mechanisches Ballett (Bauhauswoche, Jena 1923).\n# Nothing here reconstructs a historical costume or choreography: the figure,\n# its rig and its sounds are a conjectural study.\n#\n# THE FIGURE · kunstfigur01 ships with the Library (public/library/world/assets).\n# Its bare alias needs no drop. A GLB you drop yourself is stored once in this\n# browser's IndexedDB and keeps working for every score that names its alias,\n# on this origin only; .syn files carry the reference, never the bytes.\n# 19 joints, rigid skin: every vertex belongs to one joint (Schlemmer's\n# Gliederpuppe, the jointed doll). Its four embedded clips:\n#   atem 4 s · breath, the skirt drifts one turn\n#   marsch 1 s · two steps, STEP interpolation: marionette staccato\n#   kreisel 8 s · the three-disc skirt accelerates from 0 to 4 rev/s\n#   geste 6 s · the disc-hands part and rise above the head\n# The skirt is a hole siren after Seebeck: discs with 25, 30 and 35 holes give\n# f = n·ω/2π, so any rotation speed sounds partials in the ratio 5:6:7.\n# The three voices below use exactly that ratio at three heights.\n#\n# THE TRIAD · Schlemmer's three series become three linked rooms:\n#   room0 yellow · heiter-burlesk   · marsch, one siren triad 250:300:350 per step\n#   room1 pink   · festlich-getragen · slow atem/geste, FM triad 100:120:140\n#   room2 black  · mystisch-phantastisch · slowest kreisel, 50:60:70 and breath\n# hear[7,1.5] keeps each series in its room; walk east through the passages\n# (WASD or two fingers) to cross from one series to the next.\n#\n# CLIP PROGRAMS · clip[step'seconds …,rate,fade]\n#   steps name embedded clips (or zero-based indices) and loop on the SCORE\n#   clock, not on a wall clock: Play, Stop, Loop and scrubbing move them.\n#   'seconds = time on stage; without it, one natural clip length.\n#   rate scales the clip's own time inside each step; fade crossfades steps (s).\n#   Same score, same time, same pose.\n#\n# RAUMLINEATUR · Schlemmer's Figur und Raumlineatur (1924) sets the dancer\n#   inside the stage's own geometry. Small silent spheres mark each floor's\n#   diagonals at quarter points: the lines the figure is drawn along.\n#\n# NOT YET · sound is emitted from the figure's anchor, not from its joints;\n#   the rig's per-joint mappings (extras.syno in the GLB) are not read yet.\nheiter=((t250v.5e0254'.5 t300v.4e0254'.5 t350v.35e0254'.5)72)\nfestlich=(s100:s200i.5>4'36v.5e0r3 t120v.3e0'36r3 t140v.25e0'36r3)\nmystisch=(s50v.8e0'36 s60v.5e0'36 s70v.4e0'36 n1v.12e0'36f[u o a])\nx[\n  hear[7,1.5]\n  room0[6,4,6] room1[6,4,6] room2[6,4,6]\n  place[room1[8,0,0]] place[room2[16,0,0]]\n  link[room0,room1,1.5] link[room1,room2,1.5]\n\n  # yellow · burlesque: marching, quick turns\n  asset[kunstfigur01,room0[3,1,3],2,name[gelb],\n    clip[marsch'6 kreisel'6 marsch'6,1,.15],sound[heiter]]\n  # pink · ceremonious: breath and the slow raising of the hands\n  asset[kunstfigur01,room1[3,1,3],2,name[rosa],\n    clip[atem'12 geste'12 atem'12,.66,1.5],sound[festlich]]\n  # black · mystical: the siren-skirt winds up at half speed\n  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],\n    clip[kreisel'16 geste'8 atem'12,.5,2],sound[mystisch]]\n\n  # Raumlineatur: floor diagonals at quarter points, in every room\n  sphere[room0[1.5,.05,1.5],.08] sphere[room0[4.5,.05,1.5],.08]\n  sphere[room0[1.5,.05,4.5],.08] sphere[room0[4.5,.05,4.5],.08]\n  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]\n  sphere[room1[1.5,.05,4.5],.08] sphere[room1[4.5,.05,4.5],.08]\n  sphere[room2[1.5,.05,1.5],.08] sphere[room2[4.5,.05,1.5],.08]\n  sphere[room2[1.5,.05,4.5],.08] sphere[room2[4.5,.05,4.5],.08]\n\n  player[room0[3,1.6,5.6]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Global and local clocks",
+    "detail": "Global $t / owner $e / normalized $u",
+    "file": "perception/12-Global-local-clocks.syn",
+    "code": "!t[Perception · global and local clocks]\nspk5.1\n# 1. Inner bar uses global $t; outer bar uses owner elapsed $e.\n# 2. Both turn at 60 degrees per second.\n# 3. In section Two the global bar continues its written phase; elapsed time restarts.\n# 4. $u always spans 0–1 across its owning event or complete process.\n# Both bars turn at 60 degrees per second, so both voices vibrate at one sixth of a hertz.\n# The second voice restarts with the local clock; the first keeps the same rate.\n;<One>\ns220o:s.1667i12v2'8e0\ns330o:s.1667i12v2'8e0\nv[\n R[=60*$t](b.04,.15x.4v5'8)\n R[=60*$e](b.04,.15x.65v5'8)\n p.012v2'8\n]\n;<Two>\ns220o:s.1667i12v2'8e0\ns330o:s.1667i12v2'8e0\nv[\n R[=60*$t](b.04,.15x.4v5'8)\n R[=60*$e](b.04,.15x.65v5'8)\n p.012v2'8\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "13 · Contrast function",
+    "detail": "Fixed reference / periodic contrast / fixed midpoint",
+    "file": "perception/13-Contrast-function.syn",
+    "code": "!t[Perception · contrast function]\nspk5.1\n# 1. The left contrast stays fixed. The right contrast oscillates at .1 Hz.\n# 2. O composites both fields around computational midpoint .5.\n# 3. Change only the function rate or amplitude; keep reference and masks fixed.\n# This schedules a stimulus. It does not record responses or estimate a threshold.\n# Left index stays at 1.2. The right index is the contrast function times ten, on the score clock.\ncontrast=[=.06+.06*sin(tau*.1*$e)]\ns330:s82.5i1.2v2'20e0\ns660:s165i[=.6+.6*sin(tau*.1*$t)]v2'20e0\nv[\n b2,2v4.5'20\n (s12p1.5707963268v9'20)K(b.7,1.2x-.45v9'20)O.12\n (s12p1.5707963268v9'20)K(b.7,1.2x.45v9'20)O[contrast]\n p.012v2'20\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -1991,8 +2421,19 @@ export const libraryStudies = [
     "detail": "view[] / v ramps: fade in, burn, fade to black on the score clock",
     "file": "world/13-View-light.syn",
     "code": "# WORLD 13 — view 1 · light and fades / Loop ON / 16 s\n# view[...] processes the whole WORLD image on the score clock.\n# A segment is: onset in seconds (optional), one letter, a value or a ramp a>b, 'seconds.\n# v is light: 0 black, 1 normal, above 1 overexposed.\n#   v0>1'3    fade in from black over 3 s, starting at 0\n#   6v1>2'1   at 6 s, burn up to double light in 1 s\n#   7v2>1'1   and back\n#   12v1>0'4  fade to black over the last 4 s\n# A single value (8v.5) jumps and holds. The latest started segment of a letter wins.\n# Everything loops with cam[] (here 16 s), so press Play and watch it come and go.\ndrone=s110v.3e0'16 t165v.15e0'16\ndrone\nx[room0[6,4,6]\n  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[atem]]\n  cam[wide[fig]'16]\n  view[v0>1'3 6v1>2'1 7v2>1'1 12v1>0'4]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "14 · One function, independent generators",
+    "detail": "Shared clock / visual radius and level / sonic index and level",
+    "file": "perception/14-Shared-function.syn",
+    "code": "!t[Perception · one function, independent generators]\nspk5.1\n# 1. Image and sound read the same global .1 Hz control for twenty seconds.\n# 2. The visual points and the audio oscillator remain independent generators.\n# 3. Compare the visual intensity/radius maximum with the sonic intensity/index maximum.\n# 4. Edit only the shared function, then only one destination's scale.\nbreath=[=.5+.5*sin(tau*.1*$t)]\nv[\n R0>360(S6(p.025x[=.3+.2*breath]v[=2+5*breath]'20))\n p.012v2'20\n]\ns110:s27.5i[=1+3*breath]v[=.5+1.5*breath]'20e0\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -2000,8 +2441,19 @@ export const libraryStudies = [
     "detail": "view[] / s saturation, c hue rotation, k colorize (self-made tint)",
     "file": "world/14-View-colour.syn",
     "code": "# WORLD 14 — view 2 · colour: s saturation, c hue, k colorize / Loop ON / 16 s\n#   s   saturation: 0 grey, 1 normal, 2 vivid\n#   c   hue rotation in degrees (−360…360)\n#   k   colorize 0–1: a self-made tint, the image drawn in one hue; c turns that hue\n#   s1>0'3         drain the colour in 3 s\n#   4s0>1'2        and bring it back\n#   6c0>180'4      rotate every hue half way round the wheel\n#   10k1 10c200    a cold blue tint; 13k0 13c0 back to the original\ndrone=s147v.25e0'16 a220v.08e0'16f800\ndrone\nx[room0[6,4,6]\n  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[geste]]\n  cam[orbit[fig,3,1]'16]\n  view[s1>0'3 4s0>1'2 6c0>180'4 10k1 10c200 13k0 13c0]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "15 · Marked phase function",
+    "detail": "Actual s! generator / phase / depth / intensity curves",
+    "file": "perception/15-Marked-phase-function.syn",
+    "code": "!t[Perception · marked phase function]\nspk5.1\n# 1. s! sends this actual field generator to audio at its written frequencies.\n# 2. Carrier phase, PM depth and intensity reuse the resolved visual control curves.\n# 3. This differs from lesson 14, which shares a control across independent generators.\n# 4. Geometry and masks remain visual transformations, without implicit audio processing.\nbreath=[=.5+.5*sin(tau*.2*$e)]\nv[s!110p[=sin(tau*.2*$e)]:s27.5i[=1+3*breath]v[=1+2*breath]'12]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -2009,8 +2461,19 @@ export const libraryStudies = [
     "detail": "view[] / f blur, x contrast, i invert",
     "file": "world/15-View-focus.syn",
     "code": "# WORLD 15 — view 3 · focus, contrast, invert / Loop ON / 16 s\n#   f   blur in pixels: an image low-pass, like f on a sound\n#   x   contrast: 1 normal, 2.5 hard\n#   i   invert 0–1\n#   f12>0'3      open the focus out of a blur\n#   5x1>2.5'2    harden the image; 8x1 relaxes it at once\n#   9i1>0'1      a negative flash fading back\n#   11f0>8'3     drift out of focus again\ndrone=s196v.25e0'16 s294v.1e0'16\ndrone\nx[room0[6,4,6]\n  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[kreisel]]\n  cam[zoom[fig,5,.8]'16]\n  view[f12>0'3 5x1>2.5'2 8x1 9i1>0'1 11f0>8'3]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "16 · Growth excitations",
+    "detail": "Actual node events / fitted visual gates / shared excitation envelopes",
+    "file": "perception/16-Growth-excitations.syn",
+    "code": "!t[Perception · growth excitations]\nspk5.1\n# 24 seconds / three eight-second sections / Loop off / seed 3181.\n# A nested v[] follows the immediately preceding growth sound or named call.\n# The whole visual template fits that excitation's final gate automatically.\n# v9 follows the source's written level and excitation envelope.\n# 1. Change the seed: sound and image use the same actual nodes.\n# 2. Change only the tone gate below: the marks follow it without regeneration.\n# 3. Change only .65 in the visual position: audio stays unchanged.\ntone=(s165:s41.25i[=1+3*$gen]v4'1.2e1454p[x [=$x] [=$y] [=$z]])\n;<Birth and position>\nG334@t_f (\n tone\n v[p[=.025+.015*($y+1)]x[=.65*$x]y[=.65*$z]v9]\n)\ns20v0'8e0\n;<Inheritance and size>\nA244^0.6@t_f (\n tone\n v[p[=.025+.04*$gen]x[=.65*$x]y[=.65*$z]v9]\n)\ns20v0'8e0\n;<Cloud and body>\nG334@mwj (\n M?30(s?[180:900]v.6'0.035eG)j[180 420:0.6 900:0.4],.6'1.2v4e1454p[x [=$x] [=$y] [=$z]]\n v[b.035,.09x[=.65*$x]y[=.65*$z]v9]\n)\ns20v0'8e0\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -2018,7 +2481,8 @@ export const libraryStudies = [
     "detail": "view[] / h strobe locked to the beat, d displacement glitch",
     "file": "world/16-View-strobe-disruption.syn",
     "code": "# WORLD 16 — view 4 · strobe and disruption / Loop ON / 16 s, 120 BPM\n#   h   strobe: a square gate on the light at h Hz (here 4 Hz = eighth notes at 120)\n#   d   disruption 0–1: a displacement glitch, re-seeded twelve times a second\n#       from the score clock (same time, same tear)\n#   2h4 6h0       four seconds of strobe locked to the hats\n#   8d.6>0'2      a tear that heals in 2 s\n#   11d1 11h8     a full break, strobe doubled; 12d0 12h0 clean again\n!b120\nbeat=((s[bd hh sd hh]:n8v4)16)\nbeat\nx[room0[6,4,6]\n  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[marsch]]\n  cam[low[fig]'8 side[fig]'8]\n  view[2h4 6h0 8d.6>0'2 11d1 11h8 12d0 12h0]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2027,7 +2491,8 @@ export const libraryStudies = [
     "detail": "credits[] / static screens or scroll, role and name lines, shared logos",
     "file": "world/17-Credits.syn",
     "code": "# WORLD 17 — credits / Loop ON\n# credits[...] run after the film: when the music and cam[] have ended, plus a pause.\n# The image goes black and the credits play over it; the score lasts through them.\n#   credits[static'1,2.5 …]   static screens: 1 s pause, 2.5 s per screen\n#   credits[scroll'1,1.2 …]   one rolling column: 1 s pause, 1.2 s per line\n# Lines:\n#   A line without a comma is a title.\n#   role, name                     two columns\n#   caption, logo-<name, name>     a caption over a row of logos\n#   A blank line starts a new screen (static) or leaves a gap (scroll).\n# Logos come from the shared registry (packages/brand): an anonymous build carries\n# only neutral ones (syno); an identified build carries all. Unknown names show as text.\nsong=s220v.3e0'6 t330v.15e0'6\nsong\nx[room0[6,4,6]\n  asset[kunstfigur01,room0[3,1,3],2,name[fig],clip[kopf]]\n  cam[close[fig]'6]\n  credits[static'1,2.5\n    A study in credits\n\n    Figure, kunstfigur01\n    Camera, close[]\n\n    with the support of, logo-<syno>\n  ]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2036,7 +2501,8 @@ export const libraryStudies = [
     "detail": "Three Library figures / one voice and language per phrase l[@dora:es …] / sprechen while speaking",
     "file": "world/18-Three-figures-speak.syn",
     "code": "# WORLD 18 — Three figures speak / Loop ON / 30 s\n#\n# Three figures of one family, three voices, four languages, one narrator.\n# A conjectural study after Schlemmer's Triadisches Ballett (1922): the\n# figures are not reconstructions.\n#\n# THE FIGURES · all three ship with the Library and share 19 joints and seven\n# clips, so a scene (or an agent) can swap one for another:\n#   atem · marsch · kreisel · geste · kopf · sprechen (4 s, head accents and a\n#   marking hand) · wenden (4 s, turn and return)\n#   kunstfigur01     the jointed doll, siren skirt 5:6:7\n#   spiralfigur01    tall and conical; its spiral skirt maps to a\n#                    Shepard–Risset glissando (extras.syno)\n#   scheibenfigur01  short and wide, a body of discs; the chest is a gong\n#\n# VOICES · a tag at the start of a lyric picks the voice or the language of\n# that phrase and is not spoken:\n#   l[@:de …]        German. Kokoro has no German voice: espeak gives the\n#                    phonemes, a Spanish voice reads them, so it is accented\n#   l[@dora:es …]    Dora in Spanish\n#   l[@:fr …]        French, its default voice (siwis)\n#   l_[…]            no tag: the default English narrator, off-screen\n#   l_[@george:gb …] a British narrator for the last line\n# !lang and !voice would set these for the whole score. Each voice renders\n# once and stays in the browser's voice cache.\n#\n# FICTION · the narrator is an unattached l_ (outside the scene, subtitles);\n# each figure's sound[] is diegetic speech, placed in the room by DBAP.\n# While one figure speaks (sprechen) the others listen (kopf).\n\nschwarzv=(4l_[@:de Ich bin die Kunstfigur.]v5'3r6 16l_[@:de Wer spricht?]v5'2r6)\nspiralv=(8l_[@dora:es Yo soy la espiral.]v5'3r6 18.5l_[@dora:es Habla el espacio.]v5'2.5r6)\nscheibev=(12l_[@:fr Je suis le disque.]v5'3r6 21.5l_[@:fr Et nous dansons.]v5'3r6)\nnarrator=(0.3l_[Three figures in one room.]v4'3r6 25.5l_[@george:gb And the room listens.]v4'3.5r6)\nfloor=(n1v.04'30fh900d.4r9)\nnarrator floor\n\nx[\n  hear[12,2]\n  room0[8,4,6]\n  asset[kunstfigur01,room0[2,1,3],2,name[schwarz],sound[schwarzv],\n    clip[atem'4 sprechen'3 kopf'9 sprechen'2 kopf'6 wenden'6,1,.3]]\n  asset[spiralfigur01,room0[4,1,4],2,name[spirale],sound[spiralv],\n    clip[kopf'8 sprechen'3 kopf'7.5 sprechen'2.5 kopf'4.5 kreisel'4.5,1,.3]]\n  asset[scheibenfigur01,room0[6,1,3],2,name[scheibe],sound[scheibev],\n    path[room0[6,1,3]'21.5 room0[5.4,1,2.6]'8.5],\n    clip[kopf'12 sprechen'3 geste'6.5 sprechen'3 marsch'5.5,1,.3]]\n  cam[\n    wide[room0,7,1]'4 close[schwarz]'4 close[spirale]'4 close[scheibe]'4\n    side[schwarz,2.5]'2.5 zoom[spirale,5,2]'3 track[scheibe,2,2]'4 orbit[room0,5,.4]'4.5\n  ]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2045,7 +2511,8 @@ export const libraryStudies = [
     "detail": "env[] sunrise, sunshine, sunset, night: sky, light and soundscape / prosody l[@/whisper …] l[@/shout …] l[@/sad …]",
     "file": "world/19-A-day.syn",
     "code": "# WORLD 19 — A day / Loop ON / 60 s\n#\n# One day in one room: env[] moves the light and the soundscape from sunrise\n# to night, and the figures' voices change their prosody with it.\n#\n# ENVIRONMENTS · env[sunrise'12 sunshine'18 sunset'14 night'16]\n#   names in order, seconds each; each crossfades in from the previous one\n#   (min 5 s, half its length) and the last one holds.\n#   sunrise   rose sky, colorized light, the first birds\n#   sunshine  open sky, brighter and more saturated, birds and bright air\n#   sunset    amber sky, warm colorize, gusts and a low hum\n#   night     near-black sky, blue tint, crickets and a far owl\n#   Aliases: dawn, day, dusk. The light stacks on view[] (multiplies light,\n#   contrast, saturation; adds hue; stacks colorize). Each soundscape is an\n#   ordinary named expression written in syNo, repeated through its segment;\n#   define sunset=(...) in the score to replace the built-in one.\n#\n# PROSODY · marks after the voice tag, one delivery and one emotion:\n#   l[@/whisper …]  noise-vocoded voice plus a 40 ms noise convolution\n#   l[@/shout …]    drive, presence, compression, +2 semitones\n#   l[@/sad …]      slower (Kokoro speed .78), −2 st, darker\n#   also calm, urgent, joy, cold; l[@alex:es/shout/urgent …] combines both.\n#   !mood calm sets a default for later lyrics; !mood off clears it.\n#   Speed renders a new phrase (cached); pitch and filters act on playback.\n#\n# NAMES · a group named sunrise, sunshine, sunset or night IS that\n# environment's soundscape: name dialogue groups otherwise.\n\nmorning=(1l_[@/whisper Is it morning?]v6'2.5r6 6l_[@dora:es/calm Todavía no.]v5'2.5r6)\nnoon=(13l_[@/joy The sun is on the floor!]v5'2.5r6 18l_[@:de/shout Licht!]v6'1.5r5 22l_[@:fr/joy Nous dansons.]v5'2.5r6\n  46l_[@/whisper/sad Good night.]v6'2.5r8 52l_[@:de/whisper Gute Nacht.]v6'2.5r8)\nevening=(31l_[@dora:es/sad Se va la luz.]v5'3r7 37l_[@/cold It always goes.]v5'2.5r7)\n\nx[\n  hear[12,2]\n  room0[8,4,6]\n  env[sunrise'12 sunshine'18 sunset'14 night'16]\n  asset[kunstfigur01,room0[2.5,1,3],2,name[schwarz],sound[noon],\n    clip[atem'13 sprechen'3 kopf'2 sprechen'2 kreisel'8 atem'16 kopf'16,1,.4]]\n  asset[spiralfigur01,room0[4.5,1,3.8],2,name[spirale],sound[evening],\n    clip[atem'6 sprechen'3 geste'22 sprechen'3 kopf'3 sprechen'3 wenden'8 atem'12,1,.4]]\n  asset[scheibenfigur01,room0[6,1,3],2,name[scheibe],sound[morning],\n    path[room0[6,1,3]'20 room0[5,1,2.4]'4 room0[5,1,2.4]'36],\n    clip[sprechen'3 kopf'19 marsch'4 geste'8 atem'12 sprechen'4 atem'10,1,.4]]\n  cam[\n    wide[room0,7,1]'12 close[schwarz]'6 track[spirale,2,2]'6 orbit[room0,5,.4]'8\n    close[spirale]'8 side[schwarz,2.5]'6 wide[room0,8,1.5]'14\n  ]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2054,7 +2521,8 @@ export const libraryStudies = [
     "detail": "procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock",
     "file": "world/20-Chimera-face.syn",
     "code": "# WORLD 20 — Chimera · a face on the score clock\n#\n# chimera[room0[x,y,z],size,name[n],face[…] ] draws a procedural wireframe head:\n# cranium, jaw, lips, tongue and brows, in the same wireframe language as the\n# rest of WORLD. No GLB, no sample, no vocal-tract DSP: this is the expressive\n# layer (the \"victorian automaton\" made of lines).\n#\n# face[] channels (all 0–1):\n#   jaw      jaw opening\n#   lips     lip pucker\n#   spread   lip spreading / funnel\n#   tongue   tongue raised toward the palate\n#   tonguey  tongue forward (0.5 = centred)\n#   velum    soft palate (nasal space, drawn as a small plate)\n#   brow     brow raise\n#\n# Segments run in order; each lasts its 'seconds, and a>b interpolates across\n# that time. The face loops over its own period (here 4.5 s), with cam[].\n!xthreemode\nx[room0[7,4,7]\n  chimera[room0[3.5,0,3.5],.95,name[head],\n    face[\n      jaw.06 lips.15 spread0  tongue.3  tonguey.5 velum.05 brow.1  '0.8\n      jaw.55 lips.75 spread.2  tongue.15 tonguey.4 velum0   brow.5  '0.9\n      jaw.15 lips.3  spread.5  tongue.6  tonguey.7 velum.3  brow.2  '1.1\n      jaw.8  lips.9  spread0   tongue.85 tonguey.8 velum0   brow.8  '0.7\n      jaw.05 lips.2  spread.3  tongue.4  tonguey.5 velum.2  brow.15 '1\n    ]\n  ]\n  cam[close[head]'4 wide[head]'4]\n  hear[10,2]\n  player[room0[3.5,1.6,6]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2063,7 +2531,8 @@ export const libraryStudies = [
     "detail": "y[hello world] text to vowels / painted articulators / face timeline on the phrase",
     "file": "world/21-Singing-chimera.syn",
     "code": "# WORLD 21 — Singing chimera · text, voice and painted articulators\n#\n# One voice, one face. `hello` is a vocal-tract phrase: y[hello world] maps the\n# words to vowels (e o o) — the tract sings vowels, it does not align phonemes.\n# The chimera head hangs the same expression on its articulators, painted in the\n# X-ray palette: jaw amber, tongue rose, lips cyan, brow green, cranium muted.\n# The face timeline follows the phrase's vowels and its duration.\n!xthreemode\nhello=y[hello world]196'2.4v3r3\nx[room0[7,4,7]\n  chimera[room0[3.5,0,3.5],.95,name[head],sound[hello],\n    face[\n      jaw.25 lips.35 spread.2 tongue.5 tonguey.6 velum0 brow.15 '0.8\n      jaw.4  lips.6  spread.5 tongue.2 tonguey.3 velum0 brow.2  '0.8\n      jaw.12 lips.25 spread.3 tongue.35 tonguey.5 velum0 brow.1 '0.8\n    ]\n  ]\n  cam[close[head]'4 wide[head]'4]\n  hear[10,2]\n  player[room0[3.5,1.6,6]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2072,7 +2541,8 @@ export const libraryStudies = [
     "detail": "One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score",
     "file": "world/21-Director.syn",
     "code": "# WORLD 21 — x& director, a scene that writes itself / Loop ON\n#\n# One prompt; the agent directs one scene per loop. Press Play: the stage is\n# empty for two seconds, then the first scene is written below the prompt.\n#\n# x&[prompt] · intention, content and curve in plain words. Optional:\n#   lang en+nb       languages: the first is the narrator's and the default for\n#                    new characters, the others are offered to the model for its\n#                    characters (nb = Norwegian Bokmål; locale codes such as nb_NO\n#                    and words such as Norwegian also work)\n#   arc 1>4>8>3'240  dramatic tension 0–9 spread over 240 s of the director's\n#                    clock. The curve governs FORM in code: music (silence,\n#                    drone, chorale, pulse, tension), the colour of unmarked\n#                    lines (calm when low, urgent when high) and the cutting\n#                    rate. The model writes CONTENT.\n#   day 3600         one continuous day over 3600 s of the director's clock\n#                    (env[daytime[from,to]] per scene): the sun climbs, crosses\n#                    and sets slowly; at night the moon\n#\n# WHAT THE AGENT CAN DO · bounded operations, never code:\n#   enter / exit (through the door, x 0.4) · say (a figure or \"narrator\",\n#   voice-off, with prosody whisper, shout, calm, urgent, sad, joy, cold) ·\n#   move / approach / withdraw · gesture (geste, kreisel, wenden, kopf, atem) ·\n#   env (sunrise, sunshine, sunset, night) · music (silence, drone, pulse,\n#   chorale, tension) · shot (wide, close, zoom, track, orbit, low, side, top)\n#   Figures: kunstfigur01, spiralfigur01, scheibenfigur01. At most 4 on stage,\n#   12 operations and 5 lines per scene. The manifest the model reads is\n#   generated from the same tables the parser uses: what is not there does\n#   not exist for it.\n#\n# WHAT THE CODE DOES · validates every operation (names, ranges, voices,\n#   prosody, environments), writes ordinary syNo between the marks\n#   #&{ x& director … #&} x& director, compiles it and adopts it at the next\n#   loop. A rejected answer is shown in Agents and sent back with the next\n#   request. Lines lose brackets, links and tags; words you list under the\n#   localStorage key syno.director.denylist (comma-separated) reject a line.\n#\n# CHARACTERS · each one has a sheet (desire, fear, trait, feelings toward the\n#   others), a voice, a figure and a four-note motif made from its name. The\n#   sheets steer what the model writes and live in \"#& state\". They are also\n#   kept in this browser (cast library): a character who returns in another\n#   score keeps its sheet, figure, voice and motif. A known character who is\n#   not on stage can still speak, from behind the door. chimera is a speaking\n#   mask: it appears, its jaw follows its voice, it does not walk.\n#\n# BODY · heads nod and halos breathe with the real envelope of each line;\n#   footsteps sound while figures walk; a motif plays when they enter or leave;\n#   the nearer the listener, the drier and quieter the voice.\n#\n# NO DEAD AIR · one scene is always prepared ahead. If the model is late\n#   (80 % of the scene), fails or is rejected, code writes an interlude: the\n#   figures breathe, look, turn; light and music go on.\n#\n# MEMORY · the score is the world's memory: \"#& state\" holds the cast, sheets,\n#   a synopsis rewritten every 5 scenes, the environment, the clock and the last\n#   lines; \"#& log\" lines form a SHA-256 chain over each step's operations.\n#   Everything outside the marks is yours: edit the prompt between scenes and\n#   the next scene follows it. Undo in Agents reverts a scene.\n#\n# OBJECTS · the director places cubes and spheres that matter to the story\n#   (object: a name, a meaning, a sound: bell, glass, wood, metal, hum, pulse);\n#   an unfound object hints at itself once per scene; when a character finds\n#   it (find), it walks there, gestures, and the object rings out.\n#\n# SPACE · the room grows slowly by an L-system: from scene 4 a passage and a\n#   room appear behind the stage, then more rooms at scenes 10 and 18.\n#\n# PACE · scenes last as long as their action (6–40 s), lines follow each other\n#   closely, shots cut on the lines; whisper and shout at most once a scene.\n#   The clock in the header shows the whole performance.\n#\n# MUSIC · written per scene from a seed, never a sustained bed: twelve-tone\n#   rows spread over sine, triangle, square and saw in several octaves; the\n#   opera cues aria, litania, tutti, corale, finale and coda join the moods\n#   polytonal chords (two triads a tritone or a semitone apart, in different\n#   timbres), irregular durations. The cue follows the tension (rows, polychords,\n#   irregular pulse, rows + clusters). Under it, a texture drawn from syNo's own\n#   procedures (sine clouds, L-system cells, FM clusters, pulse fields).\n#   The env[] soundscapes are sparse and draw pitch, pan and silence each loop.\n#\n# CAMERA · a new shot on every line, never the same kind twice in a row,\n#   moving shots (track, orbit) alternating with framed ones; lines over 3.5 s\n#   are cut in two; whispers in close-up.\n#\n# LIVE · write x&+[the lights go out] anywhere outside the marks: the next\n#   scene must make it happen (each intervention is used once).\n#\n# FREEZE · ❄ in Agents turns the performance into a new score of \"#& take\"\n#   lines: it replays scene by scene without a model or a key, with the same\n#   hashes, and stops on its last scene.\n#\n# MODEL · !&dpsk (DeepSeek chat, your key in Agents or !api=…) or !&ollama:<model>.\n#\n# VOICES · !tts say uses the macOS system voices through the dev server: each\n#   line renders in about a second, so new scenes arrive in time. Without it\n#   (or outside npm run dev on a Mac) Kokoro renders in the browser: better\n#   voices, much slower. Prosody, captions and DBAP work with both.\n\n!&dpsk !tts say\nx&[an opera for three bodies in one room, in seven numbers: aria, litania, tutti, corale, solo, finale, coda; it starts as a light comedy of manners and slowly turns into a quiet tragedy, and the last number is the end of the story: nobody waits any more; the figures walk, cross the room, approach and withdraw; at least a third of the lines are sung over a carrier, and the choir answers in the tutti; the camera keeps moving: wide scrolls of the room, travelling with whoever walks, close-ups on whispers; the objects are physical bodies that fall, bounce and knock the floor and the walls; after the finale the film shows its credits with the three character names and the model that directed; mostly Spanish, one figure speaks German; lang es+de; arc 1>3>8>3'900; day 3600]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2081,7 +2551,8 @@ export const libraryStudies = [
     "detail": "klee[] planes on a ring, one continuous square-spiral line, twist/tilt/grow, tubes, a travelling pen with its sound, cam follow[]",
     "file": "world/22-Klee-circulating.syn",
     "code": "# WORLD 22 — Klee, a theme circulating through six planes / Loop ON / 48 s\n#\n# After Paul Klee, Thema als Kreislauf durch 6 Ebenen (1931): upright planes on\n# a ring, one continuous line passing through all of them. A conjectural study,\n# not a reconstruction.\n#\n# klee[roomN[x,y,z],radius, …] · contiguous planes hinged on vertical edges\n#   The module of each plane is the drawing's: nine straight segments, no\n#   diagonals, every gap equal (¼ of the plane with turns[1]):\n#   (1,1) → (0,1) → (0,¼) → (¾,¼) → (¾,¾) → (¼,¾) → (¼,0) → (−¼,0) → (−¼,1)\n#   the ninth rises on the hinge, where the next plane begins at its (1,1)\n#   and the line turns about the vertical.\n#   planes[6]    how many planes (1–24): 360°/n at each hinge, so six close a\n#                hexagon at 60°; two make an L at 90°; one is a single module\n#                — a path, for instance for a camera to follow\n#   turns[1]     inner squares per plane (1 = the drawing; more go inward)\n#   twist[8]     degrees added at each hinge: the ring no longer closes\n#   tilt[5]      each plane leans 5° more than the one before\n#   gap[0>.6]    the link between planes grows: squares stay squares (the\n#                dividual), the planes part and the ring opens into a spiral\n#   grow[0>.3]   the whole square grows, plane by plane (an augmentation)\n#   stretch[x]   pulls the square into a rectangle (a deformation)\n#                — a space that is not Euclidean: the line goes on as if the\n#                ring closed, the pen jumps back to begin again\n#   coil, noise, smooth: the line itself — see World 23 (vom Kreislauf zum Knäul)\n#   height[m]    plane height (default: from the ring)\n#   thick[0]     line thickness in metres (default 0, a line); above 0 the line\n#                becomes a wireframe tube (Three renderer; Canvas keeps a line)\n#   speed[.6]    the pen travels the line at 0.6 m/s on the score clock;\n#                the entity's sound[] travels with it (DBAP follows the pen)\n#   draw[1]      the line is drawn as the pen moves, lap after lap\n#\n# cam[follow[name,behind,height]] · the camera rides the line itself, a little\n#   behind the pen and above it, looking ahead: the drawing as a journey.\n#   follow also trails a walking figure (path[]) or circles any other entity.\n\n# The pen's sound is sonic, not pitch-class: a feedback circuit seeded by slow\n# pulse modulation, its delay stretching from 20 ms to 0.6 s and folding back;\n# under it two resonant bands breathing in quiet noise, and a pulse train with\n# wide jumps that the pen carries round the planes.\npen=(\n  {z41[3 3.02]j60>-40y~800~mi3>9'48v.35}d.02>.6>.05'48g1.04f6>3>7'48x.4v3'48\n  {n1v.015'48e0 n2v.01'48e0}b150>620>200,900>300>700q.12,.2k3.5g.78,.72d.012,.031x.3v2.5'48\n  z[11 17.3]j-900>400y.06~ni12>3'48v.12\n)\nx[\n  hear[10,2]\n  room0[10,5,10]\n  # the drawing: six planes, one inner square, a closed circuit\n  klee[room0[5,0,5],2.2,name[kreis],planes[6],speed[.6],draw[1],sound[pen]]\n  # the smallest case: two planes, an L\n  klee[room0[1.6,0,8.4],1,name[winkel],planes[2]]\n  # the bent ring: it no longer meets itself\n  klee[room0[8.3,0,1.8],1.2,name[falte],planes[6],twist[8],tilt[5],gap[0>.6],speed[.4],draw[1]]\n  player[room0[5,1.6,9.6]]\n  cam[wide[kreis,7,2]'8 follow[kreis,1.2,.4]'16 wide[winkel,3,1]'4 orbit[falte,3.5,.5]'8 follow[kreis,2.4,1]'12]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2090,7 +2561,8 @@ export const libraryStudies = [
     "detail": "klee[] from the 1931 circuit to the 1932 loose coil and back: gap, coil, noise, smooth as ramps travelling in space and time",
     "file": "world/23-Kreislauf-Knaeul.syn",
     "code": "# WORLD 23 — vom Kreislauf zum Knäul / Loop ON / 80 s\n#\n# From Klee's Thema als Kreislauf durch 6 Ebenen (1931) to his Loser Knäul\n# (Loose Coil, 1932), and back, once per loop. A conjectural study.\n#\n# DIVIDUAL AND INDIVIDUAL · in his Bauhaus teaching Klee set the dividual —\n# units that repeat and can be divided without loss (a grid, a metre, a\n# module) — against the individual — the organic, which cannot be divided\n# without being destroyed. In klee[] the dividual is the module (the same\n# square, the same nine straight segments in every plane); the individual is\n# the line that walks between modules and can become a coil.\n#\n# Bending the dividual\n#   gap[a>b]      the link grows (the hinge moves out): squares stay squares,\n#                 the planes part, the ring opens into a spiral\n#   grow[a>b]     the whole square grows: an augmentation of the theme\n#   stretch[x]    the square is pulled into a rectangle: a deformation of the\n#                 theme, kept apart on purpose\n# Bending the individual\n#   coil[0>1]     the line leaves the planes and winds into a loose coil\n#                 (the planes fade as it does)\n#   noise[a]      a slow drift along the line: the hand's tremor, the ? of syNo\n#   smooth[0>1]   a smoother pulls each point toward its neighbours: the\n#                 right angles round off\n#\n# SPACE AND TIME · every one of them takes a ramp a>b. Without 'seconds it\n#   grows across the planes (along the line for coil, noise, smooth); with\n#   'seconds the same ramp travels round the circuit on the score clock:\n#   value at place x and time t = a … b … a over x + t/seconds. Here one cycle\n#   is the whole loop: at 0 s the drawing, at 40 s the coil, at 80 s the\n#   drawing again — and at any moment some part of the line is further on its\n#   way than another.\n\n# The pen's sound follows the cycle: at the Kreislauf a short, bright circuit;\n# toward the Knäul (40 s) the delay opens to almost a second, the filter opens,\n# the pulse jumps widen and the noise phase thickens; then it all folds back.\npen=(\n  {z55[2 2.03]j40>220y~900~mi2>12'40v.35 40z55[2 2.03]j220>40y~900~mi12>2'40v.35}d.015>.9>.015'80g1.03f4>8>4'80x.45v3'80\n  {n1v.012'80e0 n2v.008'80e0}b180>900>180,1200>260>1200q.1,.15k3g.8,.74d.011,.033x.35v2.3'80\n  z[7 11.3]j-200>-2400y.08~ni2>14'40v.1 40z[7 11.3]j-2400>-200y.08~ni14>2'40v.1\n)\nx[\n  hear[12,2]\n  room0[12,6,12]\n  klee[room0[6,0,6],2.4,name[knaeul],planes[6],gap[0>.5'80],coil[0>1'80],noise[0>.12'80],smooth[0>1'80],thick[.02],speed[.7],sound[pen]]\n  player[room0[6,1.6,11.5]]\n  cam[wide[knaeul,8,2]'12 follow[knaeul,1.4,.4]'20 orbit[knaeul,6,.4]'16 follow[knaeul,2.4,1]'16 top[knaeul,9]'16]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2099,7 +2571,8 @@ export const libraryStudies = [
     "detail": "WASD performance: @cam.speed, turn, yaw, y, near, facing map onto pitch, filter, level and feedback; listen[] on entities",
     "file": "world/24-Camera-instrument.syn",
     "code": "# WORLD 24 — the camera as instrument / Loop ON / 60 s\n#\n# In WORLD the camera is the ear (proximity, DBAP). Here it also plays: how it\n# moves and what it looks at become control signals for the sound. Press\n# Play, open WORLD and perform: WASD move, Q E up and down, Shift faster,\n# arrows or drag to look. There is no cam[] here, so the camera is yours.\n#\n# MAPPING · after any parameter: v f p (level, lowpass, pan) on a sound, or\n# right after its frequency for pitch in cents; g d f v on a feedback circuit:\n#   f@cam.speed[2>8]     the lowpass follows the camera speed, 0 → 2, fast → 8\n#   s110@cam.y[-1200>1200]  the pitch follows the camera height, ±1 octave\n# Signals, all 0…1: speed (walking ≈ .3, Shift ≈ 1) · turn (turning speed) · yaw (0 facing\n# into the room, 1 facing back) · pitch (down … up) · x y z (place in the\n# room) · near (to this entity, or the nearest one) · facing (how squarely you\n# look at it) · cut (a shot change, decaying; directed cameras only).\n#\n# @cam.… is the camera on screen: the director's shot, or yours once you take\n# it (C on the shot label). Performed, live, like a microphone.\n# @shot.… is the camera cam[] writes, even while you fly: composed, the same\n# at every playback. With no cam[], both are your camera.\n#\n# ENTITIES · listen[…] declares how an entity answers being looked at; near\n# and facing are measured to that entity:\n#   listen[g@cam.facing[.75>1.08], f@cam.near[3>8]]\n#   — the circuit feeds back harder the more squarely you face it, and opens\n#   as you come close. The score keeps its ordinary state (proximity, DBAP)\n#   and the camera bends it.\n#\n# The WORLD pod must be open: the camera only exists while it is drawn.\n\n# score level, no entity: air and a line that follow the camera itself\nair=n1'60v@cam.speed[0>3]fb900,3@cam.speed[2>8]e1193\nline=s110@cam.y[-1200>1200]v1.5@cam.turn[.4>3]'60e1193r2\n\n# the entities: a feedback bloom, a bell that turns with you, a klee whose line breathes with your speed\nhum=({z55[2 2.03]j40y~800~mi3'60v.35}d.03g.9f5x.4v3'60)\nbell=(s330:s82.5i4v3'60e1193)\nbands=({n1v.012'60e0 n2v.008'60e0}b180>640>180,900>300>900q.1,.15k3g.8,.74d.012,.03x.3v2.5'60)\n\nair line\nx[\n  hear[14,2]\n  room0[10,5,10]\n  sphere[room0[5,1.5,3],.6,name[bloom],sound[hum],listen[g@cam.facing[.75>1.08], f@cam.near[3>8]]]\n  cube[room0[2,1.2,7],.4,name[glocke],sound[bell],listen[pitch@cam.yaw[-1200>1200], v@cam.near[.5>5]]]\n  klee[room0[7.5,0,7],1.3,name[kreis],planes[6],speed[.5],draw[1],sound[bands],listen[g@cam.speed[.7>1.05], d@cam.turn[.012>.4]]]\n  player[room0[5,1.6,9.4]]\n]\n# To compose the same experience instead of performing it, add a camera and\n# read it with @shot.… (or leave @cam.… and the shot drives it until you take it):\n#   cam[orbit[bloom,3,.5]'20 follow[kreis,1.4,.4]'20 wide[room0,7,1]'20]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2108,7 +2581,8 @@ export const libraryStudies = [
     "detail": "move[] gravity, bounce, drag and rolling; foley[] materials on every impact; @name.y, @name.hit as written control signals",
     "file": "world/25-Bodies-in-flight.syn",
     "code": "# WORLD 25 — bodies in flight / Loop ON / 60 s\n#\n# move[…] throws a sphere or a cube into its room: gravity, air drag,\n# bounces on the six walls, rolling on the floor. The flight is integrated\n# from 0 s at a fixed step, so it is the same at every playback, live or\n# rendered: physical modelling written in the score.\n#\n#   move[v[x,y,z], g[9.8], bounce[.85], drag[0], friction[.3], float[amp,Hz]]\n#   v        the throw, m/s (x right, y up, z towards the front)\n#   g        gravity m/s²: 9.8 falls, 0 floats, negative rises to the ceiling\n#   bounce   what a wall gives back, 0–1 (1 never tires)\n#   drag     the air, per second · friction  rolling on the floor\n#   float    a bob drawn on top of the flight (amp m, Hz)\n#\n# foley[material] voices it: each impact a contact noise and a modal ring\n# (louder with the speed, lower for a larger body), rolling a stick-slip\n# friction texture — after library/simulation/01. Materials: rubber, wood,\n# metal, glass, stone; or the name of your own expression, played at each\n# impact: foley[tok]. foley[wood,.5] sets the level.\n#\n# Every named entity is also a source, like the camera: @name.speed,\n# @name.x, @name.y, @name.z, @name.hit (an impact, decaying over .25 s).\n# Bodies bounce off each other and off what stands in the room (World 26).\n# These are written, not performed: the engine computes them itself, so they\n# sound the same with WORLD closed and in an offline render.\n\ntok=(s1760'.04v.5e0152r2 s2640'.03v.3e0152r2)\n\n# the height of the ball is the pitch of the drone; each impact opens it\ndrone=s110@pelota.y[-1200>1200]v1.2f2@pelota.hit[2>8]'60e1193r2\n# the floating glass sets a slow feedback: its place across the room is the gain\nair=({n1v.01'60e0}b300>900>300q.1k2g.8@glas.x[.7>1.02]d.02x.3v2'60)\n\ndrone air\nx[\n  hear[16,2]\n  room0[8,4,8]\n  sphere[room0[1.5,3.4,5],.36,name[pelota],foley[wood],move[v[2.4,0,-1.6],bounce[.78],drag[.02],friction[.25]]]\n  sphere[room0[4,2,4],.5,name[glas],foley[glass,.7],move[v[.6,.25,-.4],g[0],bounce[1],float[.05,.3]]]\n  cube[room0[5.5,1,2.5],.3,name[dado],foley[metal,.6],move[v[-.8,1.5,.3],g[-1.2],bounce[.9]]]\n  sphere[room0[2,1,6],.2,name[tic],foley[tok],move[v[3,2,-2.5],g[0],bounce[1]]]\n  player[room0[4,1.6,7.6]]\n]\n# Try: give the ball bounce[1] and drag[0], and it never comes down.\n# Or follow it: cam[follow[pelota,1.5,.6]'60], and listen with @cam.near too.\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2117,7 +2591,8 @@ export const libraryStudies = [
     "detail": "bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]",
     "file": "world/26-Kick.syn",
     "code": "# WORLD 26 — kick / Loop ON / 40 s\n#\n# Bodies meet: they bounce off each other (elastic spheres, heavier when\n# larger), off what stands in the room, and a walking figure kicks them.\n# All of that is written: the same at every playback.\n#\n# kick[cam] hands them to you. Press Play, open WORLD, take the camera and\n# walk into a ball (WASD, Shift to run): your camera is a body (.35 m wide,\n# 1.6 m down to the feet) and\n# pushes it with its own speed. Kicked bodies are performed: their flight,\n# their foley and their @name signals are live (WORLD must be open).\n#   kick[cam,2]   a harder foot\n#\n# T keeps the take: your kicks of this loop are written into each body's\n# move[] as push[seconds[vx,vy,vz] …]. kick[cam] stays, so the next loop\n# overdubs. Delete kick[cam] and the flight is composed again: foley is\n# written at compile time and renders offline.\n\n# each ball has a voice that rises with its speed; a hit on the red one opens the air\nalto=s392@uno.speed[0>700]v.6@uno.speed[0>2.5]'40e1193r2\ntenor=s261.6@dos.speed[0>700]v.6@dos.speed[0>2.5]'40e1193r2\nair=n1'40v.25fb700,4@tres.hit[3>8]e1193r2\n\nalto tenor air\nx[\n  hear[16,2]\n  room0[9,4,9]\n  asset[kunstfigur01,room0[1,1,6],2,name[gelb],clip[marsch],path[room0[1,1,6]'6 room0[8,1,3]'6 room0[8,1,6]'4 room0[1,1,3]'6]]\n  sphere[room0[4,.2,4],.4,name[uno],foley[rubber],move[kick[cam]]]\n  sphere[room0[5,.15,5],.3,name[dos],foley[wood],move[kick[cam]]]\n  sphere[room0[3,.25,5.5],.5,name[tres],foley[rubber,.8],move[bounce[.9],kick[cam,1.5]]]\n  sphere[room0[6,2.5,3],.25,name[cuatro],foley[glass,.6],move[v[-1,0,1.2],g[0],bounce[1],kick[cam]]]\n  cube[room0[4.5,.4,2],.8]\n  player[room0[4.5,1.4,8.4]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2126,7 +2601,8 @@ export const libraryStudies = [
     "detail": "the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope",
     "file": "world/27-Terrain.syn",
     "code": "# WORLD 27 — terrain / Loop ON / 60 s\n#\n# terrain[room,phrase] is the ground as a sound read in space. The phrase is\n# an ordinary syNo expression; inside terrain[] its units turn:\n#   1 Hz = 1 cycle per kilometre   (20 Hz → 50 m hills, 110 → 9 m, 880 → 1 m)\n#   v    = metres of height         (times height[k])\n#   p    = the direction of the ridges (0 along x, ±1 along z)\n#   an onset (0.5s…) shifts the waves along it, seconds as metres\n# and synthesis becomes relief:\n#   s t a q        sine, triangle, saw, square: hills, peaks, cliffs, mesas\n#   n1 n2 n3       white, pink, brown noise: rough to smooth fractal ground;\n#                  f sets its scale (f0 50 m … f2 25 m … f5 3 m features)\n#   s30:s110i4     FM is domain warping: the folded ground of real land\n#   x3             waveshaping: plateaus and terraces\n#   s30>60'40      a ramp: the land changes on the score clock\n# terrain[] options: base[m] lifts the ground, height[k] scales it, island[0–1]\n# lowers the edges, crush[cell,step] quantises it into columns (World 28),\n# material[stone|wood|metal|glass|rubber|earth], name[], sound[].\n#\n# Everything stands on it: move[] bodies roll down the slopes, figures walk on\n# it, the camera stays above it. Two new camera signals read it:\n#   @cam.ground  the height of the ground under you · @cam.slope  its steepness\n#   @cam.above   how high you fly over it\n# The same phrase can be played: it is a sound and a land at once.\n\ncerros=(s24v4p.15 s70:s20i3v1.6p-.55 s190v.5p.8x2 n2v.6f1)\n# hear the land: the same phrase, two octaves up an audible register\neco=(s96'60v.4e1193 s280'60v.2e1193r2)\n# walking: the ground under you is the pitch, the slope opens the filter\npaso=t110@cam.ground[-1200>1200]v1.2f3@cam.slope[2>8]'60e1193r2\n\neco paso\nx[\n  hear[30,3]\n  room0[80,24,80]\n  terrain[room0,cerros,base[5],island[.55],name[cerros]]\n  asset[kunstfigur01,room0[20,1,20],2,name[gelb],clip[marsch],path[room0[20,1,20]'12 room0[60,1,24]'12 room0[54,1,60]'12 room0[22,1,52]'12]]\n  sphere[room0[40,20,40],.6,name[piedra],foley[stone],move[v[3,0,-2],bounce[.5],friction[.08]]]\n  sphere[room0[30,20,55],.4,name[guijarro],foley[wood,.7],move[v[-2,1,1],bounce[.6]]]\n  player[room0[40,9,74]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
     "seed": 3181
   },
@@ -2135,8 +2611,89 @@ export const libraryStudies = [
     "detail": "a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies",
     "file": "world/28-Voxel.syn",
     "code": "# WORLD 28 — voxel / Loop ON / 48 s\n#\n# voxel[room,cell,…] is the discrete twin of terrain[]. A cell is a sample:\n# its size is the sampling rate, its height step the bit depth. The grid is\n# a score in three dimensions: x is time, y the pitch (degrees of scale[]\n# above root[]), z the voice; the material is the timbre.\n#\n# SOURCES\n#   seq[phrase,.25]          a phrase leaves cells: onset → x (.25 s a cell),\n#                            pitch → y, pan → z, wave → material\n#                            (s glass · t wood · a metal · q stone · n rubber)\n#   terrain[phrase]          a ground, quantised into columns\n#   L[n:axiom/angle rules]   a 3D turtle grows: F forward, + − turn, & ^ pitch\n#   life[B5-7/S5-8,.3'2]     a 3D cellular automaton: born with 5–7 of 26\n#                            neighbours, survives with 5–8, fill .3 (or it grows\n#                            from the other sources), a generation every 2 s\n#   box[x0,y0,z0,x1,y1,z1]   solid cells\n# SOUND\n#   material[wood] scale[0 2 4 7 9] root[110]   how a cell sounds\n#   scan[x'8]   a plane sweeps the grid every 8 s and plays each cell it\n#               crosses: the sculpture plays back the phrase that made it\n# Cells are note blocks: your feet play the ones you step on, and a move[]\n# body bouncing on them strikes their notes. terrain[…,crush[cell,step]]\n# bitcrushes a land into columns the same way.\n\nmelodia=(s220'.5 .5s247'.5 1s294'.5 1.5s330'1 2.5t196'.5p-.6 3t220'.5p-.6 3.5a440'1p.6 4.5s392'.5 5s330'1.5)\ncerros=(s40v2.5 n3v.8f1)\n# a low bed sets the loop to 48 s (six passes of the scan)\nbajo=s55'48v.25e1193r2\n\nbajo\n\nx[\n  hear[24,2]\n  room0[16,10,16]\n  voxel[room0,.5,seq[melodia,.25],box[0,0,0,31,0,31],material[wood],scale[0 2 4 7 9],root[110],scan[x'8],name[escultura]]\n  room1[16,12,16] place[room1[20,0,0]] link[room0,room1,2]\n  voxel[room1,.5,L[4:F/28 F>FF[+F&F][-F^F][&&F],F>F[+F][-F]],life[B6-7/S4-9'3],material[metal],scale[0 3 5 7 10],root[82.5],name[arbol]]\n  room2[24,10,24] place[room2[-28,0,0]] link[room0,room2,2]\n  terrain[room2,cerros,base[2],crush[1,.5],material[stone],name[escalones]]\n  sphere[room0[3,6,4],.3,name[a],move[v[1.8,0,1.1],bounce[.82]]]\n  sphere[room0[12,7,10],.25,name[b],move[v[-1.2,0,.6],bounce[.86]]]\n  sphere[room2[12,8,12],.35,name[c],foley[rubber,.5],move[v[2,0,1.4],bounce[.7]]]\n  player[room0[8,2.5,15]]\n]\n",
-    "category": "World",
+    "category": "Image",
+    "group": "World",
     "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "29 · Tunnel · native surface",
+    "detail": "30 s / Loop off / dome camera follows the Blender tunnel / texture[v] scrolls on the surface UV",
+    "file": "world/29-Tunnel-native-texture.syn",
+    "code": "!t[Tunnel · native surface]\nspk5.1\n# 30 seconds / authored dome camera / independent spectator / Loop off.\n# Geometry follows the supplied Blender tunnel: horizontal rings, radius wave, curved axis.\n# texture[v] maps the native source onto the tunnel's explicit UV coordinates.\n# Change texture offset without changing the camera path or audio.\nfade=[0:0 .06:1 .9:1 1:0]\nphase=[=tau*.12*$t]\nv[s!55p[phase]:s13.2i0>2>4>0v[=4*fade]'30]\nx[\n room0[100,100,100]\n dome[room0[0,0,0],follow[flow,.04>.65'30]]\n tunnel[room0[0,0,0],5,name[flow],length[50],segments[100],resolution[50],amplitude[1.5],period[10],bend[.1],curve[.1],\n  texture[v,repeat[2,3],offset[0>.5'30,0]],tint[1,.18,.1]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "30 · Tunnel · Hydra reflections",
+    "detail": "30 s / Loop off / Hydra is the metal environment, not a UV map / roughness and metallic",
+    "file": "world/30-Tunnel-Hydra-reflections.syn",
+    "code": "!t[Tunnel · Hydra reflections]\nspk5.1\n# 30 seconds / Hydra is the reflected environment, not a UV material.\n# Camera rays see black outside the mesh; the metal receives a generated environment.\n# This recalls the supplied World-node arrangement; it does not reproduce Blender Magic Texture.\n# Compare roughness .05 versus .3, or metallic 0 versus 1.\nfade=[0:0 .06:1 .9:1 1:0]\n{s55:s13.2i0>2>4>0v[=3*fade]'30e0}r2,2\nh[osc(12,.08,.5).modulate(noise(4,.08),.2).color(1,.05,.12).add(osc(5,-.1,1.7).rotate(.8).color(.1,.2,1),.5).brightness(-.08).mult(solid(1,1,1).brightness(-1+min(1,$u/.06,(1-$u)/.1))).out()]'30\nx[\n room0[100,100,100]\n dome[room0[0,0,0],follow[flow,.04>.65'30]]\n environment[h,3]\n tunnel[room0[0,0,0],5,name[flow],length[50],segments[100],resolution[50],amplitude[1.5],period[10],bend[.1],curve[.1],\n  metallic[1],roughness[.05>.3>.05'30],tint[1,.08,.035]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "31 · Helix · Hydra surface",
+    "detail": "30 s / Loop off / texture[h] on a helix / geometry spin and UV offset share the score clock",
+    "file": "world/31-Helix-Hydra-texture.syn",
+    "code": "!t[Helix · Hydra surface]\nspk5.1\n# 30 seconds / a separate helix geometry to compare with the curved tunnel.\n# texture[h] follows UV coordinates; spin[] turns the actual geometry.\n# Hydra phase, UV offset and geometry spin run on the same score clock.\nfade=[0:0 .06:1 .9:1 1:0]\ns110:s27.5i0>2>4>0v[=3*fade]'30e0\nh[osc(8,.08,.8).modulate(noise(3,.05),.15).color(1,.25,.1).mult(solid(1,1,1).brightness(-1+min(1,$u/.06,(1-$u)/.1))).out()]'30\nx[\n room0[100,100,100]\n dome[room0[0,0,0]]\n helix[room0[0,1,0],3,turns[6],height[12],width[.9],spin[0>120>0'30],texture[h,repeat[4,1],offset[0>.8'30,0]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "32 · Tunnel · quilt continuity",
+    "detail": "30 s / Loop off / texture[q] GPU stripe / offset rolls, spin holds the middle third / pan keeps three turns",
+    "file": "world/32-Tunnel-quilt.syn",
+    "code": "!t[Tunnel · quilt continuity]\nspk5.1\n# 30 seconds / Loop off / a straight tube, so spin turns around the tunnel axis.\n# texture[q] paints one UV stripe on the GPU. Offset scrolls that stripe one turn every 10 seconds.\n# 0–10 the tube stays and the stripe rolls. 10–20 the tube spins one turn and the stripe holds. 20–30 the spin holds and the stripe rolls again.\n# Pan keeps those three turns, including through the visual hold.\nfade=[0:0 .06:1 .9:1 1:0]\ns220p[=sin(tau*$t/10)]v[=4*fade]'30e0\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'30]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],\n  texture[q,repeat[1,1],offset[0>1>2>3'30,0]],spin[0>0>360>360'30]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "33 · Tunnel · quilt onset",
+    "detail": "16 s / Loop off / q[] stripe / $t scrolls, $o widens each written attack",
+    "file": "world/33-Tunnel-quilt-onset.syn",
+    "code": "!t[Tunnel · quilt onset]\n!b60\nspk5.1\n# 16 seconds / Loop off. Eight notes, two seconds each.\n# q[] is one UV expression, read as data. u is across the surface.\n# $t is score seconds. $o is the written attack: it rises with each note and falls within a few hundredths of a second.\n# The stripe scrolls one turn across the phrase and widens on each attack.\ns[220 277 330 392 440 494 554 659]'16v3e0\nv[\n q[band(u-$t*.0625, .02+.06*$o)]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'16]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Coordinate displacement",
+    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
+    "file": "visuals/24-Native-displacement.syn",
+    "code": "!t[Coordinate displacement]\nspk5.1\n# W moves the horizontal sampling coordinate of a complete receiver.\n# Strength is in master-disc radii; positive driver values push material right.\n# Middle grey and transparent driver areas are neutral. All paths reuse >.\n# The click marks the shared onset. Displacement .15 is heard as index 1.5, the same shape.\n;<A field bends another field>\nv[\n (s12p0>6.2831853072:s3i1v6'4)W0>.15>0(R90(s2p0>6.2831853072v9'4))\n]\ns880'0.04v2.4>0e0\ns220:s55i0>6.2831853072v2'4e0\ns330:s82.5i0>1.5>0v1.5'4e0\n;<Symmetry under displacement>\nv[\n s2v.5'4\n (R0>90(S6(p.035x.5v7'4)))W0>.2>0(R90(s2p0>6.2831853072v9'4))\n]\ns660'0.04v2.4>0e0\ns220:s55i0>2>0v2'4e0\n;<The whole composition bends>\nv[\n s2v.5'4\n (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)W0>.18>0(R90(s3p0>6.2831853072v9'4))O0>1>0\n]\ns440'0.04v2.4>0e0\ns220:s55i0>1.8>0v0>2>0'4e0\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Coupled and independent",
+    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
+    "file": "visuals/11-Native-audio-send.syn",
+    "code": "!t[Coupled and independent]\n# At second 1 the same shape is heard in the pitch range: 12 and 3 Hz sit below it, so both are written ×20.\n1s240:s60i0>4v0>7>0'10\nv[\n # Audio and image share this generator, including its written 12 Hz.\n 0s!12:s3i0>4v0>7>0'10\n # Video only. The line above is its twin, so the two stay in step.\n 1s12:s3i0>4v0>7>0'10\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Cyclic symmetry",
+    "detail": "S6 sectors / nested rotation / localized points and bars",
+    "file": "visuals/12-Native-symmetry.syn",
+    "code": "!t[Cyclic symmetry]\n# S6 folds the field into six equal sectors around the zenith.\n# R rotates the material inside those sectors. Six partials sound the six sectors.\n# The slow pitch glide follows the written turn of 120 degrees: one third of a cycle in twelve seconds.\n{s220e0 s330e0 s440e0 s550e0 s660e0 s770e0}v2'12\ns110o:s.0278i0>8v1.2'12e0\nv[\n S6(\n  R0>120(\n   p.025x.5v6'12\n   b.018,.14x.68v3'12\n  )\n )\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
     "seed": 3181
   },
   {
@@ -2144,311 +2701,322 @@ export const libraryStudies = [
     "detail": "Two minutes / Intro, Bridge, Lineup, Chorus, Coda / three marked staves / shared beat, scene paths, reverb and unmarked noise",
     "file": "visuals/26-Dome-song-form.syn",
     "code": "!t[Dome song · melody, chords and taleas]\n!b96\nspk5.1\n# Two minutes / 48 bars / D minor / three marked staves.\n# WORLD: Zenith view. SCORE: S (scroll), M (marked only).\n# _ sends notes to SCORE; named expressions keep Melody, Chords and Bass separate.\n# Noise is audible but unmarked. No samples, live inputs or audio sends from video.\n# Music and dome share section origins and the 96 BPM clock.\n# $b is beat phase; 1-$b gives a falling pulse. > follows each scene's duration.\n# Talea: X accent, x attack, . rest, _ tie. Its quoted span is one rhythm pass.\n# Pitch colour and talea cycle until both return; repeat whole phrases with )N.\n\n;<Intro>\n# 0–20 s / eight bars. Four pitches meet four attacks in each five-second talea.\nmelody=(s_[n4 d a f e]'[X . x _ x . x _]'5v1.25e0353p-.2)\nchords=(t_[dm bb f c]'[x _ _ _]'2.5v.5e1454p.3f1600)\nbass=(t_[n2 d bb1 f2 c2]'[X . . .]'2.5v1.4e0252p0f650)\n{ (melody)4 (chords)2 (bass)2\n  n1'20v0>.12>0e0fh1800p-1>1\n}r3,1.8\nh[\n domeRings(12>18,-$e*2).scale(1+(1-$b)*.02)\n .color(.15>.4,.3>.65,.8,1).brightness(-.2).out(o0)\n]'20m0\n\n;<Bridge>\n# 20–40 s / eight bars. Eight pitches need two passes of the four-attack talea.\nmelody=(s_[n4 e g bb d5 c5 a g e]'[x _ . x x . x _]'5v1.35e0353p.2)\nchords=(t_[gm dm bb a]'[x _ _ _]'2.5v.55e1454p-.3f1800)\nbass=(t_[n2 g d bb1 a1]'[X . . .]'2.5v1.5e0252p0f700)\n{ (melody)2 (chords)2 (bass)2\n  n1'20v0>.18>0e0fh2400p1>-1\n  15s1730:s231i0>7>0v0>.18>0'5e0p-.6>.6\n}r3,1.8\nh[\n voronoi(5>9,0,0).scale(.85>1.3)\n .modulate(domeRings(12,-$e*2),0>.05>0)\n .color(.8,.25>.5,.4,1).brightness(-.2).out(o0)\n]'20m0>1'2\n\n;<Lineup>\n# 40–60 s / eight bars. Eight pitches against six attacks: 24 notes over four passes.\nmelody=(s_[n4 d f a g f e c# d]'[X x . x X x . x]'5v1.5e0253p-.25>.25)\nchords=(t_[dm bb gm a]'[x _ _ _]'2.5v.6e1353p.3f2200)\nbass=(t_[n2 d d3 bb1 bb2 g2 g3 a2 a3]'[X . x .]'2.5v1.5e0252p0f800)\n{ melody (chords)2 (bass)2\n  n1'20v0>.22>.12e0fh2800h2>5p-1>1\n}r3,1.8\nh[\n domeRings(16>32,-$e*4).kaleid(4)\n .modulate(voronoi(6,.02,0),.02>.09)\n .scale(1+(1-$b)*.025).color(.3,.9,.65,1)\n .brightness(-.15).out(o0)\n]'20m0>1'2\n\n;<Chorus>\n# 60–100 s / sixteen bars. The eight-note hook now meets eight straight attacks.\nmelody=(s_[n4 d f a c5 a g f e]'[X x x x X x x x]'5v1.55e0253p-.15)\nchords=(t_[dm bb f c]'[x _ _ _]'2.5v.65e1353p.3f2400)\nbass=(t_[n2 d)4 bb1)4 f2)4 c2)4]'[X x x x]'2.5v1.5e0252p0f800)\n{ (melody)8 (chords)4 (bass)4\n  n1'40v.08>.18>.08e0fh3200h4p1>-1\n  10s1730:s231i0>5>0v0>.14>0'10e0p-.7>.7\n  30s1297:s173i0>5>0v0>.14>0'8e0p.7>-.7\n}r3,1.8\nh[\n domeRings(24>40>24,-$e*5)\n .add(osc(8,.03,0).kaleid(6),.1>.25>.1)\n .scale(1+(1-$b)*.045).color(.7,.45,1,1)\n .brightness(-.1).out(o0)\n]'40m0>1'2\n\n;<Coda>\n# 100–120 s / eight bars. Attacks stop early; the last bars contain the shared tail.\nmelody=(s_[n4 d c5 a g f e c# d]'[x _ x _ x _ x _]'5v1.2e0454p.2\n  10s_[n4 d a f d]'[x . x _]'2.5v.9e0454p0)\nchords=(t_[dm bb a dm]'[x _ _ _]'2.5v.5e1454p-.3f1400\n  10t_[dm]'pad'2.5v.4e1454p0f1100)\nbass=(t_[n2 d bb1 a1 d2]'[X . . .]'2.5v1.3e0252p0f600\n  10t_[n2 d]'2.5v1e0454p0f500)\n{ melody chords bass\n  n1'14v.12>0e0fh2200p-1>1\n}r3,1.8v9>9>9>0'20\nh[\n domeRings(24>8,-$e*1.5).modulate(voronoi(3,0,0),.04>0)\n .color(.4,.6,1,1).brightness(-.1)\n .mult(solid(1>1>1>0,1>1>1>0,1>1>1>0)).out(o0)\n]'20m0>1'3\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Dome"
+  },
+  {
+    "name": "Feedback after the seed",
+    "detail": "A brief native injection / evolving digital image memory / independent sound",
+    "file": "visuals/18-Native-Hydra-seed.syn",
+    "code": "!t[Feedback after the seed]\nspk5.1\n# Injection ends at .15 s; the returned image continues evolving.\n# The silent zero-level point sets a four-second visual window.\n# This is digital image memory, not a physiological afterimage.\n# The strike lasts as long as the bright bar. The delay continues across the four-second window.\ns520v4'0.15e0092\ns520v.8d.35r5'4e0\nv[b.025,.18x.28v8'0.15 p.001v0'4]\nh[\n src(o0).scale(1.008).rotate(.025)\n .color(.985,.985,.985,1)\n .add(src(v),1).out(o0)\n]\n",
+    "category": "Image",
+    "group": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Flash-lag alignment",
+    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
+    "file": "visuals/15-Native-flash-lag.syn",
+    "code": "!t[Flash-lag alignment]\nspk5.1\n# Export at 60 fps. Preview: choose 60 fps and step at t=1.\n# The moving bar turns once per second: the voice sweeps one octave at 1 Hz.\n# Each one-frame flash is a click of the same length.\n# Inner bar: six continuous revolutions in six seconds.\n# Outer bar: one-frame flashes at 1, 3 and 5 seconds, with exact angular alignment.\n# '1/60 means one sixtieth of a second; the flash is not painted behind the mover.\n# The central point is a fixation reference, not gaze tracking.\ns220o:s1i12v2'6e0\n1s1760'1/60v4e0092\n3s1760'1/60v4e0092\n5s1760'1/60v4e0092\nv[\n p.012v2'6\n R-90>2070(b.025,.12x.48v6'6)\n 1b.12,.025y-.64v6'1/60\n 3b.12,.025y-.64v6'1/60\n 5b.12,.025y-.64v6'1/60\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "Hydra · anticipation",
     "detail": "$a breathes in before each written onset / $o at the attack",
     "file": "visuals/02-Hydra-anticipation.syn",
     "code": "# HYDRA · ANTICIPATION\n# The written future is known: $a rises from 0 to 1 during the half second\n# BEFORE each written onset, then $o takes over at the attack.\n# The image breathes in, the sound breathes out. Sparse onsets make it visible.\n!vh\n!b60\nh[shape(4 $a*.4+.1 .02).rotate($a*.8).diff(osc(6 .1 1).mult(shape(64 $o*.8 .3))).out()]\ns[110 ~ ~ 165 ~ ~ ~ 220]v4e0258:n4r4\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra · camera and the world",
     "detail": "s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate",
     "file": "visuals/07-Hydra-camera.syn",
     "code": "# HYDRA EXTERNAL SOURCES — s0..s3 bring the outside world in.\n#   s0.initCam()          the webcam (the browser asks permission on first use)\n#   s1.initScreen()       a screen / window share\n#   s2.initImage(\"url\")   an image      s3.initVideo(\"url\")  a video\n# Feed any of them to src(sN) and treat it like a Hydra source.\n# The FOLD growth canvas stays available as src(fold), independent of s0..s3.\n# !vh enters Hydra; the camera reacts to the sounding onset $o.\n!vh\n!b96\nh[s0.initCam()\n  src(s0).color(-1,1).modulate(osc(6,0.1).rotate($o),0.02).out()]\n# a quiet pulse so $o has something to follow\ns[c c f g c]'1v4r3\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra · first light",
     "detail": "h[] material / !vh / $o onset pulse / live visual edits",
     "file": "visuals/01-Hydra-first-light.syn",
     "code": "# HYDRA · FIRST LIGHT\n# h[...] is visual material: Hydra chains read as data, never run as code.\n# !vh shows it in FOLD and behind the editors. Delete !vh and the music is unchanged.\n# $o = onset pulse: every note strikes the image and decays with its own release.\n# Edit numbers inside h[] while playing (Alt arrows work): visuals change live, audio keeps running.\n!vh\n!b120\nh[osc(18 .04 1.4).kaleid(5).scale($o*.7+1).color(.8 .4 $o+.3).out()]\ns[220 330 ~ 440 330 ~ 275 ~]v3e0254:n8r2\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra · over the growth",
     "detail": "src(fold) / $x $y $z sounding centre / detach FOLD for a second screen",
     "file": "visuals/03-Hydra-over-the-growth.syn",
     "code": "# HYDRA · OVER THE GROWTH\n# src(fold) is the FOLD growth canvas itself: Hydra post-processes the organism.\n# $x $y $z are the weighted centre of everything sounding (pan / pitch / intensity),\n# so the image leans where the sound is. Detach FOLD (↗) and press ⛶ for a second screen.\n!vh\nh[src(fold).modulate(noise(3 .2) $z*.2+.05).scrollX($x*.3).kaleid($y*3+3).blend(o0 .6).out()]\nG234 (s220v1e0254'0.25p?r3)\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra · voices and sections",
     "detail": "$kick.o / $pad / $b beat / $f spectrum / ;section visual cues",
     "file": "visuals/04-Hydra-voices-and-sections.syn",
     "code": "# HYDRA · VOICES AND SECTIONS\n# $name reads a named expression: $kick = its sounding gate, $kick.o = its onsets,\n# $kick.a = its anticipation. $b = beat phase from !b. $f0…$f7 = measured spectrum.\n# An h[] after ;name is a visual cue: the scene changes when that section is heard.\n!vh\n!t[Two rooms of light]\n!b124\nkick=(s[55 ~ ~ ~ 55 ~ ~ ~]v4e0094:n16)\npad=(t[220 275 330 412.5]v1.2e3358:n2r5)\n;dark\nh[voronoi(6 .3 $kick.o*.8).thresh(.5).mult(osc(40 .1 $b)).out()]\n(kick\npad)2\n;bright\nh[osc(30 .02 1).modulate(voronoi(4 $f1*4) $kick.o*.5).hue($b).saturate($pad*3).out(o1) render(o1)]\n(kick\npad)2\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra + syNo · apomixis pulse",
     "detail": "A clonal voices SOUND / $o births / $g density / $y pitch lean",
     "file": "visuals/06-Growth-apomixis-pulse.syn",
     "code": "# HYDRA + syNo · APOMIXIS PULSE (A clonal lineage SOUNDS)\n# A N36 generates clonal voices that detach generation by generation; each birth\n# is a note. The disc blooms on $o, grows with $g (sounding density) and leans\n# by $y (pitch). The amber capsules you see are the notes you hear.\n!vh\n!b60\nA N36 U0.18 D1.4\ns110v3e0255'0.34r3\nt165v2e0144'0.2\nh[src(fold).color(0.95 0.75 0.55).add(shape(64 $o*0.7 0.35).scale(0.4+$g*0.5).color(1 0.9 0.8) $o*0.5).modulateScale(src(fold) $y*0.3+0.1).out()]\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "Hydra + syNo · growth, linear stem",
     "detail": "G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births",
     "file": "visuals/05-Growth-linear-stem.syn",
     "code": "# HYDRA + syNo · GROWTH, LINEAR STEM (G phyllotaxis SOUNDS)\n# G N40 generates the music: one sounding node per generation, a stem along the\n# pitch axis, linear in time. src(fold) is that sounding structure; the camera\n# rises linearly with $c and every note birth blooms through $o. One clock.\n!vh\n!b60\nG N40 U0.08 D1\ns110v2.5e0254'0.4r2\nt220v1e0153'0.2\nh[src(fold).scale(0.85+$c*0.4).scrollY(0.22-$c*0.45).color(0.55 0.95 0.78).add(src(fold).colorama($o*0.4+0.05) $o*0.6).out()]\n",
-    "category": "Visuals"
+    "category": "Image",
+    "group": "Hydra"
   },
   {
-    "name": "Native · coordinate displacement",
-    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
-    "file": "visuals/24-Native-displacement.syn",
-    "code": "!t[Native · coordinate displacement]\nspk5.1\n# W moves the horizontal sampling coordinate of a complete receiver.\n# Strength is in master-disc radii; positive driver values push material right.\n# Middle grey and transparent driver areas are neutral. All paths reuse >.\n# The three audio phrases are independent, synchronized at 0, 4 and 8 s.\n;<A field bends another field>\nv[\n (s12p0>6.2831853072:s3i1v6'4)W0>.15>0(R90(s2p0>6.2831853072v9'4))\n]\ns880'0.04v2.4>0e0\ns110:s27.5i0>3v0>2>0'4e0\n;<Symmetry under displacement>\nv[\n s2v.5'4\n (R0>90(S6(p.035x.5v7'4)))W0>.2>0(R90(s2p0>6.2831853072v9'4))\n]\ns660'0.04v2.4>0e0\ns110:s27.5i3>6v0>2>0'4e0\n;<The whole composition bends>\nv[\n s2v.5'4\n (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)W0>.18>0(R90(s3p0>6.2831853072v9'4))O0>1>0\n]\ns440'0.04v2.4>0e0\ns110:s27.5i6>0v0>2>0'4e0\n",
-    "category": "Visuals",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Native · coupled and independent",
-    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
-    "file": "visuals/11-Native-audio-send.syn",
-    "code": "!t[Native · coupled and independent]\n# Independent sound starts at second 1.\n1s110:s55i2v3'10\nv[\n # Audio and image share this generator, including its written 12 Hz.\n 0s!12:s3i0>4v0>7>0'10\n # Video only, synchronized with the independent 110 Hz sound at second 1.\n 1s12:s3i0>4v0>7>0'10\n]\n",
-    "category": "Visuals",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Native · cyclic symmetry",
-    "detail": "S6 sectors / nested rotation / localized points and bars",
-    "file": "visuals/12-Native-symmetry.syn",
-    "code": "!t[Native · cyclic symmetry]\n# S6 folds the field into six equal sectors around the zenith.\n# R rotates the material inside those sectors; one field, not six audio voices.\nv[\n S6(\n  R0>120(\n   p.025x.5v6'12\n   b.018,.14x.68v3'12\n  )\n )\n]\n",
-    "category": "Visuals",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Native · feedback after the seed",
-    "detail": "A brief native injection / evolving digital image memory / independent sound",
-    "file": "visuals/18-Native-Hydra-seed.syn",
-    "code": "!t[Native · feedback after the seed]\nspk5.1\n# Injection ends at .15 s; the returned image continues evolving.\n# The silent zero-level point sets a four-second visual window.\n# This is digital image memory, not a physiological afterimage.\nv[b.025,.18x.28v8'0.15 p.001v0'4]\nh[\n src(o0).scale(1.008).rotate(.025)\n .color(.985,.985,.985,1)\n .add(src(v),1).out(o0)\n]\n",
-    "category": "Visuals",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Native · flash-lag alignment",
-    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
-    "file": "visuals/15-Native-flash-lag.syn",
-    "code": "!t[Native · flash-lag alignment]\nspk5.1\n# Silent baseline. Export at 60 fps. Preview: choose 60 fps and step at t=1.\n# Inner bar: six continuous revolutions in six seconds.\n# Outer bar: one-frame flashes at 1, 3 and 5 seconds, with exact angular alignment.\n# '1/60 means one sixtieth of a second; the flash is not painted behind the mover.\n# The central point is a fixation reference, not gaze tracking.\nv[\n p.012v2'6\n R-90>2070(b.025,.12x.48v6'6)\n 1b.12,.025y-.64v6'1/60\n 3b.12,.025y-.64v6'1/60\n 5b.12,.025y-.64v6'1/60\n]\n",
-    "category": "Visuals",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Native · Hydra feedback orbit",
+    "name": "Hydra feedback orbit",
     "detail": "Previous-frame return / scale, rotation and gain / fixed-step replay",
     "file": "visuals/17-Native-Hydra-feedback.syn",
-    "code": "!t[Native · Hydra feedback orbit]\nspk5.1\n# The native source stays compact. Hydra feeds its previous output back into itself.\n# The return is transformed and attenuated once per frame at the selected fps.\nv[R-90>630(p.025x.35v4'8)]\nh[\n src(o0).scale(1.012).rotate(.018)\n .color(.97,.97,.97,1)\n .add(src(v),1).out(o0)\n]\n",
-    "category": "Visuals",
+    "code": "!t[Hydra feedback orbit]\nspk5.1\n# The native source stays compact. Hydra feeds its previous output back into itself.\n# The return is transformed and attenuated once per frame at the selected fps.\n# Two turns in eight seconds, and a delay that keeps sounding after each cycle, as the image return does.\ns180o:s.25i12v2'8d.12r3e0\nv[R-90>630(p.025x.35v4'8)]\nh[\n src(o0).scale(1.012).rotate(.018)\n .color(.97,.97,.97,1)\n .add(src(v),1).out(o0)\n]\n",
+    "category": "Image",
+    "group": "Hydra",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · Hydra scene director",
+    "name": "Hydra scene director",
     "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
     "file": "visuals/19-Native-Hydra-scenes.syn",
-    "code": "!t[Native · Hydra scene director]\nspk5.1\n# Three four-second scenes. Audio is independent of v[], with cues at 0, 4 and 8 s.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# R continues at 60 degrees/second across all three native source phrases.\n;<Source>\nv[R-90>150(S6(p.022x.45v4'4))]\ns880'0.04v2.4>0e0\ns110:s27.5i0>2v0>1.8>0'4e0\nh[src(v).out(o0)]'4m0\n;<Return>\nv[R150>390(S6(p.022x.45v4'4))]\ns660'0.04v2.4>0e0\ns110:s27.5i2>6v0>1.8'4e0\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\nv[R390>630(S6(p.022x.45v4'4))]\ns440'0.04v2.4>0e0\n# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.\ns110:s27.5i6v1.8>0'2e0\na220f5v0>1.8>0'4e0\n# The visual crossfade also spans t=8..10, with both scene states evolving.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
-    "category": "Visuals",
+    "code": "!t[Hydra scene director]\nspk5.1\n# Three four-second scenes. The click marks each shared onset.\n# Rotation is 60 degrees per second throughout: one octave vibrato at one sixth of a hertz.\n# $t: global score seconds. $e: elapsed scene seconds. $u: scene phase 0–1.\n# R continues at 60 degrees/second across all three native source phrases.\n;<Source>\nv[R-90>150(S6(p.022x.45v4'4))]\ns880'0.04v2.4>0e0\ns220o:s.1667i12v0>1.8>0'4e0\nh[src(v).out(o0)]'4m0\n;<Return>\nv[R150>390(S6(p.022x.45v4'4))]\ns660'0.04v2.4>0e0\ns220o:s.1667i12v0>1.8'4e0\nh[\n src(o0).scale(1.008).rotate(.012)\n .color(.98,.98,.98,1).add(src(v),1).out(o0)\n]'4m1\n;<Dissolve>\nv[R390>630(S6(p.022x.45v4'4))]\ns440'0.04v2.4>0e0\n# The outgoing timbre fades for two seconds; the incoming one peaks at t=10.\ns220o:s.1667i12v1.8>0'2e0\na220f5v0>1.8>0'4e0\n# The visual crossfade also spans t=8..10, with both scene states evolving.\nh[src(v).rotate($e*.3).color(1,.35+$u*.65,.6,1).out(o0)]'4m0>1'2\n",
+    "category": "Image",
+    "group": "Hydra",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · Hydra wire",
+    "name": "Hydra wire",
     "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
     "file": "visuals/16-Native-Hydra-wire.syn",
-    "code": "!t[Native · Hydra wire]\nspk5.1\n# v[] is the generated source; h[] names the final visual pipeline explicitly.\n# src(v) keeps the front-at-bottom native orientation.\nv[R-90>630(b.025,.12x.48v6'6) p.012v2'6]\nh[src(v).out(o0)]\n",
-    "category": "Visuals",
+    "code": "!t[Hydra wire]\nspk5.1\n# v[] is the generated source; h[] names the final visual pipeline explicitly.\n# src(v) keeps the front-at-bottom native orientation.\n# Two turns in six seconds: one octave vibrato at one third of a hertz.\ns220o:s.333i12v2'6e0\nv[R-90>630(b.025,.12x.48v6'6) p.012v2'6]\nh[src(v).out(o0)]\n",
+    "category": "Image",
+    "group": "Hydra",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · masks and layers",
+    "name": "Masks and layers",
     "detail": "K moving aperture / D small phase differences / O black-layer transparency / independent audio at 0, 4, 8",
     "file": "visuals/22-Native-masks-layers.syn",
-    "code": "!t[Native · masks and layers]\nspk5.1\n# Prefix spelling retained for comparison with Native · receiver chains.\n# K(material)(mask): mask luminance controls material coverage.\n# D(A)(B): absolute difference. O is opacity, independent of light level v.\n# Bodies share their process clock; all numeric paths use >.\n# Audio remains independent, synchronized at 0, 4 and 8 seconds.\n;<Moving aperture>\nv[\n s2v.5'4\n K(s12p0>6.2831853072:s3i2v6'4)(R0>180(b.35,1.8x.35v9'4))\n]\ns880'0.04v2.4>0e0\ns110:s27.5i0>3v0>2>0'4e0\n;<Small difference>\nv[\n D(s18p0:s3i2v7'4)(s18p0>.6:s3i2v7'4)\n]\ns660'0.04v2.4>0e0\ns110:s27.5i3>6v0>2>0'4e0\n;<Black can be transparent>\nv[\n s8p0>6.2831853072v6'4\n # At O0 the black bar is invisible; at O1 it covers the background.\n O0>1>0(R0>180(b.35,1.8x.35v0'4))\n]\ns440'0.04v2.4>0e0\ns110:s27.5i6>0v0>2>0'4e0\n",
-    "category": "Visuals",
+    "code": "!t[Masks and layers]\nspk5.1\n# Prefix spelling retained for comparison with Receiver chains.\n# K(material)(mask): mask luminance controls material coverage.\n# D(A)(B): absolute difference. O is opacity, independent of light level v.\n# Bodies share their process clock; all numeric paths use >.\n# The click marks the shared onset. The sustained voice follows the scene's own path.\n;<Moving aperture>\nv[\n s2v.5'4\n K(s12p0>6.2831853072:s3i2v6'4)(R0>180(b.35,1.8x.35v9'4))\n]\ns880'0.04v2.4>0e0\ns220:s55i0>6.2831853072v2'4e0\ns330p0>1v1.5'4e0\n;<Small difference>\nv[\n D(s18p0:s3i2v7'4)(s18p0>.6:s3i2v7'4)\n]\ns660'0.04v2.4>0e0\ns180:s45i2v2'4e0\ns180:s45i2.6v2'4e0\n;<Black can be transparent>\nv[\n s8p0>6.2831853072v6'4\n # At O0 the black bar is invisible; at O1 it covers the background.\n O0>1>0(R0>180(b.35,1.8x.35v0'4))\n]\ns440'0.04v2.4>0e0\ns330:s82.5i0>6.2831853072v0>2>0'4e0\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · one revolution",
+    "name": "One revolution",
     "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
     "file": "visuals/14-Native-rotation.syn",
-    "code": "!t[Native · one revolution]\n# Positive R angles turn counterclockwise in the master, around the zenith.\n# Point radius, bar width/height and x/y use the unit-radius master disc.\nv[\n R0>360(\n  b.025,.18x.55v7'8\n  p.025x.7v4'8\n )\n p.012v2'8\n]\n",
-    "category": "Visuals",
+    "code": "!t[One revolution]\n# Positive R angles turn counterclockwise in the master, around the zenith.\n# Point radius, bar width/height and x/y use the unit-radius master disc.\n# One revolution in eight seconds is one octave vibrato at one eighth of a hertz.\ns220o:s.125i12v2'8e0\nv[\n R0>360(\n  b.025,.18x.55v7'8\n  p.025x.7v4'8\n )\n p.012v2'8\n]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · phase motion",
+    "name": "Particles 01 · dot grid · 1 px to grain",
+    "detail": "16 s / q[] dot grid / $o widens the dots on each attack / tunnel surface / loop off",
+    "file": "images/dome/particles/01-Grid-size.syn",
+    "code": "# PARTICLES 01 · a dot grid from 1 px to a grain.\n# q[] is one UV expression, read as data. Black between dots; $o widens them\n# on each written attack. The tunnel gives the grid a 3D surface.\n!t[Tunnel · particle grid]\n!b60\nspk5.1\ns[220 277 330 392 440 494 554 659]'16v3e0f2>8>2r2>5\nv[\n q[1-smoothstep(.18,.20+.16*$o,max(abs(fract(u*48)-.5),abs(fract(v*48)-.5)))]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'16]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 02 · L-system bursts",
+    "detail": "8 s / L2 tree, 25 events / every attack blooms the dot field / detuned FM bark / loop off",
+    "file": "images/dome/particles/02-L-bursts.syn",
+    "code": "# PARTICLES 02 · L-system bursts. The tree has few events; each attack ($o)\n# makes the many dots bloom. A detuned FM pair keeps the timbre alive.\n!t[Tunnel · L bursts]\n!b60\nspk5.1\nbark=s220:s221i4f[a]v3e0'0.3\nL2:F/25 F>F[+F]F[-F]F @F=bark\nv[\n q[1-smoothstep(.14,.16+.30*$o,max(abs(fract(u*36)-.5),abs(fract(v*36)-.5)))]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'8]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 03 · dots become lines",
+    "detail": "16 s / $u dissolves the grid into a scrolling band / filter and reverb open with it / loop off",
+    "file": "images/dome/particles/03-Dots-to-lines.syn",
+    "code": "# PARTICLES 03 · dots become lines. $u spans the score, so the grid dissolves\n# into a scrolling band; the audio opens a filter and a reverb over the same gate.\n!t[Tunnel · dots to lines]\n!b60\nspk5.1\ns[220 277 330 392]'16v3e0:s110i3f2>9>2r2>6\nv[\n q[max((1-smoothstep(.18,.20+.16*$o,max(abs(fract(u*40)-.5),abs(fract(v*40)-.5))))*(1-$u),(1-smoothstep(.02,.05,abs(fract(v*12+$t*.08)-.5)))*$u)]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'16]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 04 · particles in the tunnel",
+    "detail": "16 s / $t scrolls the dots in u and v / texture offset and tunnel depth move them in z / spatial pan / loop off",
+    "file": "images/dome/particles/04-Tunnel-z.syn",
+    "code": "# PARTICLES 04 · particles inside the tunnel. $t scrolls the dots in u and v;\n# the texture offset and the tunnel depth move them in z. Pan is spatial.\n!t[Tunnel · particle z]\n!b60\nspk5.1\ns[110 165 220 165 275 220 165 110]'16v3e0p-1>1f3>8>3\nv[\n q[1-smoothstep(.16,.18+.22*$o,max(abs(fract(u*36+$t*.03)-.5),abs(fract(v*36+$t*.25)-.5)))]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.1>.9'16]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,2],offset[0>1'16,0]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 05 · geometry → particles → lines",
+    "detail": "16 s / lines open, a dot field takes over and closes into faster lines / FM cascade and detuned fifth / loop off",
+    "file": "images/dome/particles/05-Geometry-particles-lines.syn",
+    "code": "# PARTICLES 05 · geometry → particles → lines. Lines open, a dot field takes\n# over, and the field closes into faster lines. The FM cascade and the detuned\n# fifth keep the transition audible, not just visible.\n# Every picture value that can move does, on $u. > walks the written points\n# forward and < walks them backward. ^ stays a power, so a speed written\n# a*(b/a)^$u accelerates. Parentheses keep a path inside a product: v*(12>30).\n# Each smoothstep keeps its lower edge below its upper edge for the whole score.\n!t[Tunnel · geometry to particles]\n!b60\nspk5.1\ns110:s220i3>1>6:s55i2>3>4'16v2'16f2>9>2r2>6>2p-0.6>0.6>-0.2\nv[\n q[max((1-smoothstep(.02>.008,.05>.018,abs(fract(v*(12>30)+$t*(.04*(.18/.04)^$u))-.5)))*(1-smoothstep(.12>.40,.40>.72,$u)),(1-smoothstep(.16>.05,(.18>.08)+(.16>.5)*$o,max(abs(fract(u*(36>10)+$t*(.04<-.06))-.5),abs(fract(v*(36>14))-.5))))*smoothstep(.06>.02,.34>.18,$u)*(1-smoothstep(.60>.44,.90>.74,$u)),(1-smoothstep(.015>.006,.04>.016,abs(fract(v*(16>48)-$t*(.06>.24))-.5)))*smoothstep(.55>.28,.86>.58,$u))]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.5>.92'16]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Phase motion",
     "detail": "Carrier and modulator phase positions / p paths in radians / independent audio at 0, 4, 8",
     "file": "visuals/21-Native-phase-motion.syn",
-    "code": "!t[Native · phase motion]\nspk5.1\n# p is phase position in radians. Paths use the complete event duration.\n# Before : it belongs to the carrier; after : it belongs to the modulator.\n# Geometry remains fixed. Audio is independent, with cues at 0, 4 and 8 s.\n;<Carrier phase>\nv[s12p0>6.2831853072:s3p0i3v4'4]\ns880'0.04v2.4>0e0\ns110:s27.5i0>3v0>2>0'4e0\n;<Modulator phase>\nv[s12p0:s3p0>6.2831853072i3v4'4]\ns660'0.04v2.4>0e0\ns110:s27.5i3>6v0>2>0'4e0\n;<Relative motion>\nv[s12p0>6.2831853072>0:s3p0>-6.2831853072>0i3v4'4]\ns440'0.04v2.4>0e0\ns110:s27.5i6>0v0>2>0'4e0\n# For the same native field sent to audio, add ! after its carrier s.\n# Example: v[s!120p0>6.2831853072:s30p0>-6.2831853072i3v2'4]\n",
-    "category": "Visuals",
+    "code": "!t[Phase motion]\nspk5.1\n# p is phase position in radians. Paths use the complete event duration.\n# Before : it belongs to the carrier; after : it belongs to the modulator.\n# Geometry remains fixed. The click marks the shared onset.\n# Where the phase rises, the index rises with it. Where the modulator phase falls below zero, the pitch falls and returns.\n;<Carrier phase>\nv[s12p0>6.2831853072:s3p0i3v4'4]\ns880'0.04v2.4>0e0\ns220:s55i0>6.2831853072v2'4e0\n;<Modulator phase>\nv[s12p0:s3p0>6.2831853072i3v4'4]\ns660'0.04v2.4>0e0\ns220:s3i0>6.2831853072v2'4e0\n;<Relative motion>\nv[s12p0>6.2831853072>0:s3p0>-6.2831853072>0i3v4'4]\ns440'0.04v2.4>0e0\ns220:s55i0>6.2831853072>0v2'4e0\ns440>110>440v1.2'4e0\n# For the same native field sent to audio, add ! after its carrier s.\n# Example: v[s!120p0>6.2831853072:s30p0>-6.2831853072i3v2'4]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · receiver chains",
+    "name": "Receiver chains",
     "detail": "(material)K(mask)D(other)O0>1>0 / left-to-right processing / independent audio at 0, 4, 8",
     "file": "visuals/23-Native-receiver-chains.syn",
-    "code": "!t[Native · receiver chains]\nspk5.1\n# Parenthesized material receives K mask, D difference and O opacity.\n# Suffixes attach directly and operate left to right; > remains a value path.\n# Each new suffix owns the full duration of its accumulated result.\n;<Aperture into opacity>\nv[\n s2v.5'4\n (s12p0>6.2831853072:s3i2v7'4)K(R0>180(b.35,1.8x.35v9'4))O0>1>0\n]\ns880'0.04v2.4>0e0\ns110:s27.5i0>3v0>2>0'4e0\n;<Difference as a message>\nv[\n (s18p0:s3i2v7'4)D(s18p0>.6:s3i2v7'4)\n]\ns660'0.04v2.4>0e0\ns110:s27.5i3>6v0>2>0'4e0\n;<A branch has its own chain>\nv[\n s2v.5'4\n (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)O0>1>0\n]\ns440'0.04v2.4>0e0\ns110:s27.5i6>0v0>2>0'4e0\n",
-    "category": "Visuals",
+    "code": "!t[Receiver chains]\nspk5.1\n# Parenthesized material receives K mask, D difference and O opacity.\n# Suffixes attach directly and operate left to right; > remains a value path.\n# Each new suffix owns the full duration of its accumulated result.\n# The click marks the shared onset. Index, pan and level follow the chain's paths.\n;<Aperture into opacity>\nv[\n s2v.5'4\n (s12p0>6.2831853072:s3i2v7'4)K(R0>180(b.35,1.8x.35v9'4))O0>1>0\n]\ns880'0.04v2.4>0e0\ns220:s55i0>6.2831853072v0>2>0'4e0\ns330p0>1v1.2'4e0\n;<Difference as a message>\nv[\n (s18p0:s3i2v7'4)D(s18p0>.6:s3i2v7'4)\n]\ns660'0.04v2.4>0e0\ns180:s45i2v2'4e0\ns180:s45i2.6v2'4e0\n;<A branch has its own chain>\nv[\n s2v.5'4\n (s12p0>1:s3i2v8'4)D(s12p0>-1:s3i2v8'4)K((s2p0>6.2831853072v9'4)O.8)O0>1>0\n]\ns440'0.04v2.4>0e0\ns220:s55i0>1>0v0>2>0'4e0\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · scene clocks",
+    "name": "Scene clocks",
     "detail": "Pure Hydra score / global $t, scene $e and phase $u / independent scene duration",
     "file": "visuals/20-Native-Hydra-clocks.syn",
-    "code": "!t[Native · scene clocks]\nspk5.1\n# No sound or v[] is needed to own duration: each h[] advances the section clock.\n# Each scene repeats the same local gesture, despite different global start times.\n;<First>\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Again>\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Crossfade>\nh[osc(6,.1,0).rotate(-$e*.4).out(o0)]'4m0>1'2\n",
-    "category": "Visuals",
+    "code": "!t[Scene clocks]\nspk5.1\n# No sound or v[] is needed to own duration: each h[] advances the section clock.\n# Each scene repeats the same local gesture, despite different global start times.\n# Half a turn in four seconds, then the same half turn, then −0.4 radians per second.\n;<First>\ns220o:s.125i12v2'4e0\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Again>\ns220o:s.125i12v2'4e0\nh[osc(12,.1,0).rotate($u*3.14159265).out(o0)]'4m0\n;<Crossfade>\ns110o:s.0637i8v2'4e0\nh[osc(6,.1,0).rotate(-$e*.4).out(o0)]'4m0>1'2\n",
+    "category": "Image",
+    "group": "Hydra",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · spatial carrier",
+    "name": "Shader 01 · feedback",
+    "detail": "16 s / v[shader[]] GLSL layer / iChannel0 previous frame / $o and $v / detuned FM chain / loop off",
+    "file": "images/dome/shaders/01-Feedback.syn",
+    "code": "# DOME · SHADER 01 · feedback\n# v[shader[...]] is a basic Shadertoy-style GLSL layer. iChannel0 is the\n# previous frame; $o is the written attack and $v the written level.\n# The audio is a detuned FM chain; the image breathes with its attacks.\n!t[Dome · shader feedback]\n!b60\nspk5.1\ns110:s221i4:s55i2v3'16f2>9>2r2>6p-0.6>0.6\nv[\n shader[\n#define PI 3.141592653589793\nvoid mainImage(out vec4 o, in vec2 p) {\n  vec2 uv = p.xy / iResolution.xy;\n  vec4 c = texture(iChannel0, uv);\n  float d = length(uv - .5);\n  float ring = smoothstep(.34 + .06*$o, .36 + .06*$o, d);\n  vec3 col = .5 + .5*cos(6.283*(vec3(0.,.33,.67) + uv.x + $o*.25));\n  o.rgb = c.rgb*.965 + col*.06*(1.-ring) + vec3(.08,.02,.12)*$o;\n  o.a = 1.;\n}\n ]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Shader 02 · Shadertoy-compatible",
+    "detail": "16 s / mainImage + iGlobalTime + texture2D / iChannel0 feedback / eight-note filter phrase / loop off",
+    "file": "images/dome/shaders/02-Shadertoy-compatible.syn",
+    "code": "# DOME · SHADER 02 · Shadertoy-compatible\n# Paste a mainImage() shader. iResolution, iTime, iGlobalTime, iFrame,\n# iMouse, iChannelResolution and texture2D are normalized for this basic layer.\n# iChannel0 is the previous frame; the audio gives the attacks.\n!t[Dome · shader · Shadertoy-compatible]\n!b60\nspk5.1\ns[220 277 330 392 440 494 554 659]'16v3e0f2>8>2r3\nv[\n shader[\nvoid mainImage(out vec4 o, in vec2 p) {\n  vec2 uv = p.xy / iResolution.xy;\n  vec4 c = texture2D(iChannel0, uv);\n  vec3 tint = .5 + .5*cos(vec3(0.,2.,4.) + iGlobalTime + uv.x*6.);\n  o = vec4(c.rgb*.94 + tint*.06, 1.);\n}\n ]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Spatial carrier",
     "detail": "v[] / sine field / angular density / WORLD dome and master",
     "file": "visuals/08-Native-carrier.syn",
-    "code": "!t[Native · spatial carrier]\n# WORLD → Dome / Master. Play or scrub Time while stopped.\n# s12: twelve cycles across the 180-degree horizontal angular coordinate.\n# v is linear light, 0–9. The > path spans the written ten seconds.\nv[s12v2>6>2'10]\n",
-    "category": "Visuals",
+    "code": "!t[Spatial carrier]\n# WORLD → Dome / Master. Play or scrub Time while stopped.\n# s12: twelve cycles across the 180-degree horizontal angular coordinate.\n# v is linear light, 0–9. The > path spans the written ten seconds.\n# The mark sends that same field to the ear: twelve hertz, level following the light.\nv[s!12v2>6>2'10]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · spatial phase modulation",
+    "name": "Spatial phase modulation",
     "detail": "v[] / :s modulator / i depth in radians / zero-depth carrier",
     "file": "visuals/09-Native-phase.syn",
-    "code": "!t[Native · spatial phase modulation]\n# :s3 bends the spatial phase of s12; i is depth in radians.\n# No temporal oscillator or automatic flicker: deformation follows this path.\nv[s12:s3i0>4>0v3>6>3'16]\n",
-    "category": "Visuals",
+    "code": "!t[Spatial phase modulation]\n# :s3 bends the spatial phase of s12; i is depth in radians.\n# The image does not flicker. The mark hears the same equation in time, depth as index.\nv[s!12:s3i0>4>0v3>6>3'16]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · symmetry lost and recovered",
+    "name": "Symmetry lost and recovered",
     "detail": "M90 mirror / continuous fold strength / independent scope clocks",
     "file": "visuals/13-Native-mirror.syn",
-    "code": "!t[Native · symmetry lost and recovered]\n# M90 mirrors across the vertical master axis, sampling its left half.\n# Header i is coordinate-fold strength, 0 original to 1 exact symmetry.\n# The ordinary field i inside a body retains its spatial phase-depth meaning.\nv[\n M90i0>1>0(\n  R-35>35(\n   p.035x-.45y.2v7'12\n   b.015,.15x-.65y.2v4'12\n  )\n )\n]\n",
-    "category": "Visuals",
+    "code": "!t[Symmetry lost and recovered]\n# M90 mirrors across the vertical master axis, sampling its left half.\n# Header i is coordinate-fold strength, 0 original to 1 exact symmetry.\n# The ordinary field i inside a body retains its spatial phase-depth meaning.\n# Index 0→4→0 follows the fold strength. Pan −0.35→0.35 follows the −35→35 degree turn.\ns220:s55i0>4>0v2'12e0\ns330p-.35>.35v1.4'12e0\nv[\n M90i0>1>0(\n  R-35>35(\n   p.035x-.45y.2v7'12\n   b.015,.15x-.65y.2v4'12\n  )\n )\n]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Native · threshold study",
+    "name": "Threshold study",
     "detail": "v[] and electroacoustic audio / three sections / independent 5.1 master",
     "file": "visuals/10-Native-audiovisual.syn",
-    "code": "!t[Native · threshold study]\nspk5.1\n# Fixed audio master. The dome spectator camera never pans this sound.\n;<Carrier>\nv[s12v0>5>0'8]\ns110:s27.5i0>3v0>2>0'8e0\n;<Deformation>\nv[s12:s3i0>4>0v0>6>0'12]\ns110:s27.5i0>6>0v0>2>0'12e0\n;<Grain>\nv[n16:s2i0>2>0v0>4>0'10]\nn1f3>7>3v0>1>0'10e0\n",
-    "category": "Visuals",
+    "code": "!t[Threshold study]\nspk5.1\n# Fixed audio master. The dome spectator camera never pans this sound.\n;<Carrier>\n# The field is the voice. Light and level are one path.\nv[s!12v0>5>0'8]\n;<Deformation>\n# Depth in the image is index in the sound.\nv[s!12:s3i0>4>0v0>6>0'12]\n;<Grain>\n# The noise field and the noise voice are the same generator.\nv[n!16:s2i0>2>0v0>4>0'10]\n",
+    "category": "Image",
+    "group": "Dome",
     "loop": false,
     "seed": 3181
   },
   {
-    "name": "Sound solids",
-    "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
-    "file": "Sound-solids.syn",
-    "code": "# CUBE · SOUND SOLIDS\n# s sphere / t pyramid / a ramp / q cube / n Perlin-noise body.\n# Choose cube in the Editor to see the solids; points keeps its point layout.\n!vc\ns110v2p-0.9'12e0\nt220v2p-0.45'12e0\na440v2p0'12e0\nq880v2p0.45'12e0\nn2v2p0.9'12e0\n",
-    "category": "Visuals"
+    "name": "Transitions 01 · frontier",
+    "detail": "24 s / $u is a place along v / dots ahead, scrolling band on the edge, helical stripe behind / index, filter and reverb share the gate / loop off",
+    "file": "images/dome/transitions/01-Frontier.syn",
+    "code": "# TRANSITIONS 01 · a frontier travels the tunnel.\n# Three drawings share one UV shader. $u, the score phase, is a place along v,\n# not a mix of the whole frame.\n#   ahead of $u (larger v): the dot grid. $o widens each written attack.\n#   on $u: a band scrolling in u. The .04 coefficient is one turn over 24 s.\n#   behind $u (smaller v): a helical stripe, six turns in u and two in v.\n# The .03 width is only the edge of that place. max() keeps the brighter\n# predicate, so the three drawings stay distinct.\n# The same 24 s gate opens the FM index, the filter and the reverb.\n# q[] reads u, v and the $ signals only. A named ramp does not enter the shader;\n# move the frontier by changing the score length, or the attacks that feed $o.\n!t[Transitions · frontier]\n!b60\nspk5.1\ns[220 277 330 392]'24v3e0:s110i1>4f2>8r1>5\nv[\n q[max((1-smoothstep(.18,.22+.12*$o,max(abs(fract(u*32)-.5),abs(fract(v*32)-.5))))*smoothstep(0,.03,v-$u),band(u-$t*.04,.06)*(1-smoothstep(.02,.07,abs(v-$u))),band(u*6+v*2+$t*.04,.05)*smoothstep(0,.03,$u-v))]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'24]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
   },
   {
-    "name": "Stocky · ramp rooms",
-    "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
-    "file": "Stocky-ramps.syn",
-    "code": "# STOCKY / two rooms. Space is time; the lower plot composes ALL written v stages.\n# Pinch out strongly expands time; pinch in closes it. + / - also zoom.\n# 0, double-click or the bottom 1:1 control fits the whole score.\n# Drag / horizontal scroll pans time; F follows the current zoomed window.\n# Detach FOLD with its corner arrow or its tab context menu, then Ctrl+F fullscreen.\n!t[Ramp rooms]\n!vt\nintro=({s220v3'10e0 s330v2'10e0}v0>9>0'10)\nchorus=({s440v3'10e0 s660v2'10e0}v0>9'10)\nintro\n;\nchorus\n# Names come from the calls. No ;intro / ;chorus repetition is necessary.\n",
-    "category": "Visuals"
+    "name": "Transitions 02 · shared phase",
+    "detail": "24 s / tunnel ride arrives at a helix / one turn shared by stripe, UV offset and spin / loop off",
+    "file": "images/dome/transitions/02-Shared-phase.syn",
+    "code": "# TRANSITIONS 02 · two surfaces, one phase.\n# One x[] world. The dome camera can follow only a named tunnel, and that ride\n# is vertical: the mesh maps its length onto Y. follow runs from the mouth\n# toward the top. The helix stands on that axis at y=28, so the ride arrives\n# inside it. Both surfaces exist for the whole score.\n# The shared law is one turn in 24 s, written three times so none of them restarts:\n#   the tunnel stripe scrolls band(u-$t/24)\n#   helix offset[0>1'24] scrolls its UV one turn\n#   helix spin[0>360'24] turns the mesh one revolution\n# Index, filter and reverb use that same gate. Hydra stays present; its brightness\n# is not the transition. texture[q] and texture[h] are still separate sources.\n!t[Transitions · shared phase]\n!b60\nspk5.1\ns110:s27.5i0>4v3e0f2>8r1>5'24\nv[\n q[band(u-$t/24,.045)]\n]\nh[osc(8,.08,.8).modulate(noise(3,.05),.15).color(1,.25,.1).out()]'24\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'24]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n helix[room0[0,28,0],3,name[coil],turns[6],height[12],width[.9],spin[0>360'24],texture[h,repeat[4,1],offset[0>1'24,0]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 03 · displacement",
+    "detail": "24 s / the helical stripe shifts the dot grid inside one q[] / $u is the shift / loop off",
+    "file": "images/dome/transitions/03-Displacement.syn",
+    "code": "# TRANSITIONS 03 · the helix law displaces the grid.\n# q[] is one expression. It cannot sample texture[h], and one mesh takes one\n# texture, so this study rewrites the helix as a stripe inside the same shader\n# and uses that stripe as a coordinate shift.\n#   driver = band(u*6+v*2, .08), the helical stripe, 0..1\n#   shift  = $u * (driver-.5) * .3, zero at the start, about ±0.15 in u at the end\n#   the dot grid is read at u+shift\n#   the driver itself is drawn, scaled by $u, so the thing that pushes stays visible\n# max() shows the grid or the driver, whichever is brighter. $u is both the\n# shift amount and how present the driver is. The same 24 s gate opens the\n# FM index, the filter and the reverb. Change .3 to push harder.\n!t[Transitions · displacement]\n!b60\nspk5.1\ns82.5:s55i0>5v3e0f3>8r2>6'24\nv[\n q[max(1-smoothstep(.18,.22,max(abs(fract((u+$u*(band(u*6+v*2,.08)-.5)*.3)*28)-.5),abs(fract(v*28)-.5))),band(u*6+v*2+$t*.04,.05)*$u)]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'24]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 04 · gates",
+    "detail": "40 s / or, and, diff, xor, blend / one dot grid and one helical stripe / five equal slices / loop off",
+    "file": "images/dome/transitions/04-Gates.syn",
+    "code": "# TRANSITIONS 04 · five gates, one pair of drawings.\n# The dot grid is the product of a horizontal band and a vertical band.\n# The other drawing is a helical stripe, six turns in u and two in v, scrolling.\n# Both are 0–1. Each gate is a function of those two drawings:\n#   or(a,b)    max(a,b)                 the union\n#   and(a,b)   a*b                      lit only where both are lit\n#   diff(a,b)  abs(a-b)                 how much they disagree\n#   xor(a,b)   a+b-2*a*b                both lit cancels\n#   blend(a,b,t) a*(1-t)+b*t           t moves 0→1 inside the last slice\n# $u cuts the 40 s score into five equal slices. Neighbouring gates overlap\n# for under a second at each edge. The sound changes with the slice: an open\n# fifth, a thin filtered tone, an FM disagreement, a slow beat, then a filter\n# that opens as blend's t goes from the grid to the stripe.\n!t[Transitions · gates]\n!b60\nspk5.1\ns220'8v4e0f6\n8s330'8v2e0f2\n16s220:s55i4'8v3e0f5\n24s220:s221i2'8v3e0f4\n32s277'8v3e0f2>8\nv[\n q[or(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*(1-smoothstep(.19,.21,$u))\n  +and(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.19,.21,$u)*(1-smoothstep(.39,.41,$u))\n  +diff(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.39,.41,$u)*(1-smoothstep(.59,.61,$u))\n  +xor(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06))*smoothstep(.59,.61,$u)*(1-smoothstep(.79,.81,$u))\n  +blend(band(u*24,.12)*band(v*24,.12),band(u*6+v*2+$t*.05,.06),clip(($u-.8)/.2,0,1))*smoothstep(.79,.81,$u)]\n]\nx[\n room0[40,80,40]\n dome[room0[0,0,0],follow[flow,.08>.92'40]]\n tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]\n]\n",
+    "category": "Image",
+    "group": "Dome",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "Z-tunnel · six temporal studies",
     "detail": "48 seconds / six sections / > scene paths, $u curvature, Voronoi, eased arrays and carried feedback / synchronized independent audio",
     "file": "visuals/25-Hydra-Z-tunnel.syn",
-    "code": "!t[Z-tunnel · six temporal studies]\n!b60\nspk5.1\n# One patch, six eight-second scenes. WORLD: choose Zenith view, or M for Master.\n# > is a one-shot path over the current h[] duration, with no automatic loop.\n# $u is scene phase 0..1; $e is scene seconds; $t is global score seconds.\n# Audio is independent: cues at 0 / 8 / 16 / 24 / 32 / 40 seconds.\n# These are radial-flow studies, not a calibrated 3D depth projection.\n;<01 Linear approach>\ns880'0.04v2.4>0e0\ns55:s13.75i0>3v0>2>0'8e0\nh[\n domeRings(24,0>-48)\n .color(.4,.7,1,1).brightness(-.15)\n .out(o0)\n]'8m0\n;<02 Accelerating phase>\ns784'0.04v2.4>0e0\ns55:s13.75i3>6v0>2>0'8e0\n# Quadratic phase: the angular motion accelerates continuously.\nh[\n domeRings(24,-48*$u*$u)\n .color(.3>.8,.6>.2,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<03 Cells approach>\ns660'0.04v2.4>0e0\ns82.5:s20.625i2>5v0>2>0p-.5>.5'8e0\n# The Voronoi texture itself expands from the image centre.\nh[\n voronoi(12,0,0).scale(.55>2.2)\n .modulate(domeRings(16,-$e*3),0>.035>0)\n .color(1,.35>.7,.12,1).brightness(-.1)\n .out(o0)\n]'8m0>1'1\n;<04 Cellular rings>\ns587.33'0.04v2.4>0e0\ns110:s27.5i0>5>1v0>2>0p.5>-.5'8e0\nh[\n domeRings(24>36>24,-$e*6)\n .modulate(voronoi(3>9>3,.04,0),0>.12>0)\n .mult(voronoi(8,.02,0).contrast(1.4))\n .color(.5,1,.6,1).brightness(-.08)\n .out(o0)\n]'8m0>1'1\n;<05 Breathing in beats>\ns523.25'0.04v2.4>0e0\ns82.5:s20.625i1>6>1v0>2>0'8e0\n# A cyclic, eased four-value array: one eight-second cycle at 60 BPM.\n# This deliberately breathes in/out, rather than moving only forwards.\nh[\n domeRings([16,24,40,24].fast(.5).smooth(1).ease(\"easeInOutQuad\").offset(.5),-$e*6)\n .scale(1>1.15>1).color(.4,.6,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<06 Forward memory>\ns440'0.04v2.4>0e0\ns55:s13.75i6>0v0>2>0'8e0\n# Carry the previous image, expand its return at fixed 60 Hz, and inject fresh rings.\n# $t keeps a global phase while the other paths follow this scene's local duration.\nh[\n src(o0).scale(1.006>1.018>1.006).color(.97,.97,.97,1)\n .blend(domeRings(24>12,-$t*5).modulate(voronoi(4,.02,0),0>.04>0).color(.7,.4,1,1),.06>.18>.06)\n .out(o0)\n]'8m1\n",
-    "category": "Visuals"
-  },
-  {
-    "name": "01 · One orbit",
-    "detail": "One point / 8-second return / R and >",
-    "file": "perception/01-One-orbit.syn",
-    "code": "!t[Perception · one orbit]\nspk5.1\n# 1. Play in WORLD Master. A point makes one revolution every 8 seconds.\n# 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.\n# 3. Change only the final R angle, then compare the return time.\nv[\n R-90>630(p.025x.55v6'16)\n p.012v2'16\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "02 · Differential ensemble",
-    "detail": "Four radii / rates 1:2:3:4 / common return",
-    "file": "perception/02-Differential-ensemble.syn",
-    "code": "!t[Perception · differential ensemble]\nspk5.1\n# 1. Four points share one clock, with rates 1:2:3:4.\n# 2. Each rate is revolutions per 8 seconds, not audio frequency.\n# 3. Watch the split at 4 seconds and the common return at 8 seconds.\n# 4. Keep radii and levels fixed while editing one R endpoint.\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "03 · Rate laws",
-    "detail": "Consecutive versus odd rates / shared period",
-    "file": "perception/03-Rate-laws.syn",
-    "code": "!t[Perception · rate laws]\nspk5.1\n# 1. Compare consecutive rates with odd rates. All other settings stay fixed.\n# 2. Both ensembles return after 8 seconds inside each section.\n# 3. At 4 seconds the odd ensemble aligns on the opposite ray.\n;<Consecutive>\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\n;<Odd>\nv[\n R-90>630(p.025x.26v6'16)\n R-90>2070(p.025x.40v6'16)\n R-90>3510(p.025x.54v6'16)\n R-90>4950(p.025x.68v6'16)\n p.012v2'16\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "04 · Break and return",
-    "detail": "One displaced phase / recovery / visible hold",
-    "file": "perception/04-Break-and-return.syn",
-    "code": "!t[Perception · break and return]\nspk5.1\n# 1. Four R waypoints divide 24 seconds into three equal 8-second segments.\n# 2. At 8 seconds only the fourth point misses the common ray by 30 degrees.\n# 3. At 16 seconds correspondence returns; the final segment holds it visibly.\n# 4. Remove the 30-degree displacement (1380 becomes 1350) and compare.\nv[\n R-90>270>630>630(p.025x.26v6'24)\n R-90>630>1350>1350(p.025x.40v6'24)\n R-90>990>2070>2070(p.025x.54v6'24)\n R-90>1380>2790>2790(p.025x.68v6'24)\n p.012v2'24\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "05 · Stationary adaptation",
-    "detail": "Adapt 12 s / rest 2 s / uniform test 8 s",
-    "file": "perception/05-Stationary-adaptation.syn",
-    "code": "!t[Perception · stationary adaptation]\nspk5.1\n# 1. Play the whole piece: 12 seconds adaptor, 2 rest, 8 test.\n# 2. The small centre cue stays fixed; the rest of the test is uniform grey.\n# 3. Rest and test have identical pixels. No digital trace is retained.\n# 4. v3 is the computational midpoint of the preceding s12v6 field.\n# Observer reports are separate: an afterimage is not guaranteed.\n;<Adapt>\nv[s12v6'12 p.012v2'12]\n;<Rest>\nv[b2,2v3'2 p.012v2'2]\n;<Test>\nv[b2,2v3'8 p.012v2'8]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "06 · Motion adaptation",
-    "detail": "Moving adaptor / rest / stationary test",
-    "file": "perception/06-Motion-adaptation.syn",
-    "code": "!t[Perception · motion adaptation]\nspk5.1\n# 1. The adaptor drifts through six phase cycles over 12 seconds.\n# 2. A 2-second uniform rest precedes an 8-second stationary grating.\n# 3. The test uses the adaptor's final phase; no reverse motion is drawn.\n# 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.\n# Auditioning Test alone skips the adapting exposure.\n;<Adapt>\nv[s12p0>37.6991118431v6'12 p.012v2'12]\n;<Rest>\nv[b2,2v3'2 p.012v2'2]\n;<Test>\nv[s12p37.6991118431v6'8 p.012v2'8]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "07 · Identical targets",
-    "detail": "Equal grey targets / different surrounds / reveal",
-    "file": "perception/07-Identical-targets.syn",
-    "code": "!t[Perception · identical targets]\nspk5.1\n# 1. Both small targets have v4.5, surrounded by different grey levels.\n# 2. O1 makes each target an opaque layer: adding it would change its value.\n# 3. In Reveal the targets approach each other over a common background.\n# 4. Compare appearance with equal digital values; projection is not calibrated here.\n;<Context>\nv[\n b.7,.7x-.45v1.5'8 b.7,.7x.45v7.5'8\n (b.16,.16x-.45v4.5'8)O1\n (b.16,.16x.45v4.5'8)O1\n]\n;<Reveal>\nv[\n b2,2v3'8\n (b.16,.16x-.45>-.1v4.5'8)O1\n (b.16,.16x.45>.1v4.5'8)O1\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "08 · Visibility sweep",
-    "detail": "Fixed reference / varying contrast / fixed midpoint",
-    "file": "perception/08-Visibility-sweep.syn",
-    "code": "!t[Perception · visibility sweep]\nspk5.1\n# 1. Left contrast stays fixed; right contrast rises and falls over 12 seconds.\n# 2. Both patterns are composited over a fixed computational midpoint of 0.5.\n# 3. K limits their area; O changes contrast around that midpoint.\n# 4. Change only the right O path. Do not replace it with a v fade.\n# No response log or threshold estimation is implemented: this is a stimulus sweep.\nv[\n b2,2v4.5'12\n (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12\n (s12p1.5707963268v9'12)K(b.7,1.2x.45v9'12)O0>.02>.2>.02>0\n p.012v2'12\n]\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "09 · Shared clock, independent sound",
-    "detail": "Differential returns / independent synchronized cues",
-    "file": "perception/09-Shared-clock.syn",
-    "code": "!t[Perception · shared clock, independent sound]\nspk5.1\n# 1. Repeat lesson 02, now with independent audio cues on the same score clock.\n# 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.\n# 3. 440 Hz marks the split at 4 and 12 seconds.\n# 4. Move an audio onset to compare coincidence with deliberate offset.\n# The points do not generate this audio; there is no pitch-to-radius mapping.\nv[\n R-90>630(p.025x.26v6'16)\n R-90>1350(p.025x.40v6'16)\n R-90>2070(p.025x.54v6'16)\n R-90>2790(p.025x.68v6'16)\n p.012v2'16\n]\ns880'0.08v1>0e0r2\n4s440'0.08v1>0e0r2\n8s880'0.08v1>0e0r2\n12s440'0.08v1>0e0r2\n",
-    "category": "Perception",
-    "loop": false,
-    "seed": 3181
+    "code": "!t[Z-tunnel · six temporal studies]\n!b60\nspk5.1\n# One patch, six eight-second scenes. WORLD: choose Zenith view, or M for Master.\n# > is a one-shot path over the current h[] duration, with no automatic loop.\n# $u is scene phase 0..1; $e is scene seconds; $t is global score seconds.\n# The click marks each shared onset.\n# Ring count × 10 is the carrier. A written phase magnitude ÷ 10 is the index.\n# These are radial-flow studies, not a calibrated 3D depth projection.\n;<01 Linear approach>\ns880'0.04v2.4>0e0\ns240:s60i[=4.8*$u]v0>2>0'8e0\nh[\n domeRings(24,0>-48)\n .color(.4,.7,1,1).brightness(-.15)\n .out(o0)\n]'8m0\n;<02 Accelerating phase>\ns784'0.04v2.4>0e0\ns240:s60i[=4.8*$u*$u]v0>2>0'8e0\n# Quadratic phase: the angular motion accelerates continuously.\nh[\n domeRings(24,-48*$u*$u)\n .color(.3>.8,.6>.2,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<03 Cells approach>\ns660'0.04v2.4>0e0\ns120:s30i[=.55+1.65*$u]v0>2>0'8e0\n# The Voronoi texture itself expands from the image centre.\nh[\n voronoi(12,0,0).scale(.55>2.2)\n .modulate(domeRings(16,-$e*3),0>.035>0)\n .color(1,.35>.7,.12,1).brightness(-.1)\n .out(o0)\n]'8m0>1'1\n;<04 Cellular rings>\ns587.33'0.04v2.4>0e0\ns240>360>240v0>2>0'8e0\nh[\n domeRings(24>36>24,-$e*6)\n .modulate(voronoi(3>9>3,.04,0),0>.12>0)\n .mult(voronoi(8,.02,0).contrast(1.4))\n .color(.5,1,.6,1).brightness(-.08)\n .out(o0)\n]'8m0>1'1\n;<05 Breathing in beats>\ns523.25'0.04v2.4>0e0\ns160:s40i1>4>1v0>2>0'8e0\n# A cyclic, eased four-value array: one eight-second cycle at 60 BPM.\n# This deliberately breathes in/out, rather than moving only forwards.\nh[\n domeRings([16,24,40,24].fast(.5).smooth(1).ease(\"easeInOutQuad\").offset(.5),-$e*6)\n .scale(1>1.15>1).color(.4,.6,1,1).brightness(-.15)\n .out(o0)\n]'8m0>1'1\n;<06 Forward memory>\ns440'0.04v2.4>0e0\ns240>120:s60i6>0v0>2>0'8e0\n# Carry the previous image, expand its return at fixed 60 Hz, and inject fresh rings.\n# $t keeps a global phase while the other paths follow this scene's local duration.\nh[\n src(o0).scale(1.006>1.018>1.006).color(.97,.97,.97,1)\n .blend(domeRings(24>12,-$t*5).modulate(voronoi(4,.02,0),0>.04>0).color(.7,.4,1,1),.06>.18>.06)\n .out(o0)\n]'8m1\n",
+    "category": "Image",
+    "group": "Hydra"
   },
   {
     "name": "12 · Conditioned signals",
@@ -2468,7 +3036,7 @@ export const libraryStudies = [
     "name": "bell · soft and hard contact",
     "detail": "One modal body and strike gesture / longer dark contact versus short bright contact",
     "file": "simulation/11-Bell-contact.syn",
-    "code": "!t[Bell · soft and hard contact]\n# The same modal body and two-hit gesture receive different contact durations.\n# Each mode has its own damping. Frequency and damping remain fixed per strike.\ngesture=(bell4 1.1bell2.6)\n;<soft contact>\nbell=n1'0.024v*(4)eHf1800j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n;<hard contact>\nbell=n1'0.001v*(4)eXf14000j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n",
+    "code": "!t[Bell · soft and hard contact]\n# The same modal body and two-hit gesture receive different contact durations.\n# Each mode has its own damping. Frequency and damping remain fixed per strike.\ngesture=(bell4 1.1bell2.6)\n;<soft contact>\nbell=n1'0.024v$(4)eHf1800j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n;<hard contact>\nbell=n1'0.001v$(4)eXf14000j[315:0.7:2.8 630:1:2.1 752:0.4:1.3 933:0.25:0.9 1260:0.2:0.6],2.8,0\ngesture\n;0.8\n",
     "category": "Simulation"
   },
   {
@@ -2531,7 +3099,7 @@ export const libraryStudies = [
     "name": "rebounds · wood and metal",
     "detail": "One decreasing restitution gesture / two modal bodies / coupled written timing and impact levels",
     "file": "simulation/07-Rebound-materials.syn",
-    "code": "!t[Rebounds · wood and metal]\n# One authored restitution recipe, two bodies. No collision solver is run here.\n# Flight intervals and impact amplitudes both shrink by 0.68 after each contact.\n# The hit function takes one amplitude argument; the same bounce phrase reads it.\nbounces=(hit4.8 0.72hit3.264 1.2096hit2.21952 1.542528hit1.509274 1.768919hit1.026306 1.922865hit0.697888 2.027548hit0.474564 2.098732hit0.322704)\n;<wood body>\nhit=n1'0.003v*(4)eXj[290 803:0.5:0.09 1570:0.2:0.05],0.14,0.12\nbounces\n;1\n;<metal body>\nhit=n1'0.003v*(4)eXj[570 1530:0.55:0.42 2910:0.25:0.23],0.65,0.08\nbounces\n;1\n",
+    "code": "!t[Rebounds · wood and metal]\n# One authored restitution recipe, two bodies. No collision solver is run here.\n# Flight intervals and impact amplitudes both shrink by 0.68 after each contact.\n# The hit function takes one amplitude argument; the same bounce phrase reads it.\nbounces=(hit4.8 0.72hit3.264 1.2096hit2.21952 1.542528hit1.509274 1.768919hit1.026306 1.922865hit0.697888 2.027548hit0.474564 2.098732hit0.322704)\n;<wood body>\nhit=n1'0.003v$(4)eXj[290 803:0.5:0.09 1570:0.2:0.05],0.14,0.12\nbounces\n;1\n;<metal body>\nhit=n1'0.003v$(4)eXj[570 1530:0.55:0.42 2910:0.25:0.23],0.65,0.08\nbounces\n;1\n",
     "category": "Simulation"
   },
   {
@@ -2736,6 +3304,16 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Imago · spectral",
+    "detail": "glass genome through X: freeze, blur, stack, scatter and a bus freeze ramp",
+    "file": "pieces/2002-Trevor-Wishart-Imago/Imago-spectral.syn",
+    "code": "# IMAGO 2002 · SPECTRAL — the glass genome through the new X processor.\n# Freeze holds the clink; blur smears the sea; stack and scatter diffuse the metal.\n# A bus X0>9 opens the freeze slowly instead of switching it on.\n!t[Imago 2002 · spectral]\n@v = /samples\n!sa\n;<clink>\ns[@v glass:0]'0.5v6\n;<freeze>\ns[@v glass:0]'4v6X9\n;<blur>\n0.5s[@v glass:0]'4v5X9,0>6\n;<stack>\n1s[@v glass:0[0~p140:0.5'3]]'3v5X8,2,0>4\n;<scatter>\n1.5s[@v glass:0]'3v4X9,0,0,0,0>8\n;<bus freeze>\n{2.5s[@v glass:0]'3v4}X0>9\n",
+    "category": "Pieces",
+    "group": "2002 Trevor Wishart Imago",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Imago · stretches",
     "detail": "Paulstretch on the genome / progressive, bells, attack and tail, noise band",
     "file": "pieces/2002-Trevor-Wishart-Imago/Imago-stretches.syn",
@@ -2746,10 +3324,20 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "JCR513 · endless glissandi",
+    "detail": "After Risset cat513: 10 IOS components + high layer",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/04-JCR513-Endless-glissandi.syn",
+    "code": "# JCR513 · Endless glissandi with 3 IOs\n# After the Music V score in M5Live (cat513.txt), not a reconstruction.\n# IOS is Lazzarini's interpolating oscillator; syNo has no IOS carrier,\n# so this byscore uses table-modulated PM. The original ten notes start at\n# t=0 with phase offsets; syNo has no per-event phase, so the entries are\n# staggered. Each entry fades in and out (v0>9>0), so the overlap reads as an\n# endless glissando rather than a block. That also keeps the phase-coherent sum\n# and the 255-tap shifters under the browser's real-time budget.\n!t[Risset · JCR513 · endless glissandi]\n!b60\n;cluster\n0s850>3900:[T[1 .5 .25](170)*1]'2v0>9>0\n1s852>3910:[T[1 .5 .25](172)o2*1]'2v0>9>0\n2s854>3920::[T[1 .5 .25](174)*1]'2v0>9>0\n3s856>3930:[T[1 .5 .25](176)o4*1]'2v0>9>0\n4s858>3940::[T[1 .5 .25](178)*1]'2v0>9>0\n5s860>3950:[T[1 .5 .25](180)o6*1]'2v0>9>0\n6s862>3960::[T[1 .5 .25](182)*1]'2v0>9>0\n7s864>3970:[T[1 .5 .25](184)o8*1]'2v0>9>0\n8s866>3980::[T[1 .5 .25](186)*1]'2v0>9>0\n9s868>3990:[T[1 .5 .25](188)o10*1]'2v0>9>0\n# third IOS layer: high cross-modulated\n4s1700>7800:[T[1 .5 .25](340)*1]'4v0>9>0\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Kunstfigur · a small film",
     "detail": "Six theatrical scenes as sections / cam[] shots as staged listening / z pulse and x distortion",
     "file": "pieces/2026-syNo-Kunstfigur-film/Kunstfigur-film.syn",
-    "code": "# WORLD 12 — Kunstfigur: a small film in six scenes / Loop ON / 98 s\n#\n# The three figures of study 11 (kunstfigur01, shipped with the Library) walk,\n# turn and are filmed. Each ;section of the pit is a scene; the cam[] camera\n# is also the listener while playing, so every figure is heard from where it\n# stands and from where the camera is.\n#\n#   traum 0–14 · akkorde 14–38 · diskret 38–54 · maschine 54–74\n#   triade 74–84 · schluss 84–98 (close-up, voice only)\n#\n# WALKING · path[roomN[x,y,z]'s …]: a waypoint, then the seconds to walk to the\n#   next; the last walks back to the first. Repeat a waypoint to stand still.\n#   The figure faces its way; shots are framed from its own front.\n# CLIPS · clip[step*rate's …,rate,fade]; *0 holds a pose. Walking clips use\n#   the same seconds as the path.\n# CAMERA · cam[kind[target,a,b]'s …]: wide close zoom track orbit low side top.\n#   Navigating frees the camera; C or R returns to the film.\n# VOICE · l_[…] voice-off with subtitles (English only for now).\n# SOUND · z<base>[pulses]j y ~ i: pulse-driven phase modulation; x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.\n#   @gust and @puff are time variables for the wind.\n# VIEW · view[onset letter value or a>b 'seconds …] processes the whole image:\n#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe\n#   · k colorize (a tint turned by c) · d disruption (displacement glitch).\n# CREDITS · credits[scroll'pause,seconds per line …] run after the film; role, name lines;\n#   caption, logo-<name> rows use the shared logo registry.\n# Every timeline sums to 98 s.\n\n!b120\n\n# ---- yellow\npm=k*(82.41),12,*(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k*(82.41),12,*(0.25),t'0.26x9,5,7,3,2r7v6d0.18\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\nriff=((galE)4 ; (galG)2 ; (galA)2 ; (galE)4 ; (galD)2 ; (galA)2)\nlead=(0(bend)2 0.6(runA)2 1.74(runB)2 2.88(runC)2 4.02(runD)2 5.16(runE)2 6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2)\ndive=(a1318.51^82.41'1.4x9,6,6,2,7r8v5)\n# 4.48 + 7.38 + 1.4 + 4.48 + 2.26 = 20 s exactly\nguitar=(riff ; lead ; dive ; riff ; op82.41'2.26r8)\ndiscrete=((s[n4 c d f g a +c]:n4?3[o+1a f1800r4]?2[.]v4.5p-.25e0142r3 t[m [60 62 65 67 69]2]:n.5?4[o-1d0.34p0.65]?2[~]v4e0132r2)4)\ngelbv=(;38 discrete ; guitar ; z[4 4.005]j70y~1000~i.7'10v.14)\n\n# ---- pink\ndream=(t[cm9 ab7+ fm9 g7+9]'pad'3.5v.5r6f[a o u]p-.3 s[n2 c eb g bb]:n1?3[o+1d.5]v.6e0264r6 z65.4[.3 .31]j35y5~mi.6'14v.05r6)\nchords=((s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6]?3[f[a o u]]v1p-.15)3 ((t[cm9 ab7+ fm9 g7+9]'pad'2v.7r4p.2)?4[o-1fh380h4])3 (s[n2 d f bb eb]:n1?3[o+1d.5]v.9e0264)3)\nclosing=(l[I am the figure.]v5'4r6 ; l[You are the space.]v5'4r6 ; l[Between us, the dance.]v5'4r6)\nrosav=(dream ; chords ;36 z[4 4.005]j60y~1000~i.7'10v.14 ; closing)\n\n# ---- black\ndrums=(s[bd sn cb hh]:n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3x5,6,5,7,2)\nfracture=(a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.3)\nguide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)\nelectro=((drums)40 (fracture)5 (guide)10 z41.2[.25 .27 8]j20y.12~ni2>6'20v.06x8,5,4,6,3)\nschwarzv=(;54 electro ; z[4 4.005]j50y~1000~i.7'10v.14)\n\n# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the oneiric opening only)\n@gust= 7\n@puff= 1.4\ngust=(((n2v0>.3>0'@gustfb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])2)\nair=n1v.05>0'14fh2500d.5r9\nwhistle=((n[1 ~ 1 1 ~]:@puff?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)2)\nwind=(gust air whistle)\n\n# ---- the stage\nx[\n  hear[16,2]\n  room0[6,4,6] room1[6,4,6] room2[6,4,6]\n  place[room1[8,0,0]] place[room2[16,0,0]]\n  link[room0,room1,1.5] link[room1,room2,1.5]\n\n  # pink: stand 8 · to the corner 6 · the square 4×6 · stand 36 · to centre 4+1 · stand 19\n  asset[kunstfigur01,room1[3,1,3],2,name[rosa],sound[rosav],\n    path[room1[3,1,3]'8 room1[3,1,3]'6 room1[1.5,1,1.5]'6 room1[4.5,1,1.5]'6\n         room1[4.5,1,4.5]'6 room1[1.5,1,4.5]'6 room1[1.5,1,1.5]'36\n         room1[1.5,1,1.5]'4 room1[3,1,2.6]'1 room1[3,1,3]'19],\n    clip[atem*0'8 marsch*.5'6 marsch*.5'24 atem*.4'16 geste*.5'20 marsch'10 kopf'14,1,.4]]\n\n  # yellow: stand 36 · to its mark 2 · zigzag 4×4 · to the front 2 · solo 18 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room0[3,1,3],2,name[gelb],sound[gelbv],\n    path[room0[3,1,3]'36 room0[3,1,3]'2 room0[1,1,1]'4 room0[5,1,2]'4 room0[1,1,3]'4\n         room0[5,1,4]'4 room0[1,1,5]'2 room0[3,1,4.6]'18 room0[3,1,4.6]'4\n         room0[5.8,1,3]'4 room1[1.8,1,3]'15.5 room1[1.8,1,3]'.5],\n    clip[atem*0'36 marsch'2 marsch*1.5'16 marsch'2 kreisel*1.5'18 marsch'10 atem*0'14,1,.2]]\n\n  # black: stand 53 · to the circle 1 · circle 8×2.5 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],sound[schwarzv],\n    path[room2[3,1,3]'53 room2[3,1,3]'1 room2[4.5,1,3]'2.5 room2[4.06,1,4.06]'2.5\n         room2[3,1,4.5]'2.5 room2[1.94,1,4.06]'2.5 room2[1.5,1,3]'2.5 room2[1.94,1,1.94]'2.5\n         room2[3,1,1.5]'2.5 room2[4.06,1,1.94]'2.5 room2[4.5,1,3]'4\n         room2[.3,1,3]'4 room1[4.2,1,3]'15.5 room1[4.2,1,3]'.5],\n    clip[atem*0'53 marsch'1 kreisel*.75'20 marsch'10 atem*0'14,1,.3]]\n\n  # Raumlineatur: the floor marks pink walks and yellow crosses\n  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]\n  sphere[room1[4.5,.05,4.5],.08] sphere[room1[1.5,.05,4.5],.08]\n  sphere[room0[1,.05,1],.08] sphere[room0[5,.05,2],.08] sphere[room0[1,.05,3],.08]\n  sphere[room0[5,.05,4],.08] sphere[room0[1,.05,5],.08]\n\n  cam[\n    # traum 14 · long takes\n    top[room1,10]'5 zoom[rosa,8,2.5]'5 track[rosa,2,2]'4\n    # akkorde 24 · continuous, she walks, we walk beside her\n    track[rosa,2.2,2.5]'6 orbit[rosa,3,.5]'6 low[rosa,1.8]'6 wide[rosa,5,1]'6\n    # diskret 16 · quick cuts\n    close[gelb]'2 side[gelb,2.5]'2 track[gelb,2,1]'2 low[gelb]'2 close[gelb]'1 top[gelb,4]'3 wide[gelb,4]'4\n    # maschine 20 · montage between black and yellow\n    wide[schwarz,4,1]'2 close[gelb]'1 orbit[schwarz,2.5,1]'3 low[gelb,1.2]'2 close[schwarz]'1\n    side[gelb,2]'2 top[schwarz,4]'2 close[gelb]'1 orbit[gelb,2,1]'3 zoom[schwarz,6,1]'3\n    # triade 10 · they converge\n    track[schwarz,2.5,3]'4 track[gelb,2.5,3]'4 wide[rosa,7,1]'2\n    # schluss 14 · one close-up, the head in loop\n    close[rosa]'14\n  ]\n  view[\n    v0>1'4 s.25>1'14 f4>0'6\n    34k.8 34c200 48k0 48c0\n    38x1.3\n    54x1.6 54c0>40'20 54d.8>0'1.5 70h8 70d.5 72h0 72d0\n    74i1>0'.6 74x1 74c0\n    84f3>0'2 84s1>0'4\n    94v1>0'4\n  ]\n  credits[scroll'1,1.2\n    Kunstfigur\n    a small film in six scenes\n\n    Figures, kunstfigur01\n    Camera, eight kinds of shot\n    Light, view[]\n    Voice, l_ in English\n    Machine music, z and x\n\n    with the support of, logo-<syno>\n  ]\n  player[room0[3,1.6,5.6]]\n]\n\n# ---- the pit: frontal voice-off; its ;marks name the scenes\npit=(\n;traum\nz32.7[.2 .21]j8y3~mi.5'14v.03 2l_[In the beginning, the stage was a cube of air.]v3'4r3 8.5l_[Then the figure remembered how to walk.]v3'3.5r3\n;akkorde\nz49[.25]j6y4~i.3'24v.03 4l_[Square, diagonal, circle: the floor is a score.]v3'4.5r3 15l_[She does not dance. She measures.]v3'3.5r3\n;diskret\nz130.8[1 1.01]j40y.3~i1'16v.03 2l_[The yellow one counts its steps, and loses count.]v3'4r2\n;maschine\nz55[8 8.03 12]j30y.12~ni2>6'20v.03x8,5,4,5 13l_[Faster than the hand. Slower than the eye.]:a[110 165 220 165]w6v3'.9r3\n;triade\nz[.5 .51]j20y~2000~i.5'10v.02 5l_[Three bodies. One machine.]v3'3r3\n;schluss\ns30v0'14\n)\npit\nwind\n",
+    "code": "# WORLD 12 — Kunstfigur: a small film in six scenes / Loop ON / 98 s\n#\n# The three figures of study 11 (kunstfigur01, shipped with the Library) walk,\n# turn and are filmed. Each ;section of the pit is a scene; the cam[] camera\n# is also the listener while playing, so every figure is heard from where it\n# stands and from where the camera is.\n#\n#   traum 0–14 · akkorde 14–38 · diskret 38–54 · maschine 54–74\n#   triade 74–84 · schluss 84–98 (close-up, voice only)\n#\n# WALKING · path[roomN[x,y,z]'s …]: a waypoint, then the seconds to walk to the\n#   next; the last walks back to the first. Repeat a waypoint to stand still.\n#   The figure faces its way; shots are framed from its own front.\n# CLIPS · clip[step*rate's …,rate,fade]; *0 holds a pose. Walking clips use\n#   the same seconds as the path.\n# CAMERA · cam[kind[target,a,b]'s …]: wide close zoom track orbit low side top.\n#   Navigating frees the camera; C or R returns to the film.\n# VOICE · l_[…] voice-off with subtitles (English only for now).\n# SOUND · z<base>[pulses]j y ~ i: pulse-driven phase modulation; x<drive>,<curve>,<tone>,<tight>,<bias>,<mix>.\n#   @gust and @puff are time variables for the wind.\n# VIEW · view[onset letter value or a>b 'seconds …] processes the whole image:\n#   v light (fades) · f blur · x contrast · s saturation · c hue · i invert · h strobe\n#   · k colorize (a tint turned by c) · d disruption (displacement glitch).\n# CREDITS · credits[scroll'pause,seconds per line …] run after the film; role, name lines;\n#   caption, logo-<name> rows use the shared logo registry.\n# Every timeline sums to 98 s.\n\n!b120\n\n# ---- yellow\npm=k$(82.41),12,$(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k$(82.41),12,$(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k$(82.41),12,$(0.25),t'0.26x9,5,7,3,2r7v6d0.18\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\nriff=((galE)4 ; (galG)2 ; (galA)2 ; (galE)4 ; (galD)2 ; (galA)2)\nlead=(0(bend)2 0.6(runA)2 1.74(runB)2 2.88(runC)2 4.02(runD)2 5.16(runE)2 6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2)\ndive=(a1318.51^82.41'1.4x9,6,6,2,7r8v5)\n# 4.48 + 7.38 + 1.4 + 4.48 + 2.26 = 20 s exactly\nguitar=(riff ; lead ; dive ; riff ; op82.41'2.26r8)\ndiscrete=((s[n4 c d f g a +c]:n4?3[o+1a f1800r4]?2[.]v4.5p-.25e0142r3 t[m [60 62 65 67 69]2]:n.5?4[o-1d0.34p0.65]?2[~]v4e0132r2)4)\ngelbv=(;38 discrete ; guitar ; z[4 4.005]j70y~1000~i.7'10v.14)\n\n# ---- pink\ndream=(t[cm9 ab7+ fm9 g7+9]'pad'3.5v.5r6f[a o u]p-.3 s[n2 c eb g bb]:n1?3[o+1d.5]v.6e0264r6 z65.4[.3 .31]j35y5~mi.6'14v.05r6)\nchords=((s[c/d fm7 bb7+ eb6]'[x . X _]?4[o+1r6]?3[f[a o u]]v1p-.15)3 ((t[cm9 ab7+ fm9 g7+9]'pad'2v.7r4p.2)?4[o-1fh380h4])3 (s[n2 d f bb eb]:n1?3[o+1d.5]v.9e0264)3)\nclosing=(l[I am the figure.]v5'4r6 ; l[You are the space.]v5'4r6 ; l[Between us, the dance.]v5'4r6)\nrosav=(dream ; chords ;36 z[4 4.005]j60y~1000~i.7'10v.14 ; closing)\n\n# ---- black\ndrums=(s[bd sn cb hh]:n16?3[:a110w8r5]?4[o*0.5d0.022p0.7]?2[~]v2.3x5,6,5,7,2)\nfracture=(a[55 82.5 110 146.8]'[(x [x. ?])2]:s27.5i2?4[:q192.5i12d0.014p-0.8]?3[fb1500,14h8]v1.3)\nguide=({n1v0.03'0.02e0}d0.013g0.95f6x0.4v1'1.8)\nelectro=((drums)40 (fracture)5 (guide)10 z41.2[.25 .27 8]j20y.12~ni2>6'20v.06x8,5,4,6,3)\nschwarzv=(;54 electro ; z[4 4.005]j50y~1000~i.7'10v.14)\n\n# ---- wind: random gusts, a whistling air, full delay and reverb (frontal, the oneiric opening only)\n@gust= 7\n@puff= 1.4\ngust=(((n2v0>.3>0'@gustfb400>1500>500,2d.37r8p-.7>.7)?2[~]?3[fb1800>3400>900,4d.61r9])2)\nair=n1v.05>0'14fh2500d.5r9\nwhistle=((n[1 ~ 1 1 ~]:@puff?3[fb2200,24d.29]?2[~]v.12r9p.6>-.6)2)\nwind=(gust air whistle)\n\n# ---- the stage\nx[\n  hear[16,2]\n  room0[6,4,6] room1[6,4,6] room2[6,4,6]\n  place[room1[8,0,0]] place[room2[16,0,0]]\n  link[room0,room1,1.5] link[room1,room2,1.5]\n\n  # pink: stand 8 · to the corner 6 · the square 4×6 · stand 36 · to centre 4+1 · stand 19\n  asset[kunstfigur01,room1[3,1,3],2,name[rosa],sound[rosav],\n    path[room1[3,1,3]'8 room1[3,1,3]'6 room1[1.5,1,1.5]'6 room1[4.5,1,1.5]'6\n         room1[4.5,1,4.5]'6 room1[1.5,1,4.5]'6 room1[1.5,1,1.5]'36\n         room1[1.5,1,1.5]'4 room1[3,1,2.6]'1 room1[3,1,3]'19],\n    clip[atem*0'8 marsch*.5'6 marsch*.5'24 atem*.4'16 geste*.5'20 marsch'10 kopf'14,1,.4]]\n\n  # yellow: stand 36 · to its mark 2 · zigzag 4×4 · to the front 2 · solo 18 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room0[3,1,3],2,name[gelb],sound[gelbv],\n    path[room0[3,1,3]'36 room0[3,1,3]'2 room0[1,1,1]'4 room0[5,1,2]'4 room0[1,1,3]'4\n         room0[5,1,4]'4 room0[1,1,5]'2 room0[3,1,4.6]'18 room0[3,1,4.6]'4\n         room0[5.8,1,3]'4 room1[1.8,1,3]'15.5 room1[1.8,1,3]'.5],\n    clip[atem*0'36 marsch'2 marsch*1.5'16 marsch'2 kreisel*1.5'18 marsch'10 atem*0'14,1,.2]]\n\n  # black: stand 53 · to the circle 1 · circle 8×2.5 · walk to pink 4+4 · stand\n  asset[kunstfigur01,room2[3,1,3],2,name[schwarz],sound[schwarzv],\n    path[room2[3,1,3]'53 room2[3,1,3]'1 room2[4.5,1,3]'2.5 room2[4.06,1,4.06]'2.5\n         room2[3,1,4.5]'2.5 room2[1.94,1,4.06]'2.5 room2[1.5,1,3]'2.5 room2[1.94,1,1.94]'2.5\n         room2[3,1,1.5]'2.5 room2[4.06,1,1.94]'2.5 room2[4.5,1,3]'4\n         room2[.3,1,3]'4 room1[4.2,1,3]'15.5 room1[4.2,1,3]'.5],\n    clip[atem*0'53 marsch'1 kreisel*.75'20 marsch'10 atem*0'14,1,.3]]\n\n  # Raumlineatur: the floor marks pink walks and yellow crosses\n  sphere[room1[1.5,.05,1.5],.08] sphere[room1[4.5,.05,1.5],.08]\n  sphere[room1[4.5,.05,4.5],.08] sphere[room1[1.5,.05,4.5],.08]\n  sphere[room0[1,.05,1],.08] sphere[room0[5,.05,2],.08] sphere[room0[1,.05,3],.08]\n  sphere[room0[5,.05,4],.08] sphere[room0[1,.05,5],.08]\n\n  cam[\n    # traum 14 · long takes\n    top[room1,10]'5 zoom[rosa,8,2.5]'5 track[rosa,2,2]'4\n    # akkorde 24 · continuous, she walks, we walk beside her\n    track[rosa,2.2,2.5]'6 orbit[rosa,3,.5]'6 low[rosa,1.8]'6 wide[rosa,5,1]'6\n    # diskret 16 · quick cuts\n    close[gelb]'2 side[gelb,2.5]'2 track[gelb,2,1]'2 low[gelb]'2 close[gelb]'1 top[gelb,4]'3 wide[gelb,4]'4\n    # maschine 20 · montage between black and yellow\n    wide[schwarz,4,1]'2 close[gelb]'1 orbit[schwarz,2.5,1]'3 low[gelb,1.2]'2 close[schwarz]'1\n    side[gelb,2]'2 top[schwarz,4]'2 close[gelb]'1 orbit[gelb,2,1]'3 zoom[schwarz,6,1]'3\n    # triade 10 · they converge\n    track[schwarz,2.5,3]'4 track[gelb,2.5,3]'4 wide[rosa,7,1]'2\n    # schluss 14 · one close-up, the head in loop\n    close[rosa]'14\n  ]\n  view[\n    v0>1'4 s.25>1'14 f4>0'6\n    34k.8 34c200 48k0 48c0\n    38x1.3\n    54x1.6 54c0>40'20 54d.8>0'1.5 70h8 70d.5 72h0 72d0\n    74i1>0'.6 74x1 74c0\n    84f3>0'2 84s1>0'4\n    94v1>0'4\n  ]\n  credits[scroll'1,1.2\n    Kunstfigur\n    a small film in six scenes\n\n    Figures, kunstfigur01\n    Camera, eight kinds of shot\n    Light, view[]\n    Voice, l_ in English\n    Machine music, z and x\n\n    with the support of, logo-<syno>\n  ]\n  player[room0[3,1.6,5.6]]\n]\n\n# ---- the pit: frontal voice-off; its ;marks name the scenes\npit=(\n;traum\nz32.7[.2 .21]j8y3~mi.5'14v.03 2l_[In the beginning, the stage was a cube of air.]v3'4r3 8.5l_[Then the figure remembered how to walk.]v3'3.5r3\n;akkorde\nz49[.25]j6y4~i.3'24v.03 4l_[Square, diagonal, circle: the floor is a score.]v3'4.5r3 15l_[She does not dance. She measures.]v3'3.5r3\n;diskret\nz130.8[1 1.01]j40y.3~i1'16v.03 2l_[The yellow one counts its steps, and loses count.]v3'4r2\n;maschine\nz55[8 8.03 12]j30y.12~ni2>6'20v.03x8,5,4,5 13l_[Faster than the hand. Slower than the eye.]:a[110 165 220 165]w6v3'.9r3\n;triade\nz[.5 .51]j20y~2000~i.5'10v.02 5l_[Three bodies. One machine.]v3'3r3\n;schluss\ns30v0'14\n)\npit\nwind\n",
     "category": "Pieces",
     "loop": true,
     "seed": 3181
@@ -2767,8 +3355,38 @@ export const libraryStudies = [
     "name": "Linaje · one cell, a swarm, a family",
     "detail": "72 s · cell → 24-node swarm @pov>mj_ ^[f r] → five forms → resonator coda · loop off",
     "file": "pieces/2026-syNo-Linaje/Linaje.syn",
-    "code": "# LINAJE — a single cell is exposed, grows into a swarm, returns as a family of\n# forms and ends in the resonator. One timbre, inherited and transformed.\n!t[Linaje]\n!vc\ncell=s*'*:s*1i4f6j[110 164.8:0.6:4 220:0.4:2],0.6r3v3e0255\nbright=cell[f7 '6]\ndark=cell[f1 r5 d0.3 p0.7 '9]\nglass=cell[f5 d0.04 p-0.3 '4]\nfifth=bright[t7]\n;cell\ncell110,8\n;swarm\nG613@pov>mj_,0.45,0.2^[f r] (\n  s[=110*2^(1.5*$born)]v1.2f[=2+5*$born]j[220 607 1189],0.7'0.9e1354r[=1+3*$born]\n  M45(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v0.7e0r[=1+3*$born]\n)\n;family\n0bright110,6\n3dark82.5,7\n6glass165,4\n9fifth110,6\n12dark55,9\n;coda\ncell55,12\n",
+    "code": "# LINAJE — a single cell is exposed, grows into a swarm, returns as a family of\n# forms and ends in the resonator. One timbre, inherited and transformed.\n!t[Linaje]\n!vc\ncell=s$'$:s$1i4f6j[110 164.8:0.6:4 220:0.4:2],0.6r3v3e0255\nbright=cell[f7 '6]\ndark=cell[f1 r5 d0.3 p0.7 '9]\nglass=cell[f5 d0.04 p-0.3 '4]\nfifth=bright[t7]\n;cell\ncell110,8\n;swarm\nG613@pov>mj_,0.45,0.2^[f r] (\n  s[=110*2^(1.5*$born)]v1.2f[=2+5*$born]j[220 607 1189],0.7'0.9e1354r[=1+3*$born]\n  M45(s?[200:1200]'[=clip(.03-.02*$z,.006,.03)]eG)j[220 1189],0.6'0.8v0.7e0r[=1+3*$born]\n)\n;family\n0bright110,6\n3dark82.5,7\n6glass165,4\n9fifth110,6\n12dark55,9\n;coda\ncell55,12\n",
     "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Mutations · mode 1 · odd harmonics",
+    "detail": "Table carrier: harmonics 1, 3, 5 grow from a fixed fundamental",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/01-Mutations-mode-1.syn",
+    "code": "# Mutations · mode 1 · odd harmonics\n# After the odd-polynomial mode described in the Praat study:\n# P(s) = -0.3s + 2s^3 - 0.7s^5, so only harmonics 1, 3, 5 appear.\n# The table carrier keeps f0 fixed while its harmonic weights move.\n!t[Risset · Mutations · mode 1 · odd harmonics]\n!b60\n#low\nT[1 0 .333 0 .2](110)'12v0>9>0p-0.45\n#high\nT[1 0 .333 0 .2](165)'12v0>9>0p0.35\n#answer\nT[1>.2 0>.1 .333>.5 0>.1 .2>.7](220)'12v0>9>0p0\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Mutations · mode 2 · second harmonic",
+    "detail": "Fundamental plus second harmonic, three fixed fundamentals",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/02-Mutations-mode-2.syn",
+    "code": "# Mutations · mode 2 · fundamental + second harmonic\n# P(s) = 0.5s + 0.5(2s^2 - 1): the second harmonic grows while the\n# fundamental remains. Three overlapping fixed fundamentals.\n!t[Risset · Mutations · mode 2 · second harmonic]\n!b60\n#low\nT[1>.5 0>.5](110)'10v0>9>0p-0.4\n#middle\nT[1>.5 0>.5](165)'10v0>9>0p0.4\n#high\nT[1>.5 0>.5](220)'10v0>9>0p0\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Mutations · mode 3 · seventh harmonic",
+    "detail": "T7 Chebyshev table carrier, low/high/shimmer",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/03-Mutations-mode-3.syn",
+    "code": "# Mutations · mode 3 · seventh Chebyshev\n# P(s) = T7(s); at full mutation the sine becomes the seventh harmonic.\n# The table carrier moves from a pure fundamental to a seventh-heavy body.\n!t[Risset · Mutations · mode 3 · seventh harmonic]\n!b60\n#low\nT[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](110)'12v0>9>0p-0.35\n#high\nT[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](330)'12v0>9>0p0.35\n#shimmer\nT[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](660)'12v0>9>0p0\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
     "loop": false,
     "seed": 3181
   },
@@ -2777,6 +3395,15 @@ export const libraryStudies = [
     "detail": "2:00 · 32 clean-breaks · vaporwave irregular euclid · just-intonation drift · vocoder · play once",
     "file": "pieces/2026-syNo-Oneiric-yaxu/Oneiric-yaxu.syn",
     "code": "# ONEIRIC OPEN FORM — full yaxu / clean-breaks\n# ~90% sampled breaks, vaporwave haze, irregular euclidean meters, just-intonation\n# pads whose root drifts each section (twisted harmony). Some breaks are VOCODED:\n# s[...]:s82.5 feeds the break into a tuned carrier (break = modulator) for a\n# pitched rhythmic drone. One sung vocoder voice too. Play once: Loop OFF.\n!b72\nuJMA o110\n@y = yaxu/clean-breaks\n;haze\n{\n(s[@y think ~ amen ~ funkydrummer ~ do]'[5 8]'0.5v4f4>7h2>4p-0.3>0.3)3\n(s[@y impeach ~ apache ~ sesame]'[2 5]'1v3p0.4>-0.4)2\n(s[n 1 5 8 12]:4v2e3558)2\n}r7d0.33\n;drift\no146.667\n{\n(s[@y amen think apache king around riffin kool neworleans]'[7 12]'0.4v4h3>5p-0.4>0.4)3\n(s[@y sport rill swat hitormiss action hotline]:t110w5'[3 8]'0.6v2.5p0.5>-0.5)3\n(s[n 1 3 6 10 13]:3.2v2e3558)2\n}r8d0.4\n;bloom\no137.5\n{\nl[dream inside the machine]:s[n 1 3 5 8]:n2r4w7v3\n(s[@y funkydrummer think amen boogiewoogie delight groove sneakin squib ripple mechanicalman]'[9 16]'0.35v4h3>6p-0.5>0.5)3\n(s[@y hungup newday movement eeloil useme fireeater]:s82.5w5'[5 9]'0.7v2.5p-0.3>0.3)2\n(s[@y sesame mechanicalman neworleans hotline action hitormiss fireeater]:s110w4:0.5v2.5p0.4>-0.4)2\n(s[n 2 5 9 12 16]:3.6v2e3558)2\n}r7d0.45\n;dissolve\no110\n{\n(s[@y think ~ ~ ~ amen ~ marymary ~]:1.5v3h1)2\ns[@y riffin ~ ~ sneakin ~ ~ squib]:s55w6:3v2.5r9\nt220v0>2.5>0'10e0\n}r9d0.5\n",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Perceptual growth · three-minute dome study",
+    "detail": "180 seconds / six linked scenes / advanced growth excitations and native perceptual fields / shared controls, direct audio sends and smooth fades",
+    "file": "pieces/2026-syNo-Perceptual-growth/Perceptual-growth.syn",
+    "code": "!t[Perceptual growth · a three-minute study]\nspk5.1\n# Original audiovisual study / 180 seconds / seed 3181 / Loop off.\n# Six thirty-second audio sections; visual themes overlap through shared raised-cosine envelopes.\n# R surrounds S when rotating a complete symmetric ensemble.\n# Compiler-bound visual templates follow growth without an external cue rebuild.\n# Visual marks follow written excitation level and envelope, not measured output loudness or every grain.\n# Camera movement never changes the audio master.\nmasterenv=[0:0 0.0018519:0.0042776 0.0037037:0.0170371 0.0055556:0.0380602 0.0074074:0.0669873 0.0092593:0.1033233 0.0111111:0.1464466 0.012963:0.1956193 0.0148148:0.25 0.0166667:0.3086583 0.0185185:0.3705905 0.0203704:0.4347369 0.0222222:0.5 0.0240741:0.5652631 0.0259259:0.6294095 0.0277778:0.6913417 0.0296296:0.75 0.0314815:0.8043807 0.0333333:0.8535534 0.0351852:0.8966767 0.037037:0.9330127 0.0388889:0.9619398 0.0407407:0.9829629 0.0425926:0.9957224 0.0444444:1 0.9555556:1 0.9574074:0.9957224 0.9592593:0.9829629 0.9611111:0.9619398 0.962963:0.9330127 0.9648148:0.8966767 0.9666667:0.8535534 0.9685185:0.8043807 0.9703704:0.75 0.9722222:0.6913417 0.9740741:0.6294095 0.9759259:0.5652631 0.9777778:0.5 0.9796296:0.4347369 0.9814815:0.3705905 0.9833333:0.3086583 0.9851852:0.25 0.987037:0.1956193 0.9888889:0.1464466 0.9907407:0.1033233 0.9925926:0.0669873 0.9944444:0.0380602 0.9962963:0.0170371 0.9981481:0.0042776 1:0]\nmaster=[=masterenv($t/180)]\nfirstenv=[0:0 0.0018519:0.0042776 0.0037037:0.0170371 0.0055556:0.0380602 0.0074074:0.0669873 0.0092593:0.1033233 0.0111111:0.1464466 0.012963:0.1956193 0.0148148:0.25 0.0166667:0.3086583 0.0185185:0.3705905 0.0203704:0.4347369 0.0222222:0.5 0.0240741:0.5652631 0.0259259:0.6294095 0.0277778:0.6913417 0.0296296:0.75 0.0314815:0.8043807 0.0333333:0.8535534 0.0351852:0.8966767 0.037037:0.9330127 0.0388889:0.9619398 0.0407407:0.9829629 0.0425926:0.9957224 0.0444444:1 0.1444444:1 0.1462963:0.9957224 0.1481481:0.9829629 0.15:0.9619398 0.1518519:0.9330127 0.1537037:0.8966767 0.1555556:0.8535534 0.1574074:0.8043807 0.1592593:0.75 0.1611111:0.6913417 0.162963:0.6294095 0.1648148:0.5652631 0.1666667:0.5 0.1685185:0.4347369 0.1703704:0.3705905 0.1722222:0.3086583 0.1740741:0.25 0.1759259:0.1956193 0.1777778:0.1464466 0.1796296:0.1033233 0.1814815:0.0669873 0.1833333:0.0380602 0.1851852:0.0170371 0.187037:0.0042776 0.1888889:0 1:0]\nfirst=[=firstenv($t/180)]\nsecondenv=[0:0 0.1444444:0 0.1462963:0.0042776 0.1481481:0.0170371 0.15:0.0380602 0.1518519:0.0669873 0.1537037:0.1033233 0.1555556:0.1464466 0.1574074:0.1956193 0.1592593:0.25 0.1611111:0.3086583 0.162963:0.3705905 0.1648148:0.4347369 0.1666667:0.5 0.1685185:0.5652631 0.1703704:0.6294095 0.1722222:0.6913417 0.1740741:0.75 0.1759259:0.8043807 0.1777778:0.8535534 0.1796296:0.8966767 0.1814815:0.9330127 0.1833333:0.9619398 0.1851852:0.9829629 0.187037:0.9957224 0.1888889:1 0.3111111:1 0.312963:0.9957224 0.3148148:0.9829629 0.3166667:0.9619398 0.3185185:0.9330127 0.3203704:0.8966767 0.3222222:0.8535534 0.3240741:0.8043807 0.3259259:0.75 0.3277778:0.6913417 0.3296296:0.6294095 0.3314815:0.5652631 0.3333333:0.5 0.3351852:0.4347369 0.337037:0.3705905 0.3388889:0.3086583 0.3407407:0.25 0.3425926:0.1956193 0.3444444:0.1464466 0.3462963:0.1033233 0.3481481:0.0669873 0.35:0.0380602 0.3518519:0.0170371 0.3537037:0.0042776 0.3555556:0 1:0]\nsecond=[=secondenv($t/180)]\nthirdenv=[0:0 0.3111111:0 0.312963:0.0042776 0.3148148:0.0170371 0.3166667:0.0380602 0.3185185:0.0669873 0.3203704:0.1033233 0.3222222:0.1464466 0.3240741:0.1956193 0.3259259:0.25 0.3277778:0.3086583 0.3296296:0.3705905 0.3314815:0.4347369 0.3333333:0.5 0.3351852:0.5652631 0.337037:0.6294095 0.3388889:0.6913417 0.3407407:0.75 0.3425926:0.8043807 0.3444444:0.8535534 0.3462963:0.8966767 0.3481481:0.9330127 0.35:0.9619398 0.3518519:0.9829629 0.3537037:0.9957224 0.3555556:1 0.4777778:1 0.4796296:0.9957224 0.4814815:0.9829629 0.4833333:0.9619398 0.4851852:0.9330127 0.487037:0.8966767 0.4888889:0.8535534 0.4907407:0.8043807 0.4925926:0.75 0.4944444:0.6913417 0.4962963:0.6294095 0.4981481:0.5652631 0.5:0.5 0.5018519:0.4347369 0.5037037:0.3705905 0.5055556:0.3086583 0.5074074:0.25 0.5092593:0.1956193 0.5111111:0.1464466 0.512963:0.1033233 0.5148148:0.0669873 0.5166667:0.0380602 0.5185185:0.0170371 0.5203704:0.0042776 0.5222222:0 1:0]\nthird=[=thirdenv($t/180)]\nfourthenv=[0:0 0.4777778:0 0.4796296:0.0042776 0.4814815:0.0170371 0.4833333:0.0380602 0.4851852:0.0669873 0.487037:0.1033233 0.4888889:0.1464466 0.4907407:0.1956193 0.4925926:0.25 0.4944444:0.3086583 0.4962963:0.3705905 0.4981481:0.4347369 0.5:0.5 0.5018519:0.5652631 0.5037037:0.6294095 0.5055556:0.6913417 0.5074074:0.75 0.5092593:0.8043807 0.5111111:0.8535534 0.512963:0.8966767 0.5148148:0.9330127 0.5166667:0.9619398 0.5185185:0.9829629 0.5203704:0.9957224 0.5222222:1 0.5666667:1 0.5685185:0.9957224 0.5703704:0.9829629 0.5722222:0.9619398 0.5740741:0.9330127 0.5759259:0.8966767 0.5777778:0.8535534 0.5796296:0.8043807 0.5814815:0.75 0.5833333:0.6913417 0.5851852:0.6294095 0.587037:0.5652631 0.5888889:0.5 0.5907407:0.4347369 0.5925926:0.3705905 0.5944444:0.3086583 0.5962963:0.25 0.5981481:0.1956193 0.6:0.1464466 0.6018519:0.1033233 0.6037037:0.0669873 0.6055556:0.0380602 0.6074074:0.0170371 0.6092593:0.0042776 0.6111111:0 1:0]\nfourth=[=fourthenv($t/180)]\nfifthenv=[0:0 0.6444444:0 0.6462963:0.0042776 0.6481481:0.0170371 0.65:0.0380602 0.6518519:0.0669873 0.6537037:0.1033233 0.6555556:0.1464466 0.6574074:0.1956193 0.6592593:0.25 0.6611111:0.3086583 0.662963:0.3705905 0.6648148:0.4347369 0.6666667:0.5 0.6685185:0.5652631 0.6703704:0.6294095 0.6722222:0.6913417 0.6740741:0.75 0.6759259:0.8043807 0.6777778:0.8535534 0.6796296:0.8966767 0.6814815:0.9330127 0.6833333:0.9619398 0.6851852:0.9829629 0.687037:0.9957224 0.6888889:1 0.7666667:1 0.7685185:0.9957224 0.7703704:0.9829629 0.7722222:0.9619398 0.7740741:0.9330127 0.7759259:0.8966767 0.7777778:0.8535534 0.7796296:0.8043807 0.7814815:0.75 0.7833333:0.6913417 0.7851852:0.6294095 0.787037:0.5652631 0.7888889:0.5 0.7907407:0.4347369 0.7925926:0.3705905 0.7944444:0.3086583 0.7962963:0.25 0.7981481:0.1956193 0.8:0.1464466 0.8018519:0.1033233 0.8037037:0.0669873 0.8055556:0.0380602 0.8074074:0.0170371 0.8092593:0.0042776 0.8111111:0 1:0]\nfifth=[=fifthenv($t/180)]\nlastenv=[0:0 0.8111111:0 0.812963:0.0042776 0.8148148:0.0170371 0.8166667:0.0380602 0.8185185:0.0669873 0.8203704:0.1033233 0.8222222:0.1464466 0.8240741:0.1956193 0.8259259:0.25 0.8277778:0.3086583 0.8296296:0.3705905 0.8314815:0.4347369 0.8333333:0.5 0.8351852:0.5652631 0.837037:0.6294095 0.8388889:0.6913417 0.8407407:0.75 0.8425926:0.8043807 0.8444444:0.8535534 0.8462963:0.8966767 0.8481481:0.9330127 0.85:0.9619398 0.8518519:0.9829629 0.8537037:0.9957224 0.8555556:1 0.9555556:1 0.9574074:0.9957224 0.9592593:0.9829629 0.9611111:0.9619398 0.962963:0.9330127 0.9648148:0.8966767 0.9666667:0.8535534 0.9685185:0.8043807 0.9703704:0.75 0.9722222:0.6913417 0.9740741:0.6294095 0.9759259:0.5652631 0.9777778:0.5 0.9796296:0.4347369 0.9814815:0.3705905 0.9833333:0.3086583 0.9851852:0.25 0.987037:0.1956193 0.9888889:0.1464466 0.9907407:0.1033233 0.9925926:0.0669873 0.9944444:0.0380602 0.9962963:0.0170371 0.9981481:0.0042776 1:0]\nlast=[=lastenv($t/180)]\nbreath=[=.5+.5*sin(tau*.1*$t)]\nswell=[=.5-.5*cos(tau*.0625*$t)]\nfoundation=[=clip(first+second+third+last,0,1)]\nphase=[=tau*(.06*$t+.12*sin(tau*.025*$t))]\ndepth=[=.4+2*second+4*third+5*last*swell]\nextent=[=max(.00001,($x*$x+$z*$z)^.5)]\nradius=[=.28+.48*min(1,extent)]\n# The field generator itself also sounds, at 55 / 13.2 Hz; no pitch remapping.\nv[\n b2,2v[=master*(.2+2.8*clip(fourth+fifth,0,1))]'180\n s!55p[phase]:s13.2p[=-.5*phase]i[depth]v[=1.4*foundation*master*(.65+.35*breath)]'180\n p.009v[=.8*master]'180\n]\n# 0–34: a sparse symmetric seed, breathing with its sonic counterpart.\nv[\n O[=first*master](R[=7*$t](S6(p[=.014+.012*breath]x[=.28+.12*breath]v[=3+3*breath]'34)))\n]\n# 26–64: phase interference, reflection and signed coordinate displacement.\nv[\n 26O[=.65*second*master](\n  (s12p[phase]v6'38)D(M90(s12p[=phase+.15+1.2*breath]v6'38))W[=.045*breath](n3v9'38)\n )\n]\n# 56–94: four rates share an eight-second return. No invented indexed glyph.\nv[\n 56O[=third*master](\n  R[=-90+45*$t](p.022x.24v[=2+3*breath]'38)\n  R[=-90+90*$t](p.022x.39v[=2+3*breath]'38)\n  R[=-90+135*$t](p.022x.54v[=2+3*breath]'38)\n  R[=-90+180*$t](p.022x.69v[=2+3*breath]'38)\n )\n]\n# 86–110: moving adaptor. Its contrast reaches zero smoothly; 110–116 is uniform except fixation.\nv[\n 86(s12p[=tau*.18*$t]v6'24)O[=fourth*master]\n]\n# 116–146: identical opaque target values on different surrounds; a pattern approaches visibility above them.\nv[\n 116O[=fifth*master](\n  b.7,.6x-.45y-.25v1.5'30 b.7,.6x.45y-.25v7.5'30\n  (b.16,.16x-.45y-.25v4.5'30)O1\n  (b.16,.16x.45y-.25v4.5'30)O1\n )\n 124O[=fifth*master](\n  (s12p1.5707963268v9'22)K(b.7,.35x-.45y.48v9'22)O.12\n  (s12p1.5707963268v9'22)K(b.7,.35x.45y.48v9'22)O[=.06+.06*sin(tau*.1*$t)]\n )\n]\n# 146–180: the field and organism coalesce; point radius and PM depth share swell.\nv[\n 146O[=last*master](\n  R[=7*$t](S12(p[=.012+.025*swell]x[=.4+.25*swell]v[=3+3*breath]'34))\n  (s18p[phase]v4'34)K(R[=5*$t](S4(b.12,1.6v9'34)))O[=.35*swell]\n  p[=.1+.8*swell]v[=.35*swell]'34\n )\n]\n# Growth bodies reuse the advanced studies' density/grain/body routes and explicit 5.1 positions.\nseed=(s110:s27.5i[=.5+2*breath]f[=800+1800*breath]v[=3.25*first*(.65+.35*$energy)]'1.4e1454p[x [=$x] [=$y] [=$z]])\ncloud=(M?24(s?[160:960]v.7'0.035eG)j[180 420 900],.5'1.4v[=4*second]e0p[x [=$x] [=$y] [=$z]])\nclone=(s165:s41.25i[=2+3*third]v[=4*third]'1.2e1454p[x [=$x] [=$y] [=$z]])\nadaptor=(n2'0.2e0v[=1.5*fourth]j[196 311:0.6 467:0.4],1.5p[x [=$x] [=$y] [=$z]])\nstriker=(q20'0.18e0v[=.9*fifth]j[220 330:0.6 495:0.4],1.2p[x [=$x] [=$y] [=$z]])\nflock=(M?36(s?[140:1120]v.7'0.035eG)j[220 607:0.6 1189:0.4],.6'1.6v[=3.5*last]e0p[x [=$x] [=$y] [=$z]])\nseedgrowth=(G(4,0.15,1)@t_f (seed v[p[=.018+.012*$gen]x[=radius*$x/extent]y[=radius*$z/extent]v9]))\ncloudgrowth=(G(4,0.2,1)@mwj (cloud v[b.025,.055x[=radius*$x/extent]y[=radius*$z/extent]v9]))\nclonegrowth=(A244^0.4@t_f (clone v[p[=.018+.012*$gen]x[=radius*$x/extent]y[=radius*$z/extent]v9]))\nadaptgrowth=(H144@f_j (adaptor v[p[=.018+.012*$gen]x[=radius*$x/extent]y[=radius*$z/extent]v9]))\ncontextgrowth=(K143@j_f (striker v[p[=.018+.012*$gen]x[=.84*$x/extent]y[=.84*$z/extent]v9]))\nflockgrowth=(B(4,5,4,5,5,4)@mwj (flock v[b.025,.055x[=radius*$x/extent]y[=radius*$z/extent]v9]))\n# Local group clocks provide six section marks without cutting the continuous global visual field.\n{\n (\n  ;<Seed and threshold>\n  s20v0'30e0\n  4(seedgrowth)\n  12(seedgrowth)\n  20(seedgrowth)\n  ;<Interference and cloud>\n  s20v0'30e0\n  2(cloudgrowth)\n  11(cloudgrowth)\n  20(cloudgrowth)\n  ;<Differential inheritance>\n  s20v0'30e0\n  1(clonegrowth)\n  7(clonegrowth)\n  13(clonegrowth)\n  19(clonegrowth)\n  25(clonegrowth)\n  ;<Adapt and release>\n  s20v0'30e0\n  adaptgrowth\n  5(adaptgrowth)\n  10(adaptgrowth)\n  ;<Context and visibility>\n  s20v0'30e0\n  4(contextgrowth)\n  10(contextgrowth)\n  16(contextgrowth)\n  ;<Coalescence and coda>\n  s20v0'30e0\n  4(flockgrowth)\n  10(flockgrowth)\n  16(B(4,5,4,5,5,4)@mwj (flock v[b.025,.055x[=radius*$x/extent]y[=radius*$z/extent]v9]))\n )\n}r3,2.5v[=9*master]\n",
     "category": "Pieces",
     "loop": false,
     "seed": 3181
@@ -2820,11 +3447,40 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Risset · spectral grating",
+    "detail": "Harmonic table carriers entering 180 ms apart, forward and reverse",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/06-Risset-spectral-grating.syn",
+    "code": "# Risset · spectral grating / harmonic delay\n# Each harmonic is a table carrier entering after the previous one, so the\n# partials are spread in time instead of starting as one block. The second\n# group enters in reverse order: a spectral arpeggio forward and backward.\n# This is an onset approximation to Risset's frequency-domain grating; it is\n# not the exact N-copy grating.\n!t[Risset · spectral grating]\n!b60\n# forward · harmonics 1 to 5, 180 ms apart\n0T[1](110)'4v0>9>0p-0.5\n0.18T[1](220)'4v0>9>0p-0.25\n0.36T[1](330)'4v0>9>0p0\n0.54T[1](440)'4v0>9>0p0.25\n0.72T[1](550)'4v0>9>0p0.5\n# reverse · harmonics 5 to 1, starting after the first group\n5T[1](550)'4v0>9>0p0.5\n5.18T[1](440)'4v0>9>0p0.25\n5.36T[1](330)'4v0>9>0p0\n5.54T[1](220)'4v0>9>0p-0.25\n5.72T[1](110)'4v0>9>0p-0.5\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Soft machines · lyric song",
     "detail": "2:40 / 144 BPM / psytrance-vaporwave / original lyrics / cinema captions",
     "file": "pieces/2026-syNo-Soft-machines/Soft-machines.syn",
-    "code": "# SOFT MACHINES / original lyric song / 144 BPM / 96 bars / 2:40 / Loop OFF.\n# Psytrance pulse, vaporwave harmony, plastic digital debris; an intimate chorus inside the machine.\n# Original speculative-fiction lyrics: future leaks, mineral memory and obsolete consumer dreams.\n# First Play prepares 12 local Kokoro phrases. English af_heart; written text stays local.\n# l_ = sung/recited verse + yellow cinema subtitles. w0 raw voice ... w9 vocoder.\n# Read one instrument per row; ; advances sections by their actual duration.\n!b144\n\n# INSTRUMENTS / each rhythm row spans one 4/4 bar.\nkick=((s74>44'0.08v4e0092'n4p0)4)\nbass=(a[~ 55 55 82.5 ~ 55 49 55]v1.1e0012:n8f2.4>4'0.06p-0.08)\nhats=(n[~ 1 ~ 1 ~ 1 ~ 1]v0.35e0001:n8f8.4p0.45r1)\nsnare=(n[~ 1 ~ 1]v0.65e0012:n4f6.5p-0.2r2)\narp=( uDOR o110 a[n 1 3 5 8 7 5 3 2]v0.32e1354:n8f3>7p0.5d0.208333r2)\n\n# HARMONIC FIELD / two continuous voices / four bars.\npad=(\n  uJMI o110 t[n 1 5 3 8 7 3 5 2]v0.55e1354:n2r5p-0.55\n u31 o110 a[n 1 11 19 31 27 19 11 1]v0.16e1354:n2f3.6r5p0.55\n)\n# Four-bar cells. All clocks share the same written bar grid.\nrhythm=((kick bass hats snare)4)\nveil=((hats arp)4 pad)\nroll=((n[1 1 1 1 1 1 1 1]v0.35e0001:n8f4>8p-0.3>0.3)4)\nriser=(n2v0'b15>0.55'0>0'b1f2>8'b16e0p-0.6>0.6'b16)\n\n# VOICE / each line spans four bars: eight half notes, or sixteen quarter notes.\n# w transitions follow the full verse. Low wet amounts retain intelligible direct voice.\nopening=( l_[Tomorrow is leaking through the ceiling of the mall.]:s[110 165 147 220 196 165 147 110]w1>3v3'n2r3)\nfirst=( l_[We bought a second sunrise from a screen beneath the sea.]:a[110 165 220 247 220 196 165 147]w2>5v3'n2r2)\nsecond=( l_[The escalators carry little futures in their teeth.]:s[147 165 196 220 165 147 110 147]w4>2v3'n2r2)\nthird=( l_[Your face becomes a password that the weather won't forget.]:t[110 147 165 220 247 220 165 147]w2>6v3'n2r3)\nfourth=( l_[I keep a tender copy where the signal used to hurt.]:a[165 196 220 247 220 165 147 110]w5>2v3'n2r2)\nunder=( l_[Beneath the polished floor, the black earth learns our names.]:s[110 123.5 147 165 147 123.5 110 82.5]w1>4v3'n2r4)\nstay=( l_[Stay with me until the advertisements begin to dream.]:t[147 165 220 196 165 147 123.5 110]w2>5v3'n2r4)\nmouth=( l_[Do not wake the city. Let it grow another mouth.]:a[110 147 165 220 247 294 330 440]w2>8v3'n2r3)\n# Two open wet/dry endpoints: hooka2,8 goes from mostly voice to mostly machine.\nhooka=( l_[Let the future enter. Leave a body at the door.]:a[220 220 247 220 165 165 196 220 294 294 247 220 196 165 147 165]w*>*v3.5'n4r2)\nhookb=( l_[We are the soft machines that sing beneath the floor.]:s[165 165 196 220 247 247 220 196 165 147 165 196 220 196 165 110]w*>*v3.5'n4r2)\nclosing=( l_[When the last screen closes, there is still a little light.]:s[220 196 165 147 165 147 123.5 110]w5>0v3'n2r4)\n# A final raw-voice fragment, rather than another synthetic crescendo.\nresidue=(l_[A little light.]v2'6.666666666667r4)\n\n# 01 INTRO / 8 bars / a voice is heard before the whole dance machine arrives.\nintro=({\n (kick hats)8\n (pad)2\n opening\n}f3>7r2)\n\n# 02 VERSE / 16 bars / four lyrics over an increasingly legible groove.\nverse=({\n (rhythm)4\n (pad)4\n (first ; second ; third ; fourth)\n}f5>8r1)\n\n# 03 BREAKDOWN / 8 bars / remove kick and bass; keep a damaged harmonic shelter.\nbreakone=({\n (veil)2\n (under ; stay)\n}f7>3r5p-0.3>0.3)\n\n# 04 BUILD / 8 bars / alternate rising voice and a familiar line, without swallowing consonants.\nbuildone=({\n (roll riser)2\n (pad)2\n (mouth ; stay)\n}f3>8d0.208333r2)\n\n# 05 DROP / 16 bars / the hook returns twice; wet/dry becomes part of the composition.\ndropone=({\n (rhythm arp)4\n (pad)4\n (hooka2,7 ; hookb5,2 ; hooka3,8 ; hookb6,3)\n}f8r2)\n\n# 06 SECOND BREAKDOWN / 8 bars / expose the affection inside the decaying system.\nbreaktwo=({\n (pad)2\n (hats)8\n (fourth ; under)\n}f6>2r5p0.3>-0.3)\n\n# 07 SECOND BUILD / 8 bars / two short-memory returns sit behind the text.\nbuildtwo=({\n (roll riser)2\n (pad)2\n {n2v0.015'0.03e0}g1.04d0.013f5v0.5'b32\n (stay ; mouth)\n}f3>8r3)\n\n# 08 SECOND DROP / 16 bars / same song, a brighter apparatus, more voice on the last answer.\ndroptwo=({\n (rhythm arp)4\n (pad)4\n (hooka2,8 ; hookb7,3 ; hooka4,8 ; hookb6,0)\n}f8>6r3)\n\n# 09 OUTRO / 8 bars / voice returns to its unprocessed body while percussion dissolves.\noutro=({\n (kick hats)8\n (pad)2\n (closing ; residue)\n}f6>2r4v9'b28>0'b4)\n\nintro ; verse ; breakone ; buildone ; dropone ; breaktwo ; buildtwo ; droptwo ; outro\n",
+    "code": "# SOFT MACHINES / original lyric song / 144 BPM / 96 bars / 2:40 / Loop OFF.\n# Psytrance pulse, vaporwave harmony, plastic digital debris; an intimate chorus inside the machine.\n# Original speculative-fiction lyrics: future leaks, mineral memory and obsolete consumer dreams.\n# First Play prepares 12 local Kokoro phrases. English af_heart; written text stays local.\n# l_ = sung/recited verse + yellow cinema subtitles. w0 raw voice ... w9 vocoder.\n# Read one instrument per row; ; advances sections by their actual duration.\n!b144\n\n# INSTRUMENTS / each rhythm row spans one 4/4 bar.\nkick=((s74>44'0.08v4e0092'n4p0)4)\nbass=(a[~ 55 55 82.5 ~ 55 49 55]v1.1e0012:n8f2.4>4'0.06p-0.08)\nhats=(n[~ 1 ~ 1 ~ 1 ~ 1]v0.35e0001:n8f8.4p0.45r1)\nsnare=(n[~ 1 ~ 1]v0.65e0012:n4f6.5p-0.2r2)\narp=( uDOR o110 a[n 1 3 5 8 7 5 3 2]v0.32e1354:n8f3>7p0.5d0.208333r2)\n\n# HARMONIC FIELD / two continuous voices / four bars.\npad=(\n  uJMI o110 t[n 1 5 3 8 7 3 5 2]v0.55e1354:n2r5p-0.55\n u31 o110 a[n 1 11 19 31 27 19 11 1]v0.16e1354:n2f3.6r5p0.55\n)\n# Four-bar cells. All clocks share the same written bar grid.\nrhythm=((kick bass hats snare)4)\nveil=((hats arp)4 pad)\nroll=((n[1 1 1 1 1 1 1 1]v0.35e0001:n8f4>8p-0.3>0.3)4)\nriser=(n2v0'b15>0.55'0>0'b1f2>8'b16e0p-0.6>0.6'b16)\n\n# VOICE / each line spans four bars: eight half notes, or sixteen quarter notes.\n# w transitions follow the full verse. Low wet amounts retain intelligible direct voice.\nopening=( l_[Tomorrow is leaking through the ceiling of the mall.]:s[110 165 147 220 196 165 147 110]w1>3v3'n2r3)\nfirst=( l_[We bought a second sunrise from a screen beneath the sea.]:a[110 165 220 247 220 196 165 147]w2>5v3'n2r2)\nsecond=( l_[The escalators carry little futures in their teeth.]:s[147 165 196 220 165 147 110 147]w4>2v3'n2r2)\nthird=( l_[Your face becomes a password that the weather won't forget.]:t[110 147 165 220 247 220 165 147]w2>6v3'n2r3)\nfourth=( l_[I keep a tender copy where the signal used to hurt.]:a[165 196 220 247 220 165 147 110]w5>2v3'n2r2)\nunder=( l_[Beneath the polished floor, the black earth learns our names.]:s[110 123.5 147 165 147 123.5 110 82.5]w1>4v3'n2r4)\nstay=( l_[Stay with me until the advertisements begin to dream.]:t[147 165 220 196 165 147 123.5 110]w2>5v3'n2r4)\nmouth=( l_[Do not wake the city. Let it grow another mouth.]:a[110 147 165 220 247 294 330 440]w2>8v3'n2r3)\n# Two open wet/dry endpoints: hooka2,8 goes from mostly voice to mostly machine.\nhooka=( l_[Let the future enter. Leave a body at the door.]:a[220 220 247 220 165 165 196 220 294 294 247 220 196 165 147 165]w$>$v3.5'n4r2)\nhookb=( l_[We are the soft machines that sing beneath the floor.]:s[165 165 196 220 247 247 220 196 165 147 165 196 220 196 165 110]w$>$v3.5'n4r2)\nclosing=( l_[When the last screen closes, there is still a little light.]:s[220 196 165 147 165 147 123.5 110]w5>0v3'n2r4)\n# A final raw-voice fragment, rather than another synthetic crescendo.\nresidue=(l_[A little light.]v2'6.666666666667r4)\n\n# 01 INTRO / 8 bars / a voice is heard before the whole dance machine arrives.\nintro=({\n (kick hats)8\n (pad)2\n opening\n}f3>7r2)\n\n# 02 VERSE / 16 bars / four lyrics over an increasingly legible groove.\nverse=({\n (rhythm)4\n (pad)4\n (first ; second ; third ; fourth)\n}f5>8r1)\n\n# 03 BREAKDOWN / 8 bars / remove kick and bass; keep a damaged harmonic shelter.\nbreakone=({\n (veil)2\n (under ; stay)\n}f7>3r5p-0.3>0.3)\n\n# 04 BUILD / 8 bars / alternate rising voice and a familiar line, without swallowing consonants.\nbuildone=({\n (roll riser)2\n (pad)2\n (mouth ; stay)\n}f3>8d0.208333r2)\n\n# 05 DROP / 16 bars / the hook returns twice; wet/dry becomes part of the composition.\ndropone=({\n (rhythm arp)4\n (pad)4\n (hooka2,7 ; hookb5,2 ; hooka3,8 ; hookb6,3)\n}f8r2)\n\n# 06 SECOND BREAKDOWN / 8 bars / expose the affection inside the decaying system.\nbreaktwo=({\n (pad)2\n (hats)8\n (fourth ; under)\n}f6>2r5p0.3>-0.3)\n\n# 07 SECOND BUILD / 8 bars / two short-memory returns sit behind the text.\nbuildtwo=({\n (roll riser)2\n (pad)2\n {n2v0.015'0.03e0}g1.04d0.013f5v0.5'b32\n (stay ; mouth)\n}f3>8r3)\n\n# 08 SECOND DROP / 16 bars / same song, a brighter apparatus, more voice on the last answer.\ndroptwo=({\n (rhythm arp)4\n (pad)4\n (hooka2,8 ; hookb7,3 ; hooka4,8 ; hookb6,0)\n}f8>6r3)\n\n# 09 OUTRO / 8 bars / voice returns to its unprocessed body while percussion dissolves.\noutro=({\n (kick hats)8\n (pad)2\n (closing ; residue)\n}f6>2r4v9'b28>0'b4)\n\nintro ; verse ; breakone ; buildone ; dropone ; breaktwo ; buildtwo ; droptwo ; outro\n",
     "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Sturmian constellation · a syNo reading",
+    "detail": "Morphism 0→01, 1→0 / eight depths / beat 0.27 s / resonators, not a UGen port",
+    "file": "pieces/2007-Julian-Rohrhuber-Sturmian/Sturmian-constellation.syn",
+    "code": "# STURMIAN CONSTELLATION\n# A syNo reading of Julian Rohrhuber, November 2007. Not a UGen port.\n#\n# The piece is one morphism, heard at eight depths:\n#   0 → 01,  1 → 0,  axiom 00101.\n# A is the 0: a rest that still occupies the slot. B is the 1: a strike.\n# This morphism never writes 11, so every strike stands alone.\n# Depths are 4 through 11, the patch's i+4. One symbol is one beat.\n# The beat is the patch's dt, 0.27 s, from implied = true.\n#\n# Each strike excites a resonator at f, 1.2f and 1.5f. The ring grows\n# with the channel, (i+1)*0.07 s. 13664 Hz keeps 1.2f only: 1.5f is 20496 Hz.\n# A white band on f is the air around the mode. Pan starts at centre;\n# each later voice samples one 20 s orbit when the previous voice strikes,\n# then glides. The image stays within half the stereo field.\n#\n# Frequencies stay in the order written in the patch. Scramble, MouseX\n# and TChoose are the hand, not the word. Crackle, Dust, AmpCompA and\n# ToggleFF are not operators here. Each word plays once: syNo has no\n# private clock per voice, so the short words finish and 190 Hz remains.\n!t[Sturmian constellation]\n!b222.222\n\norbit=[=sin(tau*0.05*$t)]\ngap=b1)1~\n\n# f * [1, 1.2, 1.5], ring (i+1)*0.07. The noise is the exciter; j rings.\nbell=n1'b1v1.6e0100j[250.2:4 300.24:4 375.3:4],0.07\nwarm=n1'b1v1.6e0100j[300.24:4 360.288:4 450.36:4],0.14\nreed=n1'b1v1.5e0100j[800:4 960:4 1200:4],0.21\nwood=n1'b1v1.5e0100j[884.4:4 1061.28:4 1326.6:4],0.28\nwire=n1'b1v2.2e0100j[9200:5 11040:5 13800:5],0.35\nglass=n1'b1v2.4e0100j[13664:5 16396.8:5],0.42\nhum=n1'b1v1.8e0100j[70:4 84:4 105:4],0.49\nbody=n1'b1v1.7e0100j[190:4 228:4 285:4],0.56\n\n{\nL4:AABAB A>AB B>A @A=gap @B=bell\nn1v0.35:n1i0.3fb250.2,6'b34\n}p0\n{\nL5:AABAB A>AB B>A @A=gap @B=warm\nn1v0.35:n1i0.3fb300.24,6'b55\n}p0:[=lag(hold(orbit, edge(follow($bell,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL6:AABAB A>AB B>A @A=gap @B=reed\nn1v0.32:n1i0.3fb800,6'b89\n}p0:[=lag(hold(orbit, edge(follow($warm,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL7:AABAB A>AB B>A @A=gap @B=wood\nn1v0.32:n1i0.3fb884.4,6'b144\n}p0:[=lag(hold(orbit, edge(follow($reed,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL8:AABAB A>AB B>A @A=gap @B=wire\nn1v0.22:n1i0.25fb9200,6'b233\n}p0:[=lag(hold(orbit, edge(follow($wood,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL9:AABAB A>AB B>A @A=gap @B=glass\nn1v0.2:n1i0.22fb13664,8'b377\n}p0:[=lag(hold(orbit, edge(follow($wire,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL10:AABAB A>AB B>A @A=gap @B=hum\nn1v0.4:n1i0.3fb70,6'b610\n}p0:[=lag(hold(orbit, edge(follow($glass,0.01,0.05),0.12,0.03)),0.1)],0.5\n{\nL11:AABAB A>AB B>A @A=gap @B=body\nn1v0.38:n1i0.3fb190,6'b987\n}p0:[=lag(hold(orbit, edge(follow($hum,0.01,0.05),0.12,0.03)),0.1)],0.5\n",
+    "category": "Pieces",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Table carrier · IOS-like",
+    "detail": "T[harmonics](f0) as a carrier, not a modulator",
+    "file": "pieces/1969-Jean-Claude-Risset-Mutations/05-Table-carrier-IOS.syn",
+    "code": "# Table carrier · IOS-like\n# T[harmonics](f0) is a carrier, not a modulator. It keeps f0 fixed while\n# the table weights move; normal v/p/r/f/e suffixes still apply.\n!t[Risset · table carrier · IOS-like]\n!b60\n#odd\nT[1 0 .333 0 .2](110)'8v0>9>0p-0.3\n#second\nT[1>.5 0>.5](165)'8v0>9>0p0.3\n#chebyshev-seven\nT[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](220)'8v0>9>0p0\n",
+    "category": "Pieces",
+    "group": "1969 Jean-Claude Risset Mutations",
     "loop": false,
     "seed": 3181
   },
@@ -2832,7 +3488,7 @@ export const libraryStudies = [
     "name": "22-mt · classic heavy metal solo",
     "detail": "18-gt steel string through x / gallops and power chords / pentatonic lead / black-metal drum grid after Live Eternal",
     "file": "advanced/08-Metal-solo.syn",
-    "code": "# 22-mt · classic heavy metal solo\n#\n# The second half turns to black metal after Live Eternal (Laurens Inauen,\n# live-eternal.ch): BD/SD/HH/RD/CC/TM on a polyphonic sixteen-step bar, a\n# half-time variant with a tom fill, a blast bar, and a melody that indexes the\n# chord tones with the melody_pattern [0 6 5 0 5 6] over four tones.\n#\n# The 18-gt steel string, pushed through the x waveshaper: palm mutes, open\n# power chords, a pentatonic lead with the room and echo a metal solo wants.\n# Distortion x is the amp; the pluck position is the pickup.\n# x<drive>,5,<tone>,<tight>,<bias>: curve 5 is the stacked amp (mid push, two\n# asymmetric stages, scooped cabinet); tight cuts lows before the clipper so the\n# palm mutes stay hard; the dive goes through 6, the asymmetric fuzz.\n#\n#   pm  palm mute: near the bridge (x=0.1), short gate, drive 9\n#   op  open power chord: more body (x=0.22), longer gate, drive 7\n#   ld  lead: mid pluck, drive 9, big reverb and a touch of echo\n!b160\n\npm=k*(82.41),12,*(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k*(82.41),12,*(0.25),t'0.26x9,5,7,3,2r7v6d0.18\n\n# Power chords: root, fifth, octave — three strings struck together.\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\npcC=(pm65.41 pm98 pm130.81)\n# The classic gallop: two sixteenths and an eighth, palm muted.\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\ngalC=(0pcC 0.09pcC 0.19pcC)\n# E minor pentatonic runs for the solo (16ths, lead voice).\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\n# Two grace notes into a long note: the written approximation of a bend.\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\n\n;intro\n(galE)4\n1.12op164.81'1.2\n;riff\n(galE)4\n1.12(galG)2\n1.68(galA)2\n2.24op82.41'1.2\n;verse\n(galE)2\n0.56(galD)2\n1.12(galC)2\n1.68(galE)2\n;chorus\n0(pcE) 0.75(pcE) 1.5(pcC) 2.25(pcG) 3(pcD) 3.75(pcA) 4.5op82.41'1.6\n(galE)4\n;solo\n0(bend)2\n0.6(runA)2\n1.74(runB)2\n2.88(runC)2\n4.02(runD)2\n5.16(runE)2\n6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2\n7.0a1318.51^82.41'1.4x9,6,6,2,7r8v5\n8.5ld1318.51'1.6r8\n;outro\n0op82.41'2.4r8\n\n# ── black-metal grid · after Live Eternal (Laurens Inauen, live-eternal.ch) ──\n# BD / SD / HH / RD / CC / TM as a polyphonic 16-step bar, synthesised here\n# (kick = falling sine, the rest = filtered noise), no samples. A talea cell is\n# a 16th at 160 BPM, so 'n1 = 1.5 s = one bar; lines inside a section are\n# parallel, and the last bass note lands on the bar line so sections stay in time.\nbd=s55>41.2'0.11e0121\nsd=n1'0.1e0131fh1500\nhh=n1'0.03e0141fh7000\nrd=n1v2'0.4e0151fb6800,3\ncr=n1'0.7e0193fh3600r4\ntm=s164.81'0.12e0121\n\n;black\n0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh\n0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC)\n0op82.41'0.75 1.5op82.41'0.75 2.25op82.41'0.75\n\n;blast\ns55>41.2'0.11e0121'[x x x x x x x x x x x x x x x x]'n1\nn1'0.03e0141fh7000'[x x x x x x x x x x x x x x x x]'n1\nn1'0.1e0131fh1500'[. . . . x . . . . . . . x . . .]'n1\nn1'0.7e0193fh3600r4'[x . . . . . . . . . . . . . . .]'n1\n\n;half\n0bd 0.375hh 0.75sd 1.125hh 1.5bd 1.875hh 2.25sd 2.625hh\n0rd 0.375rd 0.75rd 1.125rd 1.5rd 1.875rd 2.25rd 2.625rd\n2.625tm 2.71875tm 2.8125tm 2.90625tm\n0op82.41'0.75 0.75op82.41'0.75 1.5op98'0.75 2.25op82.41'0.75\n\n;melody\n# the melody_pattern [0,6,5,0,5,6] over four tones -> 0 2 1 0 1 2, one chord per beat\n# four chords fill one 4/4 bar; the arp fits six attacks (a sextuplet) inside each beat\ns[em9 cmaj7 g6 d]'arp3s021012'n4\na[em9 cmaj7 g6 d]'bass'n4\n",
+    "code": "# 22-mt · classic heavy metal solo\n#\n# The second half turns to black metal after Live Eternal (Laurens Inauen,\n# live-eternal.ch): BD/SD/HH/RD/CC/TM on a polyphonic sixteen-step bar, a\n# half-time variant with a tom fill, a blast bar, and a melody that indexes the\n# chord tones with the melody_pattern [0 6 5 0 5 6] over four tones.\n#\n# The 18-gt steel string, pushed through the x waveshaper: palm mutes, open\n# power chords, a pentatonic lead with the room and echo a metal solo wants.\n# Distortion x is the amp; the pluck position is the pickup.\n# x<drive>,5,<tone>,<tight>,<bias>: curve 5 is the stacked amp (mid push, two\n# asymmetric stages, scooped cabinet); tight cuts lows before the clipper so the\n# palm mutes stay hard; the dive goes through 6, the asymmetric fuzz.\n#\n#   pm  palm mute: near the bridge (x=0.1), short gate, drive 9\n#   op  open power chord: more body (x=0.22), longer gate, drive 7\n#   ld  lead: mid pluck, drive 9, big reverb and a touch of echo\n!b160\n\npm=k$(82.41),12,$(0.1),t'0.09x8,5,5,6,3r2v5.5\nop=k$(82.41),12,$(0.22),t'0.55x7,5,6,4,2r5v5.5\nld=k$(82.41),12,$(0.25),t'0.26x9,5,7,3,2r7v6d0.18\n\n# Power chords: root, fifth, octave — three strings struck together.\npcE=(pm82.41 pm123.47 pm164.81)\npcG=(pm98 pm146.83 pm196)\npcA=(pm110 pm164.81 pm220)\npcD=(pm73.42 pm110 pm146.83)\npcC=(pm65.41 pm98 pm130.81)\n# The classic gallop: two sixteenths and an eighth, palm muted.\ngalE=(0pcE 0.09pcE 0.19pcE)\ngalG=(0pcG 0.09pcG 0.19pcG)\ngalA=(0pcA 0.09pcA 0.19pcA)\ngalD=(0pcD 0.09pcD 0.19pcD)\ngalC=(0pcC 0.09pcC 0.19pcC)\n# E minor pentatonic runs for the solo (16ths, lead voice).\nrunA=(0ld329.63 0.09ld392 0.19ld440 0.28ld493.88)\nrunB=(0ld587.33 0.09ld659.25 0.19ld783.99 0.28ld880)\nrunC=(0ld880 0.09ld987.77 0.19ld659.25 0.28ld587.33)\nrunD=(0ld987.77 0.09ld880 0.19ld783.99 0.28ld659.25)\nrunE=(0ld659.25 0.09ld783.99 0.19ld987.77 0.28ld1318.51)\n# Two grace notes into a long note: the written approximation of a bend.\nbend=(0ld146.83 0.05ld164.81 0.12ld164.81)\n\n;intro\n(galE)4\n1.12op164.81'1.2\n;riff\n(galE)4\n1.12(galG)2\n1.68(galA)2\n2.24op82.41'1.2\n;verse\n(galE)2\n0.56(galD)2\n1.12(galC)2\n1.68(galE)2\n;chorus\n0(pcE) 0.75(pcE) 1.5(pcC) 2.25(pcG) 3(pcD) 3.75(pcA) 4.5op82.41'1.6\n(galE)4\n;solo\n0(bend)2\n0.6(runA)2\n1.74(runB)2\n2.88(runC)2\n4.02(runD)2\n5.16(runE)2\n6.3(0ld1318.51 0.09ld659.25 0.19ld1318.51 0.28ld659.25)2\n7.0a1318.51^82.41'1.4x9,6,6,2,7r8v5\n8.5ld1318.51'1.6r8\n;outro\n0op82.41'2.4r8\n\n# ── black-metal grid · after Live Eternal (Laurens Inauen, live-eternal.ch) ──\n# BD / SD / HH / RD / CC / TM as a polyphonic 16-step bar, synthesised here\n# (kick = falling sine, the rest = filtered noise), no samples. A talea cell is\n# a 16th at 160 BPM, so 'n1 = 1.5 s = one bar; lines inside a section are\n# parallel, and the last bass note lands on the bar line so sections stay in time.\nbd=s55>41.2'0.11e0121\nsd=n1'0.1e0131fh1500\nhh=n1'0.03e0141fh7000\nrd=n1v2'0.4e0151fb6800,3\ncr=n1'0.7e0193fh3600r4\ntm=s164.81'0.12e0121\n\n;black\n0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh\n0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC)\n0op82.41'0.75 1.5op82.41'0.75 2.25op82.41'0.75\n\n;blast\ns55>41.2'0.11e0121'[x x x x x x x x x x x x x x x x]'n1\nn1'0.03e0141fh7000'[x x x x x x x x x x x x x x x x]'n1\nn1'0.1e0131fh1500'[. . . . x . . . . . . . x . . .]'n1\nn1'0.7e0193fh3600r4'[x . . . . . . . . . . . . . . .]'n1\n\n;half\n0bd 0.375hh 0.75sd 1.125hh 1.5bd 1.875hh 2.25sd 2.625hh\n0rd 0.375rd 0.75rd 1.125rd 1.5rd 1.875rd 2.25rd 2.625rd\n2.625tm 2.71875tm 2.8125tm 2.90625tm\n0op82.41'0.75 0.75op82.41'0.75 1.5op98'0.75 2.25op82.41'0.75\n\n;melody\n# the melody_pattern [0,6,5,0,5,6] over four tones -> 0 2 1 0 1 2, one chord per beat\n# four chords fill one 4/4 bar; the arp fits six attacks (a sextuplet) inside each beat\ns[em9 cmaj7 g6 d]'arp3s021012'n4\na[em9 cmaj7 g6 d]'bass'n4\n",
     "category": "Advanced processing",
     "loop": false,
     "seed": 3181
@@ -2841,16 +3497,7 @@ export const libraryStudies = [
     "name": "After Fracture · three-operator cascade FM",
     "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
-    "code": "# AFTER FRACTURE — a three-operator cascade FM study in the spirit of the\n# M5Live / MUSIC V piece. syNo now carries nested FM: s*:s*:s* is\n# carrier <- modulator <- sub-modulator, each colon one deeper operator.\n# The ORIGINAL GEN envelopes drive it (F2 amp, F3 outer index, F4 inner\n# index); frequencies follow the ratio set {1, 1.414, 2.003, 2.718, 4.236}.\n# NOT a literal reconstruction of the PLF score — the gesture and the three\n# nested envelopes are the faithful part. Play once: Loop OFF.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nouter=[0:0 1:1 50:.75 200:.12 511:0]\ninner=[0:0 70:.1 230:1 400:.1 511:0]\n!b96\n# fr: carrier : outer-modulator (index from outer) : inner-sub-modulator\n# (index from inner), amplitude from amp.\n# args: carrier, mod1Hz, outerMag, mod2Hz, innerMag, ampMag, pan, gate\nfr=s*:s*i*[outer]:s*i*[inner]v*[amp]p*'*\n;shards\n0fr110,155.6,9,220.3,4,3,-0.6,2.6\n0.3fr220,311,7,440.7,3.5,2.6,0.4,2.1\n0.55fr165,330.4,12,466.9,3,2.4,0.2,2.8\n0.9fr330,660,6,897.5,2.5,2.2,-0.3,2.2\n1.3fr138.6,277,10,377,4,2.8,0.5,2.4\n;cascade\n0fr110,220.3,8,298.9,6,3,-0.5,3.2\n0.4fr247,494,11,671.6,7,2.6,0.3,2.6\n0.8fr330,466.9,9,897.5,5,2.4,0.5,2.4\n1.2fr185,523,13,785,8,3,-0.2,3\n1.7fr92.5,246.9,7,251.4,6,3.4,0.1,3.4\n;dissolve\n0fr110,155.6,5,299,3,3,-0.4,4\n0.6fr220,297.9,8,598,2.4,3.6,0.4,3.6\n1.3fr73.3,197.1,6,199.3,2,4,0,5\n",
-    "category": "Advanced processing",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Convolution · the colon mirror",
-    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
-    "file": "advanced/05-Convolution.syn",
-    "code": "# CONVOLUTION — the mirror of the colon. Where s440:s100 is FM and\n# s[break]:s82.5 is the vocoder, s440:[repo ir] convolves the voice with a\n# SAMPLE used as impulse response. The : reads by type: a tonal atom on the\n# right is FM/vocoder; a bracketed sample on the right is convolution.\n#   s440'2:[yaxu/clean-breaks amen]   a tone stamped by the amen spectrum\n#   s[kick]:[switchangel/pad swpad]   a kick smeared through a pad (reverb-like)\n# The IR streams from strudel.json like any sample (github:owner/repo too);\n# convolution output is normalized. Convolution and FM can coexist on one\n# voice. Samples load on first play. Loop OFF.\n@br = yaxu/clean-breaks\n@pad = switchangel/pad\n!b96\n;<tone through a break>\ns220'3:[@br amen]v6p-0.3\n;<break through a pad>\ns[@br think]:[@pad swpad:0]:4v5p0.2\n;<FM convolved>\ns110:s277i5'3:[@br sport]v5\n",
+    "code": "# AFTER FRACTURE — a three-operator cascade FM study in the spirit of the\n# M5Live / MUSIC V piece. syNo now carries nested FM: s*:s*:s* is\n# carrier <- modulator <- sub-modulator, each colon one deeper operator.\n# The ORIGINAL GEN envelopes drive it (F2 amp, F3 outer index, F4 inner\n# index); frequencies follow the ratio set {1, 1.414, 2.003, 2.718, 4.236}.\n# NOT a literal reconstruction of the PLF score — the gesture and the three\n# nested envelopes are the faithful part. Play once: Loop OFF.\namp=[0:0 5:1 70:.35 350:.22 511:0]\nouter=[0:0 1:1 50:.75 200:.12 511:0]\ninner=[0:0 70:.1 230:1 400:.1 511:0]\n!b96\n# fr: carrier : outer-modulator (index from outer) : inner-sub-modulator\n# (index from inner), amplitude from amp.\n# args: carrier, mod1Hz, outerMag, mod2Hz, innerMag, ampMag, pan, gate\nfr=s$:s$i$[outer]:s$i$[inner]v$[amp]p$'$\n;shards\n0fr110,155.6,9,220.3,4,3,-0.6,2.6\n0.3fr220,311,7,440.7,3.5,2.6,0.4,2.1\n0.55fr165,330.4,12,466.9,3,2.4,0.2,2.8\n0.9fr330,660,6,897.5,2.5,2.2,-0.3,2.2\n1.3fr138.6,277,10,377,4,2.8,0.5,2.4\n;cascade\n0fr110,220.3,8,298.9,6,3,-0.5,3.2\n0.4fr247,494,11,671.6,7,2.6,0.3,2.6\n0.8fr330,466.9,9,897.5,5,2.4,0.5,2.4\n1.2fr185,523,13,785,8,3,-0.2,3\n1.7fr92.5,246.9,7,251.4,6,3.4,0.1,3.4\n;dissolve\n0fr110,155.6,5,299,3,3,-0.4,4\n0.6fr220,297.9,8,598,2.4,3.6,0.4,3.6\n1.3fr73.3,197.1,6,199.3,2,4,0,5\n",
     "category": "Advanced processing",
     "loop": false,
     "seed": 3181
@@ -2875,7 +3522,7 @@ export const libraryStudies = [
     "name": "Form instrument · a parameterized voice",
     "detail": "base=s*'*; bright=base[f7] plays bright220,0.5 at any pitch and gate; t composes",
     "file": "advanced/15-Form-instrument.syn",
-    "code": "# FORM INSTRUMENT — a parameterized voice becomes a Form. The child inherits the\n# parameters and the identity; each call supplies pitch and gate, and t transposes.\n# bright220,0.5 is the bright form at 220 Hz for half a second.\n!t[Form instrument]\n!vc\nbase=s*'*f2r3e0133\nbright=base[f7 r1 p-0.7]\ndark=base[f1 r6 d0.25 p0.7]\nfifth=bright[t7]\n;calls\n0bright220,0.5\n0.6bright330,0.25\n1.0dark165,1.2\n2.2fifth220,0.5\n;line\n0bright110,0.4\n0.25dark220,0.4\n0.5bright440,0.2\n0.75fifth330,0.4\n",
+    "code": "# FORM INSTRUMENT — a parameterized voice becomes a Form. The child inherits the\n# parameters and the identity; each call supplies pitch and gate, and t transposes.\n# bright220,0.5 is the bright form at 220 Hz for half a second.\n!t[Form instrument]\n!vc\nbase=s$'$f2r3e0133\nbright=base[f7 r1 p-0.7]\ndark=base[f1 r6 d0.25 p0.7]\nfifth=bright[t7]\n;calls\n0bright220,0.5\n0.6bright330,0.25\n1.0dark165,1.2\n2.2fifth220,0.5\n;line\n0bright110,0.4\n0.25dark220,0.4\n0.5bright440,0.2\n0.75fifth330,0.4\n",
     "category": "Advanced processing"
   },
   {
@@ -2903,7 +3550,7 @@ export const libraryStudies = [
     "name": "live · seeded black-metal grid",
     "detail": "After Live Eternal / seeded ? choices and ~? ghosts / repeat counts / random chord-tone melody",
     "file": "advanced/09-Live-eternal-generative.syn",
-    "code": "# 09 · Live Eternal · generative grid\n#\n# After Live Eternal (Laurens Inauen, live-eternal.ch). The original throws\n# Math.random at a sixteen-step drum grid, permutes riffs and filters note\n# choices through probabilities. Here the same ideas are seeded: one score and\n# one seed give the same performance, and every loop (cycle) draws the next\n# variation. Nothing uses Math.random.\n#\n#   ?[a b c]       seeded choice: kick pitch, volume, chord tones\n#   ?              a seeded random value inside its legal range\n#   ~?N            probability rest (N/10): ghost notes, skipped hits\n#   (block)?[1 2]  seeded repeat count: how long the phrase runs\n#   'arp3s?        the melody picks a random chord tone on every attack\n#\n# Layers are parallel lines: drums, rhythm guitar, chord-tone melody, bass.\n# A talea cell is a sixteenth at 160 BPM, 'n1 = 1.5 s; blocks end on the bar\n# line with a root that holds the last beat (2.25 + 0.75 = 3 s).\n!b160\n\nbd=s?[50 55 65]>41.2'0.11e0121\nsd=n1'0.1e0131fh1500\nhh=n1'0.03e0141fh7000\ncr=n1'0.7e0193fh3600r4\nop=k*(82.41),12,*(0.22),t'0.55x7,5,6,4,2r5v5.5\npcE=(op82.41 op123.47 op164.81)\npcG=(op98 op146.83 op196)\npcC=(op65.41 op98 op130.81)\n# straight bar and its ghost-note sibling; both last exactly two bars\nbar=(0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh 2.25op82.41'0.75)\nghost=(0bd 0cr 0.375hh~?3 0.75sd 0.75hh 1.125hh~?3 1.5bd 1.875hh~?4 2.25sd 2.25hh~?4 2.625hh 2.25op82.41'0.75)\nriffs=(0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC))\n# chord-tone melody and bass: the seeded arpeggio order moves inside each chord\nmel=(s[em9 cmaj7 g6 d]v?[2 3 4]'arp3s?'n1 a[em9 cmaj7 g6 d]'bass'n1)\n\n;live\n(bar)?[1 2]\n(ghost)?[1 2]\n(riffs)?[1 2]\n(mel)?[1 2]\n",
+    "code": "# 09 · Live Eternal · generative grid\n#\n# After Live Eternal (Laurens Inauen, live-eternal.ch). The original throws\n# Math.random at a sixteen-step drum grid, permutes riffs and filters note\n# choices through probabilities. Here the same ideas are seeded: one score and\n# one seed give the same performance, and every loop (cycle) draws the next\n# variation. Nothing uses Math.random.\n#\n#   ?[a b c]       seeded choice: kick pitch, volume, chord tones\n#   ?              a seeded random value inside its legal range\n#   ~?N            probability rest (N/10): ghost notes, skipped hits\n#   (block)?[1 2]  seeded repeat count: how long the phrase runs\n#   'arp3s?        the melody picks a random chord tone on every attack\n#\n# Layers are parallel lines: drums, rhythm guitar, chord-tone melody, bass.\n# A talea cell is a sixteenth at 160 BPM, 'n1 = 1.5 s; blocks end on the bar\n# line with a root that holds the last beat (2.25 + 0.75 = 3 s).\n!b160\n\nbd=s?[50 55 65]>41.2'0.11e0121\nsd=n1'0.1e0131fh1500\nhh=n1'0.03e0141fh7000\ncr=n1'0.7e0193fh3600r4\nop=k$(82.41),12,$(0.22),t'0.55x7,5,6,4,2r5v5.5\npcE=(op82.41 op123.47 op164.81)\npcG=(op98 op146.83 op196)\npcC=(op65.41 op98 op130.81)\n# straight bar and its ghost-note sibling; both last exactly two bars\nbar=(0bd 0cr 0.375hh 0.75sd 0.75hh 1.125hh 1.5bd 1.875hh 2.25sd 2.25hh 2.625hh 2.25op82.41'0.75)\nghost=(0bd 0cr 0.375hh~?3 0.75sd 0.75hh 1.125hh~?3 1.5bd 1.875hh~?4 2.25sd 2.25hh~?4 2.625hh 2.25op82.41'0.75)\nriffs=(0(pcE) 0.75(pcG) 1.5(pcE) 2.25(pcC))\n# chord-tone melody and bass: the seeded arpeggio order moves inside each chord\nmel=(s[em9 cmaj7 g6 d]v?[2 3 4]'arp3s?'n1 a[em9 cmaj7 g6 d]'bass'n1)\n\n;live\n(bar)?[1 2]\n(ghost)?[1 2]\n(riffs)?[1 2]\n(mel)?[1 2]\n",
     "category": "Advanced processing"
   },
   {

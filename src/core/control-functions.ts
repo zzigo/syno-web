@@ -35,6 +35,7 @@ const arities: Record<string, [
     number,
     number
 ]> = { sin: [1, 1], cos: [1, 1], abs: [1, 1], min: [2, 16], max: [2, 16], clip: [3, 3] };
+export const CONTROL_FUNCTION_NAMES=Object.freeze(Object.keys(arities));
 type Token = {
     value: string;
     at: number;

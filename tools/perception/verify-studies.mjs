@@ -6,7 +6,7 @@ await withBrowser(async({evaluate,send,url,errors,frameBytes})=>{
  const output=new URL('../../output/perception/',import.meta.url);await mkdir(output,{recursive:true});
  const gpu=await evaluate(`(async()=>{
   const {presets}=await import('/src/core/presets.ts'),{compile}=await import('/src/core/parser.ts'),{NativeVisualTexture}=await import('/src/visuals/native-texture.ts');
-  const lessons=presets.filter(p=>p.category==='Perception'),renderer=new NativeVisualTexture(512),canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
+  const lessons=presets.filter(p=>p.file?.startsWith('perception/')),renderer=new NativeVisualTexture(512),canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
   const pixels=(n,t)=>{const s=compile(lessons[n-1].code);renderer.render(s.visual,t,s.seed);ctx.fillStyle='#000';ctx.fillRect(0,0,512,512);ctx.drawImage(renderer.canvas,0,0);return ctx.getImageData(0,0,512,512).data;};
   const point=(p,x,y)=>p[(Math.floor((1-y)*256)*512+Math.floor((x+1)*256))*4];
   const context=pixels(7,2),reveal=pixels(7,12),targets=[point(context,-.45,0),point(context,.45,0),point(reveal,-.275,0),point(reveal,.275,0)];
@@ -29,7 +29,7 @@ await withBrowser(async({evaluate,send,url,errors,frameBytes})=>{
  await evaluate(`new Promise((resolve,reject)=>{let n=0;const poll=()=>{if(document.querySelector('[aria-label="Language and shortcuts"]'))resolve(true);else if(n++>300)reject(Error('App failed to load'));else setTimeout(poll,30)};poll()})`);
  await evaluate(`document.querySelector('[aria-label="Language and shortcuts"]').click()`);
  await evaluate(`new Promise((resolve,reject)=>{let n=0;const poll=()=>{if(document.querySelector('.guide'))resolve(true);else if(n++>100)reject(Error('Help failed'));else setTimeout(poll,30)};poll()})`);
- const chapter=await evaluate(`(()=>{const chapter=[...document.querySelectorAll('.help-chapter')].find(e=>e.querySelector('.chapter-title')?.textContent==='perception');if(!chapter)throw Error('Missing perception chapter');chapter.open=true;return {lessons:chapter.querySelectorAll('.help-section').length,examples:chapter.querySelectorAll('pre').length};})()`);assert.equal(chapter.lessons,9);assert.equal(chapter.examples,9);
+ const chapter=await evaluate(`(()=>{const chapter=[...document.querySelectorAll('.help-chapter')].find(e=>e.querySelector('.chapter-title')?.textContent==='perception');if(!chapter)throw Error('Missing perception chapter');chapter.open=true;return {lessons:chapter.querySelectorAll('.help-section').length,examples:chapter.querySelectorAll('pre').length};})()`);assert.equal(chapter.lessons,16);assert.equal(chapter.examples,16);
  await evaluate(`document.querySelector('.help-mode button:last-child').click()`);await evaluate('new Promise(r=>setTimeout(r,80))');
  const columns=await evaluate(`[...document.querySelectorAll('.command-columns span')].map(e=>e.textContent)`);assert.deepEqual(columns,['command','explanation','type','where']);
  const rotation=await evaluate(`document.querySelector('[data-command="R"][data-command-domain="Visual"] .command-description').textContent`);assert.match(rotation,/Rotates/);

@@ -10,7 +10,7 @@
 #
 # The instrument is a sound function: gt<f0>,<pluck position>, then the usual
 # suffix (gate, velocity, reverb, pan …). The 82.41 default is the low E.
-gt=k*(82.41),12,*(0.2),n
+gt=k$(82.41),12,$(0.2),n
 #
 # THE DISCRETE VERSION of one plucked string, with no modal body at all:
 # one sine per mode and one exponential T60 per sine (^ is the exponential

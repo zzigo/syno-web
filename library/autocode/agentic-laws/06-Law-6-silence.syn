@@ -1,0 +1,12 @@
+# Law 6 · strategic silence
+# A phrase, a one-second gap, a contrasting phrase. The gap is written as a
+# section wait; it is absence of sounding material, not a notated rest inside a
+# continuous texture.
+!t[Law 6 · strategic silence]
+!b100
+!&dev
+(s220v1e0'0.5)8
+;1
+(s330v1e0'0.5)8
+# &3 asks for one strategic silence at the phrase edge, not a fade.
+&3[place one strategic silence at the phrase edge]

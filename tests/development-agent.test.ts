@@ -151,3 +151,41 @@ test('development protocol handles differentiation, Talea, feedback, macroform b
   const smallMsgs = assembleDevelopmentMessages(base, region, 3181, DEFAULT_COMPLEXITY_PROFILE, [], '', 'ollama:smollm2:1.7b');
   assert.ok(smallMsgs.messages[0].content.length < fullMsgs.messages[0].content.length);
 });
+
+test('slot values coerce a bare filter vowel and name the received token on failure', () => {
+  const source = 's100f&[dark]';
+  const score = compile(source, 3181);
+  const region = score.mutations![0];
+  assert.equal(region.target, 'filter');
+
+  // `a` is the vowel form, but `fa` would read as a modifier: the host brackets it.
+  const vowel = applyAndEvaluateDevelopment(source, region, {operation: 'slot', intent: 'vowel', code: 'a'}, 3181);
+  assert.equal(vowel.ok, true, vowel.ok ? '' : vowel.error);
+  if (vowel.ok) assert.equal(vowel.source, 's100f[a]');
+
+  // The echoed control letter is stripped, not inserted twice.
+  const echoed = applyAndEvaluateDevelopment(source, region, {operation: 'slot', intent: 'value', code: 'f6'}, 3181);
+  assert.equal(echoed.ok, true, echoed.ok ? '' : echoed.error);
+  if (echoed.ok) assert.equal(echoed.source, 's100f6');
+
+  // A real error keeps the token and the expected form for the correction turn.
+  const bad = applyAndEvaluateDevelopment(source, region, {operation: 'slot', intent: 'x', code: 'loud'}, 3181);
+  assert.equal(bad.ok, false);
+  if (!bad.ok) {
+    assert.match(bad.error, /Slot "filter" received "loud"/);
+    assert.match(bad.error, /vowels \[a e i o u\]/);
+  }
+});
+
+test('the weight digit is the prompt: no inline directive is needed', () => {
+  const src = 's200&3';
+  const region = compile(src, 3181).mutations![0];
+  const {messages} = assembleDevelopmentMessages(src, region, 3181, DEFAULT_COMPLEXITY_PROFILE, []);
+  assert.match(messages[0].content, /MUTATION WEIGHT: &3 = 33%/);
+  assert.match(messages[1].content, /MUTATION WEIGHT/);
+
+  const slotSrc = 's100f&3';
+  const slot = compile(slotSrc, 3181).mutations![0];
+  const slotMessages = assembleDevelopmentMessages(slotSrc, slot, 3181, DEFAULT_COMPLEXITY_PROFILE, []);
+  assert.match(slotMessages.messages[0].content, /Move this value by about 33%/);
+});

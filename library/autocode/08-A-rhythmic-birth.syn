@@ -2,6 +2,7 @@
 # AI uses the selected model. The mother remains; daughters acquire a proportional rhythm.
 # ~?2 = 20% silence per loop. Change to ~?5 for 50%, ~?9 for 90%.
 # U controls how often a related new timbre is born; N/U/D may be edited compactly.
+!&accu
 !t[Daughters with intervals of absence]
 !vc
 A543&(

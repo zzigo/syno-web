@@ -1,0 +1,15 @@
+!t[Timed comb · hear the returns]
+# 1. A short sine burst makes separate returns easy to hear.
+# 2. dc.2,1 has a 200 ms period and a one-second T60.
+# 3. The next section changes only T60; the final section reverses feedback polarity.
+# 4. dc has no dry path. Compare with ordinary d.2, which keeps the existing echo mix.
+# Explicit waits let each return decay before the next example.
+;<Short return>
+s440'0.03e0v3dc.2,1
+;1.3
+;<Long return>
+s440'0.03e0v3dc.2,3
+;3.3
+;<Alternating polarity>
+s440'0.03e0v3dc.2,-1
+;1.3

@@ -1,0 +1,23 @@
+# TRANSITIONS 03 · the helix law displaces the grid.
+# q[] is one expression. It cannot sample texture[h], and one mesh takes one
+# texture, so this study rewrites the helix as a stripe inside the same shader
+# and uses that stripe as a coordinate shift.
+#   driver = band(u*6+v*2, .08), the helical stripe, 0..1
+#   shift  = $u * (driver-.5) * .3, zero at the start, about ±0.15 in u at the end
+#   the dot grid is read at u+shift
+#   the driver itself is drawn, scaled by $u, so the thing that pushes stays visible
+# max() shows the grid or the driver, whichever is brighter. $u is both the
+# shift amount and how present the driver is. The same 24 s gate opens the
+# FM index, the filter and the reverb. Change .3 to push harder.
+!t[Transitions · displacement]
+!b60
+spk5.1
+s82.5:s55i0>5v3e0f3>8r2>6'24
+v[
+ q[max(1-smoothstep(.18,.22,max(abs(fract((u+$u*(band(u*6+v*2,.08)-.5)*.3)*28)-.5),abs(fract(v*28)-.5))),band(u*6+v*2+$t*.04,.05)*$u)]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'24]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

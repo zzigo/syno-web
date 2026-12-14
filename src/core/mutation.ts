@@ -14,8 +14,14 @@ export interface MutationRegion {
  directive?:string;
  locus?:{from:number;to:number};
  seedText?:string;
- /** Max generated expressions requested via &3[...] */
+ /** Max generated expressions requested via &0:3[...] (or the legacy &10..&24). */
  maxExpressions?:number;
+ /** Change weight requested by &k (1..9); 0/undefined means unweighted. */
+ weight?:number;
+ /** The digit the performer wrote, kept for the prompt and the genealogy. */
+ weightLevel?:number;
+ /** Per-line regime (!&dev s100&2) overriding the session default. */
+ mode?:'directed'|'accumulate'|'development';
  /** Dynamic mutation interval in seconds via &'5[...] or &3'5[...] */
  interval?:number;
  /** Start offset of agent-generated zone inside a section (after &3[...]) */
@@ -24,6 +30,13 @@ export interface MutationRegion {
  sectionName?:string;
  /** Active playback time window [startSec, endSec] of the enclosing section */
  sectionTime?:[number,number];
+}
+/** The digit is the whole instruction: no inline prompt is required. */
+export function weightBrief(level:number,scope:'form'|'slot'|'append'='form'):string{
+ const pct=Math.round((level/9)*100);
+ if(scope==='slot')return `MUTATION WEIGHT: &${level} = ${pct}% of the parameter range. Move this value by about ${pct}% of its available span, keeping one decimal; keep the score duration. The digit is the instruction.`;
+ if(scope==='append')return `MUTATION WEIGHT: &${level} = ${pct}%. Add new material that occupies about ${pct}% of the existing loop duration and displace the behavioural parameters by about ${pct}% of their available range. Keep every earlier event and the loop duration. The digit is the instruction.`;
+ return `MUTATION WEIGHT: &${level} = ${pct}%. Grow the written duration by about ${pct}% and displace the behavioural parameters by about ${pct}% of their available range. The digit is the instruction; do not add unrelated material.`;
 }
 const modes={G:'phyllotaxis',A:'apomixis',S:'stolon',H:'apical',R:'tropism',K:'colonisation'} as const;
 export function mutateLocal(source:string,region:MutationRegion,seed:number,generation:number){

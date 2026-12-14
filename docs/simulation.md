@@ -14,9 +14,15 @@ measurement of a physical object.
 3. Asynchronous white-noise grains with genuine gaps and exponential decay.
 4. The irregular excitation driving a damped resonant body.
 
-`n1` is white noise; `n2` and `n3` are the existing coloured sources. `h` is a
-periodic gate, with period `0.1 + h * 0.8 / 9` seconds. Thus `h0` is fastest,
-`h9` slowest, and `h4>9` slows down. The chopper scale is preserved.
+`n1` is white noise; `n2` and `n3` are the existing coloured sources. `n4` is
+crackle: the two-sample map `abs(y1 * chaos - y2 - 0.05)`, chaos 1–2, default
+1.5 (`n4,1.32`). It runs for the whole gate. The first sample is seeded; the
+pair is not restarted by a looped buffer. `h` is a periodic gate, with period
+`0.1 + h * 0.8 / 9` seconds. Thus `h0` is fastest, `h9` slowest, and `h4>9`
+slows down. The chopper scale is preserved. `s220h1` still closes to silence.
+`toneh1[air]` plays a sound defined earlier in the closed half, on that same
+clock. `toneh[air'0.1'0.9]` makes the two times the clock and keeps `h` as
+the fade. A name that is already a control or a GEN stays that binding.
 
 For irregular white bursts, write for example:
 

@@ -43,7 +43,7 @@ test('marks retain size and position paths; malformed processes and non-generato
 });
 
 test('the flash-lag study contains exact angular alignment and exactly one flash frame at 60 fps',()=>{
- const score=compile(readFileSync('library/visuals/15-Native-flash-lag.syn','utf8'));assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,0);assert.equal(score.duration,6);
+ const score=compile(readFileSync('library/visuals/15-Native-flash-lag.syn','utf8'));assert.deepEqual(score.diagnostics,[]);assert.equal(score.events.length,4);assert.equal(score.duration,6);
  const flashes=score.visual!.filter(e=>e.dur<.02);assert.equal(flashes.length,3);
  for(const flash of flashes){
   close(flash.dur,1/60);const frame=Math.round(flash.t*60);

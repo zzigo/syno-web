@@ -1,0 +1,13 @@
+# Law 2 · deviation and return
+# A A B A. B changes register, rhythm and timbre; A returns as the premise.
+# The deviation is legible only because the return is audible.
+!t[Law 2 · deviation and return]
+!b100
+!&dev
+(s220v1e0'0.5)8
+;
+(t330v1e0'0.25 s392'0.25)8
+;
+(s220v1e0'0.5)8
+# &3 asks for a stronger B and an unmistakable return.
+&3[contrast, then return to the opening cell]

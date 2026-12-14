@@ -1,0 +1,11 @@
+# TABLE 07 · table material for an agent
+# The tables are the seed; the agent grows the form around them.
+!t[TABLE 07 · table monster]
+!b96
+!&dev
+;seed
+s110:[T[1 .5 .25](55)o30*120]'2
+s165::[T[1 .3 .1](82.5)*5]'2
+s220:[T[1>.2 .5>.7](110)*180>0]'2
+;grow
+;&[grow a monstrous table section: keep the table colours, add density, a low body and a high answer; change the form and at least two non-formal dimensions]

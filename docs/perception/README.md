@@ -50,8 +50,14 @@ The points do not produce this sound. Marks and audio share the score clock, wit
 
 Detailed native syntax: [visual grammar](../visual-grammar.md). Index generation and display: [commands](../command-index.md).
 
+## temporal functions: lessons 10–15
+
+Continue with [visual temporal functions](visual-functions.md): named and inline `[=…]` controls, global/owner clocks, phase, contrast, independent sound and actual marked-field audio. Numeric `>` paths keep their existing meaning.
+
 ## verification
 
 `tests/perception-lessons.test.ts` checks registration, served sources, Help references, exact returns, epoch boundaries, selected-section continuity and independent audio onsets. Run it through `npm test`.
 
 `node tools/perception/verify-studies.mjs` checks actual GPU values, final-master PNG export and the visible Help at desktop and 380 px. Its report and review images are written to `output/perception/`. The equal targets render as 128/255 in both contexts; rest and uniform test match exactly; the fixed contrast reference remains unchanged. These checks validate the authored stimulus, not an observer response or venue calibration.
+
+[Growth visuals](growth-visuals.md) binds nested visual templates to actual growth excitations, sharing gate, node values and envelope. Library study 16 changes seed and audio timing without regenerating marks.

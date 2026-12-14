@@ -1,0 +1,14 @@
+# PARTICLES 04 · particles inside the tunnel. $t scrolls the dots in u and v;
+# the texture offset and the tunnel depth move them in z. Pan is spatial.
+!t[Tunnel · particle z]
+!b60
+spk5.1
+s[110 165 220 165 275 220 165 110]'16v3e0p-1>1f3>8>3
+v[
+ q[1-smoothstep(.16,.18+.22*$o,max(abs(fract(u*36+$t*.03)-.5),abs(fract(v*36+$t*.25)-.5)))]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.1>.9'16]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,2],offset[0>1'16,0]]]
+]

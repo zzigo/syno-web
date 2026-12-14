@@ -3,7 +3,7 @@
 # bright220,0.5 is the bright form at 220 Hz for half a second.
 !t[Form instrument]
 !vc
-base=s*'*f2r3e0133
+base=s$'$f2r3e0133
 bright=base[f7 r1 p-0.7]
 dark=base[f1 r6 d0.25 p0.7]
 fifth=bright[t7]

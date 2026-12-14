@@ -1,0 +1,14 @@
+!t[Tunnel · quilt continuity]
+spk5.1
+# 30 seconds / Loop off / a straight tube, so spin turns around the tunnel axis.
+# texture[q] paints one UV stripe on the GPU. Offset scrolls that stripe one turn every 10 seconds.
+# 0–10 the tube stays and the stripe rolls. 10–20 the tube spins one turn and the stripe holds. 20–30 the spin holds and the stripe rolls again.
+# Pan keeps those three turns, including through the visual hold.
+fade=[0:0 .06:1 .9:1 1:0]
+s220p[=sin(tau*$t/10)]v[=4*fade]'30e0
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'30]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],
+  texture[q,repeat[1,1],offset[0>1>2>3'30,0]],spin[0>0>360>360'30]]
+]

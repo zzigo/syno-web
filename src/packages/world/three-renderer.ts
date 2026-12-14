@@ -1,3 +1,6 @@
+import {WorldSurfaces} from './surface-renderer';
+import type {QuiltDraw} from '../../visuals/webgpu-quilt';
+import {WorldDomeProjector} from './dome-projector';
 // SPDX-License-Identifier: 0BSD
 import * as THREE from 'three';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
@@ -23,6 +26,7 @@ import type {EnvLight} from './env-presets';
 export class ThreeWorldRenderer {
  readonly renderer:THREE.WebGLRenderer;
  private scene=new THREE.Scene();private camera=new THREE.PerspectiveCamera();private content=new THREE.Group();
+ private surfaces=new WorldSurfaces();private domeProjector?:WorldDomeProjector;private domeSize=0;
  private signature='';private revision=0;private disposed=false;
  private templates=new Map<string,Promise<{gltf:GLTF;record:LocalAsset}>>();
  private motions:{mixer:THREE.AnimationMixer;actions:Map<number,THREE.AnimationAction>;motion:ResolvedMotion}[]=[];
@@ -38,10 +42,10 @@ export class ThreeWorldRenderer {
   this.renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
   this.renderer.setClearColor(0x0b1011,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NoToneMapping;this.scene.add(this.content);
  }
- private clear(){this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.bodies=[];this.grounds=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
+ private clear(){this.surfaces.clear();this.revision++;for(const {mixer} of this.motions)mixer.stopAllAction();this.motions=[];this.halos=[];this.speakers=[];this.kleeStrokes=[];this.walkers=[];this.bodies=[];this.grounds=[];this.creatures=[];this.faces=[];disposeObject(this.content,false);this.content.traverse(o=>{if(o.userData.ownedGeometry)(o as THREE.Mesh).geometry?.dispose();});this.content.clear();}
  private material(color:string){return new THREE.MeshBasicMaterial({color,wireframe:true,side:THREE.DoubleSide,depthTest:false,toneMapped:false});}
  private lines(world:World,room:Room,speakers:Speaker[]|undefined,seed:number){
-  const wire=collectWorldLines(world,room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
+  const wire=collectWorldLines({...world,props:world.props.filter(p=>!p.texture&&!p.helix&&!p.tunnel&&!p.metallic&&!p.roughness&&!p.tint)},room,speakers,0,seed,false),positions:number[]=[],colors:number[]=[];
   for(const segment of wire.segments){const color=new THREE.Color(segment.color);for(const p of segment.points){positions.push(...p);colors.push(color.r,color.g,color.b);}}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({vertexColors:true,depthTest:false,toneMapped:false}));lines.userData.ownedGeometry=true;this.content.add(lines);
@@ -138,11 +142,11 @@ export class ThreeWorldRenderer {
   const model=simsModel(prop.sims??{generations:4,population:8},seed),root=new THREE.Group();root.position.set(...worldPoint(world,prop.room,prop.position));root.scale.setScalar(prop.size/(2*model.radius));
   const meshes=model.genome.segments.map((s,index)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(...s.size),this.material(prop.sound||prop.parts?.some(part=>part.index===index)?'#e9c784':'#9edbd8'));mesh.userData.ownedGeometry=true;root.add(mesh);return mesh;});this.content.add(root);this.creatures.push({model,meshes,prop,root});
  }
- draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0){
+ draw(width:number,height:number,world:World,room:Room,camera:Camera,speakers:Speaker[]|undefined,time:number,seed:number,simsTime=time,env?:EnvLight,speech:(prop:number)=>number=()=>0,sources:{v?:HTMLCanvasElement;h?:HTMLCanvasElement}={},dome=false,quilt?:QuiltDraw){
   if(this.disposed||!width||!height)return;
-  const signature=JSON.stringify([world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
-  if(signature!==this.signature){this.signature=signature;this.clear();this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);else if(prop.move)this.body(world,prop);else if(prop.kind==='terrain'||prop.kind==='voxel')this.ground(prop);}}
-  const ratio=Math.min(2,this.renderer.domElement.ownerDocument.defaultView?.devicePixelRatio??1);this.renderer.setPixelRatio(ratio);if(this.renderer.domElement.width!==Math.round(width*ratio)||this.renderer.domElement.height!==Math.round(height*ratio))this.renderer.setSize(width,height,false);
+  const signature=JSON.stringify([dome,world.environment,world.rooms,world.passages,world.props.map(({sound,...p})=>({...p,sounding:!!sound})),world.showSpeakers?speakers:[],room.id,seed,assetRevision()]);
+  if(signature!==this.signature){this.signature=signature;this.clear();if(!dome)this.lines(world,room,speakers,seed);const visible=connectedRooms(world,room.id),revision=this.revision;for(const prop of world.props)if(visible.has(prop.room)){if(prop.texture||prop.helix||prop.tunnel||prop.metallic||prop.roughness||prop.tint||dome&&['cube','sphere'].includes(prop.kind))this.surfaces.add(world,prop,this.content);else if(prop.kind==='asset')this.asset(world,prop,revision);else if(prop.kind==='chimera')this.chimera(world,prop);else if(prop.kind==='klee')this.klee(world,prop);else if(prop.kind==='sims')this.sims(world,prop,seed);else if(prop.move)this.body(world,prop);else if(prop.kind==='terrain'||prop.kind==='voxel')this.ground(prop);}}
+  const ratio=dome?1:Math.min(2,this.renderer.domElement.ownerDocument.defaultView?.devicePixelRatio??1);this.renderer.setPixelRatio(ratio);if(this.renderer.domElement.width!==Math.round(width*ratio)||this.renderer.domElement.height!==Math.round(height*ratio))this.renderer.setSize(width,height,false);
   const focal=Math.min(width,height)*.8;this.camera.fov=2*Math.atan(height/(2*focal))*180/Math.PI;this.camera.aspect=width/height;this.camera.near=.03;this.camera.far=4e9;this.camera.updateProjectionMatrix();this.camera.position.set(...camera.position);this.camera.rotation.set(camera.pitch,-camera.yaw,0,'YXZ');
   // Clip programs read the same score/preview time as the rest of WORLD: deterministic, scrubbable, no wall clock.
   for(const {mixer,actions,motion} of this.motions){for(const action of actions.values())action.setEffectiveWeight(0);for(const sample of motionSamples(motion,time)){const action=actions.get(sample.index)!;action.time=sample.time;action.setEffectiveWeight(sample.weight);}mixer.update(0);}
@@ -175,9 +179,14 @@ export class ThreeWorldRenderer {
    if(speaker.head){if(!speaker.animated&&speaker.rest)speaker.head.quaternion.copy(speaker.rest);if(level>.01)speaker.head.quaternion.multiply(this.nod.setFromAxisAngle(this.axis,-.22*level));}
    if(speaker.halo&&level>.01){speaker.halo.visible=true;speaker.halo.material.opacity=Math.min(1,(env?.glow??0)+.35*level);}
   }
+  this.surfaces.update(world,time,sources,this.renderer,this.scene,dome?width:undefined,quilt);
+  if(dome){if(this.domeSize!==width){this.domeProjector?.dispose();this.domeProjector=new WorldDomeProjector(width);this.domeSize=width;}this.domeProjector!.render(this.renderer,this.scene,this.surfaces.camera(world,time));return;}
   this.light.prepare(this.scene,env);
   this.renderer.render(this.scene,this.camera);
   this.light.render(this.renderer,this.scene,this.camera,env,this.halos);
  }
- dispose(){if(this.disposed)return;this.disposed=true;this.clear();for(const promise of this.templates.values())void promise.then(({gltf})=>disposeObject(gltf.scene),()=>{});this.templates.clear();this.light.dispose();this.haloMap?.dispose();this.renderer.dispose();}
+ drawDome(size:number,world:World,time:number,seed:number,sources:{v?:HTMLCanvasElement;h?:HTMLCanvasElement},quilt?:QuiltDraw){
+  const room=world.rooms.find(r=>r.id===world.dome!.room)!;this.draw(size,size,world,room,{position:[0,0,0],yaw:0,pitch:0},undefined,time,seed,time,undefined,()=>0,sources,true,quilt);return this.renderer.domElement;
+ }
+ dispose(){this.domeProjector?.dispose();this.surfaces.dispose();if(this.disposed)return;this.disposed=true;this.clear();for(const promise of this.templates.values())void promise.then(({gltf})=>disposeObject(gltf.scene),()=>{});this.templates.clear();this.light.dispose();this.haloMap?.dispose();this.renderer.dispose();}
 }

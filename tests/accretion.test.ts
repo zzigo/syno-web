@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {compile,eventData} from '../src/core/parser';import {parseAddition,validateAccretion,accretionCapacity,accretionMessages} from '../src/core/accretion';
+import test from 'node:test';import assert from 'node:assert/strict';import {compile,eventData} from '../src/core/parser';import {parseAddition,validateAccretion,accretionCapacity,accretionMessages,safeAccretion} from '../src/core/accretion';
 const source="# retain this\nG234& (\ns165v0.4e0254'1.2p-0.5\nt330:s82.5i2v0.2e0254'0.6p0.5r2\n)";
 function region(text=source){return compile(text).mutations![0];}
 test('autonomous additions preserve original text and every musical event while adding a layer',()=>{
@@ -79,3 +79,32 @@ test('identical descendants cannot hide behind defaults, wrappers, names or form
 });
 
 test('complete model proposals cannot reintroduce duplicate descendants through Apply',async()=>{const {duplicateProposalDescendant}=await import('../src/core/agent-proposal');assert.match(duplicateProposalDescendant('A&s','A&s s s',3181)??'',/duplicate/);assert.match(duplicateProposalDescendant('A&s',"A&s copy=(s440v3e0253'1p0r0) copy",3181)??'',/duplicate/);assert.equal(duplicateProposalDescendant('A&s','A&s t440',3181),undefined);assert.equal(duplicateProposalDescendant('A&s s','A&s s t440',3181),undefined);assert.equal(duplicateProposalDescendant('s','s s',3181),undefined);});
+
+test('a sound-suffix agent accepts a parallel layer after &k',()=>{
+ const src="?400:s200:s100i3&3";
+ const r=compile(src).mutations![0];
+ assert.equal(r.weightLevel,3);
+ assert.equal(r.target,'free');
+ const result=validateAccretion(src,r,"t330v1'1",3181);
+ assert.equal(result.ok,true,result.ok?'':result.error);
+ if(result.ok){
+  const after=compile(result.source);
+  assert.deepEqual(after.diagnostics,[]);
+  assert.equal(after.events.length,2);
+  assert.equal(after.duration,1);
+ }
+});
+
+test('safe accretion prefers a new related layer over mutating the human score',()=>{
+ const src="?400:s200:s100i3&3",r=compile(src).mutations![0],safe=safeAccretion(src,r,3181);
+ assert.ok(safe);
+ if(safe){
+  const after=compile(safe.source);
+  assert.deepEqual(after.diagnostics,[]);
+  assert.equal(after.events.length,2);
+  assert.equal(after.duration,1);
+ }
+ const full="s200&0:1",rf=compile(full).mutations![0];
+ assert.equal(accretionCapacity(full,rf,3181,12).full,true);
+ assert.equal(safeAccretion(full,rf,3181),undefined);
+});

@@ -26,7 +26,7 @@ test('zero depth and section playback preserve field phase and contour age',()=>
 });
 
 test('native parsing rejects unknown operators, invalid bounds and layer overflow',()=>{
- for(const text of ["v[s12i-1]","v[s0]","v[s12v10]","v[s12'0]","v[s12:s3:s2]","v[s12v[=1]]",'v[s12',"(v[s12])",`v[${Array(17).fill("s1'2").join(' ')}]`])assert.ok(compile(text).diagnostics.length,text);
+ for(const text of ["v[s12i-1]","v[s0]","v[s12v10]","v[s12'0]","v[s12:s3:s2]","v[s12v[=follow(1,.1,.2)]]",'v[s12',"(v[s12])",`v[${Array(17).fill("s1'2").join(' ')}]`])assert.ok(compile(text).diagnostics.length,text);
  assert.equal(compile("v[s12'2 s3'2] ; v[s4'1]").duration,3);
  const offset=compile("v[.5s12'2]");assert.deepEqual(offset.diagnostics,[]);assert.equal(offset.visual![0].t,.5);assert.equal(offset.duration,2.5);
 });

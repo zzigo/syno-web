@@ -1,7 +1,10 @@
-!t[Native · symmetry lost and recovered]
+!t[Symmetry lost and recovered]
 # M90 mirrors across the vertical master axis, sampling its left half.
 # Header i is coordinate-fold strength, 0 original to 1 exact symmetry.
 # The ordinary field i inside a body retains its spatial phase-depth meaning.
+# Index 0→4→0 follows the fold strength. Pan −0.35→0.35 follows the −35→35 degree turn.
+s220:s55i0>4>0v2'12e0
+s330p-.35>.35v1.4'12e0
 v[
  M90i0>1>0(
   R-35>35(

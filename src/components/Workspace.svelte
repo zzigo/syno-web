@@ -56,6 +56,18 @@
     if(id==='editor'){activateEditorFile(panel.id);panel.view.content.element.querySelector<HTMLElement>('.cm-content')?.focus();}
   }
   export function toggle(id:PodId){if(!api)return;if(id==='editor'){open(id);return;}const panel=api.getPanel(id);if(panel)api.removePanel(panel);else open(id);}
+  /** Ctrl/Cmd+W: close the active editor tab (or a non-agent pod). The main
+   *  editor stays; closing Agents must never abort a running job. */
+  export function closeCurrentTab(){
+    const panel=api?.activePanel;
+    if(!panel){const id=session.activeDocumentId;if(id!=='editor')closeEditorFile(id);return;}
+    if(panel.id==='editor'){session.message='The main editor tab cannot close.';return;}
+    if(!session.editorFiles.some(file=>file.id===panel.id)){
+      if(panel.id==='agents'){session.message='Agents is a pod; jobs keep running when it closes.';return;}
+      api?.removePanel(panel);return;
+    }
+    api?.removePanel(panel);
+  }
   export function focus(){if(!api)return;open('editor');const panel=api.getPanel(session.activeDocumentId)??api.getPanel('editor')!;if(session.focusMode){api.exitMaximizedGroup();session.focusMode=false;}else{api.maximizeGroup(panel);session.focusMode=true;}focusEditor();}
   export function reset(){if(!api)return;api.clear();session.focusMode=false;open('editor');}
   let zenBusy=false;

@@ -1,0 +1,11 @@
+!t[Exponential pitch · semitone sources]
+# 1. o: moves frequency exponentially; i is depth in semitones, default 1.
+# 2. Two independent o: sources add their pitch offsets.
+# 3. The formula version is another sample-rate source, not a 100 Hz control curve.
+# 4. Ordinary s220:s55 remains linear FM; s110o220 still sets frequency to 220 Hz.
+;<One slow source>
+s220o:s.2i12'5v2e0
+;<Two sources>
+s220o:s.2i12o:s2i3'5v2e0
+;<Formula source>
+s220o:[=12*sin(tau*.2*$t)+3*sin(tau*2*$t)],1'5v2e0

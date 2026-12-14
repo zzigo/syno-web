@@ -1,0 +1,11 @@
+# TABLE 04 · periodic LFOs inside the table
+# t1 = 1 Hz triangle, amplitude 1; t1*10 = amplitude 10; t2 = 2 Hz.
+# Parenthesise an LFO that belongs to o or *.
+!t[TABLE 04 · table LFOs]
+!b100
+;frequency
+s220:[T(100+t1*10)*200]'4
+;shifter
+s220::[T(100)o(30+t2*10)*6.3]'4
+;scale
+s220:[T(100)*(200+t1*80)]'4

@@ -71,7 +71,7 @@
   function currentBeat(){
     if(!session.playing&&!overlay)return undefined;
     const score=stored;
-    return beatAt(score,session.playing?session.time+(score.playbackRange?.from??session.applied?.playbackRange?.from??0):(scoreSections(score)[session.selectedSection]?.t??0));
+    return beatAt(score,session.playing?session.time+(session.localPlayFrom||score.playbackRange?.from||session.applied?.playbackRange?.from||0):(scoreSections(score)[session.selectedSection]?.t??0));
   }
 
   const playhead=$derived.by(()=>{

@@ -3,6 +3,8 @@ spk5.1
 # 1. Play in WORLD Master. A point makes one revolution every 8 seconds.
 # 2. At 8 seconds it returns to its initial angle; the gate lasts 16 seconds.
 # 3. Change only the final R angle, then compare the return time.
+# Two revolutions in sixteen seconds: the voice sweeps one octave at one eighth of a hertz.
+s220o:s.125i12v2'16e0
 v[
  R-90>630(p.025x.55v6'16)
  p.012v2'16

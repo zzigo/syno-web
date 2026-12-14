@@ -1,0 +1,14 @@
+# Per-line agent modes · !&dev, !&accu, !&dir
+# A mode at the start of a line scopes that line only; the next line keeps the
+# patch default. `0s&2` is a free sound at its default 440 with weight 2.
+!t[Per-line modes · dev, accu, dir]
+!b100
+;dev
+!&dev 0s&2
+0s165v.6e0254'1 1s220v.6e0254'1 2s247v.6e0254'1
+;accu
+!&accu 0s&5
+0s110v.6e0254'1 1s165v.6e0254'1 2s220v.6e0254'1
+;dir
+!&dir 0s&3
+0s82.5v.6e0254'1 1s110v.6e0254'1 2s165v.6e0254'1

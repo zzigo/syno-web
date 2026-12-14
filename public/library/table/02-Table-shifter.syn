@@ -1,0 +1,8 @@
+# TABLE 02 · the local frequency shifter o
+# Every partial moves by +30 / -30 Hz; the spectrum becomes inharmonic.
+!t[TABLE 02 · shifted table]
+!b110
+;up
+s220:[T[1 .5 .25](110)o30*200]'4
+;down
+s220::[T[1 .5 .25](110)o-30*6.3]'4

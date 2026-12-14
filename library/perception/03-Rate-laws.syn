@@ -4,6 +4,11 @@ spk5.1
 # 2. Both ensembles return after 8 seconds inside each section.
 # 3. At 4 seconds the odd ensemble aligns on the opposite ray.
 ;<Consecutive>
+# Rates 1, 2, 3 and 4 revolutions per 8 seconds.
+s220o:s.125i12v2'16e0
+s330o:s.25i12v2'16e0
+s440o:s.375i12v2'16e0
+s550o:s.5i12v2'16e0
 v[
  R-90>630(p.025x.26v6'16)
  R-90>1350(p.025x.40v6'16)
@@ -12,6 +17,11 @@ v[
  p.012v2'16
 ]
 ;<Odd>
+# Rates 1, 3, 5 and 7 revolutions per 8 seconds.
+s220o:s.125i12v2'16e0
+s330o:s.375i12v2'16e0
+s440o:s.625i12v2'16e0
+s550o:s.875i12v2'16e0
 v[
  R-90>630(p.025x.26v6'16)
  R-90>2070(p.025x.40v6'16)

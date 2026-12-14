@@ -1,7 +1,9 @@
-!t[Native · Hydra feedback orbit]
+!t[Hydra feedback orbit]
 spk5.1
 # The native source stays compact. Hydra feeds its previous output back into itself.
 # The return is transformed and attenuated once per frame at the selected fps.
+# Two turns in eight seconds, and a delay that keeps sounding after each cycle, as the image return does.
+s180o:s.25i12v2'8d.12r3e0
 v[R-90>630(p.025x.35v4'8)]
 h[
  src(o0).scale(1.012).rotate(.018)

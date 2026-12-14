@@ -26,11 +26,11 @@ try{
    await writeFile(join(out,'audio',name),data);manifest.audioFiles.push({file:`audio/${name}`,bytes:data.length,sha256:hash(data)});
   }
   // meta.frames is a count; the manifest frame entries are a separate ordered list.
-  manifest.frameCount=meta.frames;manifest.frames=[];
-  for(let frame=0;frame<meta.frames;frame++){
+  const frameCount=audioMeta.frames??meta.frames;manifest.frameCount=frameCount;manifest.frames=[];
+  for(let frame=0;frame<frameCount;frame++){
    const data=await frameBytes(frame),file=`frames/dome_${String(frame).padStart(6,'0')}.png`;
    await writeFile(join(out,file),data);manifest.frames.push({file,sha256:hash(data)});
-   if(frame%30===0||frame===meta.frames-1)console.log(`Frames ${frame+1}/${meta.frames}`);
+   if(frame%30===0||frame===frameCount-1)console.log(`Frames ${frame+1}/${frameCount}`);
   }
   if(errors.length)throw Error(errors.join('\n'));
  });

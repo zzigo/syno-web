@@ -1,6 +1,9 @@
-!t[Native · cyclic symmetry]
+!t[Cyclic symmetry]
 # S6 folds the field into six equal sectors around the zenith.
-# R rotates the material inside those sectors; one field, not six audio voices.
+# R rotates the material inside those sectors. Six partials sound the six sectors.
+# The slow pitch glide follows the written turn of 120 degrees: one third of a cycle in twelve seconds.
+{s220e0 s330e0 s440e0 s550e0 s660e0 s770e0}v2'12
+s110o:s.0278i0>8v1.2'12e0
 v[
  S6(
   R0>120(

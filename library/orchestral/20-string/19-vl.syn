@@ -18,8 +18,8 @@
 # A line whose atom carries _ goes to the Score pod (s_ / vn_ / k_); the rest
 # stay in the event stream only. The marker sits between atom and arguments,
 # exactly like l_ marks a lyric for captions.
-vn=k*(196),16,*(0.2),r
-vnp=k*(196),12,*(0.2),n
+vn=k$(196),16,$(0.2),r
+vnp=k$(196),12,$(0.2),n
 !b72
 ;ordinario
 vn196,0.2'2.4v4r4

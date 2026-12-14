@@ -1,0 +1,15 @@
+!t[Tunnel · native surface]
+spk5.1
+# 30 seconds / authored dome camera / independent spectator / Loop off.
+# Geometry follows the supplied Blender tunnel: horizontal rings, radius wave, curved axis.
+# texture[v] maps the native source onto the tunnel's explicit UV coordinates.
+# Change texture offset without changing the camera path or audio.
+fade=[0:0 .06:1 .9:1 1:0]
+phase=[=tau*.12*$t]
+v[s!55p[phase]:s13.2i0>2>4>0v[=4*fade]'30]
+x[
+ room0[100,100,100]
+ dome[room0[0,0,0],follow[flow,.04>.65'30]]
+ tunnel[room0[0,0,0],5,name[flow],length[50],segments[100],resolution[50],amplitude[1.5],period[10],bend[.1],curve[.1],
+  texture[v,repeat[2,3],offset[0>.5'30,0]],tint[1,.18,.1]]
+]

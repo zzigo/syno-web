@@ -3,6 +3,7 @@
  import {scoreSections} from '../core/sections';
  import {session,engine} from '../state.svelte';
  import DomeExport from './DomeExport.svelte';
+ import {TEXTURE_PREVIEW} from '../visuals/texture-budget';
  import type {CompiledScore} from '../core/types';
  let {score,viewMode='dome',presentation=false}:{score:CompiledScore;viewMode?:'flat'|'dome';presentation?:boolean}=$props();
  let container:HTMLDivElement,flat:HTMLCanvasElement,dome:HTMLCanvasElement;
@@ -12,11 +13,15 @@
  onMount(()=>{
   let disposed=false,frame=0,cleanup=()=>{};
   (async()=>{
-   const [THREE,{NativeVisualMaster},{domeSurface}]=await Promise.all([import('three'),import('../visuals/native-master'),import('../visuals/native-texture')]);if(disposed)return;
-   const master=new NativeVisualMaster(1024,container),texture=new THREE.CanvasTexture(master.canvas);texture.colorSpace=THREE.SRGBColorSpace;
-   const renderer=new THREE.WebGLRenderer({canvas:dome,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
-   const scene=new THREE.Scene(),geometry=domeSurface(),material=new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,toneMapped:false});scene.add(new THREE.Mesh(geometry,material));
-   const camera=new THREE.PerspectiveCamera(100,1,.01,100),ctx=flat.getContext('2d')!;
+   const [{NativeVisualMaster}]=await Promise.all([import('../visuals/native-master')]);if(disposed)return;
+   const master=new NativeVisualMaster(TEXTURE_PREVIEW,container,'gpu');await master.ready;if(disposed){master.dispose();return;}
+   const spectator=master.device?new (await import('../visuals/webgpu-spectator')).WebGpuSpectator(dome,master.device):undefined;
+   const THREE=spectator?undefined:await import('three');if(disposed){spectator?.dispose();master.dispose();return;}
+   const texture=THREE?new THREE.CanvasTexture(master.canvas):undefined;if(texture)texture.colorSpace=THREE!.SRGBColorSpace;
+   const renderer=THREE?new THREE.WebGLRenderer({canvas:dome,antialias:true}):undefined;renderer?.setPixelRatio(Math.min(2,devicePixelRatio));
+   const scene=THREE?new THREE.Scene():undefined,geometry=THREE?(await import('../visuals/native-texture')).domeSurface():undefined,material=THREE&&texture?new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,toneMapped:false}):undefined;
+   if(scene&&geometry&&material)scene.add(new THREE.Mesh(geometry,material));
+   const camera=THREE?new THREE.PerspectiveCamera(100,1,.01,100):undefined,ctx=flat.getContext('2d')!;
    let yaw=0,pitch=seat==='zenith'?Math.PI/2-.0001:.6,lastSeat=seat,lastReset=resetVersion,lastPaint=-Infinity,pointer:{x:number;y:number}|undefined;
    const down=(e:PointerEvent)=>{pointer={x:e.clientX,y:e.clientY};dome.setPointerCapture(e.pointerId);};
    const move=(e:PointerEvent)=>{if(!pointer)return;yaw-=(e.clientX-pointer.x)*.005;pitch=Math.max(.02,Math.min(Math.PI/2-.0001,pitch+(e.clientY-pointer.y)*.005));pointer={x:e.clientX,y:e.clientY};};
@@ -28,12 +33,14 @@
     const full=playing()&&current.playbackRange&&current.playbackRange.index>=0?session.playbackScore??current:current;
     const sourceTime=t+(full!==current?(current.playbackRange?.from??0):0);
     try{master.render(full,sourceTime,fps);error='';}catch(e){error=String(e);return;}
-    if(mode==='flat'){if(flat.width!==1024){flat.width=flat.height=1024;}ctx.drawImage(master.canvas,0,0);}
-    else {if(lastReset!==resetVersion||lastSeat!==seat&&(seat==='zenith'||lastSeat==='zenith')){yaw=0;pitch=seat==='zenith'?Math.PI/2-.0001:.6;lastReset=resetVersion;}lastSeat=seat;texture.needsUpdate=true;
-     const width=Math.max(1,dome.clientWidth),height=Math.max(1,dome.clientHeight);if(dome.width!==Math.floor(width*renderer.getPixelRatio())||dome.height!==Math.floor(height*renderer.getPixelRatio()))renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();camera.position.set((seat==='zenith'?0:seat)*1.2,.3,0);camera.lookAt(camera.position.x+Math.sin(yaw)*Math.cos(pitch),camera.position.y+Math.sin(pitch),camera.position.z-Math.cos(yaw)*Math.cos(pitch));renderer.render(scene,camera);
+    if(mode==='flat'){if(flat.width!==TEXTURE_PREVIEW){flat.width=flat.height=TEXTURE_PREVIEW;}ctx.drawImage(master.canvas,0,0);}
+    else {if(lastReset!==resetVersion||lastSeat!==seat&&(seat==='zenith'||lastSeat==='zenith')){yaw=0;pitch=seat==='zenith'?Math.PI/2-.0001:.6;lastReset=resetVersion;}lastSeat=seat;
+     const width=Math.max(1,dome.clientWidth),height=Math.max(1,dome.clientHeight);
+     if(spectator){const picture=master.fieldTexture()??spectator.fromCanvas(master.canvas);spectator.draw(picture,width,height,{seat,yaw,pitch});}
+     else if(renderer&&camera&&scene&&texture){texture.needsUpdate=true;if(dome.width!==Math.floor(width*renderer.getPixelRatio())||dome.height!==Math.floor(height*renderer.getPixelRatio()))renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();camera.position.set((seat==='zenith'?0:seat)*1.2,.3,0);camera.lookAt(camera.position.x+Math.sin(yaw)*Math.cos(pitch),camera.position.y+Math.sin(pitch),camera.position.z-Math.cos(yaw)*Math.cos(pitch));renderer.render(scene,camera);}
     }
    };draw();
-   cleanup=()=>{cancelAnimationFrame(frame);dome.removeEventListener('pointerdown',down);dome.removeEventListener('pointermove',move);dome.removeEventListener('pointerup',up);dome.removeEventListener('pointercancel',up);master.dispose();texture.dispose();geometry.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();};
+   cleanup=()=>{cancelAnimationFrame(frame);dome.removeEventListener('pointerdown',down);dome.removeEventListener('pointermove',move);dome.removeEventListener('pointerup',up);dome.removeEventListener('pointercancel',up);master.dispose();spectator?.dispose();texture?.dispose();geometry?.dispose();material?.dispose();renderer?.dispose();renderer?.forceContextLoss();};
   })().catch(e=>{error=String(e);});
   return ()=>{disposed=true;cleanup();};
  });

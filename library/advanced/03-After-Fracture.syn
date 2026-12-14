@@ -12,7 +12,7 @@ inner=[0:0 70:.1 230:1 400:.1 511:0]
 # fr: carrier : outer-modulator (index from outer) : inner-sub-modulator
 # (index from inner), amplitude from amp.
 # args: carrier, mod1Hz, outerMag, mod2Hz, innerMag, ampMag, pan, gate
-fr=s*:s*i*[outer]:s*i*[inner]v*[amp]p*'*
+fr=s$:s$i$[outer]:s$i$[inner]v$[amp]p$'$
 ;shards
 0fr110,155.6,9,220.3,4,3,-0.6,2.6
 0.3fr220,311,7,440.7,3.5,2.6,0.4,2.1

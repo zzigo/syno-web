@@ -24,9 +24,18 @@
 
   const position = $derived.by(() => {
     if (!session.playing) return 0;
-    const origin = engine.currentScore?.playbackRange?.from ?? 0;
+    const queued = engine.queuedScore?.playbackRange;
+    const range = engine.currentScore?.playbackRange;
+    const origin = queued && queued.index >= 0 ? queued.from : range && range.index >= 0 ? range.from : (session.localPlayFrom || range?.from || 0);
     return navigatorPosition(origin + session.time, model.duration);
   });
+
+  const ghost = $derived(session.formPlan);
+  const ghostSections = $derived(ghost ? ghost.sections.map(section => ({
+    ...section,
+    from: section.from / Math.max(1e-6, ghost.duration) * duration,
+    to: section.to / Math.max(1e-6, ghost.duration) * duration
+  })) : []);
 
   const ticks = $derived.by(() => {
     const target = duration / Math.max(1, chartWidth / 58);
@@ -164,13 +173,36 @@
             </rect>
           {/each}
 
+          {#if ghost && ghostSections.length}
+            <!-- The ghost is the current conjecture of the macroformal curve:
+                 a memory of the plan, not a gate. A new &() or a new conjecture
+                 replaces it; the real cells may diverge. -->
+            {#each ghostSections as section, index (section.name + index)}
+              <rect x={xOf(section.from)} y={axis} width={Math.max(0, xOf(section.to) - xOf(section.from))} height={Math.max(0, height - axis)} fill="#9ad7ff07">
+                <title>Form ghost · {section.name} · {navigatorClock(section.from)} → {navigatorClock(section.to)} · tension {section.tension.toFixed(2)}{section.complexity ? ` · S${section.complexity.spectral}/R${section.complexity.rhythmic}/O${section.complexity.organological}/Sp${section.complexity.spatial}` : ''}</title>
+              </rect>
+              <line x1={xOf(section.from)} y1={0} x2={xOf(section.from)} y2={height} stroke="#9ad7ff44" stroke-width="1" stroke-dasharray="2 4" />
+            {/each}
+            <polyline points={ghostSections.map(section => `${xOf((section.from + section.to) / 2)},${2 + (1 - section.tension) * Math.max(2, axis - 4)}`).join(' ')} fill="none" stroke="#9ad7ff99" stroke-width="1" stroke-linejoin="round" />
+            <text x={Math.max(1, xOf(ghostSections[0]?.from ?? 0) + 2)} y={axis - 1} class="navigator-ghost-label">ghost</text>
+          {/if}
+
           {#each lanes as lane, laneIndex (lane.key)}
             {@const y = laneY(laneIndex)}
             {#each lane.cells as cell (cell.eventId + ':' + cell.from)}
               {@const key = `${lane.key}:${cell.eventId}:${cell.from}`}
               {@const active = hoverKey === key}
               {@const dimmed = solo !== undefined && solo !== lane.key}
-              <rect x={xOf(cell.from)} y={y + .5} width={cellWidth(cell.from, cell.to)} height={laneHeight - 1} rx={1} fill="none" stroke={lane.color} stroke-width={active ? 1.6 : 1} stroke-opacity={dimmed ? .18 : active ? 1 : .78} />
+              {#if cell.volume && (cell.volume.start !== cell.volume.end || cell.volume.points?.length)}
+                {@const x0 = xOf(cell.from)}
+                {@const x1 = xOf(cell.to)}
+                {@const yStart = y + 1 + (1 - Math.max(0, Math.min(9, cell.volume.start)) / 9) * (laneHeight - 2)}
+                {@const yEnd = y + 1 + (1 - Math.max(0, Math.min(9, cell.volume.end)) / 9) * (laneHeight - 2)}
+                <!-- All border: the top edge itself is the volume slope. -->
+                <path d={`M ${x0} ${y + laneHeight - 1} L ${x0} ${yStart} L ${x1} ${yEnd} L ${x1} ${y + laneHeight - 1} Z`} fill="none" stroke={lane.color} stroke-width={active ? 1.6 : 1} stroke-opacity={dimmed ? .18 : active ? 1 : .78} stroke-linejoin="round" />
+              {:else}
+                <rect x={xOf(cell.from)} y={y + .5} width={cellWidth(cell.from, cell.to)} height={laneHeight - 1} rx={1} fill="none" stroke={lane.color} stroke-width={active ? 1.6 : 1} stroke-opacity={dimmed ? .18 : active ? 1 : .78} />
+              {/if}
               {#if cell.lyrics}
                 <!-- Voice on this fragment: amber underline. Bright when the line carries l_ captions. -->
                 <line x1={xOf(cell.from)} x2={xOf(cell.to)} y1={y + laneHeight} y2={y + laneHeight} stroke={cell.captions ? '#ffcf6a' : '#8f6f2e'} stroke-width={cell.captions ? 1.75 : 1.25} stroke-linecap="round" stroke-opacity={dimmed ? .2 : cell.captions ? .95 : .8} />

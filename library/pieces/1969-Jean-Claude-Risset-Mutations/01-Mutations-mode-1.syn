@@ -1,0 +1,12 @@
+# Mutations · mode 1 · odd harmonics
+# After the odd-polynomial mode described in the Praat study:
+# P(s) = -0.3s + 2s^3 - 0.7s^5, so only harmonics 1, 3, 5 appear.
+# The table carrier keeps f0 fixed while its harmonic weights move.
+!t[Risset · Mutations · mode 1 · odd harmonics]
+!b60
+#low
+T[1 0 .333 0 .2](110)'12v0>9>0p-0.45
+#high
+T[1 0 .333 0 .2](165)'12v0>9>0p0.35
+#answer
+T[1>.2 0>.1 .333>.5 0>.1 .2>.7](220)'12v0>9>0p0

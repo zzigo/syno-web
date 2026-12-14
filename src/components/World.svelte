@@ -1,5 +1,6 @@
 <script lang="ts">
   import {hasHydraDirector} from '../core/hydra-scenes';
+  import {quiltSignals} from '../core/quilt';
   import VisualSurface from './VisualSurface.svelte';
   import type {CompiledScore} from '../core/types';
   let {visualMode='dome',presentation=false}:{visualMode?:'flat'|'dome';presentation?:boolean}=$props();
@@ -27,7 +28,7 @@
   let visualScore=$state.raw<CompiledScore|undefined>();
   let showVisual=$state(true);
   let world=$state.raw<World|undefined>();
-  const visualActive=$derived(!!visualScore&&(!world||showVisual));
+  const visualActive=$derived(!!visualScore&&(!world||showVisual||!!world.dome));
 
   let roomId=$state('');
   let speakers=$state<Speaker[]|undefined>();
@@ -58,7 +59,7 @@
     const score=session.score,activeDocument=session.activeDocumentId;
     if(score.diagnostics.length)return;
     untrack(()=>{
-      visualScore=score.visual?.length||hasHydraDirector(score)?score:undefined;
+      visualScore=score.visual?.length||score.shader||hasHydraDirector(score)||score.world?.dome?score:undefined;
       if(activeDocument!==documentId)showVisual=true;
       const next=score.world;
       const keepCamera=next&&world&&camera&&activeDocument===documentId&&
@@ -85,8 +86,9 @@
     let frameWindow=canvas.ownerDocument.defaultView??window;
     const keys=new Set<string>();
     const pointers=new Map<number,{x:number;y:number}>();
+    const editing=(target:EventTarget|null)=>!!(target as Element|null)?.closest?.('input,textarea,select,label,[contenteditable="true"],.dome-export,.dome-export-backdrop');
     const keydown=(event:KeyboardEvent)=>{
-      if(event.ctrlKey||event.metaKey||event.altKey)return;
+      if(editing(event.target)||event.ctrlKey||event.metaKey||event.altKey)return;
       const k=event.key.toLowerCase();
       if(k==='shift')keys.add(k);
       else if(['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(k))keys.add(k);
@@ -101,7 +103,7 @@
     const keyup=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase());
     const blur=()=>{keys.clear();pointers.clear();};
     const down=(event:PointerEvent)=>{
-      if((event.target as Element)?.closest?.('button')||event.pointerType==='mouse'&&event.button!==0)return;
+      if(editing(event.target)||(event.target as Element)?.closest?.('button')||event.pointerType==='mouse'&&event.button!==0)return;
       activeCanvas().focus({preventScroll:true});activeCanvas().setPointerCapture(event.pointerId);
       pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});event.preventDefault();
     };
@@ -118,7 +120,7 @@
       else turn(dx*.006,-dy*.006);
       pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});event.preventDefault();
     };
-    const wheel=(event:WheelEvent)=>{event.preventDefault();const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1);step(Math.max(-5,Math.min(5,-delta*.01)),0);};
+    const wheel=(event:WheelEvent)=>{if(editing(event.target))return;event.preventDefault();const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?viewport.clientHeight:1);step(Math.max(-5,Math.min(5,-delta*.01)),0);};
     const draw=(now:number)=>{
       const win=viewport.ownerDocument.defaultView??window;frameWindow=win;frame=win.requestAnimationFrame(draw);
       const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
@@ -191,7 +193,7 @@
         if(three){three.dispose();three=undefined;}
         if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
         ctx.setTransform(ratio,0,0,ratio,0,0);drawWorld(ctx,w,h,world,room,camera,speakers,time,seed,simsTime);
-      }else if(three)three.draw(w,h,world,room,camera,speakers,time,seed,simsTime,env,playing?(prop:number)=>engine.speechLevel(prop,time):undefined);
+      }else if(three){const quilt=session.score.quilt?{program:session.score.quilt,signals:quiltSignals(session.score,time)}:undefined;three.draw(w,h,world,room,camera,speakers,time,seed,simsTime,env,playing?(prop:number)=>engine.speechLevel(prop,time):undefined,{},false,quilt);}
       else if(!loading){loading=true;void import('../packages/world/three-renderer').then(module=>{if(mounted&&!canvasMode)three=new module.ThreeWorldRenderer(webglCanvas,text=>session.message=text);}).catch(error=>{if(mounted){fallback=true;session.message='WORLD WebGL unavailable · Canvas fallback · '+String(error);}}).finally(()=>loading=false);}
       rememberWorldView(documentId,{room:roomId,position:camera.position,yaw:camera.yaw});
       if(engine.running&&session.playbackOwner==='editor'&&session.playbackDocumentId===session.activeDocumentId)engine.setWorldListener({room:roomId,position:camera.position,yaw:camera.yaw});
@@ -214,7 +216,7 @@
   <canvas hidden={visualActive||!canvasMode} data-renderer="canvas" bind:this={canvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
   <canvas hidden={visualActive||canvasMode} data-renderer="three" bind:this={webglCanvas} tabindex="0" aria-label={`WORLD ${roomId}. WASD move, Q E vertical, arrows turn, drag to look, wheel or pinch to travel, two fingers to move sideways/up, R reset, Page Up/Down change room.`}></canvas>
   {#if visualActive&&visualScore}<VisualSurface score={visualScore} viewMode={visualMode} {presentation}/>{/if}
-  {#if visualScore&&world}<button class="source-toggle" onclick={()=>showVisual=!showVisual}>{visualActive?'Scene':'Visual'}</button>{/if}
+  {#if visualScore&&world&&!world.dome}<button class="source-toggle" onclick={()=>showVisual=!showVisual}>{visualActive?'Scene':'Visual'}</button>{/if}
   {#if !visualActive&&!canvasMode&&world}<span class="crosshair" aria-hidden="true"></span>{/if}
   {#if !visualActive&&world}<button class="reset" onclick={reset} aria-label="Reset world view" title="Reset view · R">R</button>
   {#if world.camera}<button class="shot" class:free={!directed} onclick={toggleDirection} aria-label={directed?'Camera directed by cam[] · free camera':'Free camera · return to cam[] direction'} title="cam[] direction · C">{shotLabel}</button>{/if}

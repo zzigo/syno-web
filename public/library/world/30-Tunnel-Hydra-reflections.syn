@@ -1,0 +1,16 @@
+!t[Tunnel · Hydra reflections]
+spk5.1
+# 30 seconds / Hydra is the reflected environment, not a UV material.
+# Camera rays see black outside the mesh; the metal receives a generated environment.
+# This recalls the supplied World-node arrangement; it does not reproduce Blender Magic Texture.
+# Compare roughness .05 versus .3, or metallic 0 versus 1.
+fade=[0:0 .06:1 .9:1 1:0]
+{s55:s13.2i0>2>4>0v[=3*fade]'30e0}r2,2
+h[osc(12,.08,.5).modulate(noise(4,.08),.2).color(1,.05,.12).add(osc(5,-.1,1.7).rotate(.8).color(.1,.2,1),.5).brightness(-.08).mult(solid(1,1,1).brightness(-1+min(1,$u/.06,(1-$u)/.1))).out()]'30
+x[
+ room0[100,100,100]
+ dome[room0[0,0,0],follow[flow,.04>.65'30]]
+ environment[h,3]
+ tunnel[room0[0,0,0],5,name[flow],length[50],segments[100],resolution[50],amplitude[1.5],period[10],bend[.1],curve[.1],
+  metallic[1],roughness[.05>.3>.05'30],tint[1,.08,.035]]
+]

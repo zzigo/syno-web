@@ -1,0 +1,8 @@
+# TABLE 05 · harmonic morphing
+# Each amplitude moves from its start to its end across the gate.
+!t[TABLE 05 · harmonic morph]
+!b96
+;morph
+s220:[T[1>.2 .5>.7 .25>.1](110)*200]'6
+;pm
+s220::[T[1>.4 .5>.1 .25>.8](110)o15*6.3]'6

@@ -32,7 +32,7 @@ test('the guitar study is deterministic and registered in 06 plunged',()=>{
 
 test('the instrument definition is copy-paste reusable',()=>{
  const line=guitar.split('\n').find(line=>line.startsWith('gt='));
- assert.ok(line&&line.includes('k*(82.41),12,*(0.2),n'));
+ assert.ok(line&&line.includes('k$(82.41),12,$(0.2),n'));
  const s=compile(`${line}\ngt110,0.08'2v4`);
  assert.deepEqual(s.diagnostics,[]);
  assert.equal(s.events.length,1);

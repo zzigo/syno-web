@@ -1,6 +1,8 @@
-!t[Native · Hydra wire]
+!t[Hydra wire]
 spk5.1
 # v[] is the generated source; h[] names the final visual pipeline explicitly.
 # src(v) keeps the front-at-bottom native orientation.
+# Two turns in six seconds: one octave vibrato at one third of a hertz.
+s220o:s.333i12v2'6e0
 v[R-90>630(b.025,.12x.48v6'6) p.012v2'6]
 h[src(v).out(o0)]

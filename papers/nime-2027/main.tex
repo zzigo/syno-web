@@ -1,0 +1,297 @@
+\documentclass[sigconf,anonymous,review]{nimeart}
+
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\setlength{\headheight}{24pt}
+
+\setcopyright{cc}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmDOI{}
+\acmConference[NIME '27]{International Conference on New Interfaces for Musical Expression}{June 21--25, 2027}{Paris, France}
+\settopmatter{printacmref=false}
+\acmISBN{}
+
+\begin{document}
+
+\title{Musical Agentic Writing in syNo:\\Weighted Self-Correction and a Law-Based Critic\\for a One-Character Notation}
+
+\author{Anonymous Author(s)}
+\affiliation{\institution{Anonymous Institution}}
+\email{anonymous@example.org}
+\renewcommand{\shortauthors}{Anonymous}
+
+\begin{abstract}
+Generative models can write plausible musical notation, but they rarely sustain a musical form, and agentic systems often stop when a proposal is invalid. This paper presents \emph{syNo}, a one-character synthetic notation, as a substrate for musical agentic writing. A human seed is extended by an agent through \texttt{\&} scopes; the digit \texttt{\&}$k$ is a change weight ($k/9$) with two coupled budgets---temporal form and behavioural mutation---and a host-side calibration loop that learns the cost of each operator from measured deltas. The compiler, the metric and the grammar are frozen and the archive is append-only, so the agent's policy can be revised without changing the language. We add a critic based on eight abstracted musical laws (redundancy/variation, prediction error, saturation/reset, Shannon information, order/entropy/order, silence, micro-articulation, mass/tutti), implemented as notation-side probes and tested on nine minimal units. A one-second vertical sonority shows the scale gate: it is a mass, not a form, and the agent's first repair must create span. We describe a three-law host policy that never pauses: correct, repair with a safe related layer, and only then mutate. We close with culture and environment as a meta-modulator.
+\end{abstract}
+
+\keywords{musical agents, notation, live coding, large language models, computational music analysis, self-correction}
+
+
+\maketitle
+
+\section{Introduction}
+
+A musical instrument is an interface for action, and notation is an interface for thought. In live coding, the performer writes code that is also the score; in NIME, the instrument is designed so that gesture, sound and representation remain coupled \cite{collins2003, magnusson2014, blackwell2014}. Large language models add a third term: an agent that can write notation, read the result and revise it. The design question is no longer whether a model can produce notes---it can---but whether the resulting writing can sustain a form, remain legible to a performer, and fail productively when it is wrong.
+
+Current practice tends to one of two poles. Prompt-only agents produce a burst of plausible material and then repeat, drift or stall; a rejected proposal is often met with a pause, a retry of the same prompt, or a silent substitution. Symbolic systems, on the other hand, guarantee validity but rarely admit an open-ended agent. syNo sits between them: a one-character synthetic notation whose compiler is deterministic and whose scores are data, not executable code \cite{syno2026}. The agent writes and edits notation; the compiler is the judge; the human seed remains the law. This is a NIME question of \emph{sensorial symbiosis}: the instrument is not only the speaker and the sensor but the notation, the agent and the room for repair between them.
+
+This paper makes five contributions. (i) We specify \texttt{\&}$k$ as a change weight with two coupled budgets, temporal form and behavioural mutation, and a capacity measured from the material itself. (ii) We describe a deterministic calibration loop that learns operator costs from measured deltas and writes them into the agent's prompt---a prompt-level ``mini fine-tune'', not a weight update. (iii) We abstract eight musical laws into notation-side probes and test them on nine minimal units. (iv) We report a one-second vertical sonority that fails the scale gate, showing why an agent must create span before it can be judged on form. (v) We propose a three-law host policy that never pauses: correct, repair with a safe related layer, and only then mutate. We close with culture and environment as a future meta-modulator.
+
+\section{Related Work}
+
+\paragraph{Live coding and notation-based NIME.}
+Live coding treats the program as a musical instrument and the editor as a stage \cite{collins2003}. Languages such as Tidal, Sonic Pi and ixi lang show that a compact, expressive notation can support virtuosic performance \cite{aaron2013, mclean2011}. syNo continues this line with a stricter premise: one character per operation, a deterministic compiler, and a canonical hash for every score. The agent is not outside the instrument; it writes the same notation a human writes.
+
+\paragraph{Generative music and agents.}
+Audio and symbolic models have made enormous progress in conditional generation \cite{huang2019, agostinelli2023, copet2023}. Musical agents and interactive improvisers have a longer history in computer music \cite{rowe1993, cope1996}. The gap addressed here is not audio fidelity but \emph{form}: a model can produce a convincing bar, yet a piece needs repetition, deviation, saturation, silence and return. Agentic systems that write code need a contract that survives invalid output; prompt engineering alone does not provide one.
+
+\paragraph{Expectation, information and form.}
+Meyer's account of expectation and Huron's Bayesian listening describe musical affect as a play of predicted and actual events \cite{meyer1956, huron2006}. Galanter reads generative art through Shannon information and complexity, arguing that aesthetic value lies in a middle regime between order and noise \cite{galanter2009, shannon1948}. Quality-diversity methods search for a repertoire of varied solutions rather than a single optimum \cite{pugh2016, cully2017}. The Gödel machine proposes self-revision of a policy under a proof of improvement \cite{schmidhuber2009}; we borrow only the small, bounded version: the policy changes, the language and the evaluator do not.
+
+\section{syNo: Notation as a Contract}
+
+syNo is a one-character synthetic notation. A sound atom is \texttt{s}, \texttt{t}, \texttt{a}, \texttt{q} or a noise atom; a frequency follows the atom; \texttt{'} sets a gate; \texttt{>} interpolates; \texttt{:} introduces FM or a sampled modulator; \texttt{p}, \texttt{v}, \texttt{f}, \texttt{r}, \texttt{d}, \texttt{h} shape space and timbre. Uppercase operators grow material (\texttt{G}, \texttt{A}, \texttt{S}, \texttt{H}, \texttt{R}, \texttt{K}, \texttt{L}, \texttt{B}); \texttt{\&} marks an agentic scope.
+
+\begin{quote}\ttfamily\small
+(s220:s110i2v.8e0254'0.5)4\\
+\&3(s220:s110i2v.8e0254'0.5)\\
+\&3:2[sparse, high] (t330'0.25)
+\end{quote}
+
+The compiler is deterministic: the same score and seed produce the same event stream and the same canonical SHA-256, with no \texttt{Math.random} or wall-clock time. Scores are data; the compiler rejects unknown operators and validates before applying. This makes the score a contract between the performer, the agent and the runtime: an invalid proposal cannot become sound.
+
+The implementation is a browser instrument. A TypeScript compiler lowers the score to an event stream and a canonical hash; an AudioWorklet scheduler renders it; FOLD projects growth nodes and sounding bodies; an offline encoder writes WAV or video. The agent pod receives the compiled region, the current prompt patch and the last rejection, and returns a complete daughter or an addition. The performer can open every recent mutation, inspect the raw response and its measured outcome, and undo one edit. No server is required for the core; the model gateway is the only network dependency.
+
+\subsection{Agentic scopes}
+
+\texttt{\&} plus Play starts the agent automatically. \texttt{\&(}\ldots\texttt{)} scopes a body; \texttt{\&} alone owns the rest of its block; a suffix such as \texttt{s200\&3} marks a sound; a parameter slot such as \texttt{s100f\&3} delegates one value. The optional digit is the change weight: \texttt{\&}$k$ means $k/9$ of form and of behavioural capacity, with no prose required. \texttt{\&}$k$\texttt{:}$n$ adds an expression budget; \texttt{\&0:}$n$ is the legacy ``$n$ expressions, no weight'' form; two-digit \texttt{\&10}--\texttt{\&24} remain counts. Square brackets remain a natural-language directive. A weight is a contract, not a guarantee: the host measures the daughter and repairs it if the model cannot. The patch itself can declare the agent regime with \texttt{!\&dir}, \texttt{!\&accu} or \texttt{!\&dev} (Directed, Accumulate, Development); the last declaration wins and the Agents interface follows the score. A mode at the start of a line scopes only that line, e.g.\ \texttt{!\&dev s100\&2}.
+
+\section{Weighted Agentic Writing}
+
+\subsection{Two dials and a capacity}
+
+A weight has two coupled budgets. \emph{Form} $F$ is the relative growth of written duration: gates and onset prefixes are scaled by $1+w$. \emph{Behaviour} $B$ is the root-mean-square displacement over seven normalised dimensions: pitch (semitones/24), volume (v/9), pan ($|p|$/2), FM index (/20), delay (s/8), FM ratio (log$_2$/2) and timbre (0.5 for a changed wave signature). The target for level $k$ is $w=k/9$, applied to the material's \emph{capacity}: the host first applies every operator at its maximum and measures the resulting $B$, so \texttt{\&9} means the parametric horizon of this seed, not an abstract 1.0. On the two-gesture seed used in our dry run, the capacity is $B=0.567$; \texttt{\&9} is a 24-semitone transposition, a 4.5 $v$ drop, pan narrowed to 10\,\%, +15 index, +5.5\,s delay, $\times2.8$ FM ratio and a timbre swap.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+$k$ & $w$ & dur & $F$ & host plan \\
+\midrule
+1 & .11 & 11.2\,s & +.12 & +3\,st, $v-0.5$, pan$\times$.9, $i+2$, $d+0.5$, FM$\times$1.2\\
+3 & .33 & 13.4\,s & +.34 & +8\,st, $v-1.5$, pan$\times$.7, $i+5$, $d+2$, FM$\times$1.6\\
+5 & .56 & 15.6\,s & +.56 & +13\,st, $v-2.5$, pan$\times$.5, $i+8$, $d+3$, FM$\times$2, timbre\\
+9 & 1.0 & 20.0\,s & +1.0 & +24\,st, $v-4.5$, pan$\times$.1, $i+15$, $d+5.5$, FM$\times$2.8, timbre\\
+\bottomrule
+\end{tabular}
+\caption{The weight ladder on a 10\,s human seed. $F$ is measured; $B$ tracks the target within about .03. The plan is the host's, not the model's.}
+\label{tab:ladder}
+\end{table}
+
+\subsection{Calibration as a prompt patch}
+
+The planner is driven by a small cost table $c_o$: the expected normalised $B$ per unit of operator $o$. For a target $w$, each operator receives $n_o=\lceil w\,C_o/c_o\rceil$ units, where $C_o$ is that operator's capacity. The host executes the edits, measures the real per-dimension displacement, and updates $c_o$ with a running average. A second round replans with the learned table. On the dry run the mean error fell from .021 to .017; the table learned that volume, pan, index and delay cost about half the initial guess, because \texttt{v9>0} exposes only its first value and \texttt{i1>9} lives in one of the two events. That is the material speaking, not a universal law.
+
+The loop is deliberately small and reproducible: (1) read the human seed and the mutable region; (2) set $w=k/9$ and the capacity target; (3) choose $n_o$ units per operator from the cost table; (4) apply the edits as text and compile; (5) measure $F$ and $B$; (6) accept only inside the band, otherwise archive the rejection and replan; (7) update $c_o$ from the measured per-dimension delta; (8) write the learned table and the level table into the prompt patch; (9) archive the parent, the daughter and the measurement. No model is required for steps 1--9; the model enters when a musical choice is needed, and its output is measured by the same loop.
+
+The learned table and a level table are written into a \emph{prompt patch}: a compact contract with the two dials, the calibrated costs, a worked example and rejection bands ($F\pm.05$, $B\pm.03$). A fragment: \emph{``MUTATION WEIGHT: \&3 = 33\%. Grow the written duration by about 33\% and displace the behavioural parameters by about 33\% of their available range. The digit is the instruction; do not add unrelated material.''} This is our ``mini fine-tune'': the numbers in the prompt are learned from the score, not from taste. The archive (parent, daughter, measured delta) is also the dataset for a future adapter, but no model weights are changed here.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 8mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, font=\small},
+  arr/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box] (seed) {human seed\\score};
+\node[box, right=of seed] (plan) {weighted plan\\$n_o=\lceil wC_o/c_o\rceil$};
+\node[box, right=of plan] (write) {compile\\validate};
+\node[box, below=of write] (measure) {measure\\$F,B$};
+\node[box, below=of plan] (repair) {repair\\layer $\to$ mutation};
+\node[box, below=of seed] (archive) {archive\\+ prompt patch};
+\draw[arr] (seed) -- (plan);
+\draw[arr] (plan) -- (write);
+\draw[arr] (write) -- (measure);
+\draw[arr] (measure) -- node[above,font=\scriptsize]{reject} (repair);
+\draw[arr] (repair) -- (plan);
+\draw[arr] (measure) -- node[right,font=\scriptsize]{accept} (archive);
+\draw[arr] (archive) -- (plan);
+\end{tikzpicture}
+\caption{The bounded loop. The compiler, the metric and the grammar are frozen, the archive is append-only; only the policy (cost table and prompt patch) is revised.}
+\Description{A loop diagram: a human seed goes to a weighted plan, then compile and validate, then measure; a rejection returns to a repair stage (safe layer, then mutation) and back to the plan, while an acceptance goes to the archive and prompt patch.}
+\label{fig:loop}
+\end{figure}
+
+\section{A Law-Based Critic}
+
+A weight can shape a gesture but cannot say whether the result is a form. We therefore abstract eight musical laws, deliberately avoiding style labels. The abstraction is not a licence for vagueness: a law must be able to \emph{fail} a piece and suggest a concrete repair.
+
+\paragraph{1.1 Redundancy and variation.} Music must present a recognisable cell and vary it. The cell can live in pitch, rhythm, timbre or space; the variation can be a parameter, an interval, an articulation or a register. This is the ground of intelligibility, not a Western motif.
+
+\paragraph{2 Prediction error with return.} Deviation is what cannot be predicted from what came before, but it becomes form only when it resolves, returns or reframes. A shock without memory is noise; a return without deviation is repetition.
+
+\paragraph{3 Saturation and reset.} A process accumulates tension or development, destabilises at saturation, and a new premise begins. The tonal dominant is one case; jo-ha-ky\={u}, a techno build/drop and a recitation that gives way to re-exposition are others.
+
+\paragraph{4 Information with context.} Following Shannon read through Galanter, the value is neither period nor noise but a middle complexity with memory: enough entropy to carry information, enough redundancy to be followed. Polyphony is one way to produce it, not the law.
+
+\paragraph{5 Order, entropy, new order.} A slow curve: an ordered premise, a rise in entropy or disorder, and a new order that need not be the old one. Classical and baroque are historical cases of the curve, not its definition.
+
+\paragraph{6 Silence.} Silence is absence of sounding material, not a written rest or a genre. In phrase music it is a gap of 0.2--2\,s at a boundary; in a continuous texture it can be a drop in density. Reverb continues: the score's silence is not the room's.
+
+\paragraph{7 Micro-articulation and prosody.} Gate variance, ornaments and small deviations from a repeated cell bring music close to the voice, with a paradoxical distance. The notation can measure the variance; expression remains in the performance.
+
+\paragraph{8 Mass/tutti.} A storm, a grain cloud and a dense choir are the same law: a peak of sounding mass, the counterweight to silence. Homorhythmic choir is a case, not the definition.
+
+Etenraku's jo-ha-ky\={u}, Pygmy hocket, gamelan cycles, techno builds and drones are \emph{cases} of these abstractions, not exceptions. The laws overlap: a contrasting block raises both deviation and tension, and a mass carries little information. The hierarchy resolves conflicts: form first, then intelligibility, then deviation and saturation, then information, then the silence/mass balance, then the historical curve, then surface.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.07\linewidth}p{0.38\linewidth}p{0.47\linewidth}@{}}
+\toprule
+Law & Probe & Correction \\
+\midrule
+1.1 & pulse autocorrelation, IOI bigrams, novelty & repeat a cell; vary one parameter \\
+2 & block novelty + return to an earlier block & contrast, then return \\
+3 & block tension (register, density, dissonance, dynamics), peak, reset & proliferate, saturate, restart with new material \\
+4 & Shannon $H$ of intervals and rhythm + context & middle complexity, not noise or period \\
+5 & block $H$ trajectory, peak, new order & order $\to$ entropy $\to$ new order \\
+6 & gaps 0.2--2\,s between sounding events & one strategic silence at a phrase edge \\
+7 & gate variance, short ornaments near long material & articulation, not more notes \\
+8 & maximum active sources, attack density & tutti as climax, not state \\
+\bottomrule
+\end{tabular}
+\caption{Eight abstract laws and their notation-side probes. The scale gate marks laws 2, 3, 5 and 6 as N/A below roughly 6\,s or three phrase blocks.}
+\label{tab:laws}
+\end{table}
+
+\subsection{Minimal units}
+
+We wrote nine minimal scores, each isolating one law, and a checker that runs the probe and verifies a loose profile. Table~\ref{tab:units} reports the matrix. The laws overlap by design: the contrasting block of the deviation unit also raises tension, and a mass has low information. The matrix tests the probe, not the music.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+unit & 1.1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+01 repetition & .82 & .00 & .10 & .37 & .00 & .00 & .00 & .23\\
+02 variation & .84 & .00 & .10 & .79 & .00 & .00 & .00 & .53\\
+03 deviation/return & .76 & .57 & .90 & .81 & .46 & .00 & .17 & .69\\
+04 saturation/reset & .57 & .50 & 1.0 & .81 & .59 & .00 & .41 & .52\\
+05 order/entropy/order & .74 & .27 & .90 & .84 & .79 & .00 & .59 & 1.0\\
+06 silence & .75 & .56 & .43 & .65 & .48 & 1.0 & .00 & .22\\
+07 articulation & .72 & N/A & .70 & .65 & N/A & .00 & .62 & .85\\
+08 mass/tutti & .40 & .00 & .10 & .47 & .00 & .00 & .00 & 1.0\\
+09 vertical & .37 & N/A & N/A & .71 & N/A & N/A & .85 & 1.0\\
+\bottomrule
+\end{tabular}
+\caption{Nine minimal units. Each row raises its intended law; the others are low or N/A. 9/9 units meet the expected profile.}
+\label{tab:units}
+\end{table}
+
+\subsection{The scale gate: a one-second vertical object}
+
+A user-composed seed of three FM cascades with \texttt{\&3} and a textural ornament group compiles to 1.00\,s and 13 events. The probe reports: 1.1 = .37, 4 = .71, 7 = .85, 8 = 1.00; laws 2, 3, 5 and 6 are N/A. The object is a mass/tutti with ornamentation and mid-entropy information, but it has no time in which deviation, saturation, silence or a new order could occur. This is not a failure of law 1; it is a category difference between an object and a form. The first agent repair should therefore create span---repeat the gesture with variation, add a contrasting phrase, open a strategic gap---not add another layer at $t=0$. In the current host, a weighted scope below six seconds appends one varied section per mutation (the length of the human phrase; one second in the vertical seed), so the score runs 1\,s $\to$ 2\,s $\to$ 3\,s, using the human phrase as material and leaving the old phrase untouched; after the span exists, the model resumes layer and behaviour growth. The first Development turn conjectures the macroformal curve with the model; the host validates it and exposes it as a ghost in the navigator and a small curve in the agent pod, where a human \texttt{\&()} can revise it. A 42\,s pointillist study is misread by the same probe (it invents an 11\,s period), while a 19\,s loop reads as periodic. The probe is a probe, not a judge.
+
+\section{Never Pause: A Three-Law Host Policy}
+
+The host follows three laws, in priority order: (1) keep making music, never leave the score silent or stop the form because a proposal failed; (2) compose with the human formulas, preserving written material, tuning, tempo, loop and instructions unless they conflict with law 1; (3) protect the music's existence and growth, never deleting earlier events or escaping the region unless law 1 or 2 requires it.
+
+A rejected proposal is corrected, not a reason to pause. The model gets one or two correction turns with the exact reason. A macroformal branch must grow the form and at least two non-formal dimensions (spectral, rhythmic, organological, spatial); a plain new note with the same timbre is rejected. If it still fails, the host repairs locally in the order law 2 demands: a delegated slot receives a safe value; otherwise the host derives a \emph{safe related layer} from the region's own parent (a fifth or octave, a neighbouring timbre, 60\,\% of the parent level, a shifted pan, a short gate that fits the loop) and validates it with the same accretion checks; only if no layer fits (capacity, duration, duplicate rules) does it mutate existing material. At the expression limit, the host stops adding layers but keeps varying the existing material. Only the performer's Pause or Undo pauses. Every attempt, rejection and repair remains in the session archive.
+
+The protocol is short enough to state:
+
+\begin{enumerate}
+\item \textbf{Propose.} The model returns a complete daughter or an addition for the region.
+\item \textbf{Validate.} The host compiles, checks event preservation, the loop, audibility and duplicates.
+\item \textbf{Correct.} On rejection, the exact reason returns to the model for one or two correction turns.
+\item \textbf{Repair.} If it still fails, a delegated slot receives a safe value; otherwise the host derives a \emph{safe related layer} from the region's own parent---a fifth or octave, a neighbouring timbre, 60\,\% of the parent level, a shifted pan, a short gate that fits the loop---and validates it with the same checks.
+\item \textbf{Mutate only if necessary.} If no layer fits (capacity, duration, duplicate rules), the host mutates existing material; the music continues.
+\item \textbf{Commit and archive.} Accepted text is applied at the next transport boundary; every attempt, rejection and repair stays in the session history.
+\end{enumerate}
+
+For example, the seed \texttt{?400:s200:s100i3\&3} (a three-operator cascade with weight 3) rejects a layer that would change the loop duration; the repair adds a related triangle a fifth above the parent, \texttt{s600v1.8p0.3e0'0.2}, two events in one second, with the original untouched. If the model had returned a bare vowel for a filter slot, the host brackets it to \texttt{[a]}; if it had repeated the control letter, it strips it; if it still fails, the safe layer or a local mutation takes over.
+
+This is not a silent restart. The correction is visible, bounded and archived; the safe layer is a deterministic repair, not a substitute model; and the human seed is never replaced. The policy is the operational answer to the question ``what is musical agentic writing?''---not autonomy, but constrained agency with a duty to continue.
+
+\section{Discussion}
+
+\paragraph{The score as contract.}
+syNo's determinism is not a technical detail; it is what makes the agent accountable. A daughter is a text with a hash, not a hidden state. A performer can read, edit, replay or revert it. The agent's freedom is real but bounded by the same grammar the human uses.
+
+\paragraph{Calibration vs.\ fine-tuning.}
+The learned cost table is a prompt-level adaptation: transparent, cheap, reversible and inspectable. A weight update would be none of these. The archive is a dataset for a future adapter, but the burden of proof is on the adapter to preserve determinism and the one-decimal writing discipline.
+
+\paragraph{The critic.}
+The eight-law probe is deliberately not a gate. It produces specific corrections (``add a 0.4\,s gap at a phrase edge'', ``let one voice keep its rhythm'') rather than a score. The risk is a checklist; the safeguard is the hierarchy and the scale gate. A law that cannot fail a piece is not a law but a mood.
+
+\paragraph{Agency and repair.}
+The agent's agency is not the freedom to do anything; it is the freedom to propose within a contract and the duty to continue when the proposal fails. This is a different interface from a prompt box: the performer sets a seed and a weight, the agent writes, the host measures, and the score remains readable. The repair layer is where the instrument becomes a collaborator rather than a generator.
+
+\paragraph{Evaluation.}
+Our evidence is a set of minimal units and a pilot on one seed, not a user study. The unit matrix shows that each probe can be raised by the intended musical operation and left low by the others; the one-second case shows the scale gate. A NIME evaluation would ask whether performers entrain to a repairing agent, whether the law report supports trust or becomes a dashboard, and whether the weight ladder is legible in performance. Those studies are future work; the present contribution is the instrument and its measures.
+
+\paragraph{Limitations.}
+The probe hears notation, not audio; it ignores performance, room and culture. Block segmentation approximates phrasing. The laws overlap, and the vector is not orthogonal. The calibration was run on one seed; the unit matrix is a probe test, not a user study. The system is a laboratory instrument, not a deployed product.
+
+\section{Further Directions: Culture and Environment}
+
+The next layer is not another style rule but an \emph{environment} meta-modulator. Following the organological rule, an environment carries propagation laws---real, spatial, irreal, virtual, hyperreal---and cultural containers. It is fractal: tunings already inject cultural containers from the bottom up, while the law weights and thresholds would be set from the top down. Concretely, an environment vector $E=(\text{propagation}, \text{container}, \text{tuning}, \text{room})$ would condition the law vector: an Etenraku environment weights breath, ma and heterophony; a Pygmy cyclic environment weights cycle, hocket and variation; a techno environment weights repetition, build and drop. The same eight laws remain, but their thresholds and repairs differ. The agent should be able to enter, leave and contrast environments without turning them into genre labels.
+
+This also opens the NIME questions we have not answered: how a performer entrains to an agent that repairs itself; whether a visible law report supports trust or becomes a dashboard; how a multi-agent ensemble negotiates a shared environment; and how audio descriptors (centroid, attack, roughness) can complement the notation-side probe. The present system is a first instrument for those questions, not the answer.
+
+\section{Conclusion}
+
+Musical agentic writing needs three things that prompt engineering alone does not provide: a notation that can be validated, a weight that can be measured, and a policy that keeps the music going when the model fails. syNo supplies the first; the \texttt{\&}$k$ ladder and its calibration supply the second; the three-law host and the eight-law critic supply the third. The one-second vertical object is the honest limit case: it is a mass, not a form, and the agent's first duty there is to create time. The next step is culture and environment, not more notes.
+
+\section*{Ethical Statement}
+
+The instrument runs in the performer's browser and stores scores locally; the model gateway receives only the score region and the prompt needed for a proposal, not personal data. The agent never activates microphones, cameras or external media without an explicit score declaration. All examples are the author's own materials or public-domain descriptions; no human participants were recorded. The system is a laboratory instrument, and its outputs are offered as proposals that a performer can inspect, edit or reject.
+
+\begin{thebibliography}{99}
+
+\bibitem{aaron2013} Aaron, S., and Blackwell, A. F. From Sonic Pi to Overtone: creative musical experiences with domain-specific and functional languages. In \emph{Proceedings of the First ACM SIGPLAN Workshop on Functional Art, Music, Modeling \& Design} (2013), 35--46.
+
+\bibitem{agostinelli2023} Agostinelli, A., Denk, T., Borsos, Z., Engel, J., Verzetti, M., Caillon, A., et al. MusicLM: generating music from text. \emph{arXiv:2301.11325} (2023).
+
+\bibitem{blackwell2014} Blackwell, A. F., McLean, A., Noble, J., and Rohrhuber, J. Collaboration and learning through live coding. \emph{Dagstuhl Reports} 3, 9 (2014), 130--168.
+
+\bibitem{collins2003} Collins, N., McLean, A., Rohrhuber, J., and Ward, A. Live coding in laptop performance. \emph{Organised Sound} 8, 3 (2003), 321--330.
+
+\bibitem{copet2023} Copet, J., Kreuk, F., Gat, I., Remez, T., Kant, D., Synnaeve, G., Adi, Y., and D\'efossez, A. Simple and controllable music generation. In \emph{Advances in Neural Information Processing Systems} (2023).
+
+\bibitem{cope1996} Cope, D. \emph{Experiments in Musical Intelligence}. A-R Editions, 1996.
+
+\bibitem{cully2017} Cully, A., and Demiris, Y. Quality and diversity optimization: a unifying modular framework. \emph{IEEE Transactions on Evolutionary Computation} 22, 2 (2017), 245--259.
+
+\bibitem{galanter2009} Galanter, P. What is generative art? Complexity theory as a context for art theory. In \emph{GA2009---Generative Art Conference} (2009).
+
+\bibitem{huang2019} Huang, C.-Z. A., Vaswani, A., Uszkoreit, J., Shazeer, N., Simon, I., Hawthorne, C., Dai, A. M., Hoffman, M. D., Dinculescu, M., and Eck, D. Music Transformer: generating music with long-term structure. In \emph{International Conference on Learning Representations} (2019).
+
+\bibitem{huron2006} Huron, D. \emph{Sweet Anticipation: Music and the Psychology of Expectation}. MIT Press, 2006.
+
+\bibitem{magnusson2014} Magnusson, T. Improvising with the threnoscope: integrating code, hardware, and graphics. In \emph{Proceedings of the International Conference on New Interfaces for Musical Expression} (2014).
+
+\bibitem{mclean2011} McLean, A. \emph{Artist-Programmers and Programming Languages for the Arts}. PhD thesis, Goldsmiths, University of London, 2011.
+
+\bibitem{meyer1956} Meyer, L. B. \emph{Emotion and Meaning in Music}. University of Chicago Press, 1956.
+
+\bibitem{pugh2016} Pugh, J. K., Soros, L. B., and Stanley, K. O. Quality diversity: a new frontier for evolutionary computation. \emph{Frontiers in Robotics and AI} 3 (2016), 40.
+
+\bibitem{rowe1993} Rowe, R. \emph{Interactive Music Systems: Machine Listening and Composing}. MIT Press, 1993.
+
+\bibitem{schmidhuber2009} Schmidhuber, J. Ultimate cognition \`a la G\"odel. \emph{Cognitive Computation} 1, 2 (2009), 177--193.
+
+\bibitem{shannon1948} Shannon, C. E. A mathematical theory of communication. \emph{Bell System Technical Journal} 27 (1948), 379--423.
+
+\bibitem{syno2026} The syNo prototype. One-character synthetic notation, deterministic compiler and agentic growth scopes. Anonymous software and documentation, 2026.
+
+\end{thebibliography}
+
+\end{document}

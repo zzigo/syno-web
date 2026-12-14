@@ -1,6 +1,8 @@
-!t[Native · one revolution]
+!t[One revolution]
 # Positive R angles turn counterclockwise in the master, around the zenith.
 # Point radius, bar width/height and x/y use the unit-radius master disc.
+# One revolution in eight seconds is one octave vibrato at one eighth of a hertz.
+s220o:s.125i12v2'8e0
 v[
  R0>360(
   b.025,.18x.55v7'8

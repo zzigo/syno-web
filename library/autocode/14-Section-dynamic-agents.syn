@@ -1,11 +1,13 @@
-# Dynamic section agents · &<expressions>'<interval>[prompt]
+# Dynamic section agents · &<weight>:<expressions>'<interval>[prompt]
 # Each ;section carries its own agentic regime saved directly in the .syn patch:
-#   &3[...]     -> compose 3 expressions inside this section
-#   &2'5[...]   -> compose up to 2 expressions, stepping every 5 seconds
+#   &0:3[...]   -> no weight, compose 3 expressions inside this section
+#   &0:2'5[...] -> no weight, compose up to 2 expressions, stepping every 5 seconds
+#   &3[...]     -> weight 3/9 (33 %) with a prompt
 !b112  !&dpsk
+!&dev
 ;seccion1
 s100v1.8e0254'2
 ;seccion2
-?400'?v1.4 &3[add drums and pads to previous event]
+?400'?v1.4 &0:3[add drums and pads to previous event]
 ;seccion3
-t[200 300 450]:n4v1.2r3 &2'5[add metallic FM counterpoint and sub bass]
+t[200 300 450]:n4v1.2r3 &0:2'5[add metallic FM counterpoint and sub bass]

@@ -1,0 +1,18 @@
+# DOME · SHADER 02 · Shadertoy-compatible
+# Paste a mainImage() shader. iResolution, iTime, iGlobalTime, iFrame,
+# iMouse, iChannelResolution and texture2D are normalized for this basic layer.
+# iChannel0 is the previous frame; the audio gives the attacks.
+!t[Dome · shader · Shadertoy-compatible]
+!b60
+spk5.1
+s[220 277 330 392 440 494 554 659]'16v3e0f2>8>2r3
+v[
+ shader[
+void mainImage(out vec4 o, in vec2 p) {
+  vec2 uv = p.xy / iResolution.xy;
+  vec4 c = texture2D(iChannel0, uv);
+  vec3 tint = .5 + .5*cos(vec3(0.,2.,4.) + iGlobalTime + uv.x*6.);
+  o = vec4(c.rgb*.94 + tint*.06, 1.);
+}
+ ]
+]

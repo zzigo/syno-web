@@ -1,0 +1,22 @@
+# DOME · SHADER 01 · feedback
+# v[shader[...]] is a basic Shadertoy-style GLSL layer. iChannel0 is the
+# previous frame; $o is the written attack and $v the written level.
+# The audio is a detuned FM chain; the image breathes with its attacks.
+!t[Dome · shader feedback]
+!b60
+spk5.1
+s110:s221i4:s55i2v3'16f2>9>2r2>6p-0.6>0.6
+v[
+ shader[
+#define PI 3.141592653589793
+void mainImage(out vec4 o, in vec2 p) {
+  vec2 uv = p.xy / iResolution.xy;
+  vec4 c = texture(iChannel0, uv);
+  float d = length(uv - .5);
+  float ring = smoothstep(.34 + .06*$o, .36 + .06*$o, d);
+  vec3 col = .5 + .5*cos(6.283*(vec3(0.,.33,.67) + uv.x + $o*.25));
+  o.rgb = c.rgb*.965 + col*.06*(1.-ring) + vec3(.08,.02,.12)*$o;
+  o.a = 1.;
+}
+ ]
+]

@@ -1,0 +1,16 @@
+!t[Perception · contrast function]
+spk5.1
+# 1. The left contrast stays fixed. The right contrast oscillates at .1 Hz.
+# 2. O composites both fields around computational midpoint .5.
+# 3. Change only the function rate or amplitude; keep reference and masks fixed.
+# This schedules a stimulus. It does not record responses or estimate a threshold.
+# Left index stays at 1.2. The right index is the contrast function times ten, on the score clock.
+contrast=[=.06+.06*sin(tau*.1*$e)]
+s330:s82.5i1.2v2'20e0
+s660:s165i[=.6+.6*sin(tau*.1*$t)]v2'20e0
+v[
+ b2,2v4.5'20
+ (s12p1.5707963268v9'20)K(b.7,1.2x-.45v9'20)O.12
+ (s12p1.5707963268v9'20)K(b.7,1.2x.45v9'20)O[contrast]
+ p.012v2'20
+]

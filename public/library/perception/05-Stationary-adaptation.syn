@@ -6,8 +6,13 @@ spk5.1
 # 4. v3 is the computational midpoint of the preceding s12v6 field.
 # Observer reports are separate: an afterimage is not guaranteed.
 ;<Adapt>
+# Twelve spatial cycles, heard twenty times higher so the pitch sits in range.
+s240v4'12e0
 v[s12v6'12 p.012v2'12]
 ;<Rest>
+# The same quiet noise in rest and test: the pixels are the same undifferentiated field.
+n1v1.2'2e0
 v[b2,2v3'2 p.012v2'2]
 ;<Test>
+n1v1.2'8e0
 v[b2,2v3'8 p.012v2'8]

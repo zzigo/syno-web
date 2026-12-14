@@ -74,6 +74,16 @@
   const performanceMarks=StateField.define<DecorationSet>({create:()=>Decoration.none,update(value,tr){value=value.map(tr.changes);for(const effect of tr.effects)if(effect.is(performanceEffect))value=Decoration.set(effect.value.filter(slot=>slot.from>=0&&slot.to>slot.from&&slot.to<=tr.state.doc.length).map(slot=>Decoration.mark({class:'syno-performance-value',attributes:{title:slot.key}}).range(slot.from,slot.to)),true);return value;},provide:field=>EditorView.decorations.from(field)});
   $effect(()=>{const enabled=session.performanceMode&&active,anchor=session.performanceAnchor,source=session.source,mixerOpen=session.mixerMode;if(view)view.dispatch({effects:[performanceLock.reconfigure(EditorState.readOnly.of(enabled)),performanceEffect.of(enabled?performanceSlots(source,anchor,PLAY_KEYS.length,mixerOpen).map((slot,i)=>({...slot,key:PLAY_KEYS[i].join(' / ')})):[])]});});
   function selection(){if(!view)return;const range=view.state.selection.main;const line=view.state.doc.lineAt(range.head);void play(range.empty?line.text:view.state.sliceDoc(range.from,range.to),range.empty?line.from:range.from,range.empty?'line':'selection');}
+  /** Alt-Shift-Up copies the current line above it; Alt-Shift-Down below it. */
+  function copyLine(direction:-1|1){
+    if(!view)return;
+    const range=view.state.selection.main,line=view.state.doc.lineAt(range.head),text=line.text;
+    const at=direction<0?line.from:line.to;
+    const insert=direction<0?text+'\n':'\n'+text;
+    const anchor=direction<0?line.from:line.to+1;
+    view.dispatch({changes:{from:at,to:at,insert},selection:{anchor:anchor+text.length},scrollIntoView:true,userEvent:'input.copyLine'});
+    view.focus();
+  }
   onMount(()=>{
     view=new EditorView({parent:host,state:EditorState.create({doc:source,extensions:[
       lineNumbers(),history(),performanceLock.of(EditorState.readOnly.of(session.performanceMode)),performanceMarks,drawSelection(),highlightActiveLine(),activeField,mutationField,colors,wrapping.of(session.wrapMode?EditorView.lineWrapping:[]),
@@ -103,7 +113,7 @@
         {key:'Mod-.',run:()=>{stop();return true;}},
         {key:'Escape',run:()=>{stop();return true;}},
         {key:'Alt-ArrowUp',run:()=>changeNumber(1)},{key:'Alt-ArrowDown',run:()=>changeNumber(-1)},
-        {key:'Alt-Shift-ArrowUp',run:()=>changeNumber(1,true)},{key:'Alt-Shift-ArrowDown',run:()=>changeNumber(-1,true)},
+        {key:'Alt-Shift-ArrowUp',run:()=>{copyLine(-1);return true;}},{key:'Alt-Shift-ArrowDown',run:()=>{copyLine(1);return true;}},
         indentWithTab,...completionKeymap,...defaultKeymap,...historyKeymap]),
       EditorView.updateListener.of(update=>{if(update.focusChanged&&update.view.hasFocus){activateEditorFile(documentId);registerEditor(update.view);}if(update.docChanged&&active&&session.performanceMode)session.performanceAnchor=update.changes.mapPos(session.performanceAnchor,-1);if(update.docChanged&&active&&update.state.doc.toString()!==session.source){session.mutationVisual=undefined;updateSource(update.state.doc.toString());requestEditorUpdate();}if(update.view.hasFocus&&(update.selectionSet||update.docChanged||update.focusChanged)){updateContext(update.state.doc.toString(),update.state.selection.main.head);}})
     ]})});
@@ -147,7 +157,7 @@
     if(view)view.dispatch(setDiagnostics(view.state,diagnostics.map(d=>({...d,from:Math.min(d.from,view!.state.doc.length),to:Math.min(d.to,view!.state.doc.length),severity:'error' as const}))));
   });
   $effect(()=>{
-    const ids=session.activeIds;const score=session.applied;const dirty=session.dirty;const running=session.playing&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
+    const ids=session.activeIds;const score=session.localPlayScore??session.applied;const dirty=session.dirty;const running=session.playing&&session.playbackOwner==='editor'&&session.playbackDocumentId===documentId;
     if(view){const ranges=running&&!(active&&dirty)&&score?activeRanges(score,ids):[];
       view.dispatch({effects:activeEffect.of(ranges)});}
   });

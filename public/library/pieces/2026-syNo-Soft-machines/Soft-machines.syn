@@ -35,8 +35,8 @@ under=( l_[Beneath the polished floor, the black earth learns our names.]:s[110 
 stay=( l_[Stay with me until the advertisements begin to dream.]:t[147 165 220 196 165 147 123.5 110]w2>5v3'n2r4)
 mouth=( l_[Do not wake the city. Let it grow another mouth.]:a[110 147 165 220 247 294 330 440]w2>8v3'n2r3)
 # Two open wet/dry endpoints: hooka2,8 goes from mostly voice to mostly machine.
-hooka=( l_[Let the future enter. Leave a body at the door.]:a[220 220 247 220 165 165 196 220 294 294 247 220 196 165 147 165]w*>*v3.5'n4r2)
-hookb=( l_[We are the soft machines that sing beneath the floor.]:s[165 165 196 220 247 247 220 196 165 147 165 196 220 196 165 110]w*>*v3.5'n4r2)
+hooka=( l_[Let the future enter. Leave a body at the door.]:a[220 220 247 220 165 165 196 220 294 294 247 220 196 165 147 165]w$>$v3.5'n4r2)
+hookb=( l_[We are the soft machines that sing beneath the floor.]:s[165 165 196 220 247 247 220 196 165 147 165 196 220 196 165 110]w$>$v3.5'n4r2)
 closing=( l_[When the last screen closes, there is still a little light.]:s[220 196 165 147 165 147 123.5 110]w5>0v3'n2r4)
 # A final raw-voice fragment, rather than another synthetic crescendo.
 residue=(l_[A little light.]v2'6.666666666667r4)

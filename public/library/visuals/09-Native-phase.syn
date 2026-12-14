@@ -1,4 +1,4 @@
-!t[Native · spatial phase modulation]
+!t[Spatial phase modulation]
 # :s3 bends the spatial phase of s12; i is depth in radians.
-# No temporal oscillator or automatic flicker: deformation follows this path.
-v[s12:s3i0>4>0v3>6>3'16]
+# The image does not flicker. The mark hears the same equation in time, depth as index.
+v[s!12:s3i0>4>0v3>6>3'16]

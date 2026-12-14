@@ -28,6 +28,7 @@
    <label class="more-seed">Random seed <input aria-label="Random seed" type="number" min="0" max="4294967295" bind:value={session.seed} onchange={onseed}/></label>
    <div class="more-monitor"><span>Score span <b>{session.score.duration.toFixed(2)} s</b></span><span>Audio <b>{session.audioHealth.voices} voices</b></span></div>
    <details><summary title="Fingerprint of normalized source text; excludes the random seed and is not an audio checksum">Source SHA-256</summary><code>{session.hash||'Computing…'}</code><p>Code version fingerprint. Seed is separate; Events has its own generated-event hash.</p></details>
+   <button onclick={()=>{session.consoleOpen=!session.consoleOpen;open=false;}}>Message console <strong>{session.consoleOpen?'ON':'OFF'}</strong></button>
    <button class="reset-menu" onclick={()=>run(onreset)}>Reset panel layout</button>
   </div>
  {/if}

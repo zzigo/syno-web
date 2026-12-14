@@ -1,0 +1,26 @@
+# After Risset · JCR513 · endless glissandi
+# Source studied: M5Live, server/musicV/scores/cat513.txt,
+# "ENDLESS GLISSANDI WITH 3 IOS", tape M1913.
+# Lazzarini restored IOS as an interpolating oscillator (table lookup).
+# syNo has no IOS carrier: T is a table modulator. This study keeps the
+# 10-component phase cluster and the glissando, but renders it as PM with
+# table modulators. The original ten notes start at t=0 with phase offsets;
+# syNo has no per-event phase, so the entries are staggered in time. That also
+# avoids a phase-coherent pile-up of ten shifters and table modulators. The
+# v0>9>0 arch makes each entry emerge and dissolve into the next. Alternate
+# entries use o/::; the rest use plain table FM.
+!t[After Risset · JCR513]
+!b60
+;cluster
+0s850>3900:[T[1 .5 .25](170)*1]'2v0>9>0
+1s852>3910:[T[1 .5 .25](172)o2*1]'2v0>9>0
+2s854>3920::[T[1 .5 .25](174)*1]'2v0>9>0
+3s856>3930:[T[1 .5 .25](176)o4*1]'2v0>9>0
+4s858>3940::[T[1 .5 .25](178)*1]'2v0>9>0
+5s860>3950:[T[1 .5 .25](180)o6*1]'2v0>9>0
+6s862>3960::[T[1 .5 .25](182)*1]'2v0>9>0
+7s864>3970:[T[1 .5 .25](184)o8*1]'2v0>9>0
+8s866>3980::[T[1 .5 .25](186)*1]'2v0>9>0
+9s868>3990:[T[1 .5 .25](188)o10*1]'2v0>9>0
+# third IOS layer: high cross-modulated
+4s1700>7800:[T[1 .5 .25](340)*1]'4v0>9>0

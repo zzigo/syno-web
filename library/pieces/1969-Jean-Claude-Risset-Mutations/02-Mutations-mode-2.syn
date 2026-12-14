@@ -1,0 +1,11 @@
+# Mutations · mode 2 · fundamental + second harmonic
+# P(s) = 0.5s + 0.5(2s^2 - 1): the second harmonic grows while the
+# fundamental remains. Three overlapping fixed fundamentals.
+!t[Risset · Mutations · mode 2 · second harmonic]
+!b60
+#low
+T[1>.5 0>.5](110)'10v0>9>0p-0.4
+#middle
+T[1>.5 0>.5](165)'10v0>9>0p0.4
+#high
+T[1>.5 0>.5](220)'10v0>9>0p0

@@ -7,7 +7,7 @@ import {compile} from '../core/parser';
 import {AudioEngine} from '../audio/engine';
 import {encodeWav,protectPeak} from '../audio/render-file';
 import {encodeMonoWav} from '../audio/mono-wav';
-import {DOME_CHANNELS,domeOptions,domeSignal,exactAudio,frameTime,validateDomeScore,type DomeOptions} from './dome';
+import {DOME_CHANNELS,coveredDuration,domeOptions,domeSignal,exactAudio,frameTime,validateDomeScore,type DomeOptions} from './dome';
 import type {CompiledScore} from '../core/types';
 import './dome.css';
 
@@ -23,7 +23,7 @@ async function load(text:string,input:Partial<DomeOptions>={},seed=3181){
  const nextScore=compile(text,seed),settings=domeOptions({duration:nextScore.duration,...input});validateDomeScore(nextScore,settings);
  native?.dispose();native=undefined;stage.replaceChildren();channels=undefined;
  source=text;score=nextScore;options=settings;time=0;nextFrame=0;area.value=text;
- const {NativeVisualMaster}=await import('../visuals/native-master');native=new NativeVisualMaster(options.size,stage);await native.prepare(score);
+ const {NativeVisualMaster}=await import('../visuals/native-master');native=new NativeVisualMaster(options.size,stage,'gpu');await native.prepare(score);
  canvas=document.createElement('canvas');canvas.width=canvas.height=options.size;canvas.setAttribute('aria-label','Domemaster, frente abajo');stage.append(canvas);
  const sourceHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))),b=>b.toString(16).padStart(2,'0')).join('');
  metadata={version:1,sourceHash,visualPipeline:hasNativeHydra(score)?'native→Hydra':score.visual?.length?'native':'Hydra',visualSimulationFps:score.hydra?.length?HYDRA_SIMULATION_FPS:undefined,feedbackStepSeconds:score.hydra?.length?1/HYDRA_SIMULATION_FPS:undefined,seed:score.seed,scenes:score.hydra?.map(c=>({start:c.t,duration:hydraSceneClock(score.hydra,c,c.t,score.duration).duration,clock:c.dur!==undefined?'scene':'global',memory:c.memory??'carry',transition:c.transition??0})),master:options.master,width:options.size,height:options.size,fps:options.fps,duration:options.duration,frames:Math.round(options.duration*options.fps),projection:'180-degree equidistant azimuthal fisheye',orientation:{front:'bottom',right:'right',zenith:'centre'},audio:{sampleRate:48000,bitDepth:24,channels:DOME_CHANNELS,channelMask:score.speakerLayout!.channelMask},colour:{encoding:'8-bit RGB PNG',transfer:score.visual?.length?'Native display RGB; venue colour validation pending':'Hydra display RGB; venue colour validation pending'},diagnostic:!!options.diagnostic,venueValidated:false};
@@ -52,7 +52,11 @@ function renderFrame(index:number){
 async function audio(){
  const result=await new AudioEngine().render(score,true,options.master,message=>{status.textContent=message;});
  channels=exactAudio(Array.from({length:6},(_,i)=>result.buffer.getChannelData(i)),Math.round(options.duration*48000));
- const protection=protectPeak(channels);metadata={...metadata,peakProtection:protection,audioFrames:channels[0].length};return metadata;
+ const duration=coveredDuration(channels[0].length,options.duration,options.fps);
+ if(duration>options.duration)options={...options,duration};
+ const audioFrames=Math.round(options.duration*48000);
+ if(channels[0].length<audioFrames)channels=channels.map(channel=>{const out=new Float32Array(audioFrames);out.set(channel);return out;});
+ const protection=protectPeak(channels);metadata={...metadata,duration:options.duration,frames:Math.round(options.duration*options.fps),peakProtection:protection,audioFrames:channels[0].length};return metadata;
 }
 async function audioFile(index:number){
  if(!channels)throw Error('Render audio first.');

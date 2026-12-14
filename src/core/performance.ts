@@ -18,7 +18,7 @@ export function performanceSlots(source:string,cursor:number,limit:number=PLAY_K
   // e0 is a bypass switch, not one ADSR stage; grow count / other real numbers remain editable.
   if(before==='e'&&role.text==='0')continue;
   const digits=role.text.includes('.')?role.text.length-role.text.indexOf('.')-1:0,number=Number(role.text),frequency=role.kind==='frequency',time=/'(?:[nb])?(?:[\d./]+[<>][nb]?)?$/.test(prefix),integer=!time&&['N','L','n'].includes(op);
-  const bounds:Record<string,[number,number]>={p:[-1,1],v:[0,9],w:[0,9],f:[0,9],r:[0,9],h:[0,9],i:[0,20],d:[.001,9],U:[0,1],D:[.1,3],N:[1,128],L:[0,16],n:[1,3],x:[0,1]};
+  const bounds:Record<string,[number,number]>={p:[-1,1],v:[0,9],w:[0,9],f:[0,9],r:[0,9],h:[0,9],i:[0,20],d:[.001,9],U:[0,1],D:[.1,3],N:[1,128],L:[0,16],n:[1,4],x:[0,1]};
   const [min,max]=frequency?[20,20000]:time?[.001,86400]:bounds[op]??[Math.min(0,number),Math.max(9,number*4)];
   values.push({from:role.from,to:role.to,text:role.text,label:frequency?'Hz':time?(op==='n'?'figure n':op==='b'?'beats':'seconds'):op||'value',step:10**-digits,min,max,log:frequency||time||op==='d',integer});
  }

@@ -1,0 +1,20 @@
+# Risset · spectral grating / harmonic delay
+# Each harmonic is a table carrier entering after the previous one, so the
+# partials are spread in time instead of starting as one block. The second
+# group enters in reverse order: a spectral arpeggio forward and backward.
+# This is an onset approximation to Risset's frequency-domain grating; it is
+# not the exact N-copy grating.
+!t[Risset · spectral grating]
+!b60
+# forward · harmonics 1 to 5, 180 ms apart
+0T[1](110)'4v0>9>0p-0.5
+0.18T[1](220)'4v0>9>0p-0.25
+0.36T[1](330)'4v0>9>0p0
+0.54T[1](440)'4v0>9>0p0.25
+0.72T[1](550)'4v0>9>0p0.5
+# reverse · harmonics 5 to 1, starting after the first group
+5T[1](550)'4v0>9>0p0.5
+5.18T[1](440)'4v0>9>0p0.25
+5.36T[1](330)'4v0>9>0p0
+5.54T[1](220)'4v0>9>0p-0.25
+5.72T[1](110)'4v0>9>0p-0.5

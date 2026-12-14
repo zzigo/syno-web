@@ -1,9 +1,11 @@
 # Formal macroform · ;& and ;&[directive]
 # Agentic formal boundaries evolve longitudinal sections beyond one fixed loop.
-# Set Behavior -> Accumulate or Development; Play starts formal branching automatically.
+# !&dev: Play starts formal branching automatically. A macro branch must change
+# the form plus at least one of spectrum, rhythm, organology or space.
 !b108  !&dpsk
+!&dev
 ;seed
 s[165 220 247.5 330]v0.45e0254:n4p-0.3r2
 t[82.5 110]v0.35e0254:n2p0.3
-;&[branch into a contrasting metallic FM and sparse feedback bridge]
+;&[branch into a contrasting metallic FM and sparse feedback bridge; change spectrum and organology]
 ;&

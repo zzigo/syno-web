@@ -1,10 +1,13 @@
 !t[Perception · shared clock, independent sound]
 spk5.1
-# 1. Repeat lesson 02, now with independent audio cues on the same score clock.
+# 1. The same four revolution rates as lesson 02, each a vibrato.
 # 2. 880 Hz marks the initial/common ray at 0 and 8 seconds.
 # 3. 440 Hz marks the split at 4 and 12 seconds.
 # 4. Move an audio onset to compare coincidence with deliberate offset.
-# The points do not generate this audio; there is no pitch-to-radius mapping.
+s220o:s.125i12v2'16e0
+s330o:s.25i12v2'16e0
+s440o:s.375i12v2'16e0
+s550o:s.5i12v2'16e0
 v[
  R-90>630(p.025x.26v6'16)
  R-90>1350(p.025x.40v6'16)

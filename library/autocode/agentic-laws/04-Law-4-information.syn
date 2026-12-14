@@ -1,0 +1,13 @@
+# Law 4 · Shannon information with context
+# Three regimes: a period (H=0), a varied motif (middle H with memory), and a
+# dense noise field (high H). Galanter's value is the middle, not the maximum.
+!t[Law 4 · information and context]
+!b100
+!&dev
+(s220v1e0'0.25)8
+;
+(s[220 247 262 294]v1e0'0.25)8
+;
+(n2v.4f5'0.125)16
+# &3 asks for middle complexity with a recognisable cell, not more notes.
+&3[keep a middle Shannon complexity with a recognisable cell]

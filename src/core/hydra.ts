@@ -12,6 +12,7 @@ export type HydraExpr =
   | {k:'sig';name:string;from:number;to:number}
   | {k:'bin';op:'+'|'-'|'*'|'/';a:HydraExpr;b:HydraExpr}
   | {k:'neg';a:HydraExpr}
+  | {k:'clamp';op:'min'|'max';args:HydraExpr[]}
   | {k:'path';points:HydraExpr[]};
 export type HydraArg =
   | HydraExpr
@@ -134,6 +135,13 @@ export function parseHydra(text:string,offset=0):HydraProgram{
     if(token!.t==='sig'){p++;const name=token!.v;if(name.length===1&&!HYDRA_SIGNALS[name]||name==='f')fail(token,`Unknown signal $${name}. Use ${Object.keys(HYDRA_SIGNALS).map(s=>s==='f'?'$f0…$f7':'$'+s).join(' ')} or $name for a score expression.`);signals.add(name);return {k:'sig',name,from:token!.from,to:token!.to};}
     if(isOp('(')){p++;const e=expr();expect(')');return e;}
     if(isOp('-')){p++;return fold({k:'neg',a:primary()});}
+    if(token.t==='id'&&(token.v==='min'||token.v==='max')&&isOp('(',tokens[p+1])){
+      const op=token.v as 'min'|'max';p++;expect('(');const args:HydraExpr[]=[];
+      while(tokens[p]&&!isOp(')')){args.push(expr());if(args.length>8)fail(tokens[p],'min and max take at most 8 values.');}
+      if(args.length<2)fail(token,'min and max need at least two values.');expect(')');
+      if(args.every(a=>a.k==='num')){const values=args.map(a=>a.k==='num'?a.v:0);return {k:'num',v:op==='min'?Math.min(...values):Math.max(...values)};}
+      return {k:'clamp',op,args};
+    }
     return fail(token,`Expected a number or $signal, found '${token!.v}'.`);
   }
   function term():HydraExpr{let a=primary();for(let op=binary('*/');op;op=binary('*/')){p++;a=fold({k:'bin',op,a,b:primary()});}return a;}
@@ -155,6 +163,7 @@ export function parseHydra(text:string,offset=0):HydraProgram{
   function argument():HydraArg{
     const token=tokens[p];
     if(isOp('['))return array();
+    if(token?.t==='id'&&(token.v==='min'||token.v==='max'))return expr();
     if(token?.t==='id'&&(HYDRA_REFS.has(token.v)||HYDRA_SOURCES.has(token.v))){p++;return {k:'ref',name:token.v};}
     if(token?.t==='id'&&/^[os]\d+$/.test(token.v))fail(token,`Unknown buffer ${token.v}. Outputs are o0–o3, external sources s0–s3, internal sources are fold (FOLD) and v (native visual master).`);
     if(token?.t==='id'){return {k:'chain',calls:chain()};}
@@ -205,6 +214,7 @@ export function parseHydra(text:string,offset=0):HydraProgram{
 /** Evaluate data-only expressions; signal values and the path clock come from the caller. */
 export function evaluateHydraExpr(e:HydraExpr,read:(name:string)=>number):number{
   switch(e.k){case 'path':{const phase=Math.max(0,Math.min(1,read('u')))*(e.points.length-1),index=Math.min(e.points.length-2,Math.floor(phase)),a=evaluateHydraExpr(e.points[index],read),b=evaluateHydraExpr(e.points[index+1],read);return a+(b-a)*(phase-index);}case 'num':return e.v;case 'sig':return read(e.name);case 'neg':return -evaluateHydraExpr(e.a,read);
+    case 'clamp':{const values=e.args.map(a=>evaluateHydraExpr(a,read));return e.op==='min'?Math.min(...values):Math.max(...values);}
     default:{const a=evaluateHydraExpr(e.a,read),b=evaluateHydraExpr(e.b,read);return e.op==='+'?a+b:e.op==='-'?a-b:e.op==='*'?a*b:b===0?0:a/b;}}
 }
 export function activeHydraCue(cues:HydraCue[]|undefined,time:number){if(!cues?.length)return undefined;let active=cues[0];for(const cue of cues)if(cue.t<=time+1e-9)active=cue;return active;}

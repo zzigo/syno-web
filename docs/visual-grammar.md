@@ -18,7 +18,7 @@ A statement-level `v[...]` opens the native visual domain, with its own plum/pin
 - `'16`: duration in seconds, default 10. Frequency range is 0.001–512; index 0–32; duration 0.001–86400 seconds. Limits do not guarantee spatial resolvability at every output resolution.
 - Whitespace separates concurrent fields. An onset prefix offsets a field (`.5s12`); `;` inside a block advances to the latest field end. At score level, the ordinary `;` clock includes visual duration alongside sound duration. Use whitespace between score-level actions.
 
-The field layer supports s/n, one spatial phase modulator, numeric paths, onset and duration; S/M/R and p/b add scoped geometry and localized marks. It rejects unsupported operators rather than silently ignoring them. Analytic controls, named visual functions, colour and further perceptual procedures remain future work. There is no automatic temporal flicker. The shader attenuates unresolved phase detail using screen-space derivatives; this is an image filter, not a calibrated optical model.
+The field layer supports s/n, one spatial phase modulator, numeric paths, onset and duration; S/M/R and p/b add scoped geometry and localized marks. It rejects unsupported operators rather than silently ignoring them. Temporal `[=expression]` and `[name]` controls now reuse bounded control curves; see [visual temporal functions](perception/visual-functions.md). Named visual bodies and colour remain future work. There is no automatic temporal flicker. The shader attenuates unresolved phase detail using screen-space derivatives; this is an image filter, not a calibrated optical model.
 
 ## Carrier and modulator phase paths
 
@@ -204,3 +204,11 @@ GPU noise uses deterministic shader hashing for fixed inputs on the rendering im
 The native source and processed result remain distinct. This first route is v[] → Hydra → final master; arbitrary Hydra-to-v[] input syntax and authored x[] texture bindings remain pending. Feedback delay is currently one render step, not arbitrary seconds. The native scalar h chopper is still pending. See [hydra.md](hydra.md#native-visual-wiring-and-feedback) for supported signals, replay rules, studies, tests and the video-feedback reference.
 
 Timed h[] scenes own duration and expose global $t, local $e and normalized $u. Use m1 to carry memory, m0 to reset, or m0>1 followed by a quoted duration to crossfade two evolving states. Library → Native · Hydra scene director aligns independent audio with video sections at 0/4/8 seconds and a dissolve over 8–10. See [Hydra scene timing](hydra.md#macroformal-time-and-independent-audio).
+
+## Growth excitation templates
+
+Inside a growth body, `sound v[material]` fits the visual template to the immediately preceding sound's actual node events. This also works after a named sound call. No external cue generator is needed. The whole visual timeline fits each final excitation gate; `v9` follows the written source level and excitation envelope. Node birth values `$x/$y/$z/$gen/$born/$energy/$kin` are available only in that linked context. Independent root-level `v[]` keeps its existing timing and audio-send behaviour. See [Growth visuals](perception/growth-visuals.md) and Library → Perception → 16 · Growth excitations. This does not yet add texture binding or 3D scene export.
+
+## Quilt shader inside v[]
+
+`v[q[expression]]` declares the one UV shader used by `texture[q]` on a tunnel or world surface. `q[48]` at score level remains the square oscillator; the shader is scoped to the visual material. Mask gates on two 0–1 drawings are `or` (max), `and` (product), `diff` (absolute difference), `xor` (`a+b-2ab`) and `blend(a,b,t)`. An untimed `a>b>c` path has 2–16 points and runs linearly across the score on `$u`. `a<b<c` walks the same points backward. A path uses one direction. `^` stays a power, so an exponential rate is `a*(b/a)^$u`. Parentheses hold a path inside a product: `v*(12>30)`. See [Quilt shader](../src/core/quilt.ts) and [particle studies](../docs/particle-studies.md).

@@ -1,0 +1,18 @@
+# Agentic test · form + per-line modes + complexity
+# Play: the agent starts. Watch the FORM ghost in NAVIGATOR and the Agents sparkline.
+# !&dev: the ;& formal region must grow the form AND at least two non-formal
+# dimensions (spectrum, rhythm, organology, space); a plain new section is rejected.
+# !&accu on the last line grows vertical layers instead, without adding time.
+!t[Agentic test · dev form / accu layers]
+!b100
+!&dev
+;seed
+s[165 220 247 330]v0.5e0254'1
+0.5t110v0.35e0254'0.5
+;bed
+0s55v0.25'4
+;develop
+;&[grow the form: keep the cell recognisable and add a second dimension such as FM, talea, feedback or pan]
+;layers
+!&accu 0s&4
+0s82.5v0.45e0254'1 1s110v0.35e0254'1

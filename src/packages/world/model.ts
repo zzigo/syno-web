@@ -1,3 +1,5 @@
+import {HELIX_DEFAULTS,HELIX_LIMITS,TUNNEL_DEFAULTS,TUNNEL_LIMITS,type HelixSpec,type TunnelSpec,type SurfaceTexture} from './surface';
+import type {Ramp} from '../../core/types';
 // SPDX-License-Identifier: 0BSD
 // Spatial score data, independent of rendering and audio.
 import {ENV_ALIASES,dayPresetAt} from './env-presets';
@@ -55,7 +57,7 @@ export function parseCredits(body:string,fail:(message:string)=>never):Credits{
   if(opening)return {opening,mode,pause,rate,pages,start:pause,duration:pages.length*rate};
   return {mode,pause,rate,pages,duration:mode==='scroll'?(total+pages.length-1+6)*rate:pages.length*rate};
 }
-export interface Prop { terrain?: import('./terrain').TerrainSpec; voxel?: import('./voxel').VoxelSpec; move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; kind: 'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'|'terrain'|'voxel'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
+export interface Prop { terrain?: import('./terrain').TerrainSpec; voxel?: import('./voxel').VoxelSpec; move?: import('./motion').MoveSpec; foley?: {material:string;level:number;from:number;to:number}; listen?: import('../../core/cam-signals').CamMod[]; texture?:SurfaceTexture;spin?:Ramp;metallic?:Ramp;roughness?:Ramp;tint?:Vec3;helix?:HelixSpec;tunnel?:TunnelSpec;kind: 'tunnel'|'helix'|'cube'|'sphere'|'asset'|'sims'|'chimera'|'klee'|'terrain'|'voxel'; klee?: import('./klee').KleeSpec; face?: import('./face').FaceTimeline; asset?:string; name?:string; clip?:number; motion?:ClipMotion; path?:PathPoint[]; sims?:SimsConfig; room: string; position: Vec3; size: number; parts?:{index:number;sound:SoundBinding}[]; sound?:SoundBinding }
 export interface Player { room: string; position: Vec3 }
 export interface Passage {from:string;to:string;width:number;height:number}
 import {CREDITS_ENABLED} from '../../core/build-flags';
@@ -63,7 +65,7 @@ import {MOVE_DEFAULTS,MOVE_LIMITS} from './motion';
 import {TERRAIN_MATERIALS} from './terrain';
 import {VOXEL_MATERIALS} from './voxel';
 
-export interface World { opening?:Credits; rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
+export interface World { environment?:{source:'v'|'h';intensity:number};dome?:(Player&{follow?:{target:string;progress:Ramp}});opening?:Credits; rooms: Room[]; props: Prop[]; player: Player; passages?:Passage[]; showSpeakers?:boolean; hearing?:{range:number;reference:number}; camera?:{shots:Shot[]}; view?:ViewSegment[]; env?:import('./env-presets').EnvSegment[]; credits?:Credits; generation?:{word:string;iterations:number} }
 export class WorldError extends Error {
   constructor(public from:number, public to:number, message:string){super(message);}
 }
@@ -76,6 +78,7 @@ import {parseFace} from './face';
 export function parseWorld(source:string, from=0):{world:World;to:number}{
   let p=from;
   const rooms=new Map<string,Room>(), declared=new Set<string>(), props:Prop[]=[];
+  let dome:World['dome'],environment:World['environment'];
   let player:Player|undefined,hearing:World['hearing'],generation:World['generation'];
   let showSpeakers=false;const passages:Passage[]=[];let camera:World['camera'];let view:World['view'];let env:World['env'];let credits:World['credits'];let opening:World['opening'];const shotTargets:{target:string;from:number;to:number}[]=[];
   const defaults:{room:string;position:Vec3;spawn:boolean}[]=[];
@@ -85,6 +88,11 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   const expect=(s:string)=>{skip();if(!source.startsWith(s,p))fail("Expected '"+s+"' in x[] world.");p+=s.length;};
   const name=()=>{skip();const v=source.slice(p).match(/^[A-Za-z_][A-Za-z0-9_]*/)?.[0];if(!v)return fail('Expected a world identifier.');p+=v.length;return v;};
   const number=(min:number,max:number)=>{skip();const token=source.slice(p).match(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/)?.[0];if(!token)return fail('Expected a number.');const v=Number(token);if(!Number.isFinite(v)||v<min||v>max)return fail('World value must be '+min+'–'+max+'.');p+=token.length;return v;};
+  const surfacePath=(min:number,max:number):Ramp=>{
+    const values=[number(min,max)];while(source[p]==='>'){p++;values.push(number(min,max));if(values.length>16)fail('Surface paths accept at most sixteen values.');}
+    let duration=values.length>1?10:0;if(source[p]==="'"){p++;duration=number(.001,86400);}
+    return {start:values[0],end:values.at(-1)!,duration,...(values.length>1?{points:values.map((value,i)=>({time:duration*i/(values.length-1),value}))}:{})};
+  };
   const triple=(min:number,max:number):Vec3=>{expect('[');const x=number(min,max);expect(',');const y=number(min,max);expect(',');const z=number(min,max);expect(']');return [x,y,z];};
   const room=(id:string)=>{if(!/^room[0-9]+$/.test(id))fail('Expected room followed by digits, e.g. room0.');if(!rooms.has(id)){if(rooms.size>=32)fail('World exceeds 32 rooms.');rooms.set(id,{id,size:[...ROOM_SIZE]});}return rooms.get(id)!;};
   const location=():Player=>{const id=name();room(id);skip();return {room:id,position:source[p]==='['?triple(-MAX_WORLD_METRES,MAX_WORLD_METRES):defaultPosition(id)};};
@@ -140,6 +148,7 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
   while(true){
     skip();if(source[p]===']'){p++;break;}if(p>=source.length)fail('Close x[] world with ].');
     const id=name();
+    if(id==='environment'){if(environment)fail('Declare one environment[] resource per world.');expect('[');const sourceName=name();if(sourceName!=='v'&&sourceName!=='h')fail('environment[v/h] reads generated material.');let intensity=1;if(source[p]===','){p++;intensity=number(0,20);}expect(']');environment={source:sourceName as 'v'|'h',intensity};continue;}
     if(id==='spk'){if(showSpeakers)fail('Declare spk once inside x[].');showSpeakers=true;continue;}
     if(id==='hear'){
       if(hearing)fail('Declare hear[] once per world.');expect('[');const range=number(.02,MAX_WORLD_METRES);skip();let reference=Math.min(1,range/2);
@@ -215,23 +224,38 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
       if(props.length>=256)fail('World exceeds 256 props.');
       const ground=groundEntity(id);props.push(ground);continue;
     }
-    if(!['cube','sphere','player','asset','sims','chimera','klee'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, asset, sims, chimera, klee, terrain, voxel or player.');
+    if(!['cube','sphere','helix','tunnel','dome','player','asset','sims','chimera','klee'].includes(id))fail('Unknown world entity: '+id+'. Use roomN, cube, sphere, helix, dome, asset, sims, chimera, klee, terrain, voxel or player.');
     expect('[');let asset:string|undefined;
     if(id==='asset'){asset=name();expect(',');}
     const loc=location();skip();
+    if(id==='dome'){if(dome)fail('Declare one dome[] camera per world.');dome={...loc};if(source[p]===','){p++;expect('follow');expect('[');const target=name();expect(',');const progress=surfacePath(0,1);expect(']');dome.follow={target,progress};}expect(']');continue;}
     if(id==='player'){if(player)fail('Declare one player per world.');player=loc;expect(']');continue;}
     if(props.length>=256)fail('World exceeds 256 props.');
     const parts:NonNullable<Prop['parts']>=[];
-    const kind=id as Prop['kind'];let size=kind==='asset'||kind==='sims'?1:kind==='chimera'?.9:kind==='klee'?1.5:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
+    const kind=id as Prop['kind'];let texture:SurfaceTexture|undefined,spin:Ramp|undefined,metallic:Ramp|undefined,roughness:Ramp|undefined,tint:Vec3|undefined;const tunnel:TunnelSpec|undefined=id==='tunnel'?{...TUNNEL_DEFAULTS}:undefined;const helix:HelixSpec|undefined=id==='helix'?{...HELIX_DEFAULTS}:undefined;let size=kind==='asset'||kind==='sims'?1:kind==='chimera'?.9:kind==='klee'?1.5:.35,sound:SoundBinding|undefined,entityName:string|undefined,clip:number|undefined,motion:ClipMotion|undefined,path:PathPoint[]|undefined;
     const sims:SimsConfig|undefined=kind==='sims'?{generations:4,population:8}:undefined;
     const klee:import('./klee').KleeSpec|undefined=kind==='klee'?{...KLEE_DEFAULTS}:undefined;
     let move:import('./motion').MoveSpec|undefined,foley:Prop['foley'];let face:import('./face').FaceTimeline|undefined;let listen:import('../../core/cam-signals').CamMod[]|undefined;
     if(source[p]===','){
-      p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{})});expect(']');continue;}}
+      p++;skip();if(/[-+.\d]/.test(source[p]??'')){size=number(.01,MAX_WORLD_METRES);skip();if(source[p]===','){p++;skip();}else {props.push({kind,...loc,size,...(helix?{helix}:{}),...(tunnel?{tunnel}:{}),...(tint?{tint}:{}),...(texture?{texture}:{}),...(spin?{spin}:{}),...(metallic?{metallic}:{}),...(roughness?{roughness}:{}),...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{})});expect(']');continue;}}
       const options=new Set<string>();
       while(source[p]!==']'){
-        const optionFrom=p,option=name();if(option!=='part'&&options.has(option))fail('Duplicate entity component: '+option);options.add(option);expect('[');
-        if(option==='part'&&sims){const index=number(0,7);if(!Number.isInteger(index))fail('part[] needs an integer segment index, starting at 0.');if(parts.some(part=>part.index===index))fail('Duplicate Sims part index: '+index);expect(',');expect('sound');expect('[');const soundName=name();expect(']');expect(']');parts.push({index,sound:{name:soundName,from:optionFrom,to:p}});}
+        const optionFrom=p,option=name();if(option!=='part'&&options.has(option))fail('Duplicate entity component: '+option);options.add(option);expect('[');if(['texture','spin','tint','metallic','roughness'].includes(option)&&!['cube','sphere','helix','tunnel'].includes(kind))fail(option+'[] supports cube, sphere, helix and tunnel surfaces.');
+        if(option==='texture'){
+          const sourceName=name();if(sourceName!=='v'&&sourceName!=='h'&&sourceName!=='q')fail('texture[v] reads native material; texture[h] reads Hydra; texture[q] is the UV quilt.');if(!['cube','sphere','helix','tunnel'].includes(kind))fail('texture[] currently supports cube, sphere, helix and tunnel surfaces.');
+          texture={source:sourceName as 'v'|'h'|'q',repeat:[1,1],offset:[{start:0,end:0,duration:0},{start:0,end:0,duration:0}]};
+          const seen=new Set<string>();skip();while(source[p]===','){p++;const key=name();if(seen.has(key))fail('Duplicate texture option: '+key);seen.add(key);expect('[');
+            if(key==='repeat'){texture.repeat=[number(.001,128),(expect(','),number(.001,128))];}
+            else if(key==='offset'){texture.offset=[surfacePath(-10000,10000),(expect(','),surfacePath(-10000,10000))];}
+            else fail('texture[v/h/q] takes repeat[u,v] and offset[u-path,v-path].');expect(']');skip();
+          }expect(']');
+        }
+        else if(option==='metallic'||option==='roughness'){const value=surfacePath(0,1);if(option==='metallic')metallic=value;else roughness=value;expect(']');}
+        else if(option==='tint'){tint=[number(0,1),(expect(','),number(0,1)),(expect(','),number(0,1))];expect(']');}
+        else if(tunnel&&option in TUNNEL_LIMITS){const [lo,hi]=TUNNEL_LIMITS[option as keyof TunnelSpec];tunnel[option as keyof TunnelSpec]=number(lo,hi);if((option==='segments'||option==='resolution')&&!Number.isInteger(tunnel[option as keyof TunnelSpec]))fail(option+'[] requires an integer.');expect(']');}
+        else if(option==='spin'){if(!['cube','sphere','helix','tunnel'].includes(kind))fail('spin[] currently supports cube, sphere, helix and tunnel surfaces.');spin=surfacePath(-36000,36000);expect(']');}
+        else if(helix&&option in HELIX_LIMITS){const [lo,hi]=HELIX_LIMITS[option as keyof HelixSpec];helix[option as keyof HelixSpec]=number(lo,hi);expect(']');}
+        else if(option==='part'&&sims){const index=number(0,7);if(!Number.isInteger(index))fail('part[] needs an integer segment index, starting at 0.');if(parts.some(part=>part.index===index))fail('Duplicate Sims part index: '+index);expect(',');expect('sound');expect('[');const soundName=name();expect(']');expect(']');parts.push({index,sound:{name:soundName,from:optionFrom,to:p}});}
         else if(option==='sound'){const soundName=name();expect(']');sound={name:soundName,from:optionFrom,to:p};}
         // listen[v@cam.speed[.5>6], f@cam.near[2>8], g@cam.facing[.6>1.08], pitch@cam.yaw[-700>700]]:
         // how this entity's sound answers the camera. near and facing are measured to this entity.
@@ -300,13 +324,16 @@ export function parseWorld(source:string, from=0):{world:World;to:number}{
       }
     }
     if(foley&&!move)fail('foley[] sounds the impacts of move[…]: give the body a move[].');
-    props.push({kind,...loc,size,...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{}),...(listen?{listen}:{}),...(move?{move}:{}),...(foley?{foley}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
+    props.push({kind,...loc,size,...(helix?{helix}:{}),...(tunnel?{tunnel}:{}),...(tint?{tint}:{}),...(texture?{texture}:{}),...(spin?{spin}:{}),...(metallic?{metallic}:{}),...(roughness?{roughness}:{}),...(asset?{asset}:{}),...(sims?{sims}:{}),...(klee?{klee}:{}),...(listen?{listen}:{}),...(move?{move}:{}),...(foley?{foley}:{}),...(sound?{sound}:{}),...(parts.length?{parts}:{}),...(entityName?{name:entityName}:{}),...(clip!==undefined?{clip}:{}),...(motion?{motion}:{}),...(path?{path}:{}),...(face?{face}:{})});expect(']');
   }
+  for(const prop of props)if(prop.tunnel&&prop.tunnel.amplitude>=prop.size)fail('Tunnel amplitude must be smaller than its radius.');
+  if(props.reduce((sum,p)=>sum+(p.tunnel?(p.tunnel.segments+1)*(p.tunnel.resolution+1):p.helix?Math.ceil(p.helix.turns*64)*13:0),0)>500000)fail('Surface geometry exceeds 500000 vertices.');
+  if(dome?.follow&&!props.some(p=>p.name===dome!.follow!.target&&p.kind==='tunnel'))fail('dome[] follow needs a named tunnel surface.');
   if(!rooms.size)room('room0');
   for(const shot of shotTargets)if(!rooms.has(shot.target)&&!props.some(prop=>prop.name===shot.target))throw new WorldError(shot.from,shot.to,'Shot target '+shot.target+' is neither a room nor an entity name[].');
   const firstRoom=rooms.keys().next().value!;
   player??={room:firstRoom,position:defaultPosition(firstRoom,true)};
   // Resolve omitted locations after every room declaration, including forward references.
   for(const value of defaults){const size=rooms.get(value.room)!.size;value.position[0]=size[0]*.5;value.position[1]=size[1]*.5;value.position[2]=size[2]*(value.spawn ? .85 : .5);}
-  return {world:{rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(env?{env}:{}),...(credits&&CREDITS_ENABLED?{credits}:{}),...(opening&&CREDITS_ENABLED?{opening}:{}),...(generation?{generation}:{})},to:p};
+  return {world:{...(environment?{environment}:{}),...(dome?{dome}:{}),rooms:[...rooms.values()],props,player,...(passages.length?{passages}:{}),...(showSpeakers?{showSpeakers}:{}),...(hearing?{hearing}:{}),...(camera?{camera}:{}),...(view?{view}:{}),...(env?{env}:{}),...(credits&&CREDITS_ENABLED?{credits}:{}),...(opening&&CREDITS_ENABLED?{opening}:{}),...(generation?{generation}:{})},to:p};
 }

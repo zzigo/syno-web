@@ -1,0 +1,8 @@
+# CONVOLUTION 03 · two filters, two IRs.
+# Filter before convolution changes the colour of the same glass response.
+@v = /samples
+!t[Convolution · filter crossfade]
+!b60
+spk5.1
+{ s[180 240 300 360]'16v2e0 }f2>8c[@v glass]v9@0>0@8
+{ t[180 240 300 360]'16v2e0 }f9>3c[@v glass]v0@0>9@8

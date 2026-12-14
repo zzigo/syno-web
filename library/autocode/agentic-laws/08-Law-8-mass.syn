@@ -1,0 +1,11 @@
+# Law 8 · mass/tutti
+# Nine simultaneous voices, then a grain cloud. Both are tuttis: a peak of
+# sounding mass, not necessarily a homorhythmic choir.
+!t[Law 8 · mass and tutti]
+!b100
+!&accu
+(s220v1e0'1 s277v1e0'1 s330v1e0'1 s392v1e0'1 s440v1e0'1 s523v1e0'1 s659v1e0'1 s784v1e0'1 s880v1e0'1)2
+;
+M80(n1v.08e0'0.05)'2
+# &3 asks for mass as a climax, then a release.
+&3[build a mass, then release it]

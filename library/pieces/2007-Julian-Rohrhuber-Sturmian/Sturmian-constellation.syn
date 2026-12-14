@@ -1,0 +1,68 @@
+# STURMIAN CONSTELLATION
+# A syNo reading of Julian Rohrhuber, November 2007. Not a UGen port.
+#
+# The piece is one morphism, heard at eight depths:
+#   0 → 01,  1 → 0,  axiom 00101.
+# A is the 0: a rest that still occupies the slot. B is the 1: a strike.
+# This morphism never writes 11, so every strike stands alone.
+# Depths are 4 through 11, the patch's i+4. One symbol is one beat.
+# The beat is the patch's dt, 0.27 s, from implied = true.
+#
+# Each strike excites a resonator at f, 1.2f and 1.5f. The ring grows
+# with the channel, (i+1)*0.07 s. 13664 Hz keeps 1.2f only: 1.5f is 20496 Hz.
+# A white band on f is the air around the mode. Pan starts at centre;
+# each later voice samples one 20 s orbit when the previous voice strikes,
+# then glides. The image stays within half the stereo field.
+#
+# Frequencies stay in the order written in the patch. Scramble, MouseX
+# and TChoose are the hand, not the word. Crackle, Dust, AmpCompA and
+# ToggleFF are not operators here. Each word plays once: syNo has no
+# private clock per voice, so the short words finish and 190 Hz remains.
+!t[Sturmian constellation]
+!b222.222
+
+orbit=[=sin(tau*0.05*$t)]
+gap=b1)1~
+
+# f * [1, 1.2, 1.5], ring (i+1)*0.07. The noise is the exciter; j rings.
+bell=n1'b1v1.6e0100j[250.2:4 300.24:4 375.3:4],0.07
+warm=n1'b1v1.6e0100j[300.24:4 360.288:4 450.36:4],0.14
+reed=n1'b1v1.5e0100j[800:4 960:4 1200:4],0.21
+wood=n1'b1v1.5e0100j[884.4:4 1061.28:4 1326.6:4],0.28
+wire=n1'b1v2.2e0100j[9200:5 11040:5 13800:5],0.35
+glass=n1'b1v2.4e0100j[13664:5 16396.8:5],0.42
+hum=n1'b1v1.8e0100j[70:4 84:4 105:4],0.49
+body=n1'b1v1.7e0100j[190:4 228:4 285:4],0.56
+
+{
+L4:AABAB A>AB B>A @A=gap @B=bell
+n1v0.35:n1i0.3fb250.2,6'b34
+}p0
+{
+L5:AABAB A>AB B>A @A=gap @B=warm
+n1v0.35:n1i0.3fb300.24,6'b55
+}p0:[=lag(hold(orbit, edge(follow($bell,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L6:AABAB A>AB B>A @A=gap @B=reed
+n1v0.32:n1i0.3fb800,6'b89
+}p0:[=lag(hold(orbit, edge(follow($warm,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L7:AABAB A>AB B>A @A=gap @B=wood
+n1v0.32:n1i0.3fb884.4,6'b144
+}p0:[=lag(hold(orbit, edge(follow($reed,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L8:AABAB A>AB B>A @A=gap @B=wire
+n1v0.22:n1i0.25fb9200,6'b233
+}p0:[=lag(hold(orbit, edge(follow($wood,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L9:AABAB A>AB B>A @A=gap @B=glass
+n1v0.2:n1i0.22fb13664,8'b377
+}p0:[=lag(hold(orbit, edge(follow($wire,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L10:AABAB A>AB B>A @A=gap @B=hum
+n1v0.4:n1i0.3fb70,6'b610
+}p0:[=lag(hold(orbit, edge(follow($glass,0.01,0.05),0.12,0.03)),0.1)],0.5
+{
+L11:AABAB A>AB B>A @A=gap @B=body
+n1v0.38:n1i0.3fb190,6'b987
+}p0:[=lag(hold(orbit, edge(follow($hum,0.01,0.05),0.12,0.03)),0.1)],0.5

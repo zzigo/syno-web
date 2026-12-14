@@ -1,0 +1,16 @@
+# Law 1.1 · variation and repetition
+# A four-note cell is stated, varied by register, timbre and articulation, and
+# restated. The cell is the contract; the variations keep it recognisable.
+!t[Law 1.1 · variation and repetition]
+!b100
+!&dev
+cell=(s[220 247 262 294]v1e0'1)
+(cell)4
+;
+(t[330 392]v1e0'1)2
+;
+(a[220 247]v.8e0254'1)2
+;
+(cell)2
+# Agentic invitation: &3 asks for 33% more variation of the same cell.
+&3[keep the cell, vary register, timbre and articulation]

@@ -1,0 +1,9 @@
+# CONVOLUTION 01 · dry bus → convolved bus.
+# Two parallel buses share the phrase; @v glass is the impulse response.
+# The dry bus fades out while the convolved bus fades in over 8 s.
+@v = /samples
+!t[Convolution · dry to wet]
+!b60
+spk5.1
+{ s[220 277 330 392]'16v2e0f4 }v9@0>0@8
+{ s[220 277 330 392]'16v2e0f4 }c[@v glass]v0@0>9@8

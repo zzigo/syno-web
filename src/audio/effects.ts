@@ -20,8 +20,31 @@ export function chopCurve(){
  return points;
 }
 
+/** Host level of an alternating chopper. Even talea steps are open, odd steps are the partner. */
+export function chopPartnerLevel(talea:number[],time:number,fade:number,host:boolean){
+ const cycle=talea.reduce((sum,value)=>sum+value,0);
+ const t=((time%cycle)+cycle)%cycle;
+ let start=0,index=talea.length-1;
+ for(let i=0;i<talea.length;i++){if(t<start+talea[i]-1e-12){index=i;break;}start+=talea[i];}
+ const here=index%2===0?1:0;
+ let level=here;
+ if(fade>0){
+  let at=0,nearest=fade;
+  for(let i=0;i<talea.length;i++){
+   const dist=Math.min(Math.abs(t-at),cycle-Math.abs(t-at));
+   if(dist<nearest)nearest=dist;
+   at+=talea[i];
+  }
+  if(nearest<fade)level=here*(nearest/fade)+.5*(1-nearest/fade);
+ }
+ return host?level:1-level;
+}
+
 /** One control opens the wet mix and extends its audible decay. */
 export const reverbSeconds=(amount:number)=>amount===0?0:.35+.7*amount;
 export function reverbMix(amount:number){const angle=amount/9*Math.PI*.4;return {dry:Math.cos(angle),wet:Math.sin(angle)};}
 
 export const echoTail=(seconds:number)=>seconds*8;
+
+/** Timed combs retain their declared T60 tail; legacy d keeps its original eight returns. */
+export const delayTail=(seconds:number,combDecay?:number)=>combDecay===undefined?echoTail(seconds):Math.abs(combDecay)+seconds;

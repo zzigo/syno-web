@@ -1,12 +1,16 @@
+import {parseControl,type ControlExpr} from '../core/control-functions';
 // SPDX-License-Identifier: 0BSD
 import type {VisualComposition,CompositionKind} from './native-composition';
 import type {Ramp} from '../core/types';
 import {rampValueAt} from '../core/curves';
+export interface VisualControl {expression:ControlExpr;from:number;to:number;lo:number;hi:number}
+export type VisualValues=number[]|VisualControl;
+type DeferredRamp=Ramp&{visualControl?:VisualControl};
 export type VisualWave='s'|'n';
 export interface VisualTransform {kind:'S'|'M'|'R';value:Ramp;strength:Ramp;offset:number}
 export type VisualProcess={type:'geometry';id:number;geometry:VisualTransform}|{type:'composition';composition:VisualComposition};
 export interface VisualEvent {
- t:number;dur:number;age?:number;audio?:boolean;wave:VisualWave;frequency:Ramp;
+ t:number;dur:number;age?:number;audio?:boolean;growthAudioId?:number;wave:VisualWave;frequency:Ramp;
  phase?:Ramp;modulator?:{wave:VisualWave;frequency:Ramp;phase?:Ramp};index:Ramp;volume:Ramp;from:number;to:number;
  processes?:VisualProcess[];compositions?:VisualComposition[];shape?:'point'|'bar';size?:[Ramp,Ramp];position?:[Ramp,Ramp];transforms?:VisualTransform[];
 }
@@ -17,12 +21,21 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
  const error=(message:string):never=>{throw new VisualError(p,Math.min(to,p+1),message);};
  const space=()=>{while(p<to-1){if(/\s/.test(source[p]))p++;else if(source[p]==='#'){while(p<to-1&&source[p]!=='\n')p++;}else break;}};
  const number=()=>{const m=source.slice(p,to-1).match(/^-?(?:\d+(?:\.\d*)?|\.\d+)/);if(!m)return error('Expected a finite visual value.');p+=m[0].length;const n=Number(m[0]);if(!Number.isFinite(n))return error('Visual values must be finite.');return n;};
- const path=(lo:number,hi:number):number[]=>{const values=[number()];while(source[p]==='>'){p++;values.push(number());if(values.length>16)error('Visual paths accept at most 16 values.');}if(values.some(v=>v<lo||v>hi))error(`Visual values must be between ${lo} and ${hi}.`);return values;};
- const ramp=(values:number[],duration:number):Ramp=>({start:values[0],end:values.at(-1)!,duration,...(values.length>1?{points:values.map((value,i)=>({time:i*duration/(values.length-1),value}))}:{})});
+ const path=(lo:number,hi:number):VisualValues=>{
+  if(source[p]==='['){
+   const start=p++;let level=1;while(p<to-1&&level){if(source[p]==='[')level++;else if(source[p]===']')level--;if(level)p++;}
+   if(level)error('Close the visual control expression with ].');const end=p++,raw=source.slice(start+1,end),text=raw.startsWith('=')?raw.slice(1):raw.trim();
+   if(!raw.startsWith('=')&&!/^[a-z_][A-Za-z_0-9]*$/.test(text))error('A visual control is [=expression] or [name].');
+   let expression:ControlExpr;try{expression=parseControl(text,start+1+(raw.startsWith('=')?1:0));}catch(e){throw new VisualError(start,p,e instanceof Error?e.message:String(e));}
+   if(source[p]==='>')error('Use one visual expression or a numeric > path, not both.');
+   return {expression,from:start,to:p,lo,hi};
+  }
+  const values=[number()];while(source[p]==='>'){p++;values.push(number());if(values.length>16)error('Visual paths accept at most 16 values.');}if(values.some(v=>v<lo||v>hi))error(`Visual values must be between ${lo} and ${hi}.`);return values;};
+ const ramp=(values:VisualValues,duration:number):Ramp=>Array.isArray(values)?({start:values[0],end:values.at(-1)!,duration,...(values.length>1?{points:values.map((value,i)=>({time:i*duration/(values.length-1),value}))}:{})}):({start:0,end:0,duration,visualControl:values} as DeferredRamp);
  const wave=():VisualWave=>{const w=source[p++];if(w!=='s'&&w!=='n')return error('Visual phase modulators use s (sine) or n (seeded noise).');return w;};
  type Body={events:VisualEvent[];duration:number};
  const checked=(body:Body):Body=>{if(body.events.some(e=>(e.transforms?.length??0)+(e.compositions?.length??0)>8))error('At most eight nested visual processes, including chained operations.');return body;};
- const compose=(kind:CompositionKind,id:number,beginning:number,left:Body,right:Body|undefined,values:number[]):Body=>{
+ const compose=(kind:CompositionKind,id:number,beginning:number,left:Body,right:Body|undefined,values:VisualValues):Body=>{
   const duration=Math.max(left.duration,right?.duration??0),amount=ramp(values,duration),events:VisualEvent[]=[];
   for(const [branch,body]of [[0,left],[1,right]] as const)if(body)events.push(...body.events.map(event=>{const composition:VisualComposition={id,kind,branch,amount,offset:event.t-beginning};return {...event,compositions:[composition,...(event.compositions??[])],processes:[{type:'composition' as const,composition},...(event.processes??[])]};}));
   return checked({events,duration});
@@ -39,7 +52,7 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
    if(atom==='('){
     const beginning=origin+onset;let receiver=scope(beginning,depth,syntaxDepth+1);
     while(source[p]==='K'||source[p]==='D'||source[p]==='O'||source[p]==='W'){
-     const id=p,kind=source[p++] as CompositionKind,values=/[-.0-9]/.test(source[p]??'')?path(kind==='W'?-1:0,1):[kind==='W'?.1:1];let right:Body|undefined;
+     const id=p,kind=source[p++] as CompositionKind,values=source[p]==='['||/[-.0-9]/.test(source[p]??'')?path(kind==='W'?-1:0,1):[kind==='W'?.1:1];let right:Body|undefined;
      if(kind!=='O'){space();if(source[p++]!=='(')error(`${kind} suffix needs another body, for example (material)${kind}(other field).`);right=scope(beginning,depth+1,syntaxDepth+1);}
      receiver=compose(kind,id,beginning,receiver,right,values);
     }
@@ -58,8 +71,8 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
    }
    if(atom==='S'||atom==='M'||atom==='R'){
     if(depth>=8)error('At most eight nested visual processes.');
-    const values=path(atom==='S'?1:-36000,atom==='S'?32:36000);if(atom==='S'&&(values.length!==1||!Number.isInteger(values[0])))error('S requires one integer order from 1 to 32.');
-    let strength=[1];if(source[p]==='i'){p++;if(atom==='R')error('R takes an angle path; strength i belongs to S or M.');strength=path(0,1);}
+    const values=path(atom==='S'?1:-36000,atom==='S'?32:36000);if(atom==='S'&&(!Array.isArray(values)||values.length!==1||!Number.isInteger(values[0])))error('S requires one integer order from 1 to 32.');
+    let strength:VisualValues=[1];if(source[p]==='i'){p++;if(atom==='R')error('R takes an angle path; strength i belongs to S or M.');strength=path(0,1);}
     space();if(source[p++]!=='(')error('A visual process needs a parenthesized body.');
     const beginning=origin+onset,children=scope(beginning,depth+1,syntaxDepth+1),duration=children.duration;
     if(source[p]==='(')error('Separate independent visual bodies with whitespace.');
@@ -70,9 +83,10 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
    const shape=atom==='p'?'point':atom==='b'?'bar':undefined;
    if(!shape&&atom!=='s'&&atom!=='n')error(`Unknown visual atom '${atom}'. Use s/n fields, p points, b bars, S/M/R geometry or K/D/O/W processes.`);
    const audio=source[p]==='!';if(audio){p++;if(shape)error('Only s/n generators send audio with !; localized marks remain visual.');}
-   const frequency=shape?[1]:path(.001,512);
-   let width=shape?path(.0001,2):[1],height=width;if(shape==='bar'){if(source[p++]!==',')error('b requires width,height.');height=path(.0001,2);}
-   let modulator:{wave:VisualWave;frequency:number[];phase?:number[]}|undefined,phase=[0],index=[1],volume=[5],x=[0],y=[0],duration=10;
+   const frequency:VisualValues=shape?[1]:path(.001,512);
+   let width:VisualValues=shape?path(.0001,2):[1],height=width;if(shape==='bar'){if(source[p++]!==',')error('b requires width,height.');height=path(.0001,2);}
+   let modulator:{wave:VisualWave;frequency:VisualValues;phase?:VisualValues}|undefined;
+   let phase:VisualValues=[0],index:VisualValues=[1],volume:VisualValues=[5],x:VisualValues=[0],y:VisualValues=[0],duration=10;
    const used=new Set<string>();
    while(p<to-1&&!/[\s;\])]/.test(source[p])){
     const op=source[p++],key=op==='p'?(modulator?'modulator phase':'carrier phase'):op;if(used.has(key))error(`Visual control ${key} is repeated.`);used.add(key);
@@ -95,6 +109,21 @@ export function parseVisual(source:string,from:number,to:number):{events:VisualE
   return checked({events,duration:finish-base});
  };
  return scope(0,0);
+}
+/** Resolve deferred expressions once per owning clock; numeric paths remain unchanged. */
+export function resolveVisualControls(events:VisualEvent[],resolve:(control:VisualControl,duration:number,origin:number)=>Ramp):VisualEvent[]{
+ const cache=new Map<Ramp,Ramp>();
+ const value=(r:Ramp,origin:number):Ramp=>{const control=(r as DeferredRamp).visualControl;if(!control)return r;let found=cache.get(r);if(!found){found=resolve(control,r.duration,origin);cache.set(r,found);}return found;};
+ return events.map(event=>{
+  const geometries=new Map<VisualTransform,VisualTransform>(),compositions=new Map<VisualComposition,VisualComposition>();
+  const geometry=(g:VisualTransform)=>{let found=geometries.get(g);if(!found){const origin=event.t-g.offset;found={...g,value:value(g.value,origin),strength:value(g.strength,origin)};geometries.set(g,found);}return found;};
+  const composition=(c:VisualComposition)=>{let found=compositions.get(c);if(!found){found={...c,amount:value(c.amount,event.t-c.offset)};compositions.set(c,found);}return found;};
+  return {...event,frequency:value(event.frequency,event.t),index:value(event.index,event.t),volume:value(event.volume,event.t),...(event.phase?{phase:value(event.phase,event.t)}:{}),
+   ...(event.modulator?{modulator:{...event.modulator,frequency:value(event.modulator.frequency,event.t),...(event.modulator.phase?{phase:value(event.modulator.phase,event.t)}:{})}}:{}),
+   ...(event.size?{size:event.size.map(r=>value(r,event.t)) as [Ramp,Ramp]}:{}),...(event.position?{position:event.position.map(r=>value(r,event.t)) as [Ramp,Ramp]}:{}),
+   ...(event.transforms?{transforms:event.transforms.map(geometry)}:{}),...(event.compositions?{compositions:event.compositions.map(composition)}:{}),
+   ...(event.processes?{processes:event.processes.map(p=>p.type==='geometry'?{...p,geometry:geometry(p.geometry)}:{...p,composition:composition(p.composition)})}:{})};
+ });
 }
 /** Half-open event gates tolerate floating-point differences at exact video frame boundaries. */
 export function visualFields(events:VisualEvent[],time:number){return events.filter(e=>time>=e.t-1e-9&&time<e.t+e.dur-1e-9).map(e=>{

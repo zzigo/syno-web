@@ -1,0 +1,11 @@
+# Table carrier · IOS-like
+# T[harmonics](f0) is a carrier, not a modulator. It keeps f0 fixed while
+# the table weights move; normal v/p/r/f/e suffixes still apply.
+!t[Risset · table carrier · IOS-like]
+!b60
+#odd
+T[1 0 .333 0 .2](110)'8v0>9>0p-0.3
+#second
+T[1>.5 0>.5](165)'8v0>9>0p0.3
+#chebyshev-seven
+T[1>.05 0>0 0>0 0>0 0>0 0>0 0>.95](220)'8v0>9>0p0

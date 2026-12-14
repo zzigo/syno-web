@@ -1,0 +1,12 @@
+# Law 7 · articulation and ornament
+# The same pitch, first staccato, then sustained. A short appoggiatura sits at
+# 0.9 s of the sustained phrase; articulation, not more notes, carries expression.
+!t[Law 7 · articulation and ornament]
+!b100
+!&dev
+(s220v1'0.05)32
+;
+(s220v1e0'1)4
+0.9s247v1'0.05
+# &3 asks for articulation and one ornament, not another layer.
+&3[articulate the same material; add one ornament]

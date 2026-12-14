@@ -4,11 +4,12 @@ spk5.1
 # One patch, six eight-second scenes. WORLD: choose Zenith view, or M for Master.
 # > is a one-shot path over the current h[] duration, with no automatic loop.
 # $u is scene phase 0..1; $e is scene seconds; $t is global score seconds.
-# Audio is independent: cues at 0 / 8 / 16 / 24 / 32 / 40 seconds.
+# The click marks each shared onset.
+# Ring count × 10 is the carrier. A written phase magnitude ÷ 10 is the index.
 # These are radial-flow studies, not a calibrated 3D depth projection.
 ;<01 Linear approach>
 s880'0.04v2.4>0e0
-s55:s13.75i0>3v0>2>0'8e0
+s240:s60i[=4.8*$u]v0>2>0'8e0
 h[
  domeRings(24,0>-48)
  .color(.4,.7,1,1).brightness(-.15)
@@ -16,7 +17,7 @@ h[
 ]'8m0
 ;<02 Accelerating phase>
 s784'0.04v2.4>0e0
-s55:s13.75i3>6v0>2>0'8e0
+s240:s60i[=4.8*$u*$u]v0>2>0'8e0
 # Quadratic phase: the angular motion accelerates continuously.
 h[
  domeRings(24,-48*$u*$u)
@@ -25,7 +26,7 @@ h[
 ]'8m0>1'1
 ;<03 Cells approach>
 s660'0.04v2.4>0e0
-s82.5:s20.625i2>5v0>2>0p-.5>.5'8e0
+s120:s30i[=.55+1.65*$u]v0>2>0'8e0
 # The Voronoi texture itself expands from the image centre.
 h[
  voronoi(12,0,0).scale(.55>2.2)
@@ -35,7 +36,7 @@ h[
 ]'8m0>1'1
 ;<04 Cellular rings>
 s587.33'0.04v2.4>0e0
-s110:s27.5i0>5>1v0>2>0p.5>-.5'8e0
+s240>360>240v0>2>0'8e0
 h[
  domeRings(24>36>24,-$e*6)
  .modulate(voronoi(3>9>3,.04,0),0>.12>0)
@@ -45,7 +46,7 @@ h[
 ]'8m0>1'1
 ;<05 Breathing in beats>
 s523.25'0.04v2.4>0e0
-s82.5:s20.625i1>6>1v0>2>0'8e0
+s160:s40i1>4>1v0>2>0'8e0
 # A cyclic, eased four-value array: one eight-second cycle at 60 BPM.
 # This deliberately breathes in/out, rather than moving only forwards.
 h[
@@ -55,7 +56,7 @@ h[
 ]'8m0>1'1
 ;<06 Forward memory>
 s440'0.04v2.4>0e0
-s55:s13.75i6>0v0>2>0'8e0
+s240>120:s60i6>0v0>2>0'8e0
 # Carry the previous image, expand its return at fixed 60 Hz, and inject fresh rings.
 # $t keeps a global phase while the other paths follow this scene's local duration.
 h[

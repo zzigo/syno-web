@@ -35,6 +35,18 @@ test('Hydra chains are parsed as data with syNo spacing, signals and arithmetic'
   assert.ok(parseHydra('// comment\nosc() # also a comment\n.out()'));
 });
 
+test('min and max are numeric folds inside Hydra arguments',()=>{
+  const program=parseHydra('osc(8).brightness(-1+min(1,$u/.06,(1-$u)/.1)).out()');
+  const chain=program.statements[0];assert.equal(chain.k,'chain');if(chain.k!=='chain')return;
+  const fade=chain.calls[1].args[0] as HydraExpr;
+  assert.equal(evaluateHydraExpr(fade,()=>0),-1);
+  assert.equal(evaluateHydraExpr(fade,()=>.06),0);
+  assert.equal(evaluateHydraExpr(fade,()=>.5),0);
+  assert.equal(evaluateHydraExpr(fade,()=>1),-1);
+  assert.equal(evaluateHydraExpr(parseHydra('osc(max(1,2)).out()').statements[0].k==='chain'?(parseHydra('osc(max(1,2)).out()').statements[0] as {calls:{args:HydraExpr[]}[]}).calls[0].args[0]:{k:'num',v:0},()=>0),2);
+  assert.deepEqual(compile("s110'30\nh[osc(8,.08,.8).brightness(-1+min(1,$u/.06,(1-$u)/.1)).out()]'30").diagnostics,[]);
+});
+
 test('unknown Hydra names, arity, textures and signals are rejected at their position',()=>{
   const cases:[string,RegExp][]=[
     ['h[eval(1)]',/not a Hydra source/],['h[osc().alert()]',/not a Hydra transform/],['h[osc(1 2 3 4)]',/at most 3/],
@@ -76,9 +88,9 @@ test('!vh is a view message and !mon declares monitor colour (default neutral)',
 });
 
 test('Visuals Library Hydra studies compile and enter live Hydra or the timed WORLD director',()=>{
-  const studies=libraryStudies.filter(s=>s.file.startsWith('visuals/')&&!s.file.includes('-Native-'));
+  const studies=libraryStudies.filter(s=>s.file?.startsWith('visuals/')&&!s.file.includes('-Native-'));
   assert.ok(studies.length>=4);
-  for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.ok(score.visualization==='hydra'||hasHydraDirector(score),study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,'Visuals');}
+  for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.ok(score.visualization==='hydra'||hasHydraDirector(score),study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,'Image',study.file);assert.equal(study.group,study.file?.includes('Dome-song')?'Dome':'Hydra',study.file);}
 });
 
 test('external sources s0–s3 init a camera, screen, image or video and feed src()',()=>{

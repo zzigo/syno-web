@@ -1,0 +1,12 @@
+!t[Perception · one function, independent generators]
+spk5.1
+# 1. Image and sound read the same global .1 Hz control for twenty seconds.
+# 2. The visual points and the audio oscillator remain independent generators.
+# 3. Compare the visual intensity/radius maximum with the sonic intensity/index maximum.
+# 4. Edit only the shared function, then only one destination's scale.
+breath=[=.5+.5*sin(tau*.1*$t)]
+v[
+ R0>360(S6(p.025x[=.3+.2*breath]v[=2+5*breath]'20))
+ p.012v2'20
+]
+s110:s27.5i[=1+3*breath]v[=.5+1.5*breath]'20e0

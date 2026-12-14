@@ -1,0 +1,28 @@
+!t[Perception · growth excitations]
+spk5.1
+# 24 seconds / three eight-second sections / Loop off / seed 3181.
+# A nested v[] follows the immediately preceding growth sound or named call.
+# The whole visual template fits that excitation's final gate automatically.
+# v9 follows the source's written level and excitation envelope.
+# 1. Change the seed: sound and image use the same actual nodes.
+# 2. Change only the tone gate below: the marks follow it without regeneration.
+# 3. Change only .65 in the visual position: audio stays unchanged.
+tone=(s165:s41.25i[=1+3*$gen]v4'1.2e1454p[x [=$x] [=$y] [=$z]])
+;<Birth and position>
+G334@t_f (
+ tone
+ v[p[=.025+.015*($y+1)]x[=.65*$x]y[=.65*$z]v9]
+)
+s20v0'8e0
+;<Inheritance and size>
+A244^0.6@t_f (
+ tone
+ v[p[=.025+.04*$gen]x[=.65*$x]y[=.65*$z]v9]
+)
+s20v0'8e0
+;<Cloud and body>
+G334@mwj (
+ M?30(s?[180:900]v.6'0.035eG)j[180 420:0.6 900:0.4],.6'1.2v4e1454p[x [=$x] [=$y] [=$z]]
+ v[b.035,.09x[=.65*$x]y[=.65*$z]v9]
+)
+s20v0'8e0

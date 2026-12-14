@@ -1,0 +1,15 @@
+# PARTICLES 02 · L-system bursts. The tree has few events; each attack ($o)
+# makes the many dots bloom. A detuned FM pair keeps the timbre alive.
+!t[Tunnel · L bursts]
+!b60
+spk5.1
+bark=s220:s221i4f[a]v3e0'0.3
+L2:F/25 F>F[+F]F[-F]F @F=bark
+v[
+ q[1-smoothstep(.14,.16+.30*$o,max(abs(fract(u*36)-.5),abs(fract(v*36)-.5)))]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'8]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

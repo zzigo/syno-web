@@ -1,9 +1,11 @@
 import { compile, eventData } from '../../core/parser';
 import { compactDomainNumbers } from '../../core/agent-numbers';
 import { audibleIdentity } from '../../core/audible-identity';
-import { accretionCapacity, accretionLevels } from '../../core/accretion';
+import { accretionCapacity, accretionLevels, THREE_LAWS } from '../../core/accretion';
 import { filterHz } from '../../audio/effects';
-import type { MutationRegion } from '../../core/mutation';
+import { weightBrief, type MutationRegion } from '../../core/mutation';
+import type { FormPlan } from '../../core/form-plan';
+import {catalogue} from '../../core/combinatorics';
 import { analyzeCompiledScore, type ComplexityProfile, type ComplexityVector } from '../context/score-analysis';
 import { capabilitiesForStage, TIMING_RULES } from '../context/capabilities';
 import { buildHydraContext } from '../context/hydra';
@@ -41,6 +43,54 @@ const SLOT_HINTS: Record<string, string> = {
   chop: 'Return ONLY chopper rate WITHOUT leading h: 0..9, ramp (1>6), or list ([1 4 2]).',
   wet: "Return ONLY vocoder wet/dry mix WITHOUT leading w: 0..9 or ramp (2>8'4).",
 };
+
+/** The control letter already written before the slot; it must not be repeated in the value. */
+const SLOT_OPS: Record<string, string> = {
+  time: "'",
+  volume: 'v',
+  filter: 'f',
+  pan: 'p',
+  delay: 'd',
+  reverb: 'r',
+  index: 'i',
+  chop: 'h',
+  wet: 'w',
+};
+
+/** Short, precise expectation used in rejection feedback (the long hint stays in the scope). */
+const SLOT_EXPECT: Record<string, string> = {
+  time: 'seconds, n4/b2, a path or a list',
+  freq: 'Hz, a pitch list or a chord',
+  volume: '0..9, a ramp or a list',
+  filter: '0..9, Hz, a ramp or vowels [a e i o u]',
+  pan: '-1..1, a sweep or a list',
+  delay: '0.001..9 seconds or a sweep',
+  reverb: '0..9 or [mix, roomSeconds]',
+  index: '0..20, a ramp or a GEN reference',
+  chop: '0..9, a ramp or a list',
+  wet: '0..9 or a ramp',
+};
+
+/**
+ * A slot receives the value only — never the control letter, a whole sound, or a bare
+ * vowel that the parser would read as a modifier. The coercion is deliberately small:
+ * it repairs the two mistakes models make most often and leaves every real error visible.
+ */
+export function normalizeSlotToken(target: string, raw: string): string {
+  let token = raw.trim().replace(/^`+|`+$/g, '').trim();
+  const op = SLOT_OPS[target];
+  if (op === "'" && token.startsWith("'")) token = token.slice(1).trim();
+  else if (op && op !== "'" && token.startsWith(op)) {
+    token = /^f[hb]/.test(token) ? token.slice(2).trim() : token.slice(1).trim();
+  }
+  // A frequency slot already owns the wave letter; a model often repeats it.
+  if (target === 'freq' && /^[staq](?=\d)/.test(token)) token = token.slice(1).trim();
+  // `f[a e i o u]` is the vowel form; a lone `a` is parsed as a modifier, so bracket it.
+  if (target === 'filter' && /^[aeiou](?:[\s,]+[aeiou])*$/i.test(token)) {
+    token = `[${token.replace(/,/g, ' ')}]`;
+  }
+  return token;
+}
 
 function extractHydraBody(code: string): string | undefined {
   const m = code.match(/\bh(?:&\[[^\]]*\])?\[/);
@@ -134,7 +184,8 @@ export function assembleDevelopmentMessages(
   history: GenealogyEntry[],
   lastRejection = '',
   model = '',
-  limit = 12
+  limit = 12,
+  formPlan?: FormPlan
 ): { messages: { role: 'system' | 'user'; content: string }[]; decision: DevelopmentPlanDecision } {
   const analysis = analyzeCompiledScore(source, region, seed);
   const decision = chooseNextDevelopment(analysis, profile, history, analysis.score.hasHydra, region);
@@ -183,9 +234,33 @@ export function assembleDevelopmentMessages(
                 ? `SCOPE: Mutate sound \`${source.slice(region.from, region.to)}\` by returning syNo modifiers (e.g. :s110i4f[a e o]r3) or a complementary layer to replace \`${source.slice(region.locus!.from, region.locus!.to)}\`.${directiveRule}`
                 : `SCOPE: Return syNo code inserted INSIDE the existing ${analysis.score.duration}s region without altering earlier events or total duration (${analysis.score.duration}s). ${sectionCountRule} New levels v${levels.min.toFixed(2)}..${levels.max.toFixed(2)} (aim v${levels.suggested.map(v => v.toFixed(2)).join('..')}).${directiveRule}`;
 
+  const slotTarget = !!region.target && region.target in SLOT_OPS;
+  const firstHz = analysis.eventsSummary.find(event => event.wave !== 'n')?.hz ?? 220;
+  const hasSample = /\[\s*((?:github:)?[A-Za-z][\w.-]*\/[\w.-]+)\s+[\w.-]+\s*\]/.test(source);
+  const menu = compact ? [] : catalogue({hz: firstHz, gate: "'1"}, source)
+    .filter(entry => entry.valid && !entry.used && entry.level >= 2 && entry.level <= 3 && (!entry.requires || hasSample))
+    .slice(0, 8);
+  const menuRule = menu.length
+    ? `\nTIMBRE MENU (compiled cells from the current score state; use one or compose): ${menu.map(entry => `${entry.id}: ${entry.syntax}`).join(' | ')}`
+    : '';
+  const multiRule = compact
+    ? '\nGROW: a new section must grow the form AND at least two non-formal dimensions (spectral, rhythmic, organological, spatial); a plain note is not enough.'
+    : '\nMULTI-DIMENSION GROWTH: a macroformal branch/extend/recall must grow the form AND at least two non-formal dimensions: spectral (FM/filter/timbre), rhythmic (talea/onsets/durations), organological (feedback/bus/resonator), spatial (pan/room). A new plain note is not enough; add timbre/FM, a talea, feedback/a bus, or spatial motion.';
+  const ghostRule = formPlan
+    ? `\nFORM GHOST (host conjecture, not a gate): ${formPlan.sections.map(section => `${section.from.toFixed(1)}–${section.to.toFixed(1)} s ${section.name} (density ${section.density}, tension ${section.tension.toFixed(2)}${section.tutti ? ', tutti' : ''}${section.silence ? ', silence' : ''}${section.complexity ? `, complexity S${section.complexity.spectral}/R${section.complexity.rhythmic}/O${section.complexity.organological}/Sp${section.complexity.spatial}` : ''})`).join('; ')}. Realize the current step inside this curve; do not overwrite earlier sections. A new human &() may revise it.`
+    : '';
+  const weightRule = region.weightLevel
+    ? compact
+      ? `
+WEIGHT &${region.weightLevel} (${Math.round((region.weightLevel / 9) * 100)}%): ${slotTarget ? 'move this value' : 'grow form and behaviour'} by that fraction.`
+      : `
+${weightBrief(region.weightLevel, slotTarget?'slot':'form')}`
+    : '';
+
   const systemPrompt = compact
     ? `syNo composer (Stage ${decision.stage}: ${decision.stageName}, op: ${decision.operation}). Return ONLY JSON {"operation":"${decision.operation}","intent":"short rationale","code":"valid syNo"}.
-${scopeRule}
+${scopeRule}${weightRule}${ghostRule}${multiRule}${menuRule}
+LAWS: keep making music; correct a rejected proposal; preserve earlier events.
 Capabilities:\n${relevantCaps}\n${TIMING_RULES}${hydraBlock}`
     : `syNo — Agentic Composition System (Stage ${decision.stage} · ${decision.stageName} · target: ${decision.focusDimension})
 You are a composer of synthetic instruments, temporal structures and audiovisual organisms working in syNo.
@@ -197,8 +272,10 @@ AVAILABLE CAPABILITIES FOR THIS STAGE:
 ${relevantCaps}
 
 ${TIMING_RULES}
+TIME: whitespace is parallel. Advance time with onset prefixes (0.5s220), finite group counts ((s220\'0.5)4), measured repeats ((cell)n4 n8 n16), gates and ; sections; never stack the same sound at one onset.
 ${hydraBlock}
-${scopeRule}
+${scopeRule}${weightRule}${ghostRule}${multiRule}${menuRule}
+${THREE_LAWS}
 Trust the compiled score analysis below instead of guessing durations from raw text.
 Output ONLY one valid JSON object:
 {"operation":"${decision.operation}","intent":"concise musical purpose","code":"executable syNo code"${isMacroOp ? ',"section":"section_name"' : ''}}
@@ -219,7 +296,7 @@ ${JSON.stringify({
 Developmental guidance: ${decision.rationale}
 Current region text:
 ${source.slice(region.from, region.to)}
-${recentHistory ? `Recent genealogy:\n${recentHistory}\n` : ''}${lastRejection ? `Correction required (previous rejected): ${lastRejection}\n` : ''}Compose one coherent "${decision.operation}" transformation as JSON.`;
+${recentHistory ? `Recent genealogy:\n${recentHistory}\n` : ''}${lastRejection ? `Correction required (previous rejected): ${lastRejection}\n` : ''}${weightRule ? weightRule.trim() + '\n' : ''}Compose one coherent "${decision.operation}" transformation as JSON.`;
 
   return {
     decision,
@@ -315,35 +392,27 @@ export function applyAndEvaluateDevelopment(
   }
 
   if (proposal.operation === 'slot' && region.locus) {
-    const prevChar = source[region.locus.from - 1] ?? '';
-    const opMap: Record<string, string> = {
-      time: "'",
-      volume: 'v',
-      filter: 'f',
-      pan: 'p',
-      delay: 'd',
-      reverb: 'r',
-      index: 'i',
-      chop: 'h',
-      wet: 'w',
-    };
-    const expectedOp = opMap[region.target ?? ''] ?? '';
-    let token = formattedCode;
-    if (expectedOp && prevChar === expectedOp && token.startsWith(expectedOp)) {
-      token = token.slice(1).trim();
+    const target = region.target ?? 'time';
+    const token = normalizeSlotToken(target, formattedCode);
+    if (!token) {
+      return { ok: false, error: `Expected a syNo value for the "${target}" slot: ${SLOT_EXPECT[target] ?? 'write the value only'}.` };
     }
-    if (!token) return { ok: false, error: `Expected syNo parameter value for ${region.target ?? 'slot'}.` };
     const candidate = source.slice(0, region.locus.from) + token + source.slice(region.locus.to);
     if (candidate.length > 64000) return { ok: false, error: 'Score exceeded 64000 characters.' };
     const after = compile(candidate, seed);
-    if (after.diagnostics.length) return { ok: false, error: after.diagnostics[0].message };
+    if (after.diagnostics.length) {
+      return {
+        ok: false,
+        error: `${after.diagnostics[0].message} Slot "${target}" received ${JSON.stringify(token)}; expected ${SLOT_EXPECT[target] ?? 'a parameter value'}.`,
+      };
+    }
     if (!after.events.length || after.events.length > 512 || after.duration > 120) {
       return { ok: false, error: 'Score exceeded 512 events or 120-second budget.' };
     }
     const prevData = eventData(before);
     const nextData = eventData(after);
     if (JSON.stringify(prevData) === JSON.stringify(nextData)) {
-      return { ok: false, error: `Slot mutation on "${region.target}" must change musical events.` };
+      return { ok: false, error: `Slot "${target}" received ${JSON.stringify(token)} but changed no musical event; write a different value.` };
     }
     const afterAnalysis = analyzeCompiledScore(candidate, { ...region, to: region.from + (candidate.length - source.length) + (region.to - region.from) }, seed);
     return {
@@ -513,6 +582,22 @@ export function applyAndEvaluateDevelopment(
 
   const afterAnalysis = analyzeCompiledScore(candidate, updatedRegion, seed);
   const capCount = accretionCapacity(candidate, updatedRegion, seed, limit);
+  const dimensionKeys = Object.keys(beforeAnalysis.analysis.complexityVector) as (keyof ComplexityVector)[];
+  const changedDimensions = dimensionKeys.filter(k => Math.abs(afterAnalysis.analysis.complexityVector[k] - beforeAnalysis.analysis.complexityVector[k]) >= .5);
+  // A macroformal step must not be only a new section: branch/extend/recall
+  // must grow the form and at least two non-formal dimensions (spectrum,
+  // rhythm, organology, space). A new plain note is not enough.
+  if (['branch', 'extend', 'recall'].includes(proposal.operation)) {
+    const grown = (['spectral', 'rhythmic', 'organological', 'spatial'] as const)
+      .filter(k => afterAnalysis.analysis.complexityVector[k] - beforeAnalysis.analysis.complexityVector[k] >= .5);
+    const formalGrew = afterAnalysis.analysis.complexityVector.formal - beforeAnalysis.analysis.complexityVector.formal >= .5;
+    if (!formalGrew || grown.length < 2) {
+      return {
+        ok: false,
+        error: `This section grew ${formalGrew ? 'formally' : 'without formal growth'} but only ${grown.length} other dimension(s)${grown.length ? ` (${grown.join(', ')})` : ''}; a macroformal step must grow the form and at least two of spectral, rhythmic, organological or spatial. Add timbre/FM, a talea, feedback/a bus, or spatial motion.`,
+      };
+    }
+  }
   const deltaSummary = (Object.keys(beforeAnalysis.analysis.complexityVector) as (keyof ComplexityVector)[])
     .map(k => {
       const d = Math.round((afterAnalysis.analysis.complexityVector[k] - beforeAnalysis.analysis.complexityVector[k]) * 10) / 10;

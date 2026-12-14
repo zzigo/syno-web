@@ -1,9 +1,12 @@
+import {CONTROL_FUNCTION_NAMES} from '../core/control-functions';
+import {visualControlRanges} from '../visuals/control-ranges';
 import {SIGNAL_FUNCTION_NAMES} from '../core/signal-functions';
 import {hydraSceneRanges} from '../core/hydra-scenes';
 import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords';
 import {worldRanges} from '../packages/world/ranges';
 import {visualRanges} from '../visuals/visual-ranges';
 import {hydraRanges} from '../core/hydra';
+import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
 import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
@@ -118,7 +121,7 @@ export function sequenceTokens(source: string): SyntaxSpan[] {
 const formulaBuiltins=new Set(SIGNAL_FUNCTION_NAMES);
 function sequenceTokensRaw(source: string): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
-  const hydras = [...hydraRanges(source),...worldRanges(source),...visualRanges(source)];
+  const hydras = [...hydraRanges(source),...quiltRanges(source),...worldRanges(source),...visualRanges(source)];
   const userNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)[ \t]*=/g)].map(m=>m[1]));
   const controlNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m=>m[1]));
   let depth = 0, start = -1;
@@ -591,7 +594,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     .sort((a, b) => b.length - a.length);
   const expressionSpans: SyntaxSpan[] = [];
   for (const name of expressionNames) {
-    const pattern = new RegExp(`(?<![A-Za-z_])${escapeRegExp(name)}(?![A-Za-z_])`, 'g');
+    const pattern = new RegExp(`(?<![A-Za-z_])${escapeRegExp(name)}(?=(?:h(?:\\d|\\[))|(?![A-Za-z_]))`, 'g');
     for (const match of source.matchAll(pattern)) {
       const at = match.index!;
       if (literals.some(range => at >= range.from && at < range.to)) continue;
@@ -619,14 +622,22 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if(to>fromOffset&&from<toOffset)spatialSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:text[0]==='#'?'syno-comment':text==='x'?'syno-message':/^[A-Za-z_]/.test(text)?'syno-name':/^[-+\d.]/.test(text)?'syno-size':'syno-punctuation'});
     }
   }
-  const visualSpans:SyntaxSpan[]=[];
+  const visualSpans:SyntaxSpan[]=[],visualMath=new Set(CONTROL_FUNCTION_NAMES),visualNames=new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)[ \t]*=/g)].map(m=>m[1]));
   for(const visual of visuals){
+    const controls=visualControlRanges(source,visual);
+    for(const control of controls)for(const match of source.slice(control.from,control.to).matchAll(/\$[a-z][A-Za-z_0-9]*|[a-z_][A-Za-z_0-9]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
+      const from=control.from+match.index!,to=from+match[0].length,token=match[0];if(to<=fromOffset||from>=toOffset)continue;
+      const builtin=visualMath.has(token)&&!visualNames.has(token)&&/^\s*\(/.test(source.slice(to,control.to));
+      const cls=token[0]==='$'?'hydra-signal':builtin?'builtin':/^[+*/^|\-]$/.test(token)?'math-operator':token==='pi'||token==='tau'||/^[\d.]/.test(token)?'number':/^[a-z_]/.test(token)?'name':'punctuation';
+      visualSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:'syno-'+cls});
+    }
     // Numbers are visual values, never audio frequencies or MIDI notes. The
     // palette identifies the domain; the token shade identifies its role.
     for(const match of source.slice(visual.from,visual.to).matchAll(/#[^\n]*|\$[A-Za-z_][A-Za-z_0-9]*|[a-z_][A-Za-z_]+[0-9]*|[A-Za-z]|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g)){
       const from=visual.from+match.index!,to=from+match[0].length,token=match[0];
       if(to<=fromOffset||from>=toOffset)continue;
-      const cls=from===visual.from?'message':token[0]==='#'?'comment':token[0]==='$'?'hydra-signal':token==='!'?'audio-send':token===':'?'phase-modulation':token==='p'&&/(?:^|[\s([;])(?:\d+(?:\.\d*)?|\.\d+)?[sn]!?[^\s()[\];]*$/.test(source.slice(visual.from+2,from))?'modifier':token==="'"?'timeshift':/^[\d.]/.test(token)?'number':/^[A-Z]$/.test(token)?'process':/^[staqnpb]$/.test(token)?'atom':token==='v'?'intensity':/^[a-z]$/.test(token)?'modifier':/^[a-z_]/.test(token)?'name':'punctuation';
+      if(controls.some(c=>from>=c.from&&from<c.to))continue;
+      const cls=from===visual.from?'message':token[0]==='#'?'comment':token[0]==='$'?'hydra-signal':token==='!'?'audio-send':token===':'?'phase-modulation':token==='q'&&source[from+1]==='['?'message':token==='p'&&/(?:^|[\s([;])(?:\d+(?:\.\d*)?|\.\d+)?[sn]!?[^\s()[\];]*$/.test(source.slice(visual.from+2,from))?'modifier':token==="'"?'timeshift':/^[\d.]/.test(token)?'number':/^[A-Z]$/.test(token)?'process':/^[staqnpb]$/.test(token)?'atom':token==='v'?'intensity':/^[a-z]$/.test(token)?'modifier':/^[a-z_]/.test(token)?'name':'punctuation';
       visualSpans.push({from:Math.max(from,fromOffset),to:Math.min(to,toOffset),cls:'syno-'+cls});
     }
   }
@@ -704,7 +715,25 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     formSpans.push({from:close,to:close+1,cls:'syno-punctuation'});
   }
   const outsideForms = (span:SyntaxSpan) => !formBodies.some(r => span.from >= r.from && span.to <= r.to);
-  const customSpans = [...[...seqSpans.filter(span=>!resonatorRanges.some(r=>span.from>=r.from&&span.to<=r.to)&&outsideForms(span)), ...articSpans.filter(outsideForms), ...expressionSpans.filter(outsideForms), ...formSpans, ...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans];
+  // TABLE modulator domain: [T …] is a local signal language, not a sequence.
+  const tableBodies: {from:number;to:number}[] = [], tableSpans: SyntaxSpan[] = [];
+  for (const m of source.matchAll(/(:{1,2})\[\s*T/g)) {
+    const open = m.index! + m[1].length;
+    if (inCommentAt(source, open)) continue;
+    let depth = 0, close = -1;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '[') depth++;
+      else if (source[i] === ']' && !--depth) { close = i; break; }
+    }
+    if (close < 0) continue;
+    const tAt = open + 1 + (source.slice(open + 1, close).match(/^\s*/)?.[0].length ?? 0);
+    tableBodies.push({from:open,to:close+1});
+    tableSpans.push({from:open,to:close+1,cls:'syno-table-body'});
+    if (source[tAt] === 'T') tableSpans.push({from:tAt,to:tAt+1,cls:'syno-table'});
+    for (const op of source.slice(open+1,close).matchAll(/[o%]/g)) tableSpans.push({from:open+1+op.index!,to:open+2+op.index!,cls:'syno-table-op'});
+  }
+  const outsideTable = (span:SyntaxSpan) => !tableBodies.some(r => span.from >= r.from && span.to <= r.to);
+  const customSpans = [...[...seqSpans.filter(span=>!resonatorRanges.some(r=>span.from>=r.from&&span.to<=r.to)&&outsideForms(span)&&outsideTable(span)), ...articSpans.filter(outsideForms).filter(outsideTable), ...expressionSpans.filter(outsideForms).filter(outsideTable), ...formSpans, ...spatialSpans,...camSpans(source)].filter(s=>!inVisual(s)),...sceneSpans,...visualSpans,...tableSpans];
 
   // h[] / h&[] material, &[directive] prompts, and inline lyric &[directive] highlighting.
   for (const range of literals) {
@@ -716,10 +745,10 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if (bOpen > range.from + 1) {
         if (range.from + 1 > fromOffset && range.from < toOffset) spans.push({ from: Math.max(fromOffset, range.from), to: Math.min(toOffset, range.from + 1), cls: 'syno-agent' });
         const mods = source.slice(range.from + 1, bOpen);
-        for (const mm of mods.matchAll(/(')|([bn])|(\d+(?:\.\d*)?|\.\d+)|([dae])/g)) {
+        for (const mm of mods.matchAll(/(')|(:)|([bn])|(\d+(?:\.\d*)?|\.\d+)|([dae])/g)) {
           const mAt = range.from + 1 + mm.index!, mEnd = mAt + mm[0].length;
           if (mEnd > fromOffset && mAt < toOffset) {
-            spans.push({ from: Math.max(fromOffset, mAt), to: Math.min(toOffset, mEnd), cls: mm[3] ? 'syno-number' : 'syno-modifier' });
+            spans.push({ from: Math.max(fromOffset, mAt), to: Math.min(toOffset, mEnd), cls: mm[4] ? 'syno-number' : 'syno-modifier' });
           }
         }
         if (bOpen + 1 > fromOffset && bOpen < toOffset) spans.push({ from: Math.max(fromOffset, bOpen), to: Math.min(toOffset, bOpen + 1), cls: 'syno-agent' });
@@ -732,7 +761,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if (hasClose && range.to > fromOffset && innerEnd < toOffset) spans.push({ from: Math.max(fromOffset, innerEnd), to: Math.min(toOffset, range.to), cls: 'syno-agent' });
       continue;
     }
-    if (range.kind !== 'hydra') {
+    if (range.kind !== 'hydra' && range.kind !== 'quilt') {
       if (source[range.from] === 'l') {
         const openAt = source.indexOf('[', range.from);
         if (openAt >= 0 && openAt < range.to) {
@@ -759,7 +788,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       }
       bodyStart = 2 + twoBracket[1].length;
     }
-    for (const m of body.slice(bodyStart).matchAll(/^h&?\[|^\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*|>/g)) {
+    for (const m of body.slice(bodyStart).matchAll(/^h&?\[|^q\[|^\[|\]$|(?:#|\/\/)[^\n]*|\$(?:f[0-7]|[a-z_][A-Za-z_]+(?:\.[oa])?|[a-z])|-?(?:\d+(?:\.\d*)?|\.\d+)|[A-Za-z_][A-Za-z0-9_]*|>/g)) {
       const at = range.from + bodyStart + m.index!, token = m[0];
       if (at + token.length <= fromOffset || at >= toOffset) continue;
       if (token === 'h&[') {
@@ -768,7 +797,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
         spans.push({ from: Math.max(fromOffset, at + 2), to: Math.min(toOffset, at + 3), cls: 'syno-message' });
         continue;
       }
-      const cls = token === '>' ? 'punctuation' : token === 'h[' || token === '[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
+      const cls = token === '>' ? 'punctuation' : token === 'h[' || token === 'q[' || token === '[' || token === ']' ? 'message' : token[0] === '#' || token[0] === '/' ? 'comment' : token[0] === '$' ? 'hydra-signal' : /^[-.\d]/.test(token) ? 'number' : 'hydra';
       spans.push({ from: Math.max(fromOffset, at), to: Math.min(toOffset, at + token.length), cls: `syno-${cls}` });
     }
   }
@@ -785,7 +814,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
+  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&])|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
@@ -798,7 +827,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     }
     if (s[0] === '#' && isMusicalSharp(source, at)) continue;
     const role = roles.find(r => at >= r.from && at < r.to);
-    const cls = m.groups?.dval ? 'name' : role && role.kind !== 'value' ? role.kind : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
+    const cls = m.groups?.dval ? 'name' : role && role.kind !== 'value' ? role.kind : /^\$(?:\(|\d|$)/.test(s) ? 'param' : s === '&' ? 'agent' : s[0] === '$' ? 'hydra-signal' : s[0] === '@' ? 'variable' : s[0] === '§' ? 'soli' : s[0] === '#' ? 'comment' : s[0] === '!' || s.startsWith('spk') ? 'message' : s[0] === ';' ? 'name' : /^[A-Z]$/.test(s) ? 'process' : /^[staqnk]$/.test(s) ? 'atom' : /^[-.\d]/.test(s) ? 'number' : s === 'dc' ? 'modifier' : /^[a-z_][A-Za-z_]+$/.test(s) ? 'name' : s === 'v' ? 'intensity' : /^[pefrihdgxbqkow]$/.test(s) ? 'modifier' : 'punctuation';
     spans.push({ from: at, to: at + s.length, cls: `syno-${cls}` });
   }
   // Repository links on the right of = (alias definitions such as
@@ -1030,8 +1059,10 @@ function colorize(view: EditorView) {
 
 export const scoreColors = ViewPlugin.fromClass(class {
   decorations: DecorationSet;
-  constructor(view: EditorView) { this.decorations = colorize(view); }
+  constructor(view: EditorView) { try { this.decorations = colorize(view); } catch { this.decorations = Decoration.none; } }
   update(update: { docChanged: boolean; viewportChanged: boolean; view: EditorView }) {
-    if (update.docChanged || update.viewportChanged) this.decorations = colorize(update.view);
+    // A malformed draft must not kill the highlighter: keep the last good
+    // decorations until the next parseable state, instead of flashing white.
+    if(update.docChanged || update.viewportChanged){ try { this.decorations = colorize(update.view); } catch {} }
   }
 }, { decorations: p => p.decorations });

@@ -25,13 +25,13 @@ export class HydraLayer {
     const input=nativeHydraInput(0);
     if(hasHydraDirector(input.score)){
       this.directorMode=true;this.frameElement.style.display='none';
-      if(!this.director&&!this.directorLoading){this.directorLoading=true;void import('./native-master').then(({NativeVisualMaster})=>{if(this.disposed)return;this.director=new NativeVisualMaster(512,this.host);this.director.canvas.className='hydra-canvas';this.director.canvas.style.objectFit='contain';this.host.prepend(this.director.canvas);}).catch(error=>{this.failure=String(error);});}
+      if(!this.director&&!this.directorLoading){this.directorLoading=true;void import('./native-master').then(async({NativeVisualMaster})=>{if(this.disposed)return;const director=new NativeVisualMaster(512,this.host,'gpu');await director.ready;if(this.disposed){director.dispose();return;}director.canvas.className='hydra-canvas';director.canvas.style.objectFit='contain';this.host.prepend(director.canvas);this.director=director;}).catch(error=>{this.failure=String(error);});}
       return;
     }
     if(this.directorMode){this.directorMode=false;this.director?.canvas.remove();this.director?.dispose();this.director=undefined;this.directorLoading=false;this.frameElement.style.display='';this.renderer?.reset();}
 
     if(hydraReads(program,'v')&&!this.native){
-      if(!this.nativeLoading){this.nativeLoading=true;void import('./native-texture').then(({NativeVisualTexture})=>{if(this.disposed)return;this.native=new NativeVisualTexture(512);this.renderer?.setNativeSource(this.native.canvas);}).catch(error=>{this.failure='Native Hydra source: '+String(error);});}
+      if(!this.nativeLoading){this.nativeLoading=true;void import('./native-texture').then(async({NativeVisualTexture})=>{if(this.disposed)return;const native=new NativeVisualTexture(512,'gpu');await native.ready;if(this.disposed){native.dispose();return;}this.native=native;this.renderer?.setNativeSource(native.canvas);}).catch(error=>{this.failure='Native Hydra source: '+String(error);});}
       return;
     }
     if(this.renderer){const failure=this.renderer.apply(program);if(failure!==''||this.failure.startsWith('Hydra:'))this.failure=failure;return;}

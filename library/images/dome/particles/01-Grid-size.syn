@@ -1,0 +1,15 @@
+# PARTICLES 01 · a dot grid from 1 px to a grain.
+# q[] is one UV expression, read as data. Black between dots; $o widens them
+# on each written attack. The tunnel gives the grid a 3D surface.
+!t[Tunnel · particle grid]
+!b60
+spk5.1
+s[220 277 330 392 440 494 554 659]'16v3e0f2>8>2r2>5
+v[
+ q[1-smoothstep(.18,.20+.16*$o,max(abs(fract(u*48)-.5),abs(fract(v*48)-.5)))]
+]
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'16]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+]

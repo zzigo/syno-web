@@ -127,7 +127,7 @@
           ]
         },
         {
-          "begin": "&(?:\\d+)?\\[",
+          "begin": "&(?:\\d+)?(?::\\d+)?\\[",
           "end": "\\]",
           "name": "string.unquoted.directive.syno",
           "patterns": [
@@ -169,6 +169,12 @@
       "name": "meta.visual.syno",
       "patterns": [
         {
+          "include": "#visual-formula"
+        },
+        {
+          "include": "#visual-reference"
+        },
+        {
           "include": "#visual-values"
         },
         {
@@ -182,6 +188,57 @@
               "include": "#visual-brackets"
             }
           ]
+        }
+      ]
+    },
+    "visual-formula": {
+      "begin": "\\[=",
+      "end": "\\]",
+      "patterns": [
+        {
+          "include": "#visual-formula-body"
+        }
+      ]
+    },
+    "visual-reference": {
+      "begin": "\\[(?=[a-z_])",
+      "end": "\\]",
+      "patterns": [
+        {
+          "name": "entity.name.function.syno.visual",
+          "match": "[a-z_][A-Za-z_0-9]*"
+        }
+      ]
+    },
+    "visual-formula-body": {
+      "patterns": [
+        {
+          "name": "variable.other.signal.syno.visual",
+          "match": "\\$[a-z][A-Za-z_0-9]*"
+        },
+        {
+          "name": "constant.numeric.syno.visual",
+          "match": "[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?"
+        },
+        {
+          "name": "support.function.builtin.syno.visual",
+          "match": "(?<![A-Za-z_])(?:sin|cos|abs|min|max|clip)(?=\\s*\\()"
+        },
+        {
+          "name": "constant.numeric.syno.visual",
+          "match": "\\b(?:pi|tau)\\b"
+        },
+        {
+          "name": "entity.name.function.syno.visual",
+          "match": "[a-z_][A-Za-z_0-9]*"
+        },
+        {
+          "name": "keyword.operator.arithmetic.syno.visual",
+          "match": "[+*/^|\\-]"
+        },
+        {
+          "name": "punctuation.separator.syno.visual",
+          "match": "[^\\s\\[\\]]"
         }
       ]
     },

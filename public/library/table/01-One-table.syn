@@ -1,0 +1,9 @@
+# TABLE 01 · one table, FM and PM
+# T[harmonics](frequency) is a one-cycle table. `*` scales the signal.
+# : injects frequency; :: injects phase.
+!t[TABLE 01 · one table]
+!b110
+;fm
+s220:[T[1 .5 .25](110)*200]'4
+;pm
+s220::[T[1 .5 .25](110)*6.3]'4

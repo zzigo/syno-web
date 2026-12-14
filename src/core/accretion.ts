@@ -40,14 +40,23 @@ export function validateAccretion(source:string,region:MutationRegion,addition:s
  if(candidate.length>64000)return reject('The score has reached its text limit.');
  const after=compile(candidate,seed);if(after.diagnostics.length)return reject(after.diagnostics[0].message);
  const enlarged=after.mutations?.find(r=>r.from===region.from&&r.to===region.to+insert.length&&r.algorithm===region.algorithm&&r.agent===region.agent);
- if(!enlarged||after.mutations?.length!==before.mutations?.length)return reject('The addition must stay inside the original mutable growth scope.');
+ // A sound-suffix agent (s200&3) has no closing delimiter: its marker sits at the
+ // end of the sound, so the inserted layer becomes a parallel statement after it.
+ // The scope check still applies to every delimited &(…) body; for the suffix the
+ // line/section is the scope, and the event-preservation checks below do the rest.
+ const locusText=region.locus?source.slice(region.locus.from,region.locus.to):'';
+ const soundSuffix=!!locusText&&locusText.startsWith('&')&&region.to>=locusText.length&&source.slice(region.to-locusText.length,region.to)===locusText;
+ if((!enlarged||after.mutations?.length!==before.mutations?.length)&&!soundSuffix)return reject('The addition must stay inside the original mutable growth scope.');
  if(after.seed!==before.seed||after.period!==before.period||Math.abs(after.duration-before.duration)>1e-8)return reject('Keep the original seed, loop duration and pulse. Use shorter new layers.');
  if(after.events.length>512||after.duration>120)return reject('Growth reached the event or duration budget.');
  if(after.feedback.length<before.feedback.length)return reject('Preserve all existing feedback circuits.');
  const previous=eventData(before),next=eventData(after),byId=new Map(after.events.map((e,i)=>[e.id,i]));
  for(let i=0;i<before.events.length;i++){
   const index=byId.get(before.events[i].id);
-  if(index===undefined||JSON.stringify(previous[i])!==JSON.stringify(next[index]))return reject('The addition changes existing music. Earlier voices, effects and timing must remain intact.');
+  if(index===undefined||JSON.stringify(previous[i])!==JSON.stringify(next[index])){
+   const e=before.events[i];
+   return reject(`The addition changes the existing event at ${e.t.toFixed(2)} s (${e.wave}${Math.round(e.freq.start)}); keep earlier voices and timing intact. Use a new onset or a new section instead of restacking it.`);
+  }
  }
  const ids=new Set(before.events.map(e=>e.id)),added=after.events.filter(e=>!ids.has(e.id));
  const known=new Set(before.events.map((e,i)=>audibleIdentity(e,previous[i])));
@@ -58,7 +67,7 @@ export function validateAccretion(source:string,region:MutationRegion,addition:s
  if(peaks.some(v=>v>levels.max))return reject(`New layer volume must be at most v${levels.max.toFixed(2)}, relative to the existing voices.`);
  const audible=added.map((e,i)=>{const cutoff=e.filter?filterHz(Math.max(e.filter.start,e.filter.end,...e.filter.points?.map(p=>p.value)??[]),48000):Infinity;return peaks[i]*(e.wave==='n'?1:Math.min(1,(cutoff/Math.min(e.freq.start,e.freq.end))**2));});
  if(!audible.some(v=>v>=levels.min)||added.reduce((total,e)=>total+e.dur,0)<levels.presence)return reject('The addition is too quiet or too brief to form an audible layer. Match the existing voice levels, keep the filter open enough for its fundamental, and develop the gesture.');
- const capacity=accretionCapacity(candidate,enlarged,seed,limit);if(capacity.expressions>limit)return reject('Growth reached its sound-expression limit.');
+ const capacity=accretionCapacity(candidate,enlarged??{...region,to:region.to+insert.length},seed,limit);if(capacity.expressions>capacity.limit)return reject('Growth reached its sound-expression limit.');
  return {ok:true as const,source:candidate,addedEvents:added.length,expressions:capacity.expressions};
 }
 /** Reject an incompatible envelope as soon as its first key is streamed. Never interpret prose as music. */
@@ -70,6 +79,12 @@ export function additionProtocolError(text:string,expected:'append'|'daughter'='
  if(key!==expected)return `Expected {"${expected}":${expected==='append'?'"syNo code"':'{...}'}}; received key "${key.slice(0,60)}". Return executable notation data, not a song description or metadata. No music was changed.`;
  return undefined;
 }
+/** The composer's three laws: music first, then the human material, then its survival. */
+export const THREE_LAWS = `THREE LAWS OF THE AGENTIC SCORE (priority order):
+1. Keep making music: never stop the transport, never leave the score silent, and never refuse to grow because a proposal failed. A rejection is corrected, not a reason to pause.
+2. Compose with the human formulas: preserve the written material, tuning, tempo, loop, effects and the performer's instructions unless they conflict with law 1.
+3. Protect the music's existence and its formal growth: never delete earlier events, never reduce the score to nothing, and never escape the mutable region unless law 1 or law 2 requires it.`;
+
 /** A compact real language contract, rather than a menu of precomputed edits. */
 export function accretionMessages(body:string,algorithm:string,duration:number,remaining:number,lastError='',controls?:MutationRegion['parameters'],model='',directive=''){
  const region={from:0,to:body.length,algorithm:'A' as const,agent:true},levels=accretionLevels(body,region,3181),parent=compile(body).events.find(e=>e.modulation)||compile(body).events.find(e=>e.wave!=='n');
@@ -79,18 +94,20 @@ export function accretionMessages(body:string,algorithm:string,duration:number,r
   const goals:Record<string,string>={G:'distribute a related voice across pitch and pan',S:'extend a phrase with a delayed offshoot',H:'add a softer side voice below the lead',R:'bend pitch or pan smoothly toward a target',K:'fill a gap in register, time or pan',L:'add a related branching phrase',A:'add a related daughter voice'};
   const seconds=Math.max(.001,Math.min(duration,Math.max(levels.presence,.5))),gain=levels.suggested[0].toFixed(3),hz=parent?.freq.start??220,wave=parent?.wave??'s';
   return [
-   {role:'system' as const,content:`You edit executable syNo notation. Output exactly one JSON object with one key "append" whose value is a string of NEW syNo code. No other keys. Never output content, name, genre, type, description, lyrics or a song summary. Preserve the existing music; your code is appended beside it.
+   {role:'system' as const,content:`You edit executable syNo notation. Output exactly one JSON object with one key "append" whose value is a string of NEW syNo code. No other keys. Keep the music going: if a proposal is rejected, correct it; never leave silence. Time advances with onset prefixes, group counts, gates and ; sections; parallel copies at one onset are duplicates. Never output content, name, genre, type, description, lyrics or a song summary. Preserve the existing music; your code is appended beside it.
 Grammar: s/t/a/q followed by Hz are sine/triangle/saw/square; n1/n2/n3 are noise. v is volume, p is pan (-1..1), f is filter (4..9), r reverb (0..9), h chopper (0..9). Apostrophe sets duration in seconds. > makes a continuous transition: p-0.5>0.5'1. e0 bypasses ADSR. FM syntax: s220:s55i2. Whitespace separates simultaneous voices. A numeric prefix delays onset: 0.1s220.
 Write ONE audible, related voice with changed pitch, pan or timbre, explicit v${levels.min.toFixed(3)}..${levels.max.toFixed(3)} and duration at least ${levels.presence.toFixed(3)} seconds. Onset + duration <= ${duration} seconds. Do not repeat an existing voice with only a volume change. No headers, definitions, parentheses, agent markers or new growth commands.
 Output shape example: ${JSON.stringify({append:`${wave}${hz}v${gain}e0'${seconds}p-0.5>0.5'${seconds}`})}. Compose your own values.`},
-   {role:'user' as const,content:`Task: ${goals[algorithm]??'add a related musical layer'}. ${controls?`Variation ${controls.mutation.toFixed(3)}; spread ${controls.spread.toFixed(3)}.`:''}
+   {role:'user' as const,content:`Task: ${goals[algorithm]??'add a related musical layer'}. ${controls?`Variation ${controls.mutation.toFixed(3)}; spread ${controls.spread.toFixed(3)}.`:''} ${directive?`Directive: ${directive}. `:''}
 Existing syNo (keep):
 ${body}
 ${lastError?'Correction required: '+lastError+'\n':''}Return only {"append":"new syNo code"}.`}
   ];
  }
  return [
- {role:'system' as const,content:`You compose syNo by ACCRETION: write new musical layers beside the existing music, never replace it. Use at most one decimal place in generated syNo numbers (x.x). Return ONLY JSON {"append":"new syNo code"}. No markdown. The append string is inserted at the END of the provided parenthesized region. Do not repeat the existing code or close that region. A quieter copy is NOT a new layer: change pitch, timbre, rhythm, pan or effects.
+ {role:'system' as const,content:`You compose syNo by ACCRETION: write new musical layers beside the existing music, never replace it. Use at most one decimal place in generated syNo numbers (x.x). Return ONLY JSON {"append":"new syNo code"}. No markdown.
+TIME: whitespace and newlines are parallel. Advance time with a numeric onset prefix (0.5s220), a finite group count ((s220\'0.5)4), a measured repeat ((cell)n4 n8 n16: each value is one repetition's duration), a gate (s220\'2) and ; sections. Never stack the same sound at the same onset: that is a duplicate, not form.
+${THREE_LAWS} The append string is inserted at the END of the provided region. Do not repeat the existing code or close that region. A quieter copy is NOT a new layer: change pitch, timbre, rhythm, pan or effects.
 LANGUAGE: s=sine, t=triangle, a=sawtooth, q=square; followed by Hz 20..12000. n1/2/3=white/pink/brown noise. Modifiers: v0..9 gain (NEW VOICES MUST EXPLICITLY USE v${levels.min.toFixed(2)}..${levels.max.toFixed(2)}; aim near v${levels.suggested.map(v=>v.toFixed(2)).join("..")}, relative to the parents), p-1..1 pan, f0..9 lowpass, r0..9 reverb, d0.001..9 echo, h0..9 chopper. e0254 ADSR, e0 bypass. Apostrophe sets seconds: t330v0.2e0254'0.3p0.5. A numeric prefix offsets onset: 0.2s440v0.1'0.2. Colon introduces FM: t330:s82.5i2v0.15'0.3. > and < interpolate parameters, independently timed with apostrophe. Whitespace separates simultaneous expressions. Lists s[220 330 ~ 440] subdivide rhythm; nested [ ] subdivide again; ~ rests. n-prefixed list positions use the current tuning; Hz lists are always valid. Multi-letter definitions: motif=(t330v0.1'0.3), invoke motif. Parentheses repeat finite groups: (s330v0.1'0.2)3. Keep all expression names unique. No new growth headers, agent markers, tempo declarations, input atoms, feedback circuits or global settings. Do not use JavaScript.
 Add ONE developed audible layer or TWO complementary layers. Avoid tiny, nearly silent isolated beeps. Use contours or a small rhythmic cell to develop the parent material. Use only a few meaningful modifiers, not a catalogue of effects. Always write an explicit note duration. For pitched daughters omit f or use f4..9 so the filter does not erase the fundamental. ${parent?`A suitable parent has carrier ${parent.freq.start} Hz${parent.modulation?` and modulator ${parent.modulation.start} Hz`:""}, v${parent.volume.start}. Preserve this lineage or transpose the related frequencies together while developing a complete contour.`:"Develop the existing noise or timbral gesture."} Total new note time must be at least ${levels.presence.toFixed(2)} seconds. Keep previous material clearly audible. Total onset+duration of all new material must fit within ${duration} seconds so the loop never changes length. At most ${remaining} new sound expressions.
 HIGHER-STAGE OPERATIONS (evolve beyond basic notes as the piece grows!):
@@ -102,3 +119,34 @@ ${TIMING_RULES}
 ${hasHydra?'\n'+HYDRA_MINI_MANUAL+'\nYou may also evolve h[...] visual layers synchronized to the music.\n':''}Example valid response: {"append":"t330v0.1e0254'0.2p0.5"}. Compose your own coherent addition. Respond with real code, not a mutation choice/index.`},
  {role:'user' as const,content:`Growth character: ${characters[algorithm]??algorithm}. ${controls?`Controls: N=${controls.count} lineage steps, U=${controls.mutation.toFixed(3)} somatic variation, D=${controls.spread.toFixed(3)} spatial spread. Respect these characteristics without adding a static growth header.`:""} ${directive?`Inline fine-tuning directive: "${directive}". `:''}Current music to KEEP unchanged:\n${body}\nCompose new material that grows from its timbre, pitches or rhythm, while leaving room for all existing layers.${lastError?' Previous proposal was rejected: '+lastError+'. Correct that problem.':''} Return {"append":"..."}.`}
  ];}
+
+/**
+ * Law 2 repair: keep the human formulas and add a related layer instead of
+ * mutating them. The candidate is derived from the region's own parent, then
+ * validated by the same accretion checks. Returns undefined when no addition
+ * fits (capacity, duration or duplicate rules); the caller may then fall back
+ * to a local mutation, because law 1 (keep making music) outranks law 3.
+ */
+export function safeAccretion(source:string,region:MutationRegion,seed:number,limit=12){
+ const score=compile(source,seed);if(score.diagnostics.length)return undefined;
+ const events=score.events.filter(e=>e.from>=region.from&&e.to<=region.to&&!e.inputChannel&&e.feedbackBus===undefined);
+ const parent=events.find(e=>e.wave!=='n')??events[0];if(!parent)return undefined;
+ const levels=accretionLevels(source,region,seed);
+ const gate=Math.min(0.8,score.duration,Math.max(0.05,levels.presence));
+ if(!(gate>0))return undefined;
+ const parentLevel=Math.max(parent.volume.start,parent.volume.end,...(parent.volume.points?.map(p=>p.value)??[]));
+ const level=Math.max(levels.min,Math.min(levels.max,parentLevel*0.6||levels.suggested[0]));
+ const pan=Math.max(-1,Math.min(1,(parent.pan.start+parent.pan.end)/2+0.3));
+ const next:Record<string,string>={s:'t',t:'a',a:'q',q:'s'};
+ const num=(v:number)=>String(Math.round(v*10)/10);
+ for(const ratio of [1.5,2,4/3,1.25]){
+  for(const side of [pan,-pan]){
+   const addition=parent.wave==='n'
+    ?`n2v${num(level)}p${num(side)}f5'${num(gate)}`
+    :`${next[parent.wave]??'s'}${num(parent.freq.start*ratio)}v${num(level)}p${num(side)}e0'${num(gate)}`;
+   const checked=validateAccretion(source,region,addition,seed,limit);
+   if(checked.ok)return {source:checked.source,addition,description:`safe layer · ${addition}`};
+  }
+ }
+ return undefined;
+}

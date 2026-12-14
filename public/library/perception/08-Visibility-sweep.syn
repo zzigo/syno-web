@@ -5,6 +5,9 @@ spk5.1
 # 3. K limits their area; O changes contrast around that midpoint.
 # 4. Change only the right O path. Do not replace it with a v fade.
 # No response log or threshold estimation is implemented: this is a stimulus sweep.
+# Left contrast stays at index 1.2. The right index follows the written opacity path, times ten.
+s330:s82.5i1.2v2'12e0
+s660:s165i0>.2>2>.2>0v2'12e0
 v[
  b2,2v4.5'12
  (s12p1.5707963268v9'12)K(b.7,1.2x-.45v9'12)O.12

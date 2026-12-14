@@ -6,8 +6,13 @@ spk5.1
 # 4. Compare with lesson 05, then change only adaptor duration and phase endpoint.
 # Auditioning Test alone skips the adapting exposure.
 ;<Adapt>
+# Six phase cycles in twelve seconds: one octave vibrato at one half hertz.
+s240o:s.5i12v4'12e0
 v[s12p0>37.6991118431v6'12 p.012v2'12]
 ;<Rest>
+n1v1.2'2e0
 v[b2,2v3'2 p.012v2'2]
 ;<Test>
+# The grating is still. The voice holds the same pitch, without the drift.
+s240v4'8e0
 v[s12p37.6991118431v6'8 p.012v2'8]

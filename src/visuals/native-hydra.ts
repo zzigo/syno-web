@@ -11,4 +11,4 @@ export function validateNativeHydra(score:CompiledScore){
  }
 }
 
-export function hasHydraMaster(score:CompiledScore){return hasNativeHydra(score)||hasHydraDirector(score)||!score.visual?.length&&!!score.hydra?.length;}
+export function hasHydraMaster(score:CompiledScore){return !!score.world?.dome&&!!score.hydra?.length||hasNativeHydra(score)||hasHydraDirector(score)||!score.visual?.length&&!!score.hydra?.length;}

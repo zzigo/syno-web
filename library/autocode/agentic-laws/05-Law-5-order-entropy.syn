@@ -1,0 +1,13 @@
+# Law 5 · order → entropy → new order
+# A plain cell, a dense field, then a new plain cell. The third section is a new
+# order, not a return: the same law with a different premise.
+!t[Law 5 · order, entropy, new order]
+!b100
+!&dev
+(s220v1e0'0.5)8
+;
+(s[220 330 440 550]v1e0'0.125)8
+;
+(t330v1e0'0.5)8
+# &3 asks to open the middle and close on a new order.
+&3[open the middle, close on a new order]

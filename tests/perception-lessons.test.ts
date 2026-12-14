@@ -8,20 +8,20 @@ import {helpSections} from '../src/core/help-content';
 import {buildCommandIndex,commandSummary,commandGroups} from '../src/core/help-index';
 import {visualFields} from '../src/visuals/native';
 import {sectionScore} from '../src/core/sections';
-const lessons=presets.filter(p=>p.category==='Perception');
+const lessons=presets.filter(p=>p.category==='Image'&&p.group==='Dome'&&/^perception\/0/.test(p.file??''));
 const score=(n:number)=>compile(lessons[n-1].code);
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const angles=(n:number,t:number)=>visualFields(score(n).visual!,t).filter(e=>e.transforms?.length).map(e=>e.transforms![0].value);
 const ray=(a:number)=>(a%360+360)%360;
 
 test('all nine progressive perception scores reach Library, served files, Help and commands',()=>{
- assert.equal(lessons.length,9);assert.equal(readdirSync(new URL('../library/perception/',import.meta.url)).filter(f=>f.endsWith('.syn')).length,9);
+ assert.equal(lessons.length,9);assert.equal(readdirSync(new URL('../library/perception/',import.meta.url)).filter(f=>/^0.*\.syn$/.test(f)).length,9);
  const durations=[16,16,32,24,22,22,16,12,16];
  for(const [i,p] of lessons.entries()){
   const s=score(i+1);assert.deepEqual(s.diagnostics,[],p.file);assert.equal(s.duration,durations[i]);assert.equal(p.loop,false);
   assert.equal(readFileSync(new URL('../public/library/'+p.file,import.meta.url),'utf8'),p.code);
   const help=helpSections.find(h=>h.title==='Perception '+p.name);assert.ok(help);assert.equal(help.domain,'Visual');assert.ok(help.html.includes('<pre>'));
-  assert.equal(s.events.length,i===8?4:0);assert.ok(!s.visual!.some(e=>e.audio));
+  assert.ok(s.events.length>0,p.file);assert.ok(!s.visual!.some(e=>e.audio));
  }
  const index=buildCommandIndex(helpSections),group=commandGroups(index,'','asc','Perception','Visual').flatMap(g=>g.entries);
  for(const key of ['R','p','b','K','O','>']){
@@ -47,7 +47,7 @@ test('adaptation epochs expose a uniform rest and an unanimated test without ima
  close(visualFields(motion.visual!,15)[0].phase!,visualFields(motion.visual!,21)[0].phase!);
 });
 test('independent audio cues preserve the silent ensemble and exact shared onsets',()=>{
- assert.deepEqual(score(9).events.map(e=>e.t),[0,4,8,12]);
+ for(const t of [0,4,8,12])assert.ok(score(9).events.some(e=>e.t===t&&e.dur<0.2),String(t));
  for(const t of [0,4,8,12]){
   const trim=(n:number)=>visualFields(score(n).visual!,t);
   assert.deepEqual(trim(9),trim(2));

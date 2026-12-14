@@ -1,0 +1,25 @@
+# TRANSITIONS 02 · two surfaces, one phase.
+# One x[] world. The dome camera can follow only a named tunnel, and that ride
+# is vertical: the mesh maps its length onto Y. follow runs from the mouth
+# toward the top. The helix stands on that axis at y=28, so the ride arrives
+# inside it. Both surfaces exist for the whole score.
+# The shared law is one turn in 24 s, written three times so none of them restarts:
+#   the tunnel stripe scrolls band(u-$t/24)
+#   helix offset[0>1'24] scrolls its UV one turn
+#   helix spin[0>360'24] turns the mesh one revolution
+# Index, filter and reverb use that same gate. Hydra stays present; its brightness
+# is not the transition. texture[q] and texture[h] are still separate sources.
+!t[Transitions · shared phase]
+!b60
+spk5.1
+s110:s27.5i0>4v3e0f2>8r1>5'24
+v[
+ q[band(u-$t/24,.045)]
+]
+h[osc(8,.08,.8).modulate(noise(3,.05),.15).color(1,.25,.1).out()]'24
+x[
+ room0[40,80,40]
+ dome[room0[0,0,0],follow[flow,.08>.92'24]]
+ tunnel[room0[0,0,0],4,name[flow],length[40],segments[64],resolution[48],amplitude[0],period[10],bend[0],curve[0],texture[q,repeat[1,1]]]
+ helix[room0[0,28,0],3,name[coil],turns[6],height[12],width[.9],spin[0>360'24],texture[h,repeat[4,1],offset[0>1'24,0]]]
+]

@@ -1,6 +1,8 @@
 # World
 
-Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes need Play; geometry-only scenes preview immediately. Loop ON repeats the complete score.
+Edit the `.syn` files in this folder. They are the source. The app does not list a file just because it is here: `scripts/sync-library.mjs` is the registry, and it copies each listed score to `public/library/` and into Library. `dist/` is the production build of that public copy. Dev, test and build run the sync first.
+
+Open **Library → Image → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes need Play; geometry-only scenes preview immediately. Loop ON repeats the complete score. Studies 29–33 stay in this folder and open from **Library → Image → Dome**: the score uses `x[]`, and the picture is the dome. They are finite and open with Loop off.
 
 | Example | Focus |
 |---|---|
@@ -31,7 +33,11 @@ Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes ne
 | 26 · kick | bodies collide with each other, with spheres/cubes and with figures (a walking GLB kicks); `kick[cam]` lets the performer's camera push them, live foley; T writes the take as `push[t[vx,vy,vz] …]` |
 | 27 · terrain | `terrain[room,phrase]`: a syNo phrase read as relief (1 Hz = 1 cycle/km, v metres, p ridge direction; s t a q waves, n1–3 fractal noise, FM = domain warping, x = terraces, ramps = a changing land); bodies roll, figures walk on it; `@cam.ground`, `@cam.slope`, `@cam.above` |
 | 28 · voxel | `voxel[room,cell,…]`: seq[] (a phrase becomes a sculpture), terrain[], L[] (3D turtle), life[] (3D automaton), box[]; scale[] root[] material[]; `scan[x'8]` plays the grid; note blocks under the feet and under bouncing bodies; `crush[]` bitcrushes a terrain |
-| 29 · LATENSAL, a film | two minutes integrating the latest WORLD: Ada (English) and Sølvi (Norwegian), a terrain exterior and an unconnected hall, cameras in the manner of @varda, @godard, @tarkovsky, diegetic (radio, singing stone, glass canon, foley) and extra-diegetic music, blackouts, one second of silence, `credits[title…]` and scrolling credits |
+| 29 · Tunnel · native surface | `dome[]` follows the Blender tunnel; `texture[v]` maps the native field onto its UV. Offset scrolls the texture; the camera path stays |
+| 30 · Tunnel · Hydra reflections | The same tunnel. `environment[h]` lights the metal; it is not a UV texture. `metallic` and `roughness` move on the score clock |
+| 31 · Helix · Hydra surface | A helix beside the tunnel. `texture[h]` follows UV; `spin[]` turns the mesh. The two motions share one clock and can oppose each other |
+| 32 · Tunnel · quilt continuity | `texture[q]` is one GPU stripe. Offset rolls it; spin holds it still for the middle 10 seconds. Pan keeps all three turns |
+| 33 · Tunnel · quilt onset | `q[]` is one UV expression. `$t` scrolls the stripe one turn in 16 seconds; `$o` widens it on each written attack |
 
 WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: one finger looks, two translate, pinch travels. R resets. Page Up/Down changes rooms; connected rooms also switch automatically when entered.
 

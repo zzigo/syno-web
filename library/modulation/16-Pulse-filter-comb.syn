@@ -1,0 +1,12 @@
+!t[Pulse, resonant filter and timed comb]
+!sc
+# 1. Each frequency lasts four seconds; !sc keeps oscillator and LFO phase running.
+# 2. The channels are separated by .5 Hz, with .2 Hz PWM from .01 to .99.
+# 3. The .14 Hz filter sweep covers about 100–6000 Hz with ordinary Q 10.
+# 4. dc.27,2 gives a 270 ms undamped comb return with T60 two seconds.
+# Phases are deterministic. PWM and filter use syNo's native implementations.
+{
+ q[48 54 64]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p-1
+ q[48.5 54.5 64.5]w.5:s.2i.49f4.3657040831,10:s.14i3.0158461055:4v1e0p1
+}dc.27,2
+;2.27

@@ -42,6 +42,8 @@ The existing continuous mode merges eligible sequences; it is not an independent
 
 Use lesson 11 to compare a retriggered and continuous version. Lesson 12 combines two pitch sequences separated by 0.5 Hz with 0.2 Hz PWM and a 0.14 Hz resonant cutoff sweep. The cutoff centre `4.3657040831` and modulation depth `3.0158461055` use syNo's exponential perceptual filter scale to cover approximately 100–6000 Hz. This is an original study of the synthesis relationships: it omits the reference patch's random initial phases and comb delay.
 
+Continue with lessons **13–16** for the timed comb, exponential pitch sources and both complete stereo studies. See [timed comb and exponential pitch sources](signal-sources.md).
+
 ## verification
 
 `tests/pwm.test.ts` checks grammar, bounds, overloads, filter units and continuous phrase durations. `node tools/simulation/verify-pwm.mjs` measures actual offline worklet samples, start/stop silence, DC mean, filter response and deterministic output. Its continuity comparison renders a constant-pitch sequence against a held voice with identical evolving modulation and checks their PCM equality. Reports are written to `output/pwm/verification.json`.

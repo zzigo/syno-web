@@ -33,4 +33,4 @@ A live input as the IR (`:[i1]`) is future work — the impulse response must be
 a static buffer for now. Partitioned/low-latency convolution and an explicit
 IR trim length are also future work; long IRs simply play their full tail.
 
-See library/advanced/05-Convolution.syn.
+See library/effects/convolution/00-Colon-mirror.syn.

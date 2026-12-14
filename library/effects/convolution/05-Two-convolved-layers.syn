@@ -1,0 +1,8 @@
+# CONVOLUTION 05 · two convolved layers.
+# Both buses are convolved; their filters and volume paths cross without a dry centre.
+@v = /samples
+!t[Convolution · two layers]
+!b60
+spk5.1
+{ s[147 196 294]'16v2e0 }f3>8c[@v glass]v9@0>0@6>9@16
+{ s[220 294 392]'16v2e0 }f8>2c[@v glass]v0@0>9@6>0@16
