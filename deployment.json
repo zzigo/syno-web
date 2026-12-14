@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://cd24156b.notation-review-27.pages.dev",
+  "deploymentUrl": "https://4a33b336.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -12,15 +12,17 @@
   "internalSamples": {
     "clientRoute": "/samples/lib/<lib>/",
     "nativeManifests": "library/**/instrument.json, served as /library/orchestral/.../instrument.json and used by syNo as the runtime sample manifest",
-    "format": "Strudel-compatible pitched maps and _base, extended by _syno; the old strudel.json files remain compatibility exports for other clients",
+    "format": "Strudel-compatible pitched maps and _base, extended by _syno facets, dynamic layers, timecoded slices and unpitched FX variants; old strudel.json files remain compatibility exports for other clients",
     "upstream": "https://glip.zztt.org/lib/",
     "catalog": "https://glip.zztt.org/lib/samples.json",
     "libraries": {
       "piano": "audio keys/piano/ (C1–C8 from musiki samples-piano); native spec library/orchestral/04-keyboard/piano/instrument.json",
-      "choir": "audio vocals/choir/ (sustained vowel banks); native spec library/orchestral/10-vocal/choir/instrument.json"
+      "choir": "audio vocals/choir/ (sustained vowel banks); native spec library/orchestral/10-vocal/choir/instrument.json",
+      "bandoneon": "audio bandoneon/ (10 timecoded sprites: sustain 1–5, stacc, trem, salto-octave, rep, FX); native spec library/orchestral/05-free-reeds/bandoneon/instrument.json"
     },
     "transposition": "nearest recorded root + playbackRate; no time-stretch",
-    "dynamics": "v 0–9 selects the nearest recorded layer with gain fallback; d remains delay"
+    "dynamics": "v 0–9 selects the nearest recorded layer with gain fallback; d remains delay",
+    "timecodes": "bandoneon sprites: each event selects the nearest recorded root and starts the file at _syno.banks.<bank>.slices.<root>.start for at most duration; unpitched FX variants are chosen deterministically per event"
   },
   "identifiedVps": {
     "url": "https://syno.zztt.org/",
@@ -34,9 +36,9 @@
     "verified": {
       "url": "https://syno.zztt.org",
       "index": 200,
-      "matchingBundle": "/assets/main-D6Qg78kX.js",
+      "matchingBundle": "/assets/main-TpA1uz7j.js",
       "controlStudies": 8,
-      "libraryEntries": 444,
+      "libraryEntries": 445,
       "samples": 200,
       "spaFallback": true,
       "pathCsp": true,
@@ -47,15 +49,15 @@
     "sourceDirty": false
   },
   "deployedAt": "2026-12-14",
-  "deployedCommit": "bd8be3d",
+  "deployedCommit": "7b26f5e",
   "sourceDirty": false,
-  "release": "Fix sample-instrument sequences so each note keeps its target pitch; private voice targets no longer collapse to the default root",
+  "release": "Add the timecoded bandoneon sample instrument under 05 free reeds (ban): SUSTAIN/STACC/TREM/OCTAVE/SALTOS/REP modes, P/MF/F layers, seven deterministic unpitched effects and sprite timecode playback",
   "verified": {
     "url": "https://notation-review-27.pages.dev",
     "index": 200,
-    "matchingBundle": "/assets/main-DBKalcNU.js",
+    "matchingBundle": "/assets/main-XNBySobb.js",
     "controlStudies": 8,
-    "libraryEntries": 443,
+    "libraryEntries": 444,
     "samples": 200,
     "spaFallback": true,
     "pathCsp": true,
