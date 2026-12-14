@@ -31,7 +31,7 @@ or `fb1200,6`. Q is greater than zero and at most 36; lists also accept a
 trailing Q. Written Q is the ordinary resonance factor, converted to the
 backend's low/high-pass representation. Without a comma the previous response
 is preserved. Q is scalar; cutoff remains sequenceable and modulable.
-See [pulse width, resonance and phrase clocks](pwm.md) and Library → Modulation
+See [pulse width, resonance and phrase clocks](pwm.md) and Library → Timbre → Modulation
 → 10 · Resonant filter.
 
 ## Vowel filter

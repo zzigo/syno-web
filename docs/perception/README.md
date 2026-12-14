@@ -1,6 +1,6 @@
 # perception
 
-Open **Library → Perception** on the dev app. WORLD opens with each score; use **M** for the flat domemaster and **D** for the spectator view. Start with Loop off and the whole piece selected. Help → guide → perception contains the same editable examples; Help → commands lists their syntax as **command · explanation · type · where**, with explanations of at most fifteen words. Filter context to Visual to distinguish reused letters from audio and growth operators.
+Open **Library → Dome** on the dev app. WORLD opens with each score; use **M** for the flat domemaster and **D** for the spectator view. Start with Loop off and the whole piece selected. Help → guide → perception contains the same editable examples; Help → commands lists their syntax as **command · explanation · type · where**, with explanations of at most fifteen words. Filter context to Visual to distinguish reused letters from audio and growth operators.
 
 These are executable procedures built from existing native grammar, rather than new glyphs. The `.syn` files in `library/perception/` own the scores; `scripts/perception-lessons.mjs` supplies registration and teaching notes. `node scripts/sync-library.mjs` updates Library, served copies and Help together. The commands index then derives its references automatically.
 

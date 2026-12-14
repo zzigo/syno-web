@@ -5,10 +5,10 @@ const names=['01-Grid-size.syn','02-L-bursts.syn','03-Dots-to-lines.syn','04-Tun
 const relative=names.map(name=>`images/dome/particles/${name}`);
 const files=relative.map(file=>`library/${file}`);
 
-test('particle studies are Image → Dome entries with loop off',()=>{
+test('particle studies are Dome entries with loop off',()=>{
  for(const file of relative){
   const preset=presets.find(entry=>entry.file===file);
-  assert.ok(preset,file);assert.equal(preset!.category,'Image');assert.equal(preset!.group,'Dome');assert.equal(preset!.loop,false);
+  assert.ok(preset,file);assert.equal(preset!.category,'Dome');assert.equal(preset!.group,undefined);assert.equal(preset!.loop,false);
  }
 });
 

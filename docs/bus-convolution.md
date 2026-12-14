@@ -44,4 +44,4 @@ The same for two convolved layers, different filters, or a cloud:
 - Convolution tails are approximated as 2 s for bus duration/tail accounting;
   the actual ConvolverNode tail follows the impulse response.
 
-Library → Effects → Convolution contains five executable studies.
+Library → Timbre → Effects → Convolution contains five executable studies.

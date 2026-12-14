@@ -24,7 +24,7 @@ test('the guitar study is deterministic and registered in 06 plunged',()=>{
  assert.deepEqual(eventData(compile(guitar,3181)),eventData(compile(guitar,3181)));
  const preset=presets.find(p=>p.file==='orchestral/06-plunged/18-gt.syn');
  assert.ok(preset);
- assert.equal(preset.category,'Orchestral instruments');
+ assert.equal(preset.category,'Instruments');
  assert.equal(preset.group,'06 plunged');
  assert.equal(preset.loop,false);
  assert.equal(preset.seed,3181);

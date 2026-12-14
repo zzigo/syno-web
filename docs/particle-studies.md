@@ -2,7 +2,7 @@
 
 Five studies in `library/images/dome/particles/`. They are q[] shader
 pictures on the 3D tunnel, driven by the score clock and the written attacks.
-Library → Image → Dome; Loop is off; Cmd/Ctrl+6 opens WORLD; Play starts the
+Library → Dome; Loop is off; Cmd/Ctrl+6 opens WORLD; Play starts the
 sound; spk5.1 is declared in every file.
 
 | Study | q[] | Audio |

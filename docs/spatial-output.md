@@ -64,7 +64,7 @@ Renderiza una ejecución escrita, o la sección seleccionada, más colas de efec
 
 Después de generar audio se ofrece un JSON con fuente, seed, disposición, duración, master y pico. Si la señal supera0.95, se atenúan todos los canales por el mismo factor, informado; no hay normalización por canal ni ampliación de señales débiles. La versión ST reutiliza compresor/techo del monitor; la salida N mantiene amplitudes raw y aplica solamente esa protección común al exportar.
 
-Ver Library → Spatial output: seis archivos, desde objetos aislados y crossfades hasta matrices, feedback compartido y forest con ocho salidas.
+Ver Library → Routing → Spatial output: seis archivos, desde objetos aislados y crossfades hasta matrices, feedback compartido y forest con ocho salidas.
 
 ## Room, organism and output presets · current refinement
 

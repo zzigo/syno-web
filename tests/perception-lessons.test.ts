@@ -8,7 +8,7 @@ import {helpSections} from '../src/core/help-content';
 import {buildCommandIndex,commandSummary,commandGroups} from '../src/core/help-index';
 import {visualFields} from '../src/visuals/native';
 import {sectionScore} from '../src/core/sections';
-const lessons=presets.filter(p=>p.category==='Image'&&p.group==='Dome'&&/^perception\/0/.test(p.file??''));
+const lessons=presets.filter(p=>p.category==='Dome'&&/^perception\/0/.test(p.file??''));
 const score=(n:number)=>compile(lessons[n-1].code);
 const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 const angles=(n:number,t:number)=>visualFields(score(n).visual!,t).filter(e=>e.transforms?.length).map(e=>e.transforms![0].value);

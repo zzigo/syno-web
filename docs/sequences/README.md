@@ -40,4 +40,4 @@ has to retrigger per step — so such a sequence stays articulated automatically
   agree.
 - Chords (`[c …]`) take articulation modifiers, not these per-note ones.
 
-See Library → Arpeggiators & sequences → **Per-cell effects**.
+See Library → Timbre → Effects → **Per-cell effects**.

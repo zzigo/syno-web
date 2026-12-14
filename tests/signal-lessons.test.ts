@@ -16,7 +16,7 @@ test('every progressive signal lesson is registered, served and present in visib
   const chapter=helpChapters.find(c=>c.title==='Signals & arithmetic');assert.ok(chapter);assert.equal(chapter.sections.length,11);
   for(const file of files){
     const code=readFileSync(new URL('../library/signals/'+file,import.meta.url),'utf8');
-    const preset=presets.find(p=>p.file==='signals/'+file);assert.ok(preset,file);assert.equal(preset.category,'Signals & arithmetic');assert.equal(preset.code,code);
+    const preset=presets.find(p=>p.file==='signals/'+file);assert.ok(preset,file);assert.equal(preset.category,'Timbre');assert.equal(preset.group,'Signals & arithmetic');assert.equal(preset.code,code);
     assert.equal(readFileSync(new URL('../public/library/signals/'+file,import.meta.url),'utf8'),code);
     const score=compile(code);assert.deepEqual(score.diagnostics,[],file);assert.ok(score.signalPlot);assert.ok(score.signalPlot.traces.length<=4);
     const section=chapter.sections.find(s=>s.title==='Signals '+preset.name);assert.ok(section);assert.ok(section.html.includes('!vplot'));

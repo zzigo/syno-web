@@ -1,6 +1,6 @@
 # Z-tunnel · six temporal studies
 
-Open Library → Visuals → **Z-tunnel · six temporal studies**. The source is `library/visuals/25-Hydra-Z-tunnel.syn`; an editable project copy lives in the sibling planetarium project's `scores/z-tunnel-studies.syn`.
+Open Library → Hydra → **Z-tunnel · six temporal studies**. The source is `library/visuals/25-Hydra-Z-tunnel.syn`; an editable project copy lives in the sibling planetarium project's `scores/z-tunnel-studies.syn`.
 
 The patch lasts 48 seconds and uses six eight-second Hydra scenes, with independent audio cues at 0/8/16/24/32/40. Select **Zenith view** in WORLD to look up from the centre seat, or M to inspect the complete domemaster. The view is a spectator camera preset; it does not move the audio listener or change the master export. R restores the selected view after dragging.
 

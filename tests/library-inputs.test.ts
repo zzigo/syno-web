@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {presets} from '../src/core/presets';
 
 test('Inputs category holds the MIDI documentation and executable studies',()=>{
-  const inputs=presets.filter(preset=>preset.category==='Inputs');
+  const inputs=presets.filter(preset=>preset.category==='Routing'&&preset.group==='Inputs');
   assert.ok(inputs.some(preset=>preset.file==='inputs/01-MIDI-list.syn'));
   assert.ok(inputs.some(preset=>preset.file==='inputs/02-MIDI-instrument.syn'));
   assert.ok(inputs.some(preset=>preset.file==='inputs/03-MIDI-arp.syn'));

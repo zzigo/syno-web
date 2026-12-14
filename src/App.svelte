@@ -19,6 +19,7 @@
   import { emptyEditorShortcut } from './core/editor-files';
   import { mixerShortcut } from './core/mixer';
   import { presets,type StudyPreset } from './core/presets';import { sha256 } from './core/parser';import { download } from './core/export';
+  import {LIBRARY_META_GROUPS, LIBRARY_SUBGROUP_ORDER} from './core/library-taxonomy.mjs';
   import {scoreSections,sectionAtTime,sectionAtCursor,tempoAt} from './core/sections';
   import { focusEditor } from './editor/controller';
   import {agentIndicator} from './integrations/model-activity';
@@ -169,8 +170,6 @@
   let assetError=$state<string|undefined>();let fileInput:HTMLInputElement;let commandInput=$state<HTMLInputElement>();
   const aiIndicator=$derived(agentIndicator(session.aiActivity,session.score.mutations?.find(r=>r.agent)?.algorithm,{paused:session.mutationPaused,playing:session.playing,ready:session.aiModelReady}));
   const naturalCompare=(a:string,b:string)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
-  /** Collapsible library folders follow a compositional order, not an alphabetical one. */
-  const SUBGROUP_ORDER:Record<string,string[]>={Growth:['Operators','L systems','Advanced studies'],Image:['World','Dome','Hydra']};
   // Dome is a learning order, simple field first. Name sort would split it by alphabet.
   const DOME_ORDER=[
     'visuals/08-Native-carrier.syn','visuals/09-Native-phase.syn','visuals/10-Native-audiovisual.syn','visuals/11-Native-audio-send.syn',
@@ -186,74 +185,45 @@
   ];
   const domeRank=(file?:string)=>{const at=DOME_ORDER.indexOf(file??'');return at<0?DOME_ORDER.length:at;};
   const hydraRank=(file='')=>{const n=file.match(/(\d+)/);return n?Number(n[1]):999;};
+  const libraryMeta=LIBRARY_META_GROUPS as {id:string;label:string;categories:string[]}[];
+  const subgroupOrder=LIBRARY_SUBGROUP_ORDER as Record<string,string[]|undefined>;
+  const categorySort:Record<string,(a:StudyPreset,b:StudyPreset)=>number>={
+    Dome:(a,b)=>domeRank(a.file)-domeRank(b.file)||naturalCompare(a.name,b.name),
+    Hydra:(a,b)=>hydraRank(a.file??'')-hydraRank(b.file??'')||naturalCompare(a.name,b.name),
+  };
+  const sortStudies=(category:string,a:StudyPreset,b:StudyPreset)=>(categorySort[category]??((x:StudyPreset,y:StudyPreset)=>naturalCompare(x.name,y.name)||naturalCompare(x.file??'',y.file??'')))(a,b);
   interface StudyGroupItem {
     name: string;
+    meta: string;
+    metaLabel: string;
     studies: StudyPreset[];
     subgroups?: { name: string; studies: StudyPreset[]; folders?: { name: string; studies: StudyPreset[] }[] }[];
   }
   const rawStudyGroups: StudyGroupItem[] = (() => {
-    const mainCategories = ['Synthesis', 'Growth', 'Chords', 'Arpeggiators & sequences', 'Feedback & buses', 'Buses & chains', 'Effects', 'Tunings', 'Randomness', 'Spatial output', 'Lyrics & voice', 'Autocode', 'Inputs', 'Visuals', 'Advanced processing', 'Pieces'];
     const groups: StudyGroupItem[] = [];
-
-    // First collect Chords with subfolders (Chords direct, Vogler, Macroharmony)
-    const chordStudies = presets.filter(p => p.category === 'Chords' || p.category?.startsWith('Chords / '));
-    if (chordStudies.length) {
-      const direct = chordStudies.filter(p => p.category === 'Chords').sort((a,b)=>naturalCompare(a.name,b.name));
-      const vogler = chordStudies.filter(p => p.category === 'Chords / Vogler').sort((a,b)=>naturalCompare(a.name,b.name));
-      const macro = chordStudies.filter(p => p.category === 'Chords / Macroharmony').sort((a,b)=>naturalCompare(a.name,b.name));
-      groups.push({
-        name: 'Chords',
-        studies: direct,
-        subgroups: [
-          ...(vogler.length ? [{ name: 'Vogler', studies: vogler }] : []),
-          ...(macro.length ? [{ name: 'Macroharmony', studies: macro }] : [])
-        ]
-      });
-    }
-
-    // Pieces: two subfolders for the multi-file collections (Stria and the
-    // Elektronische Studien), every other piece stays a direct entry.
-    const pieceStudies = presets.filter(p => p.category === 'Pieces');
-    if (pieceStudies.length) {
-      const direct = pieceStudies.filter(p => !p.group).slice().sort((a,b)=>naturalCompare(a.name,b.name));
-      const folders = new Map<string, StudyPreset[]>();
-      for (const study of pieceStudies) {
-        if (!study.group) continue;
-        const list = folders.get(study.group) ?? [];
-        list.push(study);
-        folders.set(study.group, list);
+    for (const meta of libraryMeta) {
+      for (const name of meta.categories) {
+        const studies = presets.filter(p => (p.category ?? '') === name);
+        if (!studies.length) continue;
+        const grouped = new Map<string, StudyPreset[]>();
+        for (const study of studies) {
+          if (!study.group) continue;
+          const list = grouped.get(study.group) ?? [];
+          list.push(study);
+          grouped.set(study.group, list);
+        }
+        const order = subgroupOrder[name];
+        const rank = (label: string) => {
+          if (!order) return 0;
+          const at = order.indexOf(label);
+          return at < 0 ? order.length : at;
+        };
+        const subgroups = [...grouped.entries()]
+          .sort((a, b) => order ? rank(a[0]) - rank(b[0]) || naturalCompare(a[0], b[0]) : naturalCompare(a[0], b[0]))
+          .map(([label, list]) => ({ name: label, studies: list.slice().sort((a,b)=>sortStudies(name,a,b)) }));
+        const direct = studies.filter(p => !p.group).slice().sort((a,b)=>sortStudies(name,a,b));
+        groups.push({ name, meta: meta.id, metaLabel: meta.label, studies: direct, ...(subgroups.length ? { subgroups } : {}) });
       }
-      const subgroups = [...folders.entries()]
-        .sort((a,b)=>naturalCompare(a[0],b[0]))
-        .map(([name, studies]) => ({ name, studies: studies.slice().sort((a,b)=>naturalCompare(a.name,b.name)) }));
-      groups.push({ name: 'Pieces', studies: direct, subgroups });
-    }
-
-    // Other categories
-    const otherCategories = [...new Set(presets.map(p => p.category ?? 'Synthesis'))].filter(c => c !== 'Chords' && !c.startsWith('Chords / ') && c !== 'Pieces');
-    for (const name of otherCategories) {
-      const studies = presets.filter(p => (p.category ?? 'Synthesis') === name);
-      // A category may carry its own subfolders (the orchestral instrument families).
-      const folders = new Map<string, StudyPreset[]>();
-      for (const study of studies) {
-        if (!study.group) continue;
-        const list = folders.get(study.group) ?? [];
-        list.push(study);
-        folders.set(study.group, list);
-      }
-      const subgroups = [...folders.entries()]
-        .sort((a,b)=>{const order=SUBGROUP_ORDER[name];if(!order)return naturalCompare(a[0],b[0]);const rank=(label:string)=>{const at=order.indexOf(label);return at<0?order.length:at;};return rank(a[0])-rank(b[0])||naturalCompare(a[0],b[0]);})
-        .map(([label, list]) => {
-          const byName = (a: StudyPreset, b: StudyPreset) => naturalCompare(a.name, b.name);
-          if (label === 'Dome') {
-            const nested = list.filter(study => study.file?.includes('/dome/transitions/')).sort((a, b) => naturalCompare(a.file ?? '', b.file ?? ''));
-            const studies = list.filter(study => !study.file?.includes('/dome/transitions/')).sort((a, b) => domeRank(a.file) - domeRank(b.file) || byName(a, b));
-            return { name: label, studies, ...(nested.length ? { folders: [{ name: 'Transitions', studies: nested }] } : {}) };
-          }
-          return { name: label, studies: list.slice().sort((a, b) => label === 'Hydra' ? hydraRank(a.file ?? '') - hydraRank(b.file ?? '') || byName(a, b) : byName(a, b)) };
-        });
-      const direct = studies.filter(p => !p.group).slice().sort((a,b)=>naturalCompare(a.name,b.name)||naturalCompare(a.file??'',b.file??''));
-      groups.push({ name, studies: direct, ...(subgroups.length ? { subgroups } : {}) });
     }
     return groups;
   })();
@@ -270,6 +240,8 @@
     })).filter(sub => sub.studies.length > 0 || sub.folders.length > 0 || matchesQuery(sub.name));
     return {
       name: g.name,
+      meta: g.meta,
+      metaLabel: g.metaLabel,
       studies: matchingStudies,
       subgroups: matchingSubgroups
     };
@@ -508,7 +480,8 @@
     {#if library}<aside class="library-flyout" class:pinned={libraryPinned}><div class="flyout-title"><span>LIBRARY</span><div class="library-title-actions"><button class="icon-button" onclick={(event)=>event.shiftKey?openSaveAs():saveCurrentPatch()} aria-label="Save patch to My patches" title="Save current patch · Shift-click Save as"><Save size={15}/></button><button class="icon-button" class:enabled={libraryPinned} aria-pressed={libraryPinned} onclick={toggleLibraryPin} aria-label={libraryPinned?'Unpin library':'Pin library'} title={libraryPinned?'Unpin library':'Pin library · keep open while browsing'}>{#if libraryPinned}<PinOff size={15}/>{:else}<Pin size={15}/>{/if}</button><button class="icon-button" onclick={()=>library=false} aria-label="Close studies"><X size={16}/></button></div></div>
       <div class="library-search-box"><input type="search" aria-label="Search library studies and patches" placeholder={`Search ${presets.length}+ studies…`} bind:value={librarySearch}/>{#if librarySearch}<button class="clear-library-search" aria-label="Clear library search" onclick={()=>librarySearch=''}>×</button>{/if}</div>
       <details class="study-folder" open={!!librarySearch||undefined}><summary>My patches · {filteredLocalPatches.length}{#if librarySearch&&filteredLocalPatches.length!==localPatches.length} / {localPatches.length}{/if}</summary>{#each filteredLocalPatches as patch}<div class="patch-row"><button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:patch.source,title:patch.title,name:patch.title+'.syn',key:'saved:'+patch.id,seed:patch.seed,loop:patch.loop})} title={`Saved ${patch.savedAt} · seed ${patch.seed} · Loop ${patch.loop?'on':'off'}`} onclick={event=>{openPatch(patch,event);if(!libraryPinned)library=false;}}>{patch.title}</button><div class="patch-actions"><button class="patch-action-btn" onclick={(e)=>startEditPatch(patch,e)} title="Edit patch details" aria-label={`Edit ${patch.title}`}><Pencil size={12}/></button><button class="patch-action-btn delete" onclick={(e)=>removeLocalPatch(patch.id,e)} title="Delete patch" aria-label={`Delete ${patch.title}`}><Trash2 size={12}/></button></div></div>{/each}{#if !filteredLocalPatches.length}<p class="local-library-empty">{librarySearch?'No matching patches.':'Save a patch here from the Share button.'}</p>{/if}</details>
-      {#each filteredStudyGroups as group}
+      {#each filteredStudyGroups as group, index}
+        {#if index === 0 || group.meta !== filteredStudyGroups[index - 1].meta}<div class="library-meta" aria-hidden="true">{group.metaLabel}</div>{/if}
         <details class="study-folder" open={!!librarySearch||undefined}>
           <summary>{group.name} · {group.studies.length + (group.subgroups?.reduce((acc, s) => acc + s.studies.length + folderCount(s.folders), 0) ?? 0)}</summary>
           {#each group.studies as preset}
@@ -516,13 +489,13 @@
           {/each}
           {#if group.subgroups}
             {#each group.subgroups as sub}
-              <details class="study-folder study-subfolder" open={!!librarySearch||undefined} style="margin-left: 10px;">
+              <details class="study-folder study-subfolder" open={!!librarySearch||undefined} style="margin-left: 8px;">
                 <summary>{sub.name} · {sub.studies.length + folderCount(sub.folders)}</summary>
                 {#each sub.studies as preset}
                   <button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>
                 {/each}
                 {#each sub.folders as folder}
-                  <details class="study-folder study-subfolder" open={!!librarySearch||undefined} style="margin-left: 10px;">
+                  <details class="study-folder study-subfolder" open={!!librarySearch||undefined} style="margin-left: 8px;">
                     <summary>{folder.name} · {folder.studies.length}</summary>
                     {#each folder.studies as preset}
                       <button class="study" draggable="true" ondragstart={event=>startFileDrag(event,{source:preset.code,title:preset.name,name:preset.file?.split('/').at(-1)??preset.name+'.syn',key:'library:'+preset.file,seed:preset.seed,loop:preset.loop})} title={preset.detail+' · click: replace · Shift: tab · Cmd/Ctrl: split · drag to dock'} onclick={event=>{loadStudy(preset,event);if(!libraryPinned)library=false;}}>{preset.name}</button>
@@ -582,7 +555,9 @@
 <style>
  .asset-error{position:fixed;z-index:100;left:50%;top:48px;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:12px;background:#16201b;border:1px solid var(--line);color:var(--coral);font:12px var(--mono)}.asset-error span{flex:1}.asset-error button{border:0;background:none;padding:4px;color:inherit}
   .local-library-empty{font-size:10px;line-height:1.5;color:var(--dim);padding:0 12px 8px}
-  .library-search-box{position:relative;display:flex;align-items:center;margin:4px 0 10px;padding:0 2px}
+  .library-search-box{position:relative;display:flex;align-items:center;margin:4px 0 6px;padding:0 2px}
+  .library-meta{display:flex;align-items:center;gap:6px;margin:0;padding:4px 6px 1px;color:#8fa398;font:italic 8px/1.2 var(--mono);letter-spacing:.12em;opacity:.5;user-select:none}
+  .library-meta:before,.library-meta:after{content:'';flex:1;height:1px;background:currentColor;opacity:.35}
   .library-search-box input{width:100%;min-width:0;background:#0d1613;color:#d5e7d3;border:1px solid #2d3e33;border-radius:3px;padding:6px 24px 6px 8px;font:11px var(--mono)}
   .library-search-box input:focus{border-color:var(--lime);outline:none}
   .clear-library-search{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#7e9388;padding:2px 6px;font-size:14px;line-height:1;cursor:pointer}

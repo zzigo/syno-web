@@ -1,6 +1,6 @@
 # pulse width, resonance and phrase clocks
 
-Start at **Library → Modulation → 08 · Pulse width**. Lessons 08–12 build from a fixed pulse shape to two detuned continuous voices. The same editable scores appear in Help under Timbre & effects; commands retains its compact command / explanation / type / where format.
+Start at **Library → Timbre → Modulation → 08 · Pulse width**. Lessons 08–12 build from a fixed pulse shape to two detuned continuous voices. The same editable scores appear in Help under Timbre & effects; commands retains its compact command / explanation / type / where format.
 
 ## width
 

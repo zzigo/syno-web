@@ -2,7 +2,7 @@
 
 Edit the `.syn` files in this folder. They are the source. The app does not list a file just because it is here: `scripts/sync-library.mjs` is the registry, and it copies each listed score to `public/library/` and into Library. `dist/` is the production build of that public copy. Dev, test and build run the sync first.
 
-Open **Library → Image → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes need Play; geometry-only scenes preview immediately. Loop ON repeats the complete score. Studies 29–33 stay in this folder and open from **Library → Image → Dome**: the score uses `x[]`, and the picture is the dome. They are finite and open with Loop off.
+Open **Library → World**, choose a score, then **Cmd/Ctrl+6**. Sound scenes need Play; geometry-only scenes preview immediately. Loop ON repeats the complete score. Studies 29–33 stay in this folder and open from **Library → Dome**: the score uses `x[]`, and the picture is the dome. They are finite and open with Loop off.
 
 | Example | Focus |
 |---|---|

@@ -1,6 +1,6 @@
 # timed comb and exponential pitch sources
 
-Open **Library → Modulation → 13–16**. The same scores and teaching notes are available from **? → guide → timbre & effects**. In **commands**, search `dc` or `o` with the Audio context selected. Clicking `dc` or `o:` in the contextual command footer opens the relevant lesson; Ctrl+H does the same.
+Open **Library → Timbre → Modulation → 13–16**. The same scores and teaching notes are available from **? → guide → timbre & effects**. In **commands**, search `dc` or `o` with the Audio context selected. Clicking `dc` or `o:` in the contextual command footer opens the relevant lesson; Ctrl+H does the same.
 
 ## 13 · timed comb
 

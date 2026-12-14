@@ -85,4 +85,4 @@ just pitch, vowel sequence and the normal syNo effects.
 
 Deterministic: no randomness; the same score renders the same audio.
 
-See Library → Advanced processing → `10 · Vocal tract`.
+See Library → Timbre → Advanced processing → `10 · Vocal tract`.

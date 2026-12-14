@@ -37,7 +37,7 @@ The signed generator equation is `wave(2π*f*q + carrierPhase + i*modWave(2π*fm
 
 `p` is a field modifier after an s/n generator, and a localized point atom at the start of a visual expression. Its highlight and contextual help distinguish these roles. Audio pan `p` outside v[] is unchanged. A field accepts one carrier p before its colon and one modulator p after it; repeated p on the same generator is rejected.
 
-Library → Visuals → **Native · phase motion** has three four-second sections: carrier phase, modulator phase and relative motion. Spatial frequencies, depth and level stay fixed. Independent sounds mark seconds 0/4/8; uncommenting or writing a marked field is a deliberate alternative. `tests/native-phase.test.ts` and `node tools/fulldome/verify-native-phase.mjs` check phase binding, sine periodicity, zero-depth equivalence, actual GPU paths, audio-rate worklet samples, selected-section phase continuity, musical edit identity and the browser study.
+Library → Dome → **Native · phase motion** has three four-second sections: carrier phase, modulator phase and relative motion. Spatial frequencies, depth and level stay fixed. Independent sounds mark seconds 0/4/8; uncommenting or writing a marked field is a deliberate alternative. `tests/native-phase.test.ts` and `node tools/fulldome/verify-native-phase.mjs` check phase binding, sine periodicity, zero-depth equivalence, actual GPU paths, audio-rate worklet samples, selected-section phase continuity, musical edit identity and the browser study.
 
 ## Scoped geometry: S, M and R
 
@@ -73,7 +73,7 @@ v[
 
 The moving inner bar makes six turns in six seconds. At seconds 1, 3 and 5 it is aligned with a brief outer bar in the front direction. Durations may use a literal fraction of seconds: '1/60 is one sixtieth of a second. At 60 fps each of these frame-aligned flashes occupies exactly one exported frame; at 30 fps the display timing differs. Frame export uses half-open event gates with a 1 ns numerical tolerance at boundaries. The positions are objectively aligned; the implementation does not draw an artificial lag or guarantee an observer's response.
 
-Library → Visuals contains cyclic symmetry, symmetry lost and recovered, one revolution, and flash-lag alignment studies. The flash-lag study is a silent baseline with spk5.1 for access to the existing exporter. Use WORLD → E with PNG selected at 60 fps, then inspect the exported frames at 0.983 / 1.000 / 1.017 s. The CLI requires --fps 60 explicitly for this study. Physical audiovisual timing and projection appearance remain venue-dependent.
+Library → Dome contains cyclic symmetry, symmetry lost and recovered, one revolution, and flash-lag alignment studies. The flash-lag study is a silent baseline with spk5.1 for access to the existing exporter. Use WORLD → E with PNG selected at 60 fps, then inspect the exported frames at 0.983 / 1.000 / 1.017 s. The CLI requires --fps 60 explicitly for this study. Physical audiovisual timing and projection appearance remain venue-dependent.
 
 ## Composition: masks, difference and opacity
 
@@ -100,7 +100,7 @@ v[(s12'2)O0>1K(s3'4)]
 
 Both examples last four seconds. At second 1, their opacity amounts are respectively 0.25 and 0.5; the later mask does not stretch the earlier opacity path. Onsets, local semicolons, selected-section ages and explicit child audio sends preserve these clocks. No JavaScript execution or object interpreter is introduced: receiver and prefix spellings compile to the same bounded native composition graph.
 
-Library → Visuals → **Native · receiver chains** is a twelve-second study with independent audio cues at 0/4/8. **Native · masks and layers** retains the prefix spelling for comparison. `tests/native-chain.test.ts` checks algebraic equivalence, left association, branch chains, distinct before/after clocks, lexical isolation and bounds. `node tools/fulldome/verify-native-chain.mjs` compares real GPU pixels and six-channel audio for equivalent prefix/receiver scores, verifies clock-dependent opacity and exports all 360 study frames.
+Library → Dome → **Native · receiver chains** is a twelve-second study with independent audio cues at 0/4/8. **Native · masks and layers** retains the prefix spelling for comparison. `tests/native-chain.test.ts` checks algebraic equivalence, left association, branch chains, distinct before/after clocks, lexical isolation and bounds. `node tools/fulldome/verify-native-chain.mjs` compares real GPU pixels and six-channel audio for equivalent prefix/receiver scores, verifies clock-dependent opacity and exports all 360 study frames.
 
 The prefix spelling remains supported:
 
@@ -123,7 +123,7 @@ Ordinary sibling fields retain their additive/clipped behavior. K/D/O form layer
 
 These are visual composition operations. They do not scale, multiply, mask or subtract audio. Explicit `!` sends on child fields retain their existing synthesis and timing; edits to K/D/O header amounts preserve musical identity. A marked mask field remains a musical generator, so edits to its own synthesis controls still update audio. Shared duration changes still affect the score clock. A future signed product operator would require its own audio contract; W supplies visual coordinate displacement without an implicit audio transformation.
 
-Library → Visuals → **Native · masks and layers** is a twelve-second audiovisual study: moving aperture, small phase difference, then a black layer with changing opacity. Independent sounds enter at 0/4/8 seconds. `tests/native-composition.test.ts` checks layer algebra, body clocks, nesting, bounds, selected playback and audio isolation. `node tools/fulldome/verify-native-composition.mjs` checks actual RGBA pixels, transparent versus opaque black, native→Hydra alpha continuity, shader-program reuse/disposal, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
+Library → Dome → **Native · masks and layers** is a twelve-second audiovisual study: moving aperture, small phase difference, then a black layer with changing opacity. Independent sounds enter at 0/4/8 seconds. `tests/native-composition.test.ts` checks layer algebra, body clocks, nesting, bounds, selected playback and audio isolation. `node tools/fulldome/verify-native-composition.mjs` checks actual RGBA pixels, transparent versus opaque black, native→Hydra alpha continuity, shader-program reuse/disposal, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
 
 ## Coordinate displacement: W
 
@@ -143,7 +143,7 @@ Order matters. `R90((A)W.2(B))` rotates the complete displaced construction, inc
 
 Receiver notation is preferred; `W.2(A)(B)` remains an equivalent prefix spelling. W is visual, like S/M/R: explicit child `!` sends retain their original generator equations, phases and levels. It introduces no audio resampling, pitch mapping or hidden listener movement. Independent audio can share scene origins and form while these coordinate processes evolve.
 
-Library → Visuals → **Native · coordinate displacement** has three four-second scenes: one field bends another, a symmetric constellation deforms, and an entire difference/mask composition bends. Independent sound cues enter at 0/4/8 seconds. `tests/native-warp.test.ts` verifies signed neutrality, geometry order, layer order, clipping, clocks, bounds, selected-section ages and audio isolation. `node tools/fulldome/verify-native-warp.mjs` checks actual GPU pixel identity at W0, white/black displacement, grey/transparent neutrality, noncommuting geometry, animated sampling, shader reuse, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
+Library → Dome → **Native · coordinate displacement** has three four-second scenes: one field bends another, a symmetric constellation deforms, and an entire difference/mask composition bends. Independent sound cues enter at 0/4/8 seconds. `tests/native-warp.test.ts` verifies signed neutrality, geometry order, layer order, clipping, clocks, bounds, selected-section ages and audio isolation. `node tools/fulldome/verify-native-warp.mjs` checks actual GPU pixel identity at W0, white/black displacement, grey/transparent neutrality, noncommuting geometry, animated sampling, shader reuse, all 360 export frames, twelve-second 5.1 audio and desktop/mobile playback.
 
 ## Sending a generator to audio
 
@@ -163,11 +163,11 @@ The marked generator retains its written 12 and 3 values as temporal Hz; there i
 
 An AudioWorklet evaluates the generator at audio sample rate for both live playback and offline rendering; no image readback, video-rate audio or complete per-voice audio buffer is required. Selected-section playback preserves the field's original coordinate age. Native frequency paths evaluate the written field at the current coordinate; they are not integrated as a separate oscillator phase. Noise uses the corresponding seeded field equation, with the existing cross-GPU floating-point limits.
 
-Marked-field changes are musical edits. Unmarked field values remain visual edits, and visual timing changes are conservatively treated as clock changes. Library → Visuals → Native · coupled and independent contains the executable example above. The marker is an audio send; it does not add an XY vector display mode.
+Marked-field changes are musical edits. Unmarked field values remain visual edits, and visual timing changes are conservatively treated as clock changes. Library → Dome → Native · coupled and independent contains the executable example above. The marker is an audio send; it does not add an XY vector display mode.
 
 ## Running it
 
-Open Library → Visuals → Native · spatial carrier, Native · spatial phase modulation, or Native · threshold study. WORLD opens automatically, retaining its existing pod identity and shortcut. No new pod is needed.
+Open Library → Dome → Native · spatial carrier, Native · spatial phase modulation, or Native · threshold study. WORLD opens automatically, retaining its existing pod identity and shortcut. No new pod is needed.
 
 Dome displays the master on an inward-facing hemisphere. Drag to look around, choose centre/left/right seats, or reset with R. Master displays the circular equidistant fisheye, with front at the lower rim and zenith at the centre. D/M switches the view and the transparent FPS selector offers 60/30. Play uses the audible score-cycle clock, including selected sections. E opens the integrated export modal with MP4/ST, 5.1 WAV, PNG sequence, stereo WAV and .syn selections. Invalid drafts retain the last valid visual study.
 
@@ -207,7 +207,7 @@ Timed h[] scenes own duration and expose global $t, local $e and normalized $u. 
 
 ## Growth excitation templates
 
-Inside a growth body, `sound v[material]` fits the visual template to the immediately preceding sound's actual node events. This also works after a named sound call. No external cue generator is needed. The whole visual timeline fits each final excitation gate; `v9` follows the written source level and excitation envelope. Node birth values `$x/$y/$z/$gen/$born/$energy/$kin` are available only in that linked context. Independent root-level `v[]` keeps its existing timing and audio-send behaviour. See [Growth visuals](perception/growth-visuals.md) and Library → Perception → 16 · Growth excitations. This does not yet add texture binding or 3D scene export.
+Inside a growth body, `sound v[material]` fits the visual template to the immediately preceding sound's actual node events. This also works after a named sound call. No external cue generator is needed. The whole visual timeline fits each final excitation gate; `v9` follows the written source level and excitation envelope. Node birth values `$x/$y/$z/$gen/$born/$energy/$kin` are available only in that linked context. Independent root-level `v[]` keeps its existing timing and audio-send behaviour. See [Growth visuals](perception/growth-visuals.md) and Library → Dome → 16 · Growth excitations. This does not yet add texture binding or 3D scene export.
 
 ## Quilt shader inside v[]
 

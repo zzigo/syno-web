@@ -1,6 +1,6 @@
 # Signals and arithmetic: a progressive guide
 
-Open **Library → Signals & arithmetic**, choose lesson 01, and press Play.
+Open **Library → Timbre → Signals & arithmetic**, choose lesson 01, and press Play.
 Each lesson selects the signal plot in the existing FOLD view and changes one part of a small sounding model.
 All eleven lessons also appear under **Help → Signals & arithmetic**. Their
 Help examples are generated from the same `.syn` files, so edits stay in sync.

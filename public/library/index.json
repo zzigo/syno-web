@@ -18,2716 +18,6 @@
     "category": "Start here"
   },
   {
-    "name": "01 · A pulse",
-    "detail": "Four identical pitches · hear note durations",
-    "file": "rhythm/01-Pulse.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "01 · Talea isorhythm",
-    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & '5n modulor",
-    "file": "rhythm/talea/01-Talea-isorhythm.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "02 · Rests and accents",
-    "detail": "A four-beat cell · ~ is silence · aligned intensity accents",
-    "file": "rhythm/02-Rests.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "02 · Voice talea",
-    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'.1n with seeded carrier & pan sweep",
-    "file": "rhythm/talea/02-Voice-talea.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "03 · Clefs, drum FX & cyclic talea",
-    "detail": "[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / 'n3 triplet",
-    "file": "rhythm/talea/03-Clefs-drums-and-isorhythm.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "03 · Divide a pulse",
-    "detail": "Duple / triplet / quintuple subdivisions in one line",
-    "file": "rhythm/03-Nested.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "04 · Three against four",
-    "detail": "Both layers fill the same four beats · exact beat fractions",
-    "file": "rhythm/04-Three-against-four.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "05 · Spatial cells",
-    "detail": "Visible spacing as rhythm · ixi-inspired two-row score",
-    "file": "rhythm/05-Spatial-cells.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "06 · Five against eight",
-    "detail": "Five-note pitch list / eight accents · 40-step return",
-    "file": "rhythm/06-Polymeter.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "07 · Together / apart",
-    "detail": "Three voices share onsets while their notes and timbres diverge",
-    "file": "rhythm/07-Homorhythm.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "08 · Rhythm inside a sustained sound",
-    "detail": "No oscillator retriggers · volume cells / FM / smooth filter",
-    "file": "rhythm/08-Continuous-timbre.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "09 · Time in transition",
-    "detail": "Accelerando / ritardando · durations interpolate per cell",
-    "file": "rhythm/09-Time-warp.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "10 · Cells beneath a canopy",
-    "detail": "Two tuned arpeggiators + quantized growth + noise rhythm",
-    "file": "rhythm/10-Rhythm-and-growth.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "11 · Mutable canon",
-    "detail": "Three cells · two named future rotators · three tuning systems",
-    "file": "rhythm/11-Future-canon.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "12 · Moving matter",
-    "detail": "Advanced · five voices / time warps / smooth FM, filter, pan and chop",
-    "file": "rhythm/12-Transitional-polyphony.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "13 · Euclidean breaks",
-    "detail": "E(3, 8) tresillo on synthesized drumset / directional rhythm operators",
-    "file": "rhythm/13-Euclidean-breaks.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "14 · Strudel layers",
-    "detail": "Remote GitHub strudel.json repository samples / parallel polyphonic layer comma",
-    "file": "rhythm/14-Strudel-layers.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "15 · Soli drumset, bass & pads",
-    "detail": "Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+' § soloing",
-    "file": "rhythm/15-Soli-drumset.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Arpeggiator",
-    "detail": "!sa · one ADSR per step",
-    "file": "sequences/Articulated.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Continuous timbre",
-    "detail": "!sc · living voice · independent parameter lengths",
-    "file": "sequences/Continuous.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Nested tuplets",
-    "detail": "Three inside one pulse · note-value durations",
-    "file": "sequences/Tuplets.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Per-cell effects · sweeps inside a step",
-    "detail": "40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells",
-    "file": "sequences/Per-cell-effects.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Rhythm · Euclid & masks",
-    "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
-    "file": "Rhythm-euclid-masks.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "Spatial score",
-    "detail": "!sx · spaces as silent steps",
-    "file": "sequences/Spatial.syn",
-    "category": "Arpeggiators & sequences"
-  },
-  {
-    "name": "discrete · the smallest rhythm",
-    "detail": "four degrees, one per cell / total vs cells / the reference for every later study",
-    "file": "rhythms/01-Discrete.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "euclidean · evenly spread onsets",
-    "detail": "k,n,rotation / the same notes as a distribution / articulation still applies",
-    "file": "rhythms/03-Euclidean.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "hyper-speculation · ruin the scale",
-    "detail": "euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded",
-    "file": "rhythms/07-Hyper-speculation.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "nested randoms · a local surprise",
-    "detail": "?N[…] is conditional on slots / seeded / cannot change how many slots exist",
-    "file": "rhythms/06-Nested-randoms.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "portamento · one gesture, not four attacks",
-    "detail": "!sc today / the line starts and stops / later a portamento mark on the group",
-    "file": "rhythms/05-Portamento.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "repetition · repeat and rotate",
-    "detail": "(…)N is repetition, not grouping / the pitch list is the memory",
-    "file": "rhythms/04-Repetition.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "talea · grid independent from notes",
-    "detail": "x onset . rest X accent x. staccato / two parallel layers / LCM period",
-    "file": "rhythms/02-Talea.syn",
-    "category": "Rhythms"
-  },
-  {
-    "name": "01 · First chord",
-    "detail": "One bar / two Alberti hands / default 60 BPM",
-    "file": "chords/01-First-chord.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "02 · Bass and inversions",
-    "detail": "Slash bass / non-chord bass / nearby voices",
-    "file": "chords/02-Bass-inversions.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "03 · Altered chords",
-    "detail": "7 / 7+ / 9- / 5+ / 11+ / 13+ / flats",
-    "file": "chords/03-Alterations.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "04 · Timbral hands",
-    "detail": "FM / sustained controls / shared processing",
-    "file": "chords/04-Timbral-hands.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "07 · Named collections",
-    "detail": "chordTym=[n ...] / active tuning / reusable harmony",
-    "file": "chords/07-Named-collections.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "08 · Suspended alterations",
-    "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
-    "file": "chords/08-Suspended-alterations.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "09 · Random chords and unions",
-    "detail": "?/? random chord and bass / ?+? chord union / c+g/e composite collections",
-    "file": "chords/09-Random-and-unions.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "10 · Biomorphic growth in chords",
-    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
-    "file": "chords/10-Biomorphic-growth.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "11 · Arpeggio orders",
-    "detail": "'arp straight / down / looped / written order / obbligato / seeded random",
-    "file": "chords/11-Arpeggio.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "Chords · Articulations & local FX",
-    "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
-    "file": "Chords-articulations.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "Chords · harmonic growth",
-    "detail": "Growth inside a changing chord field / FM / shared return",
-    "file": "chords/06-Growth.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "Chords · two hands",
-    "detail": "[c ...] / Alberti / inversions / altered extensions",
-    "file": "chords/05-Progression.syn",
-    "category": "Chords"
-  },
-  {
-    "name": "01 · Diminished departure",
-    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
-    "file": "chords/vogler/01-Diminished-departure.syn",
-    "category": "Chords / Vogler"
-  },
-  {
-    "name": "02 · Omnibus comparison",
-    "detail": "Ordinary vs diminished links / identical registers / independent lines",
-    "file": "chords/vogler/02-Omnibus-comparison.syn",
-    "category": "Chords / Vogler"
-  },
-  {
-    "name": "03 · Alberti wheel",
-    "detail": "Same harmonic path / redistributed hands / d7",
-    "file": "chords/vogler/03-Alberti-wheel.syn",
-    "category": "Chords / Vogler"
-  },
-  {
-    "name": "04 · Three in one",
-    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
-    "file": "chords/vogler/04-Three-in-one.syn",
-    "category": "Chords / Vogler"
-  },
-  {
-    "name": "01 · Remembered fields",
-    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
-    "file": "chords/macroharmony/01-Remembered-fields.syn",
-    "category": "Chords / Macroharmony"
-  },
-  {
-    "name": "02 · Six five six",
-    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
-    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
-    "category": "Chords / Macroharmony"
-  },
-  {
-    "name": "03 · Gaps and options",
-    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
-    "file": "chords/macroharmony/03-Gaps-and-options.syn",
-    "category": "Chords / Macroharmony"
-  },
-  {
-    "name": "04 · One reservoir three bodies",
-    "detail": "Three timbral layers / one Dorian field / independent controls",
-    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
-    "category": "Chords / Macroharmony"
-  },
-  {
-    "name": "05 · Growing penumbra",
-    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
-    "file": "chords/macroharmony/05-Growing-penumbra.syn",
-    "category": "Chords / Macroharmony"
-  },
-  {
-    "name": "01 · The row",
-    "detail": "Schoenberg op. 25 / [pc …] pitch classes / P I R RI as suite, suite!, suite<, suite<! / P+6 / B-A-C-H",
-    "file": "rows/01-The-row.syn",
-    "category": "Rows"
-  },
-  {
-    "name": "02 · One cell, four forms",
-    "detail": "Webern op. 24 / a row built from rows: tri, tri<!+7, tri<+6, tri!+1 / Klangfarben / aggregate",
-    "file": "rows/02-Webern-trichords.syn",
-    "category": "Rows"
-  },
-  {
-    "name": "03 · The palindrome",
-    "detail": "Webern op. 21 / R = P+6 heard in unison / P then R / canon by inversion",
-    "file": "rows/03-Palindrome.syn",
-    "category": "Rows"
-  },
-  {
-    "name": "04 · Triads inside the row",
-    "detail": "Berg, Violin Concerto / four triads on open strings / whole tones / the same row as tonal chords",
-    "file": "rows/04-Berg-triads.syn",
-    "category": "Rows"
-  },
-  {
-    "name": "01 · One table",
-    "detail": "T[harmonics](frequency) · FM : and PM ::",
-    "file": "table/01-One-table.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "02 · Table shifter",
-    "detail": "o30 moves every partial · inharmonic up and down",
-    "file": "table/02-Table-shifter.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "03 · Table sweeps",
-    "detail": "Frequency, shifter and scale interpolation over the gate",
-    "file": "table/03-Table-sweeps.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "04 · Table LFOs",
-    "detail": "Periodic t/s/a/q LFOs on frequency, shifter and scale",
-    "file": "table/04-Table-LFOs.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "05 · Harmonic morph",
-    "detail": "Each harmonic amplitude interpolates across the gate",
-    "file": "table/05-Harmonic-morph.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "06 · Table choir",
-    "detail": "Three fundamentals, ratios, shifts and morphs",
-    "file": "table/06-Table-choir.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "07 · Table monster",
-    "detail": "Table material left for an agent to grow the form",
-    "file": "table/07-Table-monster.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "08 · Complex table",
-    "detail": "PM 6.3 + harmonic morph + o15: the complex one",
-    "file": "table/08-Complex-table.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "09 · After Risset · JCR513",
-    "detail": "10 IOS components and a high cross-mod layer, ported to PM tables",
-    "file": "table/09-Risset-JCR513.syn",
-    "category": "Synthesis",
-    "group": "TABLE modulator"
-  },
-  {
-    "name": "PLAY · keyboard and touch",
-    "detail": "Cmd E / Q-A pairs / eleven values from cursor / custom faders",
-    "file": "PLAY-values.syn",
-    "category": "Synthesis"
-  },
-  {
-    "name": "Sections · ; and relative waits",
-    "detail": "Parallel growths / finite repetitions / next section / overlapping tails",
-    "file": "Sections.syn",
-    "category": "Synthesis",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Shepard descent",
-    "detail": "Six overlapping voices · logarithmic glide",
-    "file": "Shepard-continuous.syn",
-    "category": "Synthesis"
-  },
-  {
-    "name": "Three rooms · named sections",
-    "detail": "!t title / ;intro / Cmd brackets / Stocky score / F follow",
-    "file": "Named-sections.syn",
-    "category": "Synthesis"
-  },
-  {
-    "name": "01 · Time and plot",
-    "detail": "1. Define a sample-rate formula. $t is reader time in seconds.",
-    "file": "signals/01-Time-and-plot.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "02 · Arithmetic and scaling",
-    "detail": "+ adds; - subtracts; * multiplies; / divides. Parentheses group operations.",
-    "file": "signals/02-Arithmetic-and-scaling.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "03 · Products and powers",
-    "detail": "^ is exponentiation inside formulas; outside it remains exponential interpolation.",
-    "file": "signals/03-Products-and-powers.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "04 · Math and limits",
-    "detail": "wave=[=sin(tau*0.5*$t)]",
-    "file": "signals/04-Math-and-limits.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "05 · Lag",
-    "detail": "drive=[=clip(8*sin(tau*0.7*$t),-1,1)]",
-    "file": "signals/05-Lag.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "06 · Filters",
-    "detail": "Call one silent expression containing low and high components.",
-    "file": "signals/06-Filters.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "07 · Amplitude follower",
-    "detail": "roll=(n1v0h4e0'8)",
-    "file": "signals/07-Amplitude-follower.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "08 · Edges and decay",
-    "detail": "wave=[=sin(tau*0.8*$t)]",
-    "file": "signals/08-Edges-and-decay.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "09 · Sample and hold",
-    "detail": "wave=[=sin(tau*0.37*$t)]",
-    "file": "signals/09-Sample-and-hold.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "10 · Waiting time",
-    "detail": "Increasing phase speed produces progressively shorter waiting intervals.",
-    "file": "signals/10-Waiting-time.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "11 · Coupled pressure",
-    "detail": "roll=(n1v0e0'8)",
-    "file": "signals/11-Coupled-pressure.syn",
-    "category": "Signals & arithmetic"
-  },
-  {
-    "name": "01 · Tremolo to timbre",
-    "detail": "v3:s4i2 tremolo / full depth / rate crossing 20 Hz / AM sidebands",
-    "file": "modulation/01-Tremolo-to-timbre.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "02 · Filter drift and held noise",
-    "detail": "f5:s0.3i2 sweep / f5:n3 drift / f5:n1:q4i3 held steps",
-    "file": "modulation/02-Filter-drift-and-held-noise.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "03 · Pan, delay, reverb",
-    "detail": "p:t0.1 orbit / d0.01:s0.2i0.005 flanger / r3:s0.2i2 breathing",
-    "file": "modulation/03-Pan-delay-reverb.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "04 · Chains",
-    "detail": "v3:s4:s0.1 wandering rate / three-level chains / FM index on links",
-    "file": "modulation/04-Chains.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "05 · Player as modulator",
-    "detail": "v:i1 ring modulation / f5:i1,3 filter played by the input",
-    "file": "modulation/05-Player-as-modulator.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "06 · Voices reading voices",
-    "detail": "f5:roll,3 / a silent conductor / a two-voice ring, one block late",
-    "file": "modulation/06-Voices-reading-voices.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "07 · Live MIDI",
-    "detail": "}r2fm1.b wheel on a bus filter / f5:m1.cc74,2 knob / v3:m1.a,2 pressure",
-    "file": "modulation/07-Live-MIDI.syn",
-    "category": "Modulation"
-  },
-  {
-    "name": "08 · Pulse width",
-    "detail": "Half pulse / narrow pulse / continuous width sweep",
-    "file": "modulation/08-Pulse-width.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "09 · PWM",
-    "detail": "Periodic and formula sources / depth / duty cycle",
-    "file": "modulation/09-PWM.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "10 · Resonant filter",
-    "detail": "Explicit Q / fixed cutoff / shared bus",
-    "file": "modulation/10-Resonant-filter.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "11 · Continuous controls",
-    "detail": "Retriggered versus one phrase clock / !sc / phase continuity",
-    "file": "modulation/11-Continuous-controls.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "12 · Pulse-filter study",
-    "detail": "Two detuned voices / PWM / resonant exponential cutoff motion",
-    "file": "modulation/12-Pulse-filter-study.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "13 · Timed comb",
-    "detail": "Return period / T60 / feedback polarity / dry versus wet",
-    "file": "modulation/13-Timed-comb.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "14 · Exponential pitch",
-    "detail": "Semitone sources / additive pitch offsets / audio formulas",
-    "file": "modulation/14-Exponential-pitch.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "15 · Bubble motion",
-    "detail": "Two saw-driven exponential trajectories / stereo / timed comb",
-    "file": "modulation/15-Bubble-motion.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "16 · Pulse, filter and comb",
-    "detail": "Continuous pitch steps / PWM / resonant cutoff / stereo return",
-    "file": "modulation/16-Pulse-filter-comb.syn",
-    "category": "Modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "01 · The Gabor grain",
-    "detail": "'o20 periods / the pitch threshold / windows eG eH eX eR",
-    "file": "microsound/01-Gabor-grain.syn",
-    "category": "Microsound"
-  },
-  {
-    "name": "02 · Clouds",
-    "detail": "M40 synchronous / M?40 asynchronous / density 5→400 / band / suffix shaping",
-    "file": "microsound/02-Clouds.syn",
-    "category": "Microsound"
-  },
-  {
-    "name": "03 · Glissons",
-    "detail": "falling grains / random glides / converging and diverging clouds",
-    "file": "microsound/03-Glissons.syn",
-    "category": "Microsound"
-  },
-  {
-    "name": "04 · Pulsars",
-    "detail": "fundamental = density / formant = grain / masking ~? / vowels of trains",
-    "file": "microsound/04-Pulsars.syn",
-    "category": "Microsound"
-  },
-  {
-    "name": "05 · Grain matter",
-    "detail": "FM grains / noise rain and sand / a breathing cloud / a cloud reading a voice",
-    "file": "microsound/05-Grain-matter.syn",
-    "category": "Microsound"
-  },
-  {
-    "name": "01 · Struck modes",
-    "detail": "j[220 607 1189],4 / a bar / a bell / ring times / dry and wet",
-    "file": "resonators/01-Struck-modes.syn",
-    "category": "Resonators"
-  },
-  {
-    "name": "02 · Exciters",
-    "detail": "click / breath / pulse train / rain cloud / sweep / held noise",
-    "file": "resonators/02-Exciters.syn",
-    "category": "Resonators"
-  },
-  {
-    "name": "03 · Tuned resonators",
-    "detail": "j[n1 3 5] in Dorian and Bohlen–Pierce / chords of resonance / drums through j on a bus",
-    "file": "resonators/03-Tuned-resonators.syn",
-    "category": "Resonators"
-  },
-  {
-    "name": "04 · Combs",
-    "detail": "jc[110] plucked string / strings in a scale / bowed / tuned kit / a cloud of plucks",
-    "file": "resonators/04-Combs.syn",
-    "category": "Resonators"
-  },
-  {
-    "name": "01 · The genome",
-    "detail": "W(s220) restored / ×3 same pitch / /2 / :q point mutation / < retrograde, ! inversion",
-    "file": "wavesets/01-The-genome.syn",
-    "category": "Wavesets"
-  },
-  {
-    "name": "02 · Wishart on glass",
-    "detail": "table 16.1 on the Imago clink: stretching, omission, shuffle, harmonics, averaging, substitution",
-    "file": "wavesets/02-Wishart-on-glass.syn",
-    "category": "Wavesets"
-  },
-  {
-    "name": "03 · Lineage",
-    "detail": "W<N><U><D>: generations per loop, mutation, gene size",
-    "file": "wavesets/03-Lineage.syn",
-    "category": "Wavesets"
-  },
-  {
-    "name": "04 · Voice genomes",
-    "detail": "W(name): a drum pattern, a chord, a melody as genomes",
-    "file": "wavesets/04-Voice-genomes.syn",
-    "category": "Wavesets"
-  },
-  {
-    "name": "PM 01 · pulses and carrier",
-    "detail": "z[rates] / one to eight trains / no pulses / stereo pairs",
-    "file": "pulse-modulation/01-Pulses.syn",
-    "category": "Pulse modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "PM 02 · the jump",
-    "detail": "j signed ±Hz per pulse / defaults with and without pulses",
-    "file": "pulse-modulation/02-Jump.syn",
-    "category": "Pulse modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "PM 03 · the memory",
-    "detail": "y T60 seconds / y~ follows the loop / feeds the jump",
-    "file": "pulse-modulation/03-Memory.syn",
-    "category": "Pulse modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "PM 04 · phase and index",
-    "detail": "~ self / ~m memory / ~n noise / i rampable",
-    "file": "pulse-modulation/04-Phase.syn",
-    "category": "Pulse modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "PM 05 · the reference tweet",
-    "detail": "legacy positional vs open commands / same audio",
-    "file": "pulse-modulation/05-Reference-tweet.syn",
-    "category": "Pulse modulation",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Bronze key · free–free bar modes",
-    "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
-    "file": "physics/01-Bronze-key.syn",
-    "category": "Physical models",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Key chorale · a piece",
-    "detail": "just keys, rattle, pad and bass / four sections / Loop off",
-    "file": "physics/04-Key-chorale.syn",
-    "category": "Physical models",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Key rattle · the seven parameters",
-    "detail": "f0 · modes · material · strike · ring · velocity · density / a sonaja of impacts",
-    "file": "physics/02-Key-rattle.syn",
-    "category": "Physical models",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Materials · bronze steel glass wood",
-    "detail": "one geometry, four dampings / the same key as clang, ring, bell and knock",
-    "file": "physics/03-Materials.syn",
-    "category": "Physical models",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Sonaja study · a piece",
-    "detail": "the key rack as a drum kit / wood drums, bronze bells, glass shimmer / five sections",
-    "file": "physics/05-Sonaja-study.syn",
-    "category": "Physical models",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "18-gt · classical guitar",
-    "detail": "physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords",
-    "file": "orchestral/06-plunged/18-gt.syn",
-    "category": "Orchestral instruments",
-    "group": "06 plunged",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "19-vl · violin",
-    "detail": "bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase",
-    "file": "orchestral/20-string/19-vl.syn",
-    "category": "Orchestral instruments",
-    "group": "20 string",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "01 · Reverb & roomsize",
-    "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
-    "file": "effects/01-Reverb-roomsize.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "02 · Tuning root note names",
-    "detail": "oC3 / oC4 / oA220 / oEb3 / oF#2 root definitions with uMIN / uMAJ / uDOR",
-    "file": "effects/02-Tuning-root-pitches.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "03 · Strudel triangle study",
-    "detail": "Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay",
-    "file": "effects/03-Strudel-triangle-study.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "04 · Bus room & delay",
-    "detail": "Shared output bus {} with 12s cathedral tail and 250ms stereo delay",
-    "file": "effects/04-Bus-room-and-delay.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "05 · Chopper partner and crackle",
-    "detail": "Closed half plays another sound / talea clock / n4 crackle",
-    "file": "effects/05-Chopper-partner-crackle.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "Common delay",
-    "detail": "d3 seconds · decaying echoes",
-    "file": "Common-delay.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "Control paths · through the middle",
-    "detail": "Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper",
-    "file": "Effects-paths.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "Convolution 00 · the colon mirror",
-    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
-    "file": "effects/convolution/00-Colon-mirror.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Convolution 01 · dry to convolved",
-    "detail": "16 s / two buses / glass IR crossfade / dry out, wet in",
-    "file": "effects/convolution/01-Dry-to-convolved.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Convolution 02 · convolved to dry",
-    "detail": "16 s / two buses / glass IR / wet out, dry in",
-    "file": "effects/convolution/02-Convolved-to-dry.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Convolution 03 · filter before IR",
-    "detail": "16 s / two filtered buses / glass convolution / crossfade",
-    "file": "effects/convolution/03-Filter-before-IR.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Convolution 04 · cloud to IR",
-    "detail": "16 s / M? cloud into glass convolution / dry bass floor",
-    "file": "effects/convolution/04-Cloud-to-IR.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Convolution 05 · two convolved layers",
-    "detail": "16 s / two convolved buses / filter and volume crossfade",
-    "file": "effects/convolution/05-Two-convolved-layers.syn",
-    "category": "Effects",
-    "group": "Convolution"
-  },
-  {
-    "name": "Effects in order",
-    "detail": "Reverb then chopper · chopper then reverb",
-    "file": "Effects-chain.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "Variables · crossing pans",
-    "detail": "Untimed transitions follow each note gate · two clonal growths",
-    "file": "Variables-pan.syn",
-    "category": "Effects"
-  },
-  {
-    "name": "Output desk · named functions",
-    "detail": "Eight minimal chains / comment-uncomment / explicit feedback",
-    "file": "buses/01-Output-desk.syn",
-    "category": "Buses & chains",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Parallel machines · nested chains",
-    "detail": "Three instruments / independent branches / shared output mix",
-    "file": "buses/02-Parallel-machines.syn",
-    "category": "Buses & chains",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Return and voice · shared chain",
-    "detail": "Feedback / local singing / branch pan / post-return filter",
-    "file": "buses/03-Return-and-voice.syn",
-    "category": "Buses & chains",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Shared duration · seven tones",
-    "detail": "One bus gesture / missing gates inherit / written durations retained",
-    "file": "buses/04-Shared-duration.syn",
-    "category": "Buses & chains",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Feedback · output reverb",
-    "detail": "Outer braces · shared post-chain processing",
-    "file": "Feedback-output-bus.syn",
-    "category": "Feedback & buses"
-  },
-  {
-    "name": "Feedback circuit",
-    "detail": "Shared stereo return · bounded self-oscillation",
-    "file": "Feedback-circuit.syn",
-    "category": "Feedback & buses"
-  },
-  {
-    "name": "FM feedback · whole-output fade",
-    "detail": "FM excitation / return / reverb / postfix bus volume",
-    "file": "Feedback-fm-output-fade.syn",
-    "category": "Feedback & buses"
-  },
-  {
-    "name": "Nested groups · shared chain",
-    "detail": "Two returns / shared chop / reverb / final fade",
-    "file": "Feedback-nested-group-chain.syn",
-    "category": "Feedback & buses"
-  },
-  {
-    "name": "No-input · two bands",
-    "detail": "Independent returns · drive · cross-coupled delays",
-    "file": "Feedback-two-bands.syn",
-    "category": "Feedback & buses"
-  },
-  {
-    "name": "Start here · feedback desk",
-    "detail": "16 minimal comment/uncomment cases · one file · also in Help",
-    "file": "Feedback-primer.syn",
-    "category": "Feedback & buses",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "A · detached inheritance",
-    "detail": "A whole motif inside each maternal/daughter capsule · N/U/D",
-    "file": "A-capsule-motif.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "A234 · first compact growth",
-    "detail": "Three digits = N/U/D · exact equivalences in comments",
-    "file": "A234-starter.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Advanced 01 · Cloud organism",
-    "detail": "G + M: every node a grain cloud / @fdr filter, delay, reverb by place",
-    "file": "growth/01-Cloud-organism.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 02 · Murmuration of clouds",
-    "detail": "Boids with speed: each bird a cloud, @pof trajectories during the grains",
-    "file": "growth/02-Murmuration-of-clouds.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 03 · Clonal genomes",
-    "detail": "A + W: one glass genome, a population of mutated clones, one per node",
-    "file": "growth/03-Clonal-genomes.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 04 · Stolon lineage",
-    "detail": "S + W generations: runners in space, a lineage per loop in time",
-    "file": "growth/04-Stolon-lineage.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 05 · One body, many strikers",
-    "detail": "K + j: pulse trains whose rate grows, one modal body",
-    "file": "growth/05-One-body-many-strikers.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 06 · Resonant canopy",
-    "detail": "{G …}j[?…]: the whole organism inside a body whose modes change each loop",
-    "file": "growth/06-Resonant-canopy.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 07 · Morphogenetic tremolo",
-    "detail": "L $depth → audio-rate tremolo, $y → pitch, $len → gate",
-    "file": "growth/07-Morphogenetic-tremolo.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 08 · Twelve-tone phyllotaxis",
-    "detail": "G + [pc] + u12: every node the op. 24 row at its own transposition",
-    "file": "growth/08-Twelve-tone-phyllotaxis.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 09 · Apical brassage",
-    "detail": "H + scrub: random slices of glass per node, a brassage over the organism",
-    "file": "growth/09-Apical-brassage.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 10 · Microsound ecosystem",
-    "detail": "forest of four species: clouds, resonant moss, glass clones, a row",
-    "file": "growth/10-Microsound-ecosystem.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 11 · The hand turns",
-    "detail": "@pvf>mjr,0.45,0.2: one organism turns from pan, intensity and filter toward density, resonator and reverb",
-    "file": "growth/11-The-hand-turns.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 12 · Body axes",
-    "detail": "m cloud density, w grain size, j resonator stretch; t symmetric transposition",
-    "file": "growth/12-Body-axes.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 13 · A field of clouds",
-    "detail": "grain body reads its node: $x grain length, $z grain level, one cloud per node",
-    "file": "growth/13-A-field-of-clouds.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 14 · Genealogy",
-    "detail": "$gen climbs two octaves, $born shortens the gate, $energy from tropism, $kin from apomixis",
-    "file": "growth/14-Genealogy.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 15 · Genomes per node",
-    "detail": "W inside a growth: each node renders its own waveset genome from $y",
-    "file": "growth/15-Genomes-per-node.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 16 · Inheritance",
-    "detail": "G^: children inherit the mother timbre, blend toward their own sound, mutate with U",
-    "file": "growth/16-Inheritance.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 17 · Clonal inheritance",
-    "detail": "A^: clones inherit a waveset genome and its mutation rate; each clone renders its own genome",
-    "file": "growth/17-Clonal-inheritance.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 18 · The hand turns · @pov>mfj",
-    "detail": "two tissues: pan/pitch/intensity crossfade to density/filter/resonator at 45% of the birth span",
-    "file": "growth/18-Hand-turn-pov-to-mfj.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Advanced 19 · Slot inheritance",
-    "detail": "^[f r]: the child inherits only the named slots; the rest stays written",
-    "file": "growth/19-Slot-inheritance.syn",
-    "category": "Growth",
-    "group": "Advanced studies"
-  },
-  {
-    "name": "Apical dominance",
-    "detail": "H · inhibited lateral buds",
-    "file": "H-apical.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Boids · Reynolds flock",
-    "detail": "B · separation / alignment / cohesion in the FOLD cube · compact and full long form",
-    "file": "B-boids-flock.syn",
-    "category": "Growth",
-    "group": "Operators",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Clonal drift",
-    "detail": "A · apomixis",
-    "file": "A-apomixis.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Compact forest · A234 G442 H532",
-    "detail": "Three tuning scopes · compact growth controls",
-    "file": "Compact-forest.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Forest",
-    "detail": "Three parallel growths · FM canopy / noise roots / mutable vines · pinch zoom",
-    "file": "Forest.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Generator morph · @g",
-    "detail": "Ordered harmonic blends · s/t/a/q and all 16 FM pairs",
-    "file": "G-generator-morph.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Golden canopy",
-    "detail": "G · phyllotaxis",
-    "file": "G-phyllotaxis.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Growth · parenthesized scopes",
-    "detail": "G234 and H123 grow only their own material",
-    "file": "Growth-scoped.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Growth writing",
-    "detail": "Compact and precise controls · XYZ routing · DFS / BFS",
-    "file": "Growth-compact.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "L · compact",
-    "detail": "Three digits · generations / angle / taper",
-    "file": "L-compact.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Correlated morphology",
-    "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
-    "file": "L-correlated-morphology.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · FM complexity",
-    "detail": "Cumulative $path & $depth drive FM modulation",
-    "file": "L-fm-complexity.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Leaf",
-    "detail": "Bilateral veins · spine and tips · noise / complex timbres · 55°",
-    "file": "L-leaf.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Multi-species",
-    "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
-    "file": "L-multi-species.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Rhythmic contraction",
-    "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
-    "file": "L-rhythmic-contraction.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Spatial differentiation",
-    "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
-    "file": "L-spatial-differentiation.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Spectral branching",
-    "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
-    "file": "L-spectral-branching.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L · Tree",
-    "detail": "Bracketed grammar · branching noise and FM · 25°",
-    "file": "L-tree.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "L-system",
-    "detail": "L · rewriting / musical bindings",
-    "file": "L-rewriting.syn",
-    "category": "Growth",
-    "group": "L systems"
-  },
-  {
-    "name": "Roots",
-    "detail": "K · colonisation",
-    "file": "K-colonisation.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Sound solids",
-    "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
-    "file": "Sound-solids.syn",
-    "category": "Growth"
-  },
-  {
-    "name": "Stocky · ramp rooms",
-    "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
-    "file": "Stocky-ramps.syn",
-    "category": "Growth"
-  },
-  {
-    "name": "Stolon",
-    "detail": "S · runners and ramets",
-    "file": "S-stolon.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Tropism",
-    "detail": "R · moving attractor",
-    "file": "R-tropism.syn",
-    "category": "Growth",
-    "group": "Operators"
-  },
-  {
-    "name": "Mutable timbre",
-    "detail": "Seeded choice per node · ?[s a]",
-    "file": "Mutable-timbre.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "Questions inside cells",
-    "detail": "Random pitch / time / chopper · nested rhythm",
-    "file": "Questions-in-cells.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "Random · exact choices and ranges",
-    "detail": "Space = comma / colon = continuous / frequency, time and controls",
-    "file": "Random-choices.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "Random questions",
-    "detail": "s? pitch · ?165 atom · ?? both",
-    "file": "Random-pitch.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "Random sweeps",
-    "detail": "??>? · random pitch endpoints / pan / gate · chopper",
-    "file": "Random-sweeps.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "Random time",
-    "detail": "s? pitch · '? duration · new phrase span per loop",
-    "file": "Random-time.syn",
-    "category": "Randomness"
-  },
-  {
-    "name": "01 · Talea & drums",
-    "detail": "?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)",
-    "file": "conditional-randomness/01-Talea-and-drums.syn",
-    "category": "Conditional randomness"
-  },
-  {
-    "name": "02 · Discrete notes",
-    "detail": "[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains",
-    "file": "conditional-randomness/02-Discrete-notes.syn",
-    "category": "Conditional randomness"
-  },
-  {
-    "name": "03 · Harmonic chords",
-    "detail": "Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)",
-    "file": "conditional-randomness/03-Harmonic-chords.syn",
-    "category": "Conditional randomness"
-  },
-  {
-    "name": "04 · Experimental electronics",
-    "detail": "Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps",
-    "file": "conditional-randomness/04-Experimental-electronics.syn",
-    "category": "Conditional randomness"
-  },
-  {
-    "name": "09 · Development (stages)",
-    "detail": "Ontogenetic growth · !&dev · free &[directive](...)",
-    "file": "autocode/09-Development-stages.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "10 · Formal macroform (;&)",
-    "detail": "Formal branching · !&dev · ;&[directive] and living ;&",
-    "file": "autocode/10-Formal-macroform.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "11 · Parametric & time (&)",
-    "detail": "In-place loci · !&dev · time '& and parameters f& p& i&",
-    "file": "autocode/11-Parametric-time-agent.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "12 · Lyrics & seed directive",
-    "detail": "Lyric realization · !&dev · l_[seed words &[instruction]] with vocoder",
-    "file": "autocode/12-Lyrics-seed-directive.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "13 · Hydra audiovisual (&)",
-    "detail": "Audiovisual co-evolution · !&dev · h&[directive][...] + musical scope",
-    "file": "autocode/13-Hydra-audiovisual-agent.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "14 · Dynamic section &k:n[...]",
-    "detail": "Per-section regimes · !&dev · &0:3[prompt] and &0:2'5[prompt]",
-    "file": "autocode/14-Section-dynamic-agents.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "A& · apomixis",
-    "detail": "Paired timbral clones · A143&",
-    "file": "autocode/02-A-apomixis.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "A& · rhythmic and timbral births",
-    "detail": "Proportional daughter rhythm · probability rests · related new timbres",
-    "file": "autocode/08-A-rhythmic-birth.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "Agentic test · dev form + accu layers",
-    "detail": "A 7-second playground: !&dev form region + !&accu per-line layers",
-    "file": "autocode/agentic-laws/13-Agentic-test.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Autocode · agentic &G",
-    "detail": "Opt-in AI region · existing gateway · monitor in Agents",
-    "file": "Mutation-agent.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "Autocode · local G",
-    "detail": "Visible and reversible cell mutation · open Agents to monitor",
-    "file": "Mutation-local.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "G& · phyllotaxis",
-    "detail": "Interlaced tuned cells · G234&",
-    "file": "autocode/01-G-phyllotaxis.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "Growing organism · keep the past",
-    "detail": "Accumulate layers · !&accu · earlier music and loop remain intact",
-    "file": "autocode/08-Growing-organism.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "H& · apical dominance",
-    "detail": "Low stem and upper FM buds · H433&",
-    "file": "autocode/04-H-apical.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "Host law 1 · keep making music",
-    "detail": "The one-second vertical seed: a mass, not a form; repair creates span",
-    "file": "autocode/agentic-laws/09-Host-law-1-keep-making-music.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Host law 2 · human formulas",
-    "detail": "Only the delegated slot may move; the phrase is the contract",
-    "file": "autocode/agentic-laws/10-Host-law-2-human-formulas.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Host law 3 · protect growth",
-    "detail": "A scoped group is editable and never replaced",
-    "file": "autocode/agentic-laws/11-Host-law-3-protect-growth.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "K& · colonisation",
-    "detail": "Sparse cells and noisy attractors · K354&",
-    "file": "autocode/06-K-colonisation.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "L& · living grammar",
-    "detail": "Mutate productions, turns and branches · FM / noise",
-    "file": "autocode/07-L-living-grammar.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "Law 1.1 · variation and repetition",
-    "detail": "A cell, its variations, and an &3 invitation",
-    "file": "autocode/agentic-laws/01-Law-1-1-variation.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 2 · deviation and return",
-    "detail": "A A B A: contrast becomes form only when the return is audible",
-    "file": "autocode/agentic-laws/02-Law-2-deviation.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 3 · saturation and reset",
-    "detail": "Accumulate, saturate, then a new low premise",
-    "file": "autocode/agentic-laws/03-Law-3-saturation.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 4 · information and context",
-    "detail": "Period / varied motif / noise field: Galanter's middle complexity",
-    "file": "autocode/agentic-laws/04-Law-4-information.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 5 · order, entropy, new order",
-    "detail": "A plain cell, a dense field, a new plain cell",
-    "file": "autocode/agentic-laws/05-Law-5-order-entropy.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 6 · strategic silence",
-    "detail": "A one-second gap at a phrase edge, not a fade",
-    "file": "autocode/agentic-laws/06-Law-6-silence.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 7 · articulation and ornament",
-    "detail": "Same pitch, staccato then sustained, with one appoggiatura",
-    "file": "autocode/agentic-laws/07-Law-7-articulation.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Law 8 · mass and tutti",
-    "detail": "Nine voices and a grain cloud: mass, not homophony",
-    "file": "autocode/agentic-laws/08-Law-8-mass.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Major scale → panegyric monster",
-    "detail": "A simple 8-second C-major seed that Development must turn into a tutti monster",
-    "file": "autocode/agentic-laws/14-Major-to-monster.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "Per-line modes · !&dev, !&accu, !&dir",
-    "detail": "A mode prefix scopes one line; the next line keeps the patch default",
-    "file": "autocode/agentic-laws/12-Per-line-modes.syn",
-    "category": "Autocode",
-    "group": "The 3 and 8 laws"
-  },
-  {
-    "name": "R& · tropism",
-    "detail": "Opposing pan / frequency trajectories · R254&",
-    "file": "autocode/05-R-tropism.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "S& · stolon",
-    "detail": "Spatial cells, rests and echoes · S342&",
-    "file": "autocode/03-S-stolon.syn",
-    "category": "Autocode"
-  },
-  {
-    "name": "01 · Independent grains",
-    "detail": "Independent random draws / per-event duration / probability rests",
-    "file": "control-functions/01-Independent.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "02 · One accent, three consequences",
-    "detail": "One seeded accent per candidate / correlated gain, filter and pan",
-    "file": "control-functions/02-Correlated.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "03 · Two slow waves",
-    "detail": "Event-index pitch offset / continuous envelope / GEN composition",
-    "file": "control-functions/03-Two-waves.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "04 · Breathing probability",
-    "detail": "Periodic silence probability / candidates retain their temporal slots",
-    "file": "control-functions/04-Breathing-probability.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "05 · Accent orbits",
-    "detail": "Shared accent controls amplitude AND continuous pan speed",
-    "file": "control-functions/05-Accent-orbits.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "06 · Shared weather, different clocks",
-    "detail": "Event-rate FM index / continuous filter and gain / separate layers",
-    "file": "control-functions/06-Noise-FM.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "07 · Cycle garden",
-    "detail": "Transport-cycle macroform / enable Loop / gradual spectral evolution",
-    "file": "control-functions/07-Cycle-garden.syn",
-    "category": "Control functions",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "08 · Morphological controls",
-    "detail": "L-system morphology and GEN share the analytic control evaluator",
-    "file": "control-functions/08-Morphology.syn",
-    "category": "Control functions"
-  },
-  {
-    "name": "00 · Scale desk",
-    "detail": "All aliases + extended cents / ratios catalog · swap one u line",
-    "file": "tunings/00-Scale-desk.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "01 · One scale, one growth",
-    "detail": "First quantized canopy · compare uJMA / uPTH / u31",
-    "file": "tunings/01-One-growth.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "02 · Hear the degrees",
-    "detail": "Eight scale degrees, then the same tuning in an apical growth",
-    "file": "tunings/02-Degrees-and-space.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "03 · Comma drift",
-    "detail": "Two clonal populations separated by 81/80",
-    "file": "tunings/03-Comma-drift.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "04 · Two scales",
-    "detail": "Pythagorean sine / just-major triangle · same root",
-    "file": "tunings/04-Two-scales.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "05 · Three scales",
-    "detail": "19 EDO / 31 EDO / just minor · G / H / R",
-    "file": "tunings/05-Three-scales.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "06 · Four-scale forest",
-    "detail": "Four simultaneous populations · G / A / S / K · s / t / a / q",
-    "file": "tunings/06-Four-scales.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "07 · Two unequal grids",
-    "detail": "Pelog / Slendro cents · nearest eligible branch traversal",
-    "file": "tunings/07-Pelog-Slendro.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "08 · Hexany branches",
-    "detail": "Six just degrees · apical depth-first / breadth-first dialogue",
-    "file": "tunings/08-Hexany.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "09 · Beyond the octave",
-    "detail": "Bohlen-Pierce versus 3/1 custom ratios · two roots",
-    "file": "tunings/09-Tritave.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "10 · Pitch and grain",
-    "detail": "Harmonic tuning / noise timbre mapped by growth XYZ",
-    "file": "tunings/10-Harmonic-noise.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "11 · Build a tuning",
-    "detail": "User cents in two contrasting growth traversals",
-    "file": "tunings/11-Custom-cents.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "12 · Four tuned cells",
-    "detail": "Four scales / four pulse lengths / rests / nested tuplets",
-    "file": "tunings/12-Polytuned-cells.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "13 · Forest with rhythmic undergrowth",
-    "detail": "Three quantized growths + three tuned cells · independent timing / FM / noise",
-    "file": "tunings/13-Tuned-forest-and-cells.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "14 · Four worlds in motion",
-    "detail": "Advanced · four tuning systems / four growths / three time-warped cells",
-    "file": "tunings/14-Four-worlds.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "31 EDO",
-    "detail": "Equal divisions · scale-degree sequences",
-    "file": "tuning/Equal-divisions.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Absolute Hz · one table",
-    "detail": "u[f ...] / exact discrete frequencies / indexed voices / growth",
-    "file": "tunings/16-Absolute-Hz.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Bohlen–Pierce",
-    "detail": "uBPJ · explicit 3:1 period",
-    "file": "tuning/Bohlen-pierce.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Custom cents",
-    "detail": "u[0 100 200 500 600] · continuous voice",
-    "file": "tuning/Custom-cents.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Custom period",
-    "detail": "Ratio list · explicit tritave",
-    "file": "tuning/Custom-period.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Just major",
-    "detail": "uJMA · exact ratios · articulated FM",
-    "file": "tuning/Just-major.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "One n · pitch positions",
-    "detail": "One-based positions · nested subdivisions · octave registers",
-    "file": "Pitch-positions.syn",
-    "category": "Tunings"
-  },
-  {
-    "name": "Input · chopper",
-    "detail": "ih3 · channel 1 · gated input and reverb",
-    "file": "Input-chop.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "Input · delay",
-    "detail": "i = i1 · input trim · 30-second microphone study",
-    "file": "Input-delay.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · arpeggiated instrument",
-    "detail": "arp inside the definition · live template",
-    "file": "inputs/03-MIDI-arp.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · cross-map note and velocity",
-    "detail": "m1.V pitch · m1.N volume",
-    "file": "inputs/05-MIDI-cross-map.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · invert the note",
-    "detail": "m1.n! · 127 − note",
-    "file": "inputs/04-MIDI-invert-note.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · invert velocity",
-    "detail": "m1.v! · 9 − velocity",
-    "file": "inputs/06-MIDI-invert-velocity.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · list and select an input",
-    "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
-    "file": "inputs/01-MIDI-list.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · live controllers",
-    "detail": "}r2fm1.b wheel / f5:m1.b,2 / m1.cc74 knob / m1.a pressure / m1.v / m1.n",
-    "file": "inputs/07-MIDI-live-controllers.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "MIDI · score-timbre instrument",
-    "detail": "instA=sm1nvm1v · call instA · note/velocity · 'm1g holds while the key is down",
-    "file": "inputs/02-MIDI-instrument.syn",
-    "category": "Inputs"
-  },
-  {
-    "name": "Cinema · yellow lyric subtitles",
-    "detail": "l_ / synchronized verse cues / raw-to-vocoder w blend",
-    "file": "lyrics/04-Cinema.syn",
-    "category": "Lyrics & voice",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Gregorian · Kyrie (approximation)",
-    "detail": "D dorian chant / y[] vowels, noise consonants, breath / cathedral bus reverb",
-    "file": "lyrics/05-Gregorian-Kyrie.syn",
-    "category": "Lyrics & voice",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Singing · continuous verse",
-    "detail": "One verse across a tuned carrier melody / vocoder",
-    "file": "lyrics/02-Singing.syn",
-    "category": "Lyrics & voice",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Voice · first verse",
-    "detail": "Local Kokoro / literal text / timed phrase / effects",
-    "file": "lyrics/01-Voice.syn",
-    "category": "Lyrics & voice",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Written prosody · word by word",
-    "detail": "Exact word or syllable gates / musical figures / relative waits",
-    "file": "lyrics/03-Written-prosody.syn",
-    "category": "Lyrics & voice",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "01 · Raw speakers",
-    "detail": "One signal per output · explicit IDs · no spatial algorithm",
-    "file": "spatial/01-Raw-speakers.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "02 · Across the wires",
-    "detail": "p[o1>2] · raw linear output crossfades",
-    "file": "spatial/02-Raw-crossfades.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "03 · XYZ trajectories",
-    "detail": "p[423>111] / component ramps / DBAP",
-    "file": "spatial/03-XYZ-trajectories.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "04 · Output matrix",
-    "detail": "Direct output gains · no normalization",
-    "file": "spatial/04-Output-matrix.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "05 · A return between objects",
-    "detail": "Whole feedback bus · reverb / chop / raw output crossfade",
-    "file": "spatial/05-Shared-return.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "06 · Forest beside the room",
-    "detail": "Eight outputs · parameter mappings independent of spatial p",
-    "file": "spatial/06-Forest-and-room.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "07 · Biome in a room",
-    "detail": "Metres / room-shaped growth / physical bodies + contour",
-    "file": "spatial/07-Room-organism.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "08 · Four wires, three places",
-    "detail": "Multi-hop raw p / co-located speakers retain separate IDs",
-    "file": "spatial/08-Raw-path.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "09 · Layout desk",
-    "detail": "Stereo / raw rings / surround / overhead presets · compare roles",
-    "file": "spatial/09-Layout-desk.syn",
-    "category": "Spatial output",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "01 · First world",
-    "detail": "Metre coordinates / cube and sphere / free wireframe navigation",
-    "file": "world/01-First-world.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "01 · One orbit",
-    "detail": "One point / 8-second return / R and >",
-    "file": "perception/01-One-orbit.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "02 · Differential ensemble",
-    "detail": "Four radii / rates 1:2:3:4 / common return",
-    "file": "perception/02-Differential-ensemble.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "02 · Hearing radius",
-    "detail": "hear[12,2] / full-gain reference / finite listening reach",
-    "file": "world/02-Hearing-radius.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "03 · Physical speakers",
-    "detail": "x[spk] / shared metre coordinates / four discrete DBAP outputs",
-    "file": "world/03-Physical-speakers.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "03 · Rate laws",
-    "detail": "Consecutive versus odd rates / shared period",
-    "file": "perception/03-Rate-laws.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "04 · Break and return",
-    "detail": "One displaced phase / recovery / visible hold",
-    "file": "perception/04-Break-and-return.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "04 · Octophony",
-    "detail": "Eight fixed speakers / mono objects / DBAP / stereo monitor",
-    "file": "world/04-Octophony.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "05 · L rooms and passages",
-    "detail": "Existing rewriting / metric turtle / connected sound rooms / free travel",
-    "file": "world/05-L-rooms.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "05 · Stationary adaptation",
-    "detail": "Adapt 12 s / rest 2 s / uniform test 8 s",
-    "file": "perception/05-Stationary-adaptation.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "06 · Motion adaptation",
-    "detail": "Moving adaptor / rest / stationary test",
-    "file": "perception/06-Motion-adaptation.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "06 · Ten scattered instruments",
-    "detail": "Ten distinct sound identities / octophonic DBAP / listener reach",
-    "file": "world/06-Ten-objects.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "07 · Identical targets",
-    "detail": "Equal grey targets / different surrounds / reveal",
-    "file": "perception/07-Identical-targets.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "07 · Original Canvas",
-    "detail": "!xcanvasmode / preserved pure wireframe renderer",
-    "file": "world/07-Canvas-mode.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "08 · Sims genetic creatures",
-    "detail": "Seeded articulated chains / fixed-step evolution / ordinary DBAP sound",
-    "file": "world/08-Sims-genetic.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "08 · Visibility sweep",
-    "detail": "Fixed reference / varying contrast / fixed midpoint",
-    "file": "perception/08-Visibility-sweep.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "09 · Drop a GLB",
-    "detail": "Local IndexedDB originals / fitted named instances / optional animation clips",
-    "file": "world/09-Asset-drop.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "09 · Shared clock, independent sound",
-    "detail": "Differential returns / independent synchronized cues",
-    "file": "perception/09-Shared-clock.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "10 · Breathing symmetry",
-    "detail": "Named function / intensity / numeric radial paths",
-    "file": "perception/10-Breathing-symmetry.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "10 · Sims moving sound parts",
-    "detail": "Play-driven motor bodies / gravity / independent moving DBAP voices per segment",
-    "file": "world/10-Sims-parts.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "11 · Phase functions",
-    "detail": "Carrier / modulator / relative phase",
-    "file": "perception/11-Phase-functions.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "11 · Triadic ballet, three rooms",
-    "detail": "Library GLB kunstfigur01 / clip programs on the score clock / siren partials 5:6:7",
-    "file": "world/11-Schlemmer-triadic.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "12 · Global and local clocks",
-    "detail": "Global $t / owner $e / normalized $u",
-    "file": "perception/12-Global-local-clocks.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "13 · Contrast function",
-    "detail": "Fixed reference / periodic contrast / fixed midpoint",
-    "file": "perception/13-Contrast-function.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "13 · View 1 · light and fades",
-    "detail": "view[] / v ramps: fade in, burn, fade to black on the score clock",
-    "file": "world/13-View-light.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "14 · One function, independent generators",
-    "detail": "Shared clock / visual radius and level / sonic index and level",
-    "file": "perception/14-Shared-function.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "14 · View 2 · colour",
-    "detail": "view[] / s saturation, c hue rotation, k colorize (self-made tint)",
-    "file": "world/14-View-colour.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "15 · Marked phase function",
-    "detail": "Actual s! generator / phase / depth / intensity curves",
-    "file": "perception/15-Marked-phase-function.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "15 · View 3 · focus, contrast, invert",
-    "detail": "view[] / f blur, x contrast, i invert",
-    "file": "world/15-View-focus.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "16 · Growth excitations",
-    "detail": "Actual node events / fitted visual gates / shared excitation envelopes",
-    "file": "perception/16-Growth-excitations.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "16 · View 4 · strobe and disruption",
-    "detail": "view[] / h strobe locked to the beat, d displacement glitch",
-    "file": "world/16-View-strobe-disruption.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "17 · Credits",
-    "detail": "credits[] / static screens or scroll, role and name lines, shared logos",
-    "file": "world/17-Credits.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "18 · Three figures speak",
-    "detail": "Three Library figures / one voice and language per phrase l[@dora:es …] / sprechen while speaking",
-    "file": "world/18-Three-figures-speak.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "19 · A day",
-    "detail": "env[] sunrise, sunshine, sunset, night: sky, light and soundscape / prosody l[@/whisper …] l[@/shout …] l[@/sad …]",
-    "file": "world/19-A-day.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "20 · Chimera, a face timeline",
-    "detail": "procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock",
-    "file": "world/20-Chimera-face.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "21 · Singing chimera",
-    "detail": "y[hello world] text to vowels / painted articulators / face timeline on the phrase",
-    "file": "world/21-Singing-chimera.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "21 · x& director",
-    "detail": "One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score",
-    "file": "world/21-Director.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "22 · Klee, circulating through six planes",
-    "detail": "klee[] planes on a ring, one continuous square-spiral line, twist/tilt/grow, tubes, a travelling pen with its sound, cam follow[]",
-    "file": "world/22-Klee-circulating.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "23 · vom Kreislauf zum Knäul",
-    "detail": "klee[] from the 1931 circuit to the 1932 loose coil and back: gap, coil, noise, smooth as ramps travelling in space and time",
-    "file": "world/23-Kreislauf-Knaeul.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "24 · the camera as instrument",
-    "detail": "WASD performance: @cam.speed, turn, yaw, y, near, facing map onto pitch, filter, level and feedback; listen[] on entities",
-    "file": "world/24-Camera-instrument.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "25 · bodies in flight",
-    "detail": "move[] gravity, bounce, drag and rolling; foley[] materials on every impact; @name.y, @name.hit as written control signals",
-    "file": "world/25-Bodies-in-flight.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "26 · kick",
-    "detail": "bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]",
-    "file": "world/26-Kick.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "27 · terrain",
-    "detail": "the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope",
-    "file": "world/27-Terrain.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "28 · voxel",
-    "detail": "a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies",
-    "file": "world/28-Voxel.syn",
-    "category": "Image",
-    "group": "World",
-    "loop": true,
-    "seed": 3181
-  },
-  {
-    "name": "29 · Tunnel · native surface",
-    "detail": "30 s / Loop off / dome camera follows the Blender tunnel / texture[v] scrolls on the surface UV",
-    "file": "world/29-Tunnel-native-texture.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "30 · Tunnel · Hydra reflections",
-    "detail": "30 s / Loop off / Hydra is the metal environment, not a UV map / roughness and metallic",
-    "file": "world/30-Tunnel-Hydra-reflections.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "31 · Helix · Hydra surface",
-    "detail": "30 s / Loop off / texture[h] on a helix / geometry spin and UV offset share the score clock",
-    "file": "world/31-Helix-Hydra-texture.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "32 · Tunnel · quilt continuity",
-    "detail": "30 s / Loop off / texture[q] GPU stripe / offset rolls, spin holds the middle third / pan keeps three turns",
-    "file": "world/32-Tunnel-quilt.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "33 · Tunnel · quilt onset",
-    "detail": "16 s / Loop off / q[] stripe / $t scrolls, $o widens each written attack",
-    "file": "world/33-Tunnel-quilt-onset.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Coordinate displacement",
-    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
-    "file": "visuals/24-Native-displacement.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Coupled and independent",
-    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
-    "file": "visuals/11-Native-audio-send.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Cyclic symmetry",
-    "detail": "S6 sectors / nested rotation / localized points and bars",
-    "file": "visuals/12-Native-symmetry.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Dome song · melody, chords and taleas",
-    "detail": "Two minutes / Intro, Bridge, Lineup, Chorus, Coda / three marked staves / shared beat, scene paths, reverb and unmarked noise",
-    "file": "visuals/26-Dome-song-form.syn",
-    "category": "Image",
-    "group": "Dome"
-  },
-  {
-    "name": "Feedback after the seed",
-    "detail": "A brief native injection / evolving digital image memory / independent sound",
-    "file": "visuals/18-Native-Hydra-seed.syn",
-    "category": "Image",
-    "group": "Hydra",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Flash-lag alignment",
-    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
-    "file": "visuals/15-Native-flash-lag.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Hydra · anticipation",
-    "detail": "$a breathes in before each written onset / $o at the attack",
-    "file": "visuals/02-Hydra-anticipation.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra · camera and the world",
-    "detail": "s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate",
-    "file": "visuals/07-Hydra-camera.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra · first light",
-    "detail": "h[] material / !vh / $o onset pulse / live visual edits",
-    "file": "visuals/01-Hydra-first-light.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra · over the growth",
-    "detail": "src(fold) / $x $y $z sounding centre / detach FOLD for a second screen",
-    "file": "visuals/03-Hydra-over-the-growth.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra · voices and sections",
-    "detail": "$kick.o / $pad / $b beat / $f spectrum / ;section visual cues",
-    "file": "visuals/04-Hydra-voices-and-sections.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra + syNo · apomixis pulse",
-    "detail": "A clonal voices SOUND / $o births / $g density / $y pitch lean",
-    "file": "visuals/06-Growth-apomixis-pulse.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra + syNo · growth, linear stem",
-    "detail": "G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births",
-    "file": "visuals/05-Growth-linear-stem.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "Hydra feedback orbit",
-    "detail": "Previous-frame return / scale, rotation and gain / fixed-step replay",
-    "file": "visuals/17-Native-Hydra-feedback.syn",
-    "category": "Image",
-    "group": "Hydra",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Hydra scene director",
-    "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
-    "file": "visuals/19-Native-Hydra-scenes.syn",
-    "category": "Image",
-    "group": "Hydra",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Hydra wire",
-    "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
-    "file": "visuals/16-Native-Hydra-wire.syn",
-    "category": "Image",
-    "group": "Hydra",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Masks and layers",
-    "detail": "K moving aperture / D small phase differences / O black-layer transparency / independent audio at 0, 4, 8",
-    "file": "visuals/22-Native-masks-layers.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "One revolution",
-    "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
-    "file": "visuals/14-Native-rotation.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Particles 01 · dot grid · 1 px to grain",
-    "detail": "16 s / q[] dot grid / $o widens the dots on each attack / tunnel surface / loop off",
-    "file": "images/dome/particles/01-Grid-size.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Particles 02 · L-system bursts",
-    "detail": "8 s / L2 tree, 25 events / every attack blooms the dot field / detuned FM bark / loop off",
-    "file": "images/dome/particles/02-L-bursts.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Particles 03 · dots become lines",
-    "detail": "16 s / $u dissolves the grid into a scrolling band / filter and reverb open with it / loop off",
-    "file": "images/dome/particles/03-Dots-to-lines.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Particles 04 · particles in the tunnel",
-    "detail": "16 s / $t scrolls the dots in u and v / texture offset and tunnel depth move them in z / spatial pan / loop off",
-    "file": "images/dome/particles/04-Tunnel-z.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Particles 05 · geometry → particles → lines",
-    "detail": "16 s / lines open, a dot field takes over and closes into faster lines / FM cascade and detuned fifth / loop off",
-    "file": "images/dome/particles/05-Geometry-particles-lines.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Phase motion",
-    "detail": "Carrier and modulator phase positions / p paths in radians / independent audio at 0, 4, 8",
-    "file": "visuals/21-Native-phase-motion.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Receiver chains",
-    "detail": "(material)K(mask)D(other)O0>1>0 / left-to-right processing / independent audio at 0, 4, 8",
-    "file": "visuals/23-Native-receiver-chains.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Scene clocks",
-    "detail": "Pure Hydra score / global $t, scene $e and phase $u / independent scene duration",
-    "file": "visuals/20-Native-Hydra-clocks.syn",
-    "category": "Image",
-    "group": "Hydra",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Shader 01 · feedback",
-    "detail": "16 s / v[shader[]] GLSL layer / iChannel0 previous frame / $o and $v / detuned FM chain / loop off",
-    "file": "images/dome/shaders/01-Feedback.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Shader 02 · Shadertoy-compatible",
-    "detail": "16 s / mainImage + iGlobalTime + texture2D / iChannel0 feedback / eight-note filter phrase / loop off",
-    "file": "images/dome/shaders/02-Shadertoy-compatible.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Spatial carrier",
-    "detail": "v[] / sine field / angular density / WORLD dome and master",
-    "file": "visuals/08-Native-carrier.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Spatial phase modulation",
-    "detail": "v[] / :s modulator / i depth in radians / zero-depth carrier",
-    "file": "visuals/09-Native-phase.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Symmetry lost and recovered",
-    "detail": "M90 mirror / continuous fold strength / independent scope clocks",
-    "file": "visuals/13-Native-mirror.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Threshold study",
-    "detail": "v[] and electroacoustic audio / three sections / independent 5.1 master",
-    "file": "visuals/10-Native-audiovisual.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Transitions 01 · frontier",
-    "detail": "24 s / $u is a place along v / dots ahead, scrolling band on the edge, helical stripe behind / index, filter and reverb share the gate / loop off",
-    "file": "images/dome/transitions/01-Frontier.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Transitions 02 · shared phase",
-    "detail": "24 s / tunnel ride arrives at a helix / one turn shared by stripe, UV offset and spin / loop off",
-    "file": "images/dome/transitions/02-Shared-phase.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Transitions 03 · displacement",
-    "detail": "24 s / the helical stripe shifts the dot grid inside one q[] / $u is the shift / loop off",
-    "file": "images/dome/transitions/03-Displacement.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Transitions 04 · gates",
-    "detail": "40 s / or, and, diff, xor, blend / one dot grid and one helical stripe / five equal slices / loop off",
-    "file": "images/dome/transitions/04-Gates.syn",
-    "category": "Image",
-    "group": "Dome",
-    "loop": false,
-    "seed": 3181
-  },
-  {
-    "name": "Z-tunnel · six temporal studies",
-    "detail": "48 seconds / six sections / > scene paths, $u curvature, Voronoi, eased arrays and carried feedback / synchronized independent audio",
-    "file": "visuals/25-Hydra-Z-tunnel.syn",
-    "category": "Image",
-    "group": "Hydra"
-  },
-  {
-    "name": "12 · Conditioned signals",
-    "detail": "Raw voice samples / amplitude follower / coupled pressure at audio rate",
-    "file": "simulation/12-Conditioned-signals.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "13 · Threshold contacts",
-    "detail": "Hysteretic crossings / triggered release / energy from the previous waiting interval",
-    "file": "simulation/13-Threshold-contacts.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "bell · soft and hard contact",
-    "detail": "One modal body and strike gesture / longer dark contact versus short bright contact",
-    "file": "simulation/11-Bell-contact.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "bubbles · water column",
-    "detail": "Irregular damped cavity glides / moving water band / seeded size and location",
-    "file": "simulation/04-Bubble-column.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "fire · lapping, hiss and crackle",
-    "detail": "Shared heat contour / low turbulence / gas hiss / irregular exponentially decaying fractures",
-    "file": "simulation/03-Fire-lapping.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "footsteps · timber and gravel",
-    "detail": "Same six-step gait and heel-to-toe timing / damped timber versus granular gravel",
-    "file": "simulation/10-Footsteps-surfaces.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "friction · grasp and slide",
-    "detail": "Broadband contact impulses / damped modes / asynchronous slip density / pressure-controlled band-pass",
-    "file": "simulation/01-Friction-grasp.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "insects · field chirps",
-    "detail": "Two asynchronous calling fields / longer chirps with internal 43 and 57 Hz amplitude motion",
-    "file": "simulation/05-Insect-field.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "noise · continuous, periodic, irregular",
-    "detail": "Dry white noise / h chopper / asynchronous noise bursts / damped body comparison",
-    "file": "simulation/00-Noise-bursts.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "panel · regular and irregular slip",
-    "detail": "Same load and density paths / synchronous versus asynchronous impulses / fixed panel modes",
-    "file": "simulation/08-Creaking-panel.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "rain · drops on glass",
-    "detail": "Asynchronous short noise impacts / fixed glass modes / fine distant spray",
-    "file": "simulation/02-Rain-on-glass.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "rebounds · wood and metal",
-    "detail": "One decreasing restitution gesture / two modal bodies / coupled written timing and impact levels",
-    "file": "simulation/07-Rebound-materials.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "rotor · open and screened",
-    "detail": "Shared speed contour / blade-pass amplitude modulation and motor pitch / open versus muffled room",
-    "file": "simulation/09-Rotor-distance.syn",
-    "category": "Simulation"
-  },
-  {
-    "name": "wind · around a corner",
-    "detail": "Linked gust level and spectral opening / narrow corner resonance / continuous air",
-    "file": "simulation/06-Wind-around-a-corner.syn",
-    "category": "Simulation"
-  },
-  {
     "name": "01 · Parallel FM",
     "detail": "Two modulators summed into one carrier · analysis",
     "file": "pieces/1977-John-Chowning-Stria/examples/01-Parallel-FM.syn",
@@ -3058,10 +348,968 @@
     "seed": 3181
   },
   {
+    "name": "00 · Scale desk",
+    "detail": "All aliases + extended cents / ratios catalog · swap one u line",
+    "file": "tunings/00-Scale-desk.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "01 · Diminished departure",
+    "detail": "Four fixed voices / chromatic bass / diminished-first schema",
+    "file": "chords/vogler/01-Diminished-departure.syn",
+    "category": "Pitch",
+    "group": "Vogler"
+  },
+  {
+    "name": "01 · First chord",
+    "detail": "One bar / two Alberti hands / default 60 BPM",
+    "file": "chords/01-First-chord.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "01 · One scale, one growth",
+    "detail": "First quantized canopy · compare uJMA / uPTH / u31",
+    "file": "tunings/01-One-growth.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "01 · Remembered fields",
+    "detail": "Same chords / different order / seven-note regions vs rapid circulation",
+    "file": "chords/macroharmony/01-Remembered-fields.syn",
+    "category": "Pitch",
+    "group": "Macroharmony"
+  },
+  {
+    "name": "01 · The row",
+    "detail": "Schoenberg op. 25 / [pc …] pitch classes / P I R RI as suite, suite!, suite<, suite<! / P+6 / B-A-C-H",
+    "file": "rows/01-The-row.syn",
+    "category": "Pitch",
+    "group": "Pitch classes"
+  },
+  {
+    "name": "02 · Bass and inversions",
+    "detail": "Slash bass / non-chord bass / nearby voices",
+    "file": "chords/02-Bass-inversions.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "02 · Hear the degrees",
+    "detail": "Eight scale degrees, then the same tuning in an apical growth",
+    "file": "tunings/02-Degrees-and-space.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "02 · Omnibus comparison",
+    "detail": "Ordinary vs diminished links / identical registers / independent lines",
+    "file": "chords/vogler/02-Omnibus-comparison.syn",
+    "category": "Pitch",
+    "group": "Vogler"
+  },
+  {
+    "name": "02 · One cell, four forms",
+    "detail": "Webern op. 24 / a row built from rows: tri, tri<!+7, tri<+6, tri!+1 / Klangfarben / aggregate",
+    "file": "rows/02-Webern-trichords.syn",
+    "category": "Pitch",
+    "group": "Pitch classes"
+  },
+  {
+    "name": "02 · Six five six",
+    "detail": "Whole-tone -> pentatonic -> whole-tone / one reusable pattern",
+    "file": "chords/macroharmony/02-Whole-pent-whole.syn",
+    "category": "Pitch",
+    "group": "Macroharmony"
+  },
+  {
+    "name": "02 · Tuning root note names",
+    "detail": "oC3 / oC4 / oA220 / oEb3 / oF#2 root definitions with uMIN / uMAJ / uDOR",
+    "file": "effects/02-Tuning-root-pitches.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "03 · Alberti wheel",
+    "detail": "Same harmonic path / redistributed hands / d7",
+    "file": "chords/vogler/03-Alberti-wheel.syn",
+    "category": "Pitch",
+    "group": "Vogler"
+  },
+  {
+    "name": "03 · Altered chords",
+    "detail": "7 / 7+ / 9- / 5+ / 11+ / 13+ / flats",
+    "file": "chords/03-Alterations.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "03 · Comma drift",
+    "detail": "Two clonal populations separated by 81/80",
+    "file": "tunings/03-Comma-drift.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "03 · Gaps and options",
+    "detail": "Diatonic / whole-tone / octatonic / hexatonic reservoirs",
+    "file": "chords/macroharmony/03-Gaps-and-options.syn",
+    "category": "Pitch",
+    "group": "Macroharmony"
+  },
+  {
+    "name": "03 · The palindrome",
+    "detail": "Webern op. 21 / R = P+6 heard in unison / P then R / canon by inversion",
+    "file": "rows/03-Palindrome.syn",
+    "category": "Pitch",
+    "group": "Pitch classes"
+  },
+  {
+    "name": "04 · One reservoir three bodies",
+    "detail": "Three timbral layers / one Dorian field / independent controls",
+    "file": "chords/macroharmony/04-Polyphonic-reservoir.syn",
+    "category": "Pitch",
+    "group": "Macroharmony"
+  },
+  {
+    "name": "04 · Three in one",
+    "detail": "Trinitarian harmony / 1:3:5 / emerge, fuse, unfold",
+    "file": "chords/vogler/04-Three-in-one.syn",
+    "category": "Pitch",
+    "group": "Vogler"
+  },
+  {
+    "name": "04 · Timbral hands",
+    "detail": "FM / sustained controls / shared processing",
+    "file": "chords/04-Timbral-hands.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "04 · Triads inside the row",
+    "detail": "Berg, Violin Concerto / four triads on open strings / whole tones / the same row as tonal chords",
+    "file": "rows/04-Berg-triads.syn",
+    "category": "Pitch",
+    "group": "Pitch classes"
+  },
+  {
+    "name": "04 · Two scales",
+    "detail": "Pythagorean sine / just-major triangle · same root",
+    "file": "tunings/04-Two-scales.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "05 · Growing penumbra",
+    "detail": "Mother / apomictic daughters / phyllotaxis / just tuning",
+    "file": "chords/macroharmony/05-Growing-penumbra.syn",
+    "category": "Pitch",
+    "group": "Macroharmony"
+  },
+  {
+    "name": "05 · Three scales",
+    "detail": "19 EDO / 31 EDO / just minor · G / H / R",
+    "file": "tunings/05-Three-scales.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "06 · Four-scale forest",
+    "detail": "Four simultaneous populations · G / A / S / K · s / t / a / q",
+    "file": "tunings/06-Four-scales.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "07 · Named collections",
+    "detail": "chordTym=[n ...] / active tuning / reusable harmony",
+    "file": "chords/07-Named-collections.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "07 · Two unequal grids",
+    "detail": "Pelog / Slendro cents · nearest eligible branch traversal",
+    "file": "tunings/07-Pelog-Slendro.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "08 · Hexany branches",
+    "detail": "Six just degrees · apical depth-first / breadth-first dialogue",
+    "file": "tunings/08-Hexany.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "08 · Suspended alterations",
+    "detail": "Two supplied progressions / sus2 bass / minor11 / major9 / #9+#5",
+    "file": "chords/08-Suspended-alterations.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "09 · Beyond the octave",
+    "detail": "Bohlen-Pierce versus 3/1 custom ratios · two roots",
+    "file": "tunings/09-Tritave.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "09 · Random chords and unions",
+    "detail": "?/? random chord and bass / ?+? chord union / c+g/e composite collections",
+    "file": "chords/09-Random-and-unions.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "10 · Biomorphic growth in chords",
+    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
+    "file": "chords/10-Biomorphic-growth.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "10 · Pitch and grain",
+    "detail": "Harmonic tuning / noise timbre mapped by growth XYZ",
+    "file": "tunings/10-Harmonic-noise.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "11 · Arpeggio orders",
+    "detail": "'arp straight / down / looped / written order / obbligato / seeded random",
+    "file": "chords/11-Arpeggio.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "11 · Build a tuning",
+    "detail": "User cents in two contrasting growth traversals",
+    "file": "tunings/11-Custom-cents.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "12 · Four tuned cells",
+    "detail": "Four scales / four pulse lengths / rests / nested tuplets",
+    "file": "tunings/12-Polytuned-cells.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "13 · Forest with rhythmic undergrowth",
+    "detail": "Three quantized growths + three tuned cells · independent timing / FM / noise",
+    "file": "tunings/13-Tuned-forest-and-cells.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "14 · Four worlds in motion",
+    "detail": "Advanced · four tuning systems / four growths / three time-warped cells",
+    "file": "tunings/14-Four-worlds.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "31 EDO",
+    "detail": "Equal divisions · scale-degree sequences",
+    "file": "tuning/Equal-divisions.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "Absolute Hz · one table",
+    "detail": "u[f ...] / exact discrete frequencies / indexed voices / growth",
+    "file": "tunings/16-Absolute-Hz.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "Arpeggiator",
+    "detail": "!sa · one ADSR per step",
+    "file": "sequences/Articulated.syn",
+    "category": "Pitch",
+    "group": "Arpeggios"
+  },
+  {
+    "name": "Bohlen–Pierce",
+    "detail": "uBPJ · explicit 3:1 period",
+    "file": "tuning/Bohlen-pierce.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "Chords · Articulations & local FX",
+    "detail": "'strum.02 / 'pad / local cd.3r4 modifiers / sequence glissando",
+    "file": "Chords-articulations.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "Chords · harmonic growth",
+    "detail": "Growth inside a changing chord field / FM / shared return",
+    "file": "chords/06-Growth.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "Chords · two hands",
+    "detail": "[c ...] / Alberti / inversions / altered extensions",
+    "file": "chords/05-Progression.syn",
+    "category": "Pitch",
+    "group": "Chords"
+  },
+  {
+    "name": "Custom cents",
+    "detail": "u[0 100 200 500 600] · continuous voice",
+    "file": "tuning/Custom-cents.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "Custom period",
+    "detail": "Ratio list · explicit tritave",
+    "file": "tuning/Custom-period.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "Just major",
+    "detail": "uJMA · exact ratios · articulated FM",
+    "file": "tuning/Just-major.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "One n · pitch positions",
+    "detail": "One-based positions · nested subdivisions · octave registers",
+    "file": "Pitch-positions.syn",
+    "category": "Pitch",
+    "group": "Tunings"
+  },
+  {
+    "name": "01 · A pulse",
+    "detail": "Four identical pitches · hear note durations",
+    "file": "rhythm/01-Pulse.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "01 · Talea isorhythm",
+    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & '5n modulor",
+    "file": "rhythm/talea/01-Talea-isorhythm.syn",
+    "category": "Time",
+    "group": "Talea"
+  },
+  {
+    "name": "02 · Rests and accents",
+    "detail": "A four-beat cell · ~ is silence · aligned intensity accents",
+    "file": "rhythm/02-Rests.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "02 · Voice talea",
+    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'.1n with seeded carrier & pan sweep",
+    "file": "rhythm/talea/02-Voice-talea.syn",
+    "category": "Time",
+    "group": "Talea"
+  },
+  {
+    "name": "03 · Clefs, drum FX & cyclic talea",
+    "detail": "[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / 'n3 triplet",
+    "file": "rhythm/talea/03-Clefs-drums-and-isorhythm.syn",
+    "category": "Time",
+    "group": "Talea"
+  },
+  {
+    "name": "03 · Divide a pulse",
+    "detail": "Duple / triplet / quintuple subdivisions in one line",
+    "file": "rhythm/03-Nested.syn",
+    "category": "Time",
+    "group": "Tuplets"
+  },
+  {
+    "name": "04 · Three against four",
+    "detail": "Both layers fill the same four beats · exact beat fractions",
+    "file": "rhythm/04-Three-against-four.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "05 · Spatial cells",
+    "detail": "Visible spacing as rhythm · ixi-inspired two-row score",
+    "file": "rhythm/05-Spatial-cells.syn",
+    "category": "Time",
+    "group": "Spatial"
+  },
+  {
+    "name": "06 · Five against eight",
+    "detail": "Five-note pitch list / eight accents · 40-step return",
+    "file": "rhythm/06-Polymeter.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "07 · Together / apart",
+    "detail": "Three voices share onsets while their notes and timbres diverge",
+    "file": "rhythm/07-Homorhythm.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "08 · Rhythm inside a sustained sound",
+    "detail": "No oscillator retriggers · volume cells / FM / smooth filter",
+    "file": "rhythm/08-Continuous-timbre.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "09 · Time in transition",
+    "detail": "Accelerando / ritardando · durations interpolate per cell",
+    "file": "rhythm/09-Time-warp.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "10 · Cells beneath a canopy",
+    "detail": "Two tuned arpeggiators + quantized growth + noise rhythm",
+    "file": "rhythm/10-Rhythm-and-growth.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "11 · Mutable canon",
+    "detail": "Three cells · two named future rotators · three tuning systems",
+    "file": "rhythm/11-Future-canon.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "12 · Moving matter",
+    "detail": "Advanced · five voices / time warps / smooth FM, filter, pan and chop",
+    "file": "rhythm/12-Transitional-polyphony.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "13 · Euclidean breaks",
+    "detail": "E(3, 8) tresillo on synthesized drumset / directional rhythm operators",
+    "file": "rhythm/13-Euclidean-breaks.syn",
+    "category": "Time",
+    "group": "Euclid"
+  },
+  {
+    "name": "14 · Strudel layers",
+    "detail": "Remote GitHub strudel.json repository samples / parallel polyphonic layer comma",
+    "file": "rhythm/14-Strudel-layers.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "15 · Soli drumset, bass & pads",
+    "detail": "Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+' § soloing",
+    "file": "rhythm/15-Soli-drumset.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "discrete · the smallest rhythm",
+    "detail": "four degrees, one per cell / total vs cells / the reference for every later study",
+    "file": "rhythms/01-Discrete.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "euclidean · evenly spread onsets",
+    "detail": "k,n,rotation / the same notes as a distribution / articulation still applies",
+    "file": "rhythms/03-Euclidean.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "hyper-speculation · ruin the scale",
+    "detail": "euclidean + conditional octaves + growth density + glide / orthogonal layers, seeded",
+    "file": "rhythms/07-Hyper-speculation.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "nested randoms · a local surprise",
+    "detail": "?N[…] is conditional on slots / seeded / cannot change how many slots exist",
+    "file": "rhythms/06-Nested-randoms.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "Nested tuplets",
+    "detail": "Three inside one pulse · note-value durations",
+    "file": "sequences/Tuplets.syn",
+    "category": "Time",
+    "group": "Tuplets"
+  },
+  {
+    "name": "portamento · one gesture, not four attacks",
+    "detail": "!sc today / the line starts and stops / later a portamento mark on the group",
+    "file": "rhythms/05-Portamento.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "repetition · repeat and rotate",
+    "detail": "(…)N is repetition, not grouping / the pitch list is the memory",
+    "file": "rhythms/04-Repetition.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "Rhythm · Euclid & masks",
+    "detail": "'[5, 8] Bjorklund / '[16] regular grid / '[1 0 1 1 0 1] binary mask",
+    "file": "Rhythm-euclid-masks.syn",
+    "category": "Time",
+    "group": "Euclid"
+  },
+  {
+    "name": "Sections · ; and relative waits",
+    "detail": "Parallel growths / finite repetitions / next section / overlapping tails",
+    "file": "Sections.syn",
+    "category": "Time",
+    "group": "Sections",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Spatial score",
+    "detail": "!sx · spaces as silent steps",
+    "file": "sequences/Spatial.syn",
+    "category": "Time",
+    "group": "Spatial"
+  },
+  {
+    "name": "talea · grid independent from notes",
+    "detail": "x onset . rest X accent x. staccato / two parallel layers / LCM period",
+    "file": "rhythms/02-Talea.syn",
+    "category": "Time",
+    "group": "Rhythms"
+  },
+  {
+    "name": "Three rooms · named sections",
+    "detail": "!t title / ;intro / Cmd brackets / Stocky score / F follow",
+    "file": "Named-sections.syn",
+    "category": "Time",
+    "group": "Sections"
+  },
+  {
+    "name": "01 · One table",
+    "detail": "T[harmonics](frequency) · FM : and PM ::",
+    "file": "table/01-One-table.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "02 · Table shifter",
+    "detail": "o30 moves every partial · inharmonic up and down",
+    "file": "table/02-Table-shifter.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "03 · Table sweeps",
+    "detail": "Frequency, shifter and scale interpolation over the gate",
+    "file": "table/03-Table-sweeps.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "04 · Table LFOs",
+    "detail": "Periodic t/s/a/q LFOs on frequency, shifter and scale",
+    "file": "table/04-Table-LFOs.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "05 · Harmonic morph",
+    "detail": "Each harmonic amplitude interpolates across the gate",
+    "file": "table/05-Harmonic-morph.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "06 · Table choir",
+    "detail": "Three fundamentals, ratios, shifts and morphs",
+    "file": "table/06-Table-choir.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "07 · Table monster",
+    "detail": "Table material left for an agent to grow the form",
+    "file": "table/07-Table-monster.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "08 · Complex table",
+    "detail": "PM 6.3 + harmonic morph + o15: the complex one",
+    "file": "table/08-Complex-table.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "09 · After Risset · JCR513",
+    "detail": "10 IOS components and a high cross-mod layer, ported to PM tables",
+    "file": "table/09-Risset-JCR513.syn",
+    "category": "Synthesis",
+    "group": "TABLE modulator"
+  },
+  {
+    "name": "Continuous timbre",
+    "detail": "!sc · living voice · independent parameter lengths",
+    "file": "sequences/Continuous.syn",
+    "category": "Synthesis",
+    "group": "Voice modes"
+  },
+  {
+    "name": "Shepard descent",
+    "detail": "Six overlapping voices · logarithmic glide",
+    "file": "Shepard-continuous.syn",
+    "category": "Synthesis"
+  },
+  {
+    "name": "01 · Reverb & roomsize",
+    "detail": "Independent wet mix and acoustic decay time / r1,12 cathedral / r8,0.4 chamber",
+    "file": "effects/01-Reverb-roomsize.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "01 · Struck modes",
+    "detail": "j[220 607 1189],4 / a bar / a bell / ring times / dry and wet",
+    "file": "resonators/01-Struck-modes.syn",
+    "category": "Timbre",
+    "group": "Resonators"
+  },
+  {
+    "name": "01 · The Gabor grain",
+    "detail": "'o20 periods / the pitch threshold / windows eG eH eX eR",
+    "file": "microsound/01-Gabor-grain.syn",
+    "category": "Timbre",
+    "group": "Microsound"
+  },
+  {
+    "name": "01 · The genome",
+    "detail": "W(s220) restored / ×3 same pitch / /2 / :q point mutation / < retrograde, ! inversion",
+    "file": "wavesets/01-The-genome.syn",
+    "category": "Timbre",
+    "group": "Wavesets"
+  },
+  {
+    "name": "01 · Time and plot",
+    "detail": "1. Define a sample-rate formula. $t is reader time in seconds.",
+    "file": "signals/01-Time-and-plot.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "01 · Tremolo to timbre",
+    "detail": "v3:s4i2 tremolo / full depth / rate crossing 20 Hz / AM sidebands",
+    "file": "modulation/01-Tremolo-to-timbre.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "02 · Arithmetic and scaling",
+    "detail": "+ adds; - subtracts; * multiplies; / divides. Parentheses group operations.",
+    "file": "signals/02-Arithmetic-and-scaling.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "02 · Clouds",
+    "detail": "M40 synchronous / M?40 asynchronous / density 5→400 / band / suffix shaping",
+    "file": "microsound/02-Clouds.syn",
+    "category": "Timbre",
+    "group": "Microsound"
+  },
+  {
+    "name": "02 · Exciters",
+    "detail": "click / breath / pulse train / rain cloud / sweep / held noise",
+    "file": "resonators/02-Exciters.syn",
+    "category": "Timbre",
+    "group": "Resonators"
+  },
+  {
+    "name": "02 · Filter drift and held noise",
+    "detail": "f5:s0.3i2 sweep / f5:n3 drift / f5:n1:q4i3 held steps",
+    "file": "modulation/02-Filter-drift-and-held-noise.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "02 · Wishart on glass",
+    "detail": "table 16.1 on the Imago clink: stretching, omission, shuffle, harmonics, averaging, substitution",
+    "file": "wavesets/02-Wishart-on-glass.syn",
+    "category": "Timbre",
+    "group": "Wavesets"
+  },
+  {
+    "name": "03 · Glissons",
+    "detail": "falling grains / random glides / converging and diverging clouds",
+    "file": "microsound/03-Glissons.syn",
+    "category": "Timbre",
+    "group": "Microsound"
+  },
+  {
+    "name": "03 · Lineage",
+    "detail": "W<N><U><D>: generations per loop, mutation, gene size",
+    "file": "wavesets/03-Lineage.syn",
+    "category": "Timbre",
+    "group": "Wavesets"
+  },
+  {
+    "name": "03 · Pan, delay, reverb",
+    "detail": "p:t0.1 orbit / d0.01:s0.2i0.005 flanger / r3:s0.2i2 breathing",
+    "file": "modulation/03-Pan-delay-reverb.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "03 · Products and powers",
+    "detail": "^ is exponentiation inside formulas; outside it remains exponential interpolation.",
+    "file": "signals/03-Products-and-powers.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "03 · Strudel triangle study",
+    "detail": "Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay",
+    "file": "effects/03-Strudel-triangle-study.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "03 · Tuned resonators",
+    "detail": "j[n1 3 5] in Dorian and Bohlen–Pierce / chords of resonance / drums through j on a bus",
+    "file": "resonators/03-Tuned-resonators.syn",
+    "category": "Timbre",
+    "group": "Resonators"
+  },
+  {
+    "name": "04 · Bus room & delay",
+    "detail": "Shared output bus {} with 12s cathedral tail and 250ms stereo delay",
+    "file": "effects/04-Bus-room-and-delay.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "04 · Chains",
+    "detail": "v3:s4:s0.1 wandering rate / three-level chains / FM index on links",
+    "file": "modulation/04-Chains.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "04 · Combs",
+    "detail": "jc[110] plucked string / strings in a scale / bowed / tuned kit / a cloud of plucks",
+    "file": "resonators/04-Combs.syn",
+    "category": "Timbre",
+    "group": "Resonators"
+  },
+  {
+    "name": "04 · Math and limits",
+    "detail": "wave=[=sin(tau*0.5*$t)]",
+    "file": "signals/04-Math-and-limits.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "04 · Pulsars",
+    "detail": "fundamental = density / formant = grain / masking ~? / vowels of trains",
+    "file": "microsound/04-Pulsars.syn",
+    "category": "Timbre",
+    "group": "Microsound"
+  },
+  {
+    "name": "04 · Voice genomes",
+    "detail": "W(name): a drum pattern, a chord, a melody as genomes",
+    "file": "wavesets/04-Voice-genomes.syn",
+    "category": "Timbre",
+    "group": "Wavesets"
+  },
+  {
+    "name": "05 · Chopper partner and crackle",
+    "detail": "Closed half plays another sound / talea clock / n4 crackle",
+    "file": "effects/05-Chopper-partner-crackle.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "05 · Grain matter",
+    "detail": "FM grains / noise rain and sand / a breathing cloud / a cloud reading a voice",
+    "file": "microsound/05-Grain-matter.syn",
+    "category": "Timbre",
+    "group": "Microsound"
+  },
+  {
+    "name": "05 · Lag",
+    "detail": "drive=[=clip(8*sin(tau*0.7*$t),-1,1)]",
+    "file": "signals/05-Lag.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "05 · Player as modulator",
+    "detail": "v:i1 ring modulation / f5:i1,3 filter played by the input",
+    "file": "modulation/05-Player-as-modulator.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "06 · Filters",
+    "detail": "Call one silent expression containing low and high components.",
+    "file": "signals/06-Filters.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "06 · Voices reading voices",
+    "detail": "f5:roll,3 / a silent conductor / a two-voice ring, one block late",
+    "file": "modulation/06-Voices-reading-voices.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "07 · Amplitude follower",
+    "detail": "roll=(n1v0h4e0'8)",
+    "file": "signals/07-Amplitude-follower.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "07 · Live MIDI",
+    "detail": "}r2fm1.b wheel on a bus filter / f5:m1.cc74,2 knob / v3:m1.a,2 pressure",
+    "file": "modulation/07-Live-MIDI.syn",
+    "category": "Timbre",
+    "group": "Modulation"
+  },
+  {
+    "name": "08 · Edges and decay",
+    "detail": "wave=[=sin(tau*0.8*$t)]",
+    "file": "signals/08-Edges-and-decay.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "08 · Pulse width",
+    "detail": "Half pulse / narrow pulse / continuous width sweep",
+    "file": "modulation/08-Pulse-width.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "09 · PWM",
+    "detail": "Periodic and formula sources / depth / duty cycle",
+    "file": "modulation/09-PWM.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Sample and hold",
+    "detail": "wave=[=sin(tau*0.37*$t)]",
+    "file": "signals/09-Sample-and-hold.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "10 · Resonant filter",
+    "detail": "Explicit Q / fixed cutoff / shared bus",
+    "file": "modulation/10-Resonant-filter.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Waiting time",
+    "detail": "Increasing phase speed produces progressively shorter waiting intervals.",
+    "file": "signals/10-Waiting-time.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "11 · Continuous controls",
+    "detail": "Retriggered versus one phrase clock / !sc / phase continuity",
+    "file": "modulation/11-Continuous-controls.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Coupled pressure",
+    "detail": "roll=(n1v0e0'8)",
+    "file": "signals/11-Coupled-pressure.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "12 · Pulse-filter study",
+    "detail": "Two detuned voices / PWM / resonant exponential cutoff motion",
+    "file": "modulation/12-Pulse-filter-study.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "13 · Timed comb",
+    "detail": "Return period / T60 / feedback polarity / dry versus wet",
+    "file": "modulation/13-Timed-comb.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "14 · Exponential pitch",
+    "detail": "Semitone sources / additive pitch offsets / audio formulas",
+    "file": "modulation/14-Exponential-pitch.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "15 · Bubble motion",
+    "detail": "Two saw-driven exponential trajectories / stereo / timed comb",
+    "file": "modulation/15-Bubble-motion.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "16 · Pulse, filter and comb",
+    "detail": "Continuous pitch steps / PWM / resonant cutoff / stereo return",
+    "file": "modulation/16-Pulse-filter-comb.syn",
+    "category": "Timbre",
+    "group": "Modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "22-mt · classic heavy metal solo",
     "detail": "18-gt steel string through x / gallops and power chords / pentatonic lead / black-metal drum grid after Live Eternal",
     "file": "advanced/08-Metal-solo.syn",
-    "category": "Advanced processing",
+    "category": "Timbre",
+    "group": "Advanced processing",
     "loop": false,
     "seed": 3181
   },
@@ -3069,15 +1317,80 @@
     "name": "After Fracture · three-operator cascade FM",
     "detail": "carrier:mod:sub nested FM / GEN envelopes on both indices / play once",
     "file": "advanced/03-After-Fracture.syn",
-    "category": "Advanced processing",
+    "category": "Timbre",
+    "group": "Advanced processing",
     "loop": false,
     "seed": 3181
+  },
+  {
+    "name": "Common delay",
+    "detail": "d3 seconds · decaying echoes",
+    "file": "Common-delay.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "Control paths · through the middle",
+    "detail": "Three or more waypoints in frequency, FM, filter, pan, reverb, delay and chopper",
+    "file": "Effects-paths.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "Convolution 00 · the colon mirror",
+    "detail": "s440:[repo ir] convolves with a sample IR / cross-synthesis / coexists with FM",
+    "file": "effects/convolution/00-Colon-mirror.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 01 · dry to convolved",
+    "detail": "16 s / two buses / glass IR crossfade / dry out, wet in",
+    "file": "effects/convolution/01-Dry-to-convolved.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 02 · convolved to dry",
+    "detail": "16 s / two buses / glass IR / wet out, dry in",
+    "file": "effects/convolution/02-Convolved-to-dry.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 03 · filter before IR",
+    "detail": "16 s / two filtered buses / glass convolution / crossfade",
+    "file": "effects/convolution/03-Filter-before-IR.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 04 · cloud to IR",
+    "detail": "16 s / M? cloud into glass convolution / dry bass floor",
+    "file": "effects/convolution/04-Cloud-to-IR.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Convolution 05 · two convolved layers",
+    "detail": "16 s / two convolved buses / filter and volume crossfade",
+    "file": "effects/convolution/05-Two-convolved-layers.syn",
+    "category": "Timbre",
+    "group": "Convolution"
+  },
+  {
+    "name": "Effects in order",
+    "detail": "Reverb then chopper · chopper then reverb",
+    "file": "Effects-chain.syn",
+    "category": "Timbre",
+    "group": "Effects"
   },
   {
     "name": "Filters · f / fh / fb + vowels",
     "detail": "low/high/band-pass, 0..9 or Hz, sequenceable / f[a e i o u] formant filter",
     "file": "advanced/06-Filters.syn",
-    "category": "Advanced processing",
+    "category": "Timbre",
+    "group": "Advanced processing",
     "loop": false,
     "seed": 3181
   },
@@ -3085,82 +1398,1878 @@
     "name": "Form family · one phrase, five preparations",
     "detail": "one phrase inherited by forms with filter, space, gate and pan overrides; t7/t12 transpose the family, then one form grows into a lineage",
     "file": "advanced/14-Form-family.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Form instrument · a parameterized voice",
     "detail": "base=s*'*; bright=base[f7] plays bright220,0.5 at any pitch and gate; t composes",
     "file": "advanced/15-Form-instrument.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Forms · inheritance with slot overrides",
     "detail": "child = base[f6 r2] inherits base and overrides only the written slots; base[] is an alias",
     "file": "advanced/13-Forms.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Functions · reusable GEN time tables",
     "detail": "name=[t:v ...] / apply as v4[amp] i8[bite] / MUSIC V GEN recovered",
     "file": "advanced/01-Functions.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Inversion · one gesture on any structure",
     "detail": "! flips polarity of a sound, sample, cloud, group or named call; two inversions restore",
     "file": "advanced/12-Inversion.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "live · seeded black-metal grid",
     "detail": "After Live Eternal / seeded ? choices and ~? ghosts / repeat counts / random chord-tone melody",
     "file": "advanced/09-Live-eternal-generative.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Paulstretch · extreme spectral stretch",
     "detail": "!stretch=paul / per-step ~factor / seeded phases",
     "file": "advanced/09-Stretch-paul.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
+  },
+  {
+    "name": "Per-cell effects · sweeps inside a step",
+    "detail": "40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells",
+    "file": "sequences/Per-cell-effects.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
+    "name": "PM 01 · pulses and carrier",
+    "detail": "z[rates] / one to eight trains / no pulses / stereo pairs",
+    "file": "pulse-modulation/01-Pulses.syn",
+    "category": "Timbre",
+    "group": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 02 · the jump",
+    "detail": "j signed ±Hz per pulse / defaults with and without pulses",
+    "file": "pulse-modulation/02-Jump.syn",
+    "category": "Timbre",
+    "group": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 03 · the memory",
+    "detail": "y T60 seconds / y~ follows the loop / feeds the jump",
+    "file": "pulse-modulation/03-Memory.syn",
+    "category": "Timbre",
+    "group": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 04 · phase and index",
+    "detail": "~ self / ~m memory / ~n noise / i rampable",
+    "file": "pulse-modulation/04-Phase.syn",
+    "category": "Timbre",
+    "group": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PM 05 · the reference tweet",
+    "detail": "legacy positional vs open commands / same audio",
+    "file": "pulse-modulation/05-Reference-tweet.syn",
+    "category": "Timbre",
+    "group": "Pulse modulation",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "Sample vocoder · break drives a carrier",
     "detail": "s[...]:s110 / break as modulator / w dry-wet / tuned rhythmic drone",
     "file": "advanced/02-Sample-vocoder.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Scrub · glides and chance",
     "detail": "speed glides > ^ / stretch+transpose ~f:s / per-step ~p ~w / seeded ?[...] / local /samples",
     "file": "advanced/11-Scrub-glides-and-chance.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "Scrub · read a sample like a tape loop",
     "detail": "position list after a sample / hold, speed, repeat / github:owner/repo shorthand",
     "file": "advanced/04-Scrub-tape.syn",
-    "category": "Advanced processing",
+    "category": "Timbre",
+    "group": "Advanced processing",
     "loop": false,
     "seed": 3181
+  },
+  {
+    "name": "Variables · crossing pans",
+    "detail": "Untimed transitions follow each note gate · two clonal growths",
+    "file": "Variables-pan.syn",
+    "category": "Timbre",
+    "group": "Effects"
   },
   {
     "name": "vocal · a reduced singing tract",
     "detail": "y[vowels]pitch / glottal source + vowel formant tract / minimal slice before the waveguide",
     "file": "advanced/10-Vocal-tract.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "WSOLA stretch · pitch-preserving",
     "detail": "!stretch=wsola / per-step ~factor / moderate factors",
     "file": "advanced/10-Stretch-wsola.syn",
-    "category": "Advanced processing"
+    "category": "Timbre",
+    "group": "Advanced processing"
   },
   {
     "name": "z · pulse PM and x · distortion",
     "detail": "the SC tweet and the open z voice (j jump, y memory, ~ phase source, i index) / x curves 0–7 with amp, fuzz, octave and cabinet",
     "file": "advanced/07-Feedback-PM.syn",
-    "category": "Advanced processing",
+    "category": "Timbre",
+    "group": "Advanced processing",
     "loop": false,
     "seed": 3181
+  },
+  {
+    "name": "Bronze key · free–free bar modes",
+    "detail": "k588 / inharmonic modes 1 : 2.757 : 5.404 : 8.933 / strike position removes even modes",
+    "file": "physics/01-Bronze-key.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Key chorale · a piece",
+    "detail": "just keys, rattle, pad and bass / four sections / Loop off",
+    "file": "physics/04-Key-chorale.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Key rattle · the seven parameters",
+    "detail": "f0 · modes · material · strike · ring · velocity · density / a sonaja of impacts",
+    "file": "physics/02-Key-rattle.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Materials · bronze steel glass wood",
+    "detail": "one geometry, four dampings / the same key as clang, ring, bell and knock",
+    "file": "physics/03-Materials.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Sonaja study · a piece",
+    "detail": "the key rack as a drum kit / wood drums, bronze bells, glass shimmer / five sections",
+    "file": "physics/05-Sonaja-study.syn",
+    "category": "Physical models",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "18-gt · classical guitar",
+    "detail": "physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords",
+    "file": "orchestral/06-plunged/18-gt.syn",
+    "category": "Instruments",
+    "group": "06 plunged",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "19-vl · violin",
+    "detail": "bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase",
+    "file": "orchestral/20-string/19-vl.syn",
+    "category": "Instruments",
+    "group": "20 string",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Cinema · yellow lyric subtitles",
+    "detail": "l_ / synchronized verse cues / raw-to-vocoder w blend",
+    "file": "lyrics/04-Cinema.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Gregorian · Kyrie (approximation)",
+    "detail": "D dorian chant / y[] vowels, noise consonants, breath / cathedral bus reverb",
+    "file": "lyrics/05-Gregorian-Kyrie.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Singing · continuous verse",
+    "detail": "One verse across a tuned carrier melody / vocoder",
+    "file": "lyrics/02-Singing.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Voice · first verse",
+    "detail": "Local Kokoro / literal text / timed phrase / effects",
+    "file": "lyrics/01-Voice.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Written prosody · word by word",
+    "detail": "Exact word or syllable gates / musical figures / relative waits",
+    "file": "lyrics/03-Written-prosody.syn",
+    "category": "Lyrics & voice",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "01 · Talea & drums",
+    "detail": "?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)",
+    "file": "conditional-randomness/01-Talea-and-drums.syn",
+    "category": "Randomness",
+    "group": "Conditional randomness"
+  },
+  {
+    "name": "02 · Discrete notes",
+    "detail": "[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains",
+    "file": "conditional-randomness/02-Discrete-notes.syn",
+    "category": "Randomness",
+    "group": "Conditional randomness"
+  },
+  {
+    "name": "03 · Harmonic chords",
+    "detail": "Intact pad Talea chords ?4[o+1r6,9] + cycle-level (…)?4[o-1fh380h4] (someCyclesBy)",
+    "file": "conditional-randomness/03-Harmonic-chords.syn",
+    "category": "Randomness",
+    "group": "Conditional randomness"
+  },
+  {
+    "name": "04 · Experimental electronics",
+    "detail": "Conditional FM fracture, sample cross-vocoder :a110w8 & Karplus waveguide octave jumps",
+    "file": "conditional-randomness/04-Experimental-electronics.syn",
+    "category": "Randomness",
+    "group": "Conditional randomness"
+  },
+  {
+    "name": "Mutable timbre",
+    "detail": "Seeded choice per node · ?[s a]",
+    "file": "Mutable-timbre.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "Questions inside cells",
+    "detail": "Random pitch / time / chopper · nested rhythm",
+    "file": "Questions-in-cells.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "Random · exact choices and ranges",
+    "detail": "Space = comma / colon = continuous / frequency, time and controls",
+    "file": "Random-choices.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "Random questions",
+    "detail": "s? pitch · ?165 atom · ?? both",
+    "file": "Random-pitch.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "Random sweeps",
+    "detail": "??>? · random pitch endpoints / pan / gate · chopper",
+    "file": "Random-sweeps.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "Random time",
+    "detail": "s? pitch · '? duration · new phrase span per loop",
+    "file": "Random-time.syn",
+    "category": "Randomness"
+  },
+  {
+    "name": "A · detached inheritance",
+    "detail": "A whole motif inside each maternal/daughter capsule · N/U/D",
+    "file": "A-capsule-motif.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "A234 · first compact growth",
+    "detail": "Three digits = N/U/D · exact equivalences in comments",
+    "file": "A234-starter.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Advanced 01 · Cloud organism",
+    "detail": "G + M: every node a grain cloud / @fdr filter, delay, reverb by place",
+    "file": "growth/01-Cloud-organism.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 02 · Murmuration of clouds",
+    "detail": "Boids with speed: each bird a cloud, @pof trajectories during the grains",
+    "file": "growth/02-Murmuration-of-clouds.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 03 · Clonal genomes",
+    "detail": "A + W: one glass genome, a population of mutated clones, one per node",
+    "file": "growth/03-Clonal-genomes.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 04 · Stolon lineage",
+    "detail": "S + W generations: runners in space, a lineage per loop in time",
+    "file": "growth/04-Stolon-lineage.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 05 · One body, many strikers",
+    "detail": "K + j: pulse trains whose rate grows, one modal body",
+    "file": "growth/05-One-body-many-strikers.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 06 · Resonant canopy",
+    "detail": "{G …}j[?…]: the whole organism inside a body whose modes change each loop",
+    "file": "growth/06-Resonant-canopy.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 07 · Morphogenetic tremolo",
+    "detail": "L $depth → audio-rate tremolo, $y → pitch, $len → gate",
+    "file": "growth/07-Morphogenetic-tremolo.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 08 · Twelve-tone phyllotaxis",
+    "detail": "G + [pc] + u12: every node the op. 24 row at its own transposition",
+    "file": "growth/08-Twelve-tone-phyllotaxis.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 09 · Apical brassage",
+    "detail": "H + scrub: random slices of glass per node, a brassage over the organism",
+    "file": "growth/09-Apical-brassage.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 10 · Microsound ecosystem",
+    "detail": "forest of four species: clouds, resonant moss, glass clones, a row",
+    "file": "growth/10-Microsound-ecosystem.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 11 · The hand turns",
+    "detail": "@pvf>mjr,0.45,0.2: one organism turns from pan, intensity and filter toward density, resonator and reverb",
+    "file": "growth/11-The-hand-turns.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 12 · Body axes",
+    "detail": "m cloud density, w grain size, j resonator stretch; t symmetric transposition",
+    "file": "growth/12-Body-axes.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 13 · A field of clouds",
+    "detail": "grain body reads its node: $x grain length, $z grain level, one cloud per node",
+    "file": "growth/13-A-field-of-clouds.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 14 · Genealogy",
+    "detail": "$gen climbs two octaves, $born shortens the gate, $energy from tropism, $kin from apomixis",
+    "file": "growth/14-Genealogy.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 15 · Genomes per node",
+    "detail": "W inside a growth: each node renders its own waveset genome from $y",
+    "file": "growth/15-Genomes-per-node.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 16 · Inheritance",
+    "detail": "G^: children inherit the mother timbre, blend toward their own sound, mutate with U",
+    "file": "growth/16-Inheritance.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 17 · Clonal inheritance",
+    "detail": "A^: clones inherit a waveset genome and its mutation rate; each clone renders its own genome",
+    "file": "growth/17-Clonal-inheritance.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 18 · The hand turns · @pov>mfj",
+    "detail": "two tissues: pan/pitch/intensity crossfade to density/filter/resonator at 45% of the birth span",
+    "file": "growth/18-Hand-turn-pov-to-mfj.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Advanced 19 · Slot inheritance",
+    "detail": "^[f r]: the child inherits only the named slots; the rest stays written",
+    "file": "growth/19-Slot-inheritance.syn",
+    "category": "Growth",
+    "group": "Advanced studies"
+  },
+  {
+    "name": "Apical dominance",
+    "detail": "H · inhibited lateral buds",
+    "file": "H-apical.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Boids · Reynolds flock",
+    "detail": "B · separation / alignment / cohesion in the FOLD cube · compact and full long form",
+    "file": "B-boids-flock.syn",
+    "category": "Growth",
+    "group": "Operators",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Clonal drift",
+    "detail": "A · apomixis",
+    "file": "A-apomixis.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Compact forest · A234 G442 H532",
+    "detail": "Three tuning scopes · compact growth controls",
+    "file": "Compact-forest.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Forest",
+    "detail": "Three parallel growths · FM canopy / noise roots / mutable vines · pinch zoom",
+    "file": "Forest.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Generator morph · @g",
+    "detail": "Ordered harmonic blends · s/t/a/q and all 16 FM pairs",
+    "file": "G-generator-morph.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Golden canopy",
+    "detail": "G · phyllotaxis",
+    "file": "G-phyllotaxis.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Growth · parenthesized scopes",
+    "detail": "G234 and H123 grow only their own material",
+    "file": "Growth-scoped.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Growth writing",
+    "detail": "Compact and precise controls · XYZ routing · DFS / BFS",
+    "file": "Growth-compact.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "L · compact",
+    "detail": "Three digits · generations / angle / taper",
+    "file": "L-compact.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Correlated morphology",
+    "detail": "$order, $depth, $len, $x & deterministic seeded $rand",
+    "file": "L-correlated-morphology.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · FM complexity",
+    "detail": "Cumulative $path & $depth drive FM modulation",
+    "file": "L-fm-complexity.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Leaf",
+    "detail": "Bilateral veins · spine and tips · noise / complex timbres · 55°",
+    "file": "L-leaf.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Multi-species",
+    "detail": "Trunk F, branch B and leaf C with morphogenetic bindings",
+    "file": "L-multi-species.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Rhythmic contraction",
+    "detail": "Taper 0.55 drives geometric & temporal contraction via $len",
+    "file": "L-rhythmic-contraction.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Spatial differentiation",
+    "detail": "Canopy $x -> pan / $y -> Hz / $heading -> FM index",
+    "file": "L-spatial-differentiation.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Spectral branching",
+    "detail": "Morphogenetic $depth -> Hz & filter / $len -> amplitude & gate",
+    "file": "L-spectral-branching.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L · Tree",
+    "detail": "Bracketed grammar · branching noise and FM · 25°",
+    "file": "L-tree.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "L-system",
+    "detail": "L · rewriting / musical bindings",
+    "file": "L-rewriting.syn",
+    "category": "Growth",
+    "group": "L systems"
+  },
+  {
+    "name": "Roots",
+    "detail": "K · colonisation",
+    "file": "K-colonisation.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Sound solids",
+    "detail": "Sphere · pyramid · ramp · cube · Perlin noise",
+    "file": "Sound-solids.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "Stocky · ramp rooms",
+    "detail": "Shared v contours / strong horizontal pinch / implicit section names / detachable FOLD",
+    "file": "Stocky-ramps.syn",
+    "category": "Growth"
+  },
+  {
+    "name": "Stolon",
+    "detail": "S · runners and ramets",
+    "file": "S-stolon.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "Tropism",
+    "detail": "R · moving attractor",
+    "file": "R-tropism.syn",
+    "category": "Growth",
+    "group": "Operators"
+  },
+  {
+    "name": "09 · Development (stages)",
+    "detail": "Ontogenetic growth · !&dev · free &[directive](...)",
+    "file": "autocode/09-Development-stages.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "10 · Formal macroform (;&)",
+    "detail": "Formal branching · !&dev · ;&[directive] and living ;&",
+    "file": "autocode/10-Formal-macroform.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "11 · Parametric & time (&)",
+    "detail": "In-place loci · !&dev · time '& and parameters f& p& i&",
+    "file": "autocode/11-Parametric-time-agent.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "12 · Lyrics & seed directive",
+    "detail": "Lyric realization · !&dev · l_[seed words &[instruction]] with vocoder",
+    "file": "autocode/12-Lyrics-seed-directive.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "13 · Hydra audiovisual (&)",
+    "detail": "Audiovisual co-evolution · !&dev · h&[directive][...] + musical scope",
+    "file": "autocode/13-Hydra-audiovisual-agent.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "14 · Dynamic section &k:n[...]",
+    "detail": "Per-section regimes · !&dev · &0:3[prompt] and &0:2'5[prompt]",
+    "file": "autocode/14-Section-dynamic-agents.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "A& · apomixis",
+    "detail": "Paired timbral clones · A143&",
+    "file": "autocode/02-A-apomixis.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "A& · rhythmic and timbral births",
+    "detail": "Proportional daughter rhythm · probability rests · related new timbres",
+    "file": "autocode/08-A-rhythmic-birth.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "Agentic test · dev form + accu layers",
+    "detail": "A 7-second playground: !&dev form region + !&accu per-line layers",
+    "file": "autocode/agentic-laws/13-Agentic-test.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Autocode · agentic &G",
+    "detail": "Opt-in AI region · existing gateway · monitor in Agents",
+    "file": "Mutation-agent.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "Autocode · local G",
+    "detail": "Visible and reversible cell mutation · open Agents to monitor",
+    "file": "Mutation-local.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "G& · phyllotaxis",
+    "detail": "Interlaced tuned cells · G234&",
+    "file": "autocode/01-G-phyllotaxis.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "Growing organism · keep the past",
+    "detail": "Accumulate layers · !&accu · earlier music and loop remain intact",
+    "file": "autocode/08-Growing-organism.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "H& · apical dominance",
+    "detail": "Low stem and upper FM buds · H433&",
+    "file": "autocode/04-H-apical.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "Host law 1 · keep making music",
+    "detail": "The one-second vertical seed: a mass, not a form; repair creates span",
+    "file": "autocode/agentic-laws/09-Host-law-1-keep-making-music.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Host law 2 · human formulas",
+    "detail": "Only the delegated slot may move; the phrase is the contract",
+    "file": "autocode/agentic-laws/10-Host-law-2-human-formulas.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Host law 3 · protect growth",
+    "detail": "A scoped group is editable and never replaced",
+    "file": "autocode/agentic-laws/11-Host-law-3-protect-growth.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "K& · colonisation",
+    "detail": "Sparse cells and noisy attractors · K354&",
+    "file": "autocode/06-K-colonisation.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "L& · living grammar",
+    "detail": "Mutate productions, turns and branches · FM / noise",
+    "file": "autocode/07-L-living-grammar.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "Law 1.1 · variation and repetition",
+    "detail": "A cell, its variations, and an &3 invitation",
+    "file": "autocode/agentic-laws/01-Law-1-1-variation.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 2 · deviation and return",
+    "detail": "A A B A: contrast becomes form only when the return is audible",
+    "file": "autocode/agentic-laws/02-Law-2-deviation.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 3 · saturation and reset",
+    "detail": "Accumulate, saturate, then a new low premise",
+    "file": "autocode/agentic-laws/03-Law-3-saturation.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 4 · information and context",
+    "detail": "Period / varied motif / noise field: Galanter's middle complexity",
+    "file": "autocode/agentic-laws/04-Law-4-information.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 5 · order, entropy, new order",
+    "detail": "A plain cell, a dense field, a new plain cell",
+    "file": "autocode/agentic-laws/05-Law-5-order-entropy.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 6 · strategic silence",
+    "detail": "A one-second gap at a phrase edge, not a fade",
+    "file": "autocode/agentic-laws/06-Law-6-silence.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 7 · articulation and ornament",
+    "detail": "Same pitch, staccato then sustained, with one appoggiatura",
+    "file": "autocode/agentic-laws/07-Law-7-articulation.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Law 8 · mass and tutti",
+    "detail": "Nine voices and a grain cloud: mass, not homophony",
+    "file": "autocode/agentic-laws/08-Law-8-mass.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Major scale → panegyric monster",
+    "detail": "A simple 8-second C-major seed that Development must turn into a tutti monster",
+    "file": "autocode/agentic-laws/14-Major-to-monster.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "Per-line modes · !&dev, !&accu, !&dir",
+    "detail": "A mode prefix scopes one line; the next line keeps the patch default",
+    "file": "autocode/agentic-laws/12-Per-line-modes.syn",
+    "category": "Autocode",
+    "group": "The 3 and 8 laws"
+  },
+  {
+    "name": "R& · tropism",
+    "detail": "Opposing pan / frequency trajectories · R254&",
+    "file": "autocode/05-R-tropism.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "S& · stolon",
+    "detail": "Spatial cells, rests and echoes · S342&",
+    "file": "autocode/03-S-stolon.syn",
+    "category": "Autocode"
+  },
+  {
+    "name": "01 · Independent grains",
+    "detail": "Independent random draws / per-event duration / probability rests",
+    "file": "control-functions/01-Independent.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "01 · Raw speakers",
+    "detail": "One signal per output · explicit IDs · no spatial algorithm",
+    "file": "spatial/01-Raw-speakers.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Across the wires",
+    "detail": "p[o1>2] · raw linear output crossfades",
+    "file": "spatial/02-Raw-crossfades.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · One accent, three consequences",
+    "detail": "One seeded accent per candidate / correlated gain, filter and pan",
+    "file": "control-functions/02-Correlated.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "03 · Two slow waves",
+    "detail": "Event-index pitch offset / continuous envelope / GEN composition",
+    "file": "control-functions/03-Two-waves.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "03 · XYZ trajectories",
+    "detail": "p[423>111] / component ramps / DBAP",
+    "file": "spatial/03-XYZ-trajectories.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Breathing probability",
+    "detail": "Periodic silence probability / candidates retain their temporal slots",
+    "file": "control-functions/04-Breathing-probability.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "04 · Output matrix",
+    "detail": "Direct output gains · no normalization",
+    "file": "spatial/04-Output-matrix.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "05 · A return between objects",
+    "detail": "Whole feedback bus · reverb / chop / raw output crossfade",
+    "file": "spatial/05-Shared-return.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "05 · Accent orbits",
+    "detail": "Shared accent controls amplitude AND continuous pan speed",
+    "file": "control-functions/05-Accent-orbits.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "06 · Forest beside the room",
+    "detail": "Eight outputs · parameter mappings independent of spatial p",
+    "file": "spatial/06-Forest-and-room.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Shared weather, different clocks",
+    "detail": "Event-rate FM index / continuous filter and gain / separate layers",
+    "file": "control-functions/06-Noise-FM.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "07 · Biome in a room",
+    "detail": "Metres / room-shaped growth / physical bodies + contour",
+    "file": "spatial/07-Room-organism.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Cycle garden",
+    "detail": "Transport-cycle macroform / enable Loop / gradual spectral evolution",
+    "file": "control-functions/07-Cycle-garden.syn",
+    "category": "Routing",
+    "group": "Control functions",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Four wires, three places",
+    "detail": "Multi-hop raw p / co-located speakers retain separate IDs",
+    "file": "spatial/08-Raw-path.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Morphological controls",
+    "detail": "L-system morphology and GEN share the analytic control evaluator",
+    "file": "control-functions/08-Morphology.syn",
+    "category": "Routing",
+    "group": "Control functions"
+  },
+  {
+    "name": "09 · Layout desk",
+    "detail": "Stereo / raw rings / surround / overhead presets · compare roles",
+    "file": "spatial/09-Layout-desk.syn",
+    "category": "Routing",
+    "group": "Spatial output",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Feedback · output reverb",
+    "detail": "Outer braces · shared post-chain processing",
+    "file": "Feedback-output-bus.syn",
+    "category": "Routing",
+    "group": "Feedback & buses"
+  },
+  {
+    "name": "Feedback circuit",
+    "detail": "Shared stereo return · bounded self-oscillation",
+    "file": "Feedback-circuit.syn",
+    "category": "Routing",
+    "group": "Feedback & buses"
+  },
+  {
+    "name": "FM feedback · whole-output fade",
+    "detail": "FM excitation / return / reverb / postfix bus volume",
+    "file": "Feedback-fm-output-fade.syn",
+    "category": "Routing",
+    "group": "Feedback & buses"
+  },
+  {
+    "name": "Input · chopper",
+    "detail": "ih3 · channel 1 · gated input and reverb",
+    "file": "Input-chop.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "Input · delay",
+    "detail": "i = i1 · input trim · 30-second microphone study",
+    "file": "Input-delay.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · arpeggiated instrument",
+    "detail": "arp inside the definition · live template",
+    "file": "inputs/03-MIDI-arp.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · cross-map note and velocity",
+    "detail": "m1.V pitch · m1.N volume",
+    "file": "inputs/05-MIDI-cross-map.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · invert the note",
+    "detail": "m1.n! · 127 − note",
+    "file": "inputs/04-MIDI-invert-note.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · invert velocity",
+    "detail": "m1.v! · 9 − velocity",
+    "file": "inputs/06-MIDI-invert-velocity.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · list and select an input",
+    "detail": "!mlist comments · !mdev4 / !mdev=4 · activity LED",
+    "file": "inputs/01-MIDI-list.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · live controllers",
+    "detail": "}r2fm1.b wheel / f5:m1.b,2 / m1.cc74 knob / m1.a pressure / m1.v / m1.n",
+    "file": "inputs/07-MIDI-live-controllers.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "MIDI · score-timbre instrument",
+    "detail": "instA=sm1nvm1v · call instA · note/velocity · 'm1g holds while the key is down",
+    "file": "inputs/02-MIDI-instrument.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "Nested groups · shared chain",
+    "detail": "Two returns / shared chop / reverb / final fade",
+    "file": "Feedback-nested-group-chain.syn",
+    "category": "Routing",
+    "group": "Feedback & buses"
+  },
+  {
+    "name": "No-input · two bands",
+    "detail": "Independent returns · drive · cross-coupled delays",
+    "file": "Feedback-two-bands.syn",
+    "category": "Routing",
+    "group": "Feedback & buses"
+  },
+  {
+    "name": "Output desk · named functions",
+    "detail": "Eight minimal chains / comment-uncomment / explicit feedback",
+    "file": "buses/01-Output-desk.syn",
+    "category": "Routing",
+    "group": "Buses & chains",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Parallel machines · nested chains",
+    "detail": "Three instruments / independent branches / shared output mix",
+    "file": "buses/02-Parallel-machines.syn",
+    "category": "Routing",
+    "group": "Buses & chains",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "PLAY · keyboard and touch",
+    "detail": "Cmd E / Q-A pairs / eleven values from cursor / custom faders",
+    "file": "PLAY-values.syn",
+    "category": "Routing",
+    "group": "Inputs"
+  },
+  {
+    "name": "Return and voice · shared chain",
+    "detail": "Feedback / local singing / branch pan / post-return filter",
+    "file": "buses/03-Return-and-voice.syn",
+    "category": "Routing",
+    "group": "Buses & chains",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Shared duration · seven tones",
+    "detail": "One bus gesture / missing gates inherit / written durations retained",
+    "file": "buses/04-Shared-duration.syn",
+    "category": "Routing",
+    "group": "Buses & chains",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Start here · feedback desk",
+    "detail": "16 minimal comment/uncomment cases · one file · also in Help",
+    "file": "Feedback-primer.syn",
+    "category": "Routing",
+    "group": "Feedback & buses",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Feedback after the seed",
+    "detail": "A brief native injection / evolving digital image memory / independent sound",
+    "file": "visuals/18-Native-Hydra-seed.syn",
+    "category": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Hydra · anticipation",
+    "detail": "$a breathes in before each written onset / $o at the attack",
+    "file": "visuals/02-Hydra-anticipation.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra · camera and the world",
+    "detail": "s0.initCam() / s1 screen / s2 image / s3 video / src(sN) / fold stays separate",
+    "file": "visuals/07-Hydra-camera.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra · first light",
+    "detail": "h[] material / !vh / $o onset pulse / live visual edits",
+    "file": "visuals/01-Hydra-first-light.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra · over the growth",
+    "detail": "src(fold) / $x $y $z sounding centre / detach FOLD for a second screen",
+    "file": "visuals/03-Hydra-over-the-growth.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra · voices and sections",
+    "detail": "$kick.o / $pad / $b beat / $f spectrum / ;section visual cues",
+    "file": "visuals/04-Hydra-voices-and-sections.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra + syNo · apomixis pulse",
+    "detail": "A clonal voices SOUND / $o births / $g density / $y pitch lean",
+    "file": "visuals/06-Growth-apomixis-pulse.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra + syNo · growth, linear stem",
+    "detail": "G phyllotaxis SOUNDS / src(fold) / linear $c camera / $o node births",
+    "file": "visuals/05-Growth-linear-stem.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "Hydra feedback orbit",
+    "detail": "Previous-frame return / scale, rotation and gain / fixed-step replay",
+    "file": "visuals/17-Native-Hydra-feedback.syn",
+    "category": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Hydra scene director",
+    "detail": "Twelve-second audiovisual study / independent audio cues at 0, 4, 8 / two-second visual and sonic dissolve",
+    "file": "visuals/19-Native-Hydra-scenes.syn",
+    "category": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Hydra wire",
+    "detail": "src(v) / native texture into Hydra / one circular master for WORLD and export",
+    "file": "visuals/16-Native-Hydra-wire.syn",
+    "category": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Scene clocks",
+    "detail": "Pure Hydra score / global $t, scene $e and phase $u / independent scene duration",
+    "file": "visuals/20-Native-Hydra-clocks.syn",
+    "category": "Hydra",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Z-tunnel · six temporal studies",
+    "detail": "48 seconds / six sections / > scene paths, $u curvature, Voronoi, eased arrays and carried feedback / synchronized independent audio",
+    "file": "visuals/25-Hydra-Z-tunnel.syn",
+    "category": "Hydra"
+  },
+  {
+    "name": "01 · One orbit",
+    "detail": "One point / 8-second return / R and >",
+    "file": "perception/01-One-orbit.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Differential ensemble",
+    "detail": "Four radii / rates 1:2:3:4 / common return",
+    "file": "perception/02-Differential-ensemble.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Rate laws",
+    "detail": "Consecutive versus odd rates / shared period",
+    "file": "perception/03-Rate-laws.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Break and return",
+    "detail": "One displaced phase / recovery / visible hold",
+    "file": "perception/04-Break-and-return.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "05 · Stationary adaptation",
+    "detail": "Adapt 12 s / rest 2 s / uniform test 8 s",
+    "file": "perception/05-Stationary-adaptation.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Motion adaptation",
+    "detail": "Moving adaptor / rest / stationary test",
+    "file": "perception/06-Motion-adaptation.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Identical targets",
+    "detail": "Equal grey targets / different surrounds / reveal",
+    "file": "perception/07-Identical-targets.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Visibility sweep",
+    "detail": "Fixed reference / varying contrast / fixed midpoint",
+    "file": "perception/08-Visibility-sweep.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Shared clock, independent sound",
+    "detail": "Differential returns / independent synchronized cues",
+    "file": "perception/09-Shared-clock.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Breathing symmetry",
+    "detail": "Named function / intensity / numeric radial paths",
+    "file": "perception/10-Breathing-symmetry.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Phase functions",
+    "detail": "Carrier / modulator / relative phase",
+    "file": "perception/11-Phase-functions.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Global and local clocks",
+    "detail": "Global $t / owner $e / normalized $u",
+    "file": "perception/12-Global-local-clocks.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "13 · Contrast function",
+    "detail": "Fixed reference / periodic contrast / fixed midpoint",
+    "file": "perception/13-Contrast-function.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "14 · One function, independent generators",
+    "detail": "Shared clock / visual radius and level / sonic index and level",
+    "file": "perception/14-Shared-function.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "15 · Marked phase function",
+    "detail": "Actual s! generator / phase / depth / intensity curves",
+    "file": "perception/15-Marked-phase-function.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "16 · Growth excitations",
+    "detail": "Actual node events / fitted visual gates / shared excitation envelopes",
+    "file": "perception/16-Growth-excitations.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "29 · Tunnel · native surface",
+    "detail": "30 s / Loop off / dome camera follows the Blender tunnel / texture[v] scrolls on the surface UV",
+    "file": "world/29-Tunnel-native-texture.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "30 · Tunnel · Hydra reflections",
+    "detail": "30 s / Loop off / Hydra is the metal environment, not a UV map / roughness and metallic",
+    "file": "world/30-Tunnel-Hydra-reflections.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "31 · Helix · Hydra surface",
+    "detail": "30 s / Loop off / texture[h] on a helix / geometry spin and UV offset share the score clock",
+    "file": "world/31-Helix-Hydra-texture.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "32 · Tunnel · quilt continuity",
+    "detail": "30 s / Loop off / texture[q] GPU stripe / offset rolls, spin holds the middle third / pan keeps three turns",
+    "file": "world/32-Tunnel-quilt.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "33 · Tunnel · quilt onset",
+    "detail": "16 s / Loop off / q[] stripe / $t scrolls, $o widens each written attack",
+    "file": "world/33-Tunnel-quilt-onset.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Coordinate displacement",
+    "detail": "W moves a complete receiver / horizontal signed displacement / fields, marks and composed branches / independent audio at 0, 4, 8",
+    "file": "visuals/24-Native-displacement.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Coupled and independent",
+    "detail": "s! sends the native field to audio / unmarked video and independent sound meet at second 1",
+    "file": "visuals/11-Native-audio-send.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Cyclic symmetry",
+    "detail": "S6 sectors / nested rotation / localized points and bars",
+    "file": "visuals/12-Native-symmetry.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Dome song · melody, chords and taleas",
+    "detail": "Two minutes / Intro, Bridge, Lineup, Chorus, Coda / three marked staves / shared beat, scene paths, reverb and unmarked noise",
+    "file": "visuals/26-Dome-song-form.syn",
+    "category": "Dome"
+  },
+  {
+    "name": "Flash-lag alignment",
+    "detail": "Silent baseline / localized moving and flashed bars / exact 60 fps alignment",
+    "file": "visuals/15-Native-flash-lag.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Masks and layers",
+    "detail": "K moving aperture / D small phase differences / O black-layer transparency / independent audio at 0, 4, 8",
+    "file": "visuals/22-Native-masks-layers.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "One revolution",
+    "detail": "R0>360 / master-disc coordinates / fixed zenith reference",
+    "file": "visuals/14-Native-rotation.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 01 · dot grid · 1 px to grain",
+    "detail": "16 s / q[] dot grid / $o widens the dots on each attack / tunnel surface / loop off",
+    "file": "images/dome/particles/01-Grid-size.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 02 · L-system bursts",
+    "detail": "8 s / L2 tree, 25 events / every attack blooms the dot field / detuned FM bark / loop off",
+    "file": "images/dome/particles/02-L-bursts.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 03 · dots become lines",
+    "detail": "16 s / $u dissolves the grid into a scrolling band / filter and reverb open with it / loop off",
+    "file": "images/dome/particles/03-Dots-to-lines.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 04 · particles in the tunnel",
+    "detail": "16 s / $t scrolls the dots in u and v / texture offset and tunnel depth move them in z / spatial pan / loop off",
+    "file": "images/dome/particles/04-Tunnel-z.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Particles 05 · geometry → particles → lines",
+    "detail": "16 s / lines open, a dot field takes over and closes into faster lines / FM cascade and detuned fifth / loop off",
+    "file": "images/dome/particles/05-Geometry-particles-lines.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Phase motion",
+    "detail": "Carrier and modulator phase positions / p paths in radians / independent audio at 0, 4, 8",
+    "file": "visuals/21-Native-phase-motion.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Receiver chains",
+    "detail": "(material)K(mask)D(other)O0>1>0 / left-to-right processing / independent audio at 0, 4, 8",
+    "file": "visuals/23-Native-receiver-chains.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Shader 01 · feedback",
+    "detail": "16 s / v[shader[]] GLSL layer / iChannel0 previous frame / $o and $v / detuned FM chain / loop off",
+    "file": "images/dome/shaders/01-Feedback.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Shader 02 · Shadertoy-compatible",
+    "detail": "16 s / mainImage + iGlobalTime + texture2D / iChannel0 feedback / eight-note filter phrase / loop off",
+    "file": "images/dome/shaders/02-Shadertoy-compatible.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Spatial carrier",
+    "detail": "v[] / sine field / angular density / WORLD dome and master",
+    "file": "visuals/08-Native-carrier.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Spatial phase modulation",
+    "detail": "v[] / :s modulator / i depth in radians / zero-depth carrier",
+    "file": "visuals/09-Native-phase.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Symmetry lost and recovered",
+    "detail": "M90 mirror / continuous fold strength / independent scope clocks",
+    "file": "visuals/13-Native-mirror.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Threshold study",
+    "detail": "v[] and electroacoustic audio / three sections / independent 5.1 master",
+    "file": "visuals/10-Native-audiovisual.syn",
+    "category": "Dome",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 01 · frontier",
+    "detail": "24 s / $u is a place along v / dots ahead, scrolling band on the edge, helical stripe behind / index, filter and reverb share the gate / loop off",
+    "file": "images/dome/transitions/01-Frontier.syn",
+    "category": "Dome",
+    "group": "Transitions",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 02 · shared phase",
+    "detail": "24 s / tunnel ride arrives at a helix / one turn shared by stripe, UV offset and spin / loop off",
+    "file": "images/dome/transitions/02-Shared-phase.syn",
+    "category": "Dome",
+    "group": "Transitions",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 03 · displacement",
+    "detail": "24 s / the helical stripe shifts the dot grid inside one q[] / $u is the shift / loop off",
+    "file": "images/dome/transitions/03-Displacement.syn",
+    "category": "Dome",
+    "group": "Transitions",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Transitions 04 · gates",
+    "detail": "40 s / or, and, diff, xor, blend / one dot grid and one helical stripe / five equal slices / loop off",
+    "file": "images/dome/transitions/04-Gates.syn",
+    "category": "Dome",
+    "group": "Transitions",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "01 · First world",
+    "detail": "Metre coordinates / cube and sphere / free wireframe navigation",
+    "file": "world/01-First-world.syn",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "02 · Hearing radius",
+    "detail": "hear[12,2] / full-gain reference / finite listening reach",
+    "file": "world/02-Hearing-radius.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "03 · Physical speakers",
+    "detail": "x[spk] / shared metre coordinates / four discrete DBAP outputs",
+    "file": "world/03-Physical-speakers.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "04 · Octophony",
+    "detail": "Eight fixed speakers / mono objects / DBAP / stereo monitor",
+    "file": "world/04-Octophony.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "05 · L rooms and passages",
+    "detail": "Existing rewriting / metric turtle / connected sound rooms / free travel",
+    "file": "world/05-L-rooms.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "06 · Ten scattered instruments",
+    "detail": "Ten distinct sound identities / octophonic DBAP / listener reach",
+    "file": "world/06-Ten-objects.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "07 · Original Canvas",
+    "detail": "!xcanvasmode / preserved pure wireframe renderer",
+    "file": "world/07-Canvas-mode.syn",
+    "category": "World",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "08 · Sims genetic creatures",
+    "detail": "Seeded articulated chains / fixed-step evolution / ordinary DBAP sound",
+    "file": "world/08-Sims-genetic.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "09 · Drop a GLB",
+    "detail": "Local IndexedDB originals / fitted named instances / optional animation clips",
+    "file": "world/09-Asset-drop.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "10 · Sims moving sound parts",
+    "detail": "Play-driven motor bodies / gravity / independent moving DBAP voices per segment",
+    "file": "world/10-Sims-parts.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "11 · Triadic ballet, three rooms",
+    "detail": "Library GLB kunstfigur01 / clip programs on the score clock / siren partials 5:6:7",
+    "file": "world/11-Schlemmer-triadic.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "13 · View 1 · light and fades",
+    "detail": "view[] / v ramps: fade in, burn, fade to black on the score clock",
+    "file": "world/13-View-light.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "14 · View 2 · colour",
+    "detail": "view[] / s saturation, c hue rotation, k colorize (self-made tint)",
+    "file": "world/14-View-colour.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "15 · View 3 · focus, contrast, invert",
+    "detail": "view[] / f blur, x contrast, i invert",
+    "file": "world/15-View-focus.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "16 · View 4 · strobe and disruption",
+    "detail": "view[] / h strobe locked to the beat, d displacement glitch",
+    "file": "world/16-View-strobe-disruption.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "17 · Credits",
+    "detail": "credits[] / static screens or scroll, role and name lines, shared logos",
+    "file": "world/17-Credits.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "18 · Three figures speak",
+    "detail": "Three Library figures / one voice and language per phrase l[@dora:es …] / sprechen while speaking",
+    "file": "world/18-Three-figures-speak.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "19 · A day",
+    "detail": "env[] sunrise, sunshine, sunset, night: sky, light and soundscape / prosody l[@/whisper …] l[@/shout …] l[@/sad …]",
+    "file": "world/19-A-day.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "20 · Chimera, a face timeline",
+    "detail": "procedural wireframe head / face[] jaw, lips, spread, tongue, tonguey, velum, brow / expression on the score clock",
+    "file": "world/20-Chimera-face.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "21 · Singing chimera",
+    "detail": "y[hello world] text to vowels / painted articulators / face timeline on the phrase",
+    "file": "world/21-Singing-chimera.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "21 · x& director",
+    "detail": "One prompt, one scene per loop / bounded operations validated by code / state and hash-chained log in the score",
+    "file": "world/21-Director.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "22 · Klee, circulating through six planes",
+    "detail": "klee[] planes on a ring, one continuous square-spiral line, twist/tilt/grow, tubes, a travelling pen with its sound, cam follow[]",
+    "file": "world/22-Klee-circulating.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "23 · vom Kreislauf zum Knäul",
+    "detail": "klee[] from the 1931 circuit to the 1932 loose coil and back: gap, coil, noise, smooth as ramps travelling in space and time",
+    "file": "world/23-Kreislauf-Knaeul.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "24 · the camera as instrument",
+    "detail": "WASD performance: @cam.speed, turn, yaw, y, near, facing map onto pitch, filter, level and feedback; listen[] on entities",
+    "file": "world/24-Camera-instrument.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "25 · bodies in flight",
+    "detail": "move[] gravity, bounce, drag and rolling; foley[] materials on every impact; @name.y, @name.hit as written control signals",
+    "file": "world/25-Bodies-in-flight.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "26 · kick",
+    "detail": "bodies bounce off each other and standing things; a walking figure kicks; kick[cam] lets the camera push them; T writes the take as push[]",
+    "file": "world/26-Kick.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "27 · terrain",
+    "detail": "the ground as a sound read in space: 1 Hz = 1 cycle per km, v metres, p direction; noise, FM warping, terraces; @cam.ground, @cam.slope",
+    "file": "world/27-Terrain.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "28 · voxel",
+    "detail": "a grid as a 3D score: seq[] sculpture played back by scan[], L-system tree under life[], a bitcrushed terrain; note blocks under feet and bouncing bodies",
+    "file": "world/28-Voxel.syn",
+    "category": "World",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "12 · Conditioned signals",
+    "detail": "Raw voice samples / amplitude follower / coupled pressure at audio rate",
+    "file": "simulation/12-Conditioned-signals.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "13 · Threshold contacts",
+    "detail": "Hysteretic crossings / triggered release / energy from the previous waiting interval",
+    "file": "simulation/13-Threshold-contacts.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "bell · soft and hard contact",
+    "detail": "One modal body and strike gesture / longer dark contact versus short bright contact",
+    "file": "simulation/11-Bell-contact.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "bubbles · water column",
+    "detail": "Irregular damped cavity glides / moving water band / seeded size and location",
+    "file": "simulation/04-Bubble-column.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "fire · lapping, hiss and crackle",
+    "detail": "Shared heat contour / low turbulence / gas hiss / irregular exponentially decaying fractures",
+    "file": "simulation/03-Fire-lapping.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "footsteps · timber and gravel",
+    "detail": "Same six-step gait and heel-to-toe timing / damped timber versus granular gravel",
+    "file": "simulation/10-Footsteps-surfaces.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "friction · grasp and slide",
+    "detail": "Broadband contact impulses / damped modes / asynchronous slip density / pressure-controlled band-pass",
+    "file": "simulation/01-Friction-grasp.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "insects · field chirps",
+    "detail": "Two asynchronous calling fields / longer chirps with internal 43 and 57 Hz amplitude motion",
+    "file": "simulation/05-Insect-field.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "noise · continuous, periodic, irregular",
+    "detail": "Dry white noise / h chopper / asynchronous noise bursts / damped body comparison",
+    "file": "simulation/00-Noise-bursts.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "panel · regular and irregular slip",
+    "detail": "Same load and density paths / synchronous versus asynchronous impulses / fixed panel modes",
+    "file": "simulation/08-Creaking-panel.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "rain · drops on glass",
+    "detail": "Asynchronous short noise impacts / fixed glass modes / fine distant spray",
+    "file": "simulation/02-Rain-on-glass.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "rebounds · wood and metal",
+    "detail": "One decreasing restitution gesture / two modal bodies / coupled written timing and impact levels",
+    "file": "simulation/07-Rebound-materials.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "rotor · open and screened",
+    "detail": "Shared speed contour / blade-pass amplitude modulation and motor pitch / open versus muffled room",
+    "file": "simulation/09-Rotor-distance.syn",
+    "category": "Simulation"
+  },
+  {
+    "name": "wind · around a corner",
+    "detail": "Linked gust level and spectral opening / narrow corner resonance / continuous air",
+    "file": "simulation/06-Wind-around-a-corner.syn",
+    "category": "Simulation"
   }
 ]

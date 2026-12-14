@@ -1,6 +1,6 @@
 # Dome song · melody, chords and taleas
 
-Library → Visuals → **Dome song · melody, chords and taleas**.
+Library → Dome → **Dome song · melody, chords and taleas**.
 Source: `library/visuals/26-Dome-song-form.syn`.
 
 A two-minute, sample-free D-minor song form at 96 BPM in 4/4. This example

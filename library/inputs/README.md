@@ -110,7 +110,7 @@ single-event count, `*` stays arguments.
 ## Live controllers · outside instruments
 
 After any control of a sound (`v p f d r`) or of a `{…}` bus, `m<channel>.<field>`
-is read live, not per note (Library → Inputs → MIDI · live controllers):
+is read live, not per note (Library → Routing → Inputs → MIDI · live controllers):
 
 ```
 {…}r2fm1.b          # the bend wheel owns the whole bus filter (centre 4.5, 0…9)

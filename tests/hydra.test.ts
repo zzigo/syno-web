@@ -90,7 +90,7 @@ test('!vh is a view message and !mon declares monitor colour (default neutral)',
 test('Visuals Library Hydra studies compile and enter live Hydra or the timed WORLD director',()=>{
   const studies=libraryStudies.filter(s=>s.file?.startsWith('visuals/')&&!s.file.includes('-Native-'));
   assert.ok(studies.length>=4);
-  for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.ok(score.visualization==='hydra'||hasHydraDirector(score),study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,'Image',study.file);assert.equal(study.group,study.file?.includes('Dome-song')?'Dome':'Hydra',study.file);}
+  for(const study of studies){const score=compile(study.code);assert.deepEqual(score.diagnostics,[],study.file);assert.ok(score.visualization==='hydra'||hasHydraDirector(score),study.file);assert.ok(score.hydra?.length,study.file);assert.equal(study.category,study.file?.includes('Dome-song')?'Dome':'Hydra',study.file);assert.equal(study.group,undefined,study.file);}
 });
 
 test('external sources s0–s3 init a camera, screen, image or video and feed src()',()=>{

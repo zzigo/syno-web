@@ -18,7 +18,7 @@ For the chromatic models, the historical comparison is supported by:
 
 Starting at a diminished seventh is a useful way to enter the cycle, but starting point alone does not identify every difference between these related models. The A/B example exposes the characteristic substitutions explicitly.
 
-## Library → Vogler
+## Library → Pitch → Vogler
 
 1. **Diminished departure**: four independent fixed lines, beginning on C#dim7/Bb, then A7, C#minor/G#, C#dim7/G and F#7. Bass: Bb2–A2–Ab2–G2–F#2. Upper voices hold or rise. Register and voice identities remain explicit.
 2. **Omnibus comparison**: identical timbres/registers, ordinary model first and Vogler variant second. Only the two characteristic links change. The highest voice stays E4; the rising exchange passes through inner voices. No claim that the soprano rises at every step.

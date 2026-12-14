@@ -1,6 +1,6 @@
 # visual temporal functions
 
-Open **Library → Image → Dome → 10 · Breathing symmetry**. Lessons 10–15 extend the earlier perceptual procedures with temporal functions. They are also in Help → guide → perception; searching commands in the Visual context finds their operators and math functions.
+Open **Library → Dome → 10 · Breathing symmetry**. Lessons 10–15 extend the earlier perceptual procedures with temporal functions. They are also in Help → guide → perception; searching commands in the Visual context finds their operators and math functions.
 
 ```syno
 breath=[=.5+.5*sin(tau*.1*$t)]
