@@ -2,6 +2,8 @@
 
 Status: functional personal laboratory started 2026-11-22. Owner: Luciano.
 
+Current Library taxonomy rule (composer, 2026-12-14): the Library is a domain map, see `src/core/library-taxonomy.mjs` (meta separators core → systems → media; My patches above; Start here first; Pieces second). Every new study, operator, addon or preset must be classified into the meta group/category/subfolder it actually teaches; if no honest home exists, improve the map in the same change (new subfolder/category/meta group), never append it to Synthesis or a generic bucket. `scripts/sync-library.mjs` refuses unclassified registry files, hardcoded presets use the same category/group names, and `tests/library-taxonomy.test.ts` must pass. Update Help/docs paths when a folder moves. The full map and reclassification notes are in the "Current Library taxonomy override" entry near the end of this file.
+
 Current group processing override: `(…)v/r/h/d` creates shared ordered output processors, including inline v gains; nesting is composition, not recursive feedback. `{…}g…` remains the feedback topology. Group postfix f/p/FM/named processor application are not implemented.
 
 Current agent override: `&` plus Play starts agents automatically. No enable switch; closing Agents only hides its UI and must never abort a job. Pause/Stop explicitly cancel generation. Accumulate is the default: the model writes real appended layers while original events/IDs/effects/loop remain immutable. Directed edits is optional.
