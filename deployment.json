@@ -2,7 +2,7 @@
   "provider": "Cloudflare Pages",
   "project": "notation-review-27",
   "url": "https://notation-review-27.pages.dev/",
-  "deploymentUrl": "https://5e42108b.notation-review-27.pages.dev",
+  "deploymentUrl": "https://fd5bd3c3.notation-review-27.pages.dev",
   "directory": "dist",
   "productionBranch": "main",
   "audience": "anonymous-review",
@@ -11,13 +11,16 @@
   "personalLaboratory": "https://syno-lab-zztt.pages.dev/",
   "internalSamples": {
     "clientRoute": "/samples/lib/<lib>/",
+    "nativeManifests": "library/**/instrument.json, served as /library/orchestral/.../instrument.json and used by syNo as the runtime sample manifest",
+    "format": "Strudel-compatible pitched maps and _base, extended by _syno; the old strudel.json files remain compatibility exports for other clients",
     "upstream": "https://glip.zztt.org/lib/",
     "catalog": "https://glip.zztt.org/lib/samples.json",
     "libraries": {
-      "piano": "keys/piano/strudel.json (C1–C8 from musiki samples-piano)",
-      "choir": "vocals/choir/strudel.json (sustained vowel banks)"
+      "piano": "audio keys/piano/ (C1–C8 from musiki samples-piano); native spec library/orchestral/04-keyboard/piano/instrument.json",
+      "choir": "audio vocals/choir/ (sustained vowel banks); native spec library/orchestral/10-vocal/choir/instrument.json"
     },
-    "transposition": "nearest recorded root + playbackRate; no time-stretch"
+    "transposition": "nearest recorded root + playbackRate; no time-stretch",
+    "dynamics": "v 0–9 selects the nearest recorded layer with gain fallback; d remains delay"
   },
   "identifiedVps": {
     "url": "https://syno.zztt.org/",
@@ -31,9 +34,9 @@
     "verified": {
       "url": "https://syno.zztt.org",
       "index": 200,
-      "matchingBundle": "/assets/main-BdgJi74Q.js",
+      "matchingBundle": "/assets/main-CMhZh20s.js",
       "controlStudies": 8,
-      "libraryEntries": 442,
+      "libraryEntries": 444,
       "samples": 200,
       "spaFallback": true,
       "pathCsp": true,
@@ -44,15 +47,15 @@
     "sourceDirty": false
   },
   "deployedAt": "2026-12-14",
-  "deployedCommit": "3500495",
+  "deployedCommit": "2c0db7e",
   "sourceDirty": false,
-  "release": "Chord lists default to sustained pad; explicit alberti restores the two-hand pattern",
+  "release": "Folder-backed piano and choir sample instruments: library instrument.json specs, generated aliases and heads, stateful vowel articulations and volume dynamics",
   "verified": {
     "url": "https://notation-review-27.pages.dev",
     "index": 200,
-    "matchingBundle": "/assets/main-BhEj87wK.js",
+    "matchingBundle": "/assets/main-Dsu_KKV_.js",
     "controlStudies": 8,
-    "libraryEntries": 441,
+    "libraryEntries": 443,
     "samples": 200,
     "spaFallback": true,
     "pathCsp": true,
