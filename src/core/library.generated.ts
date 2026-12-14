@@ -638,14 +638,6 @@ export const libraryStudies = [
     "group": "Chords"
   },
   {
-    "name": "10 · Biomorphic growth in chords",
-    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
-    "file": "chords/10-Biomorphic-growth.syn",
-    "code": "# BIOMORPHIC CHORDS — botanical and clonal growth structures in harmonic fields.\n# Demonstrates biological operators G (phyllotaxis), A (apomixis), H (apical dominance)\n# and S (stolon) acting upon chromatic chord attractors in 3D FOLD space.\n# 100 BPM / 16 bars = 38.4s / Loop OFF.\n!t[Biomorphic chords · Botanical growth in harmonic fields]\n!b100\n\n# LAYER 1: PHYLLOTAXIS (G) — golden divergence spiral over chromatic chords.\n# The 3D coordinates distribute in a golden angle; pitch snaps to chord tones.\nspiral=(G132@pof se1322[c f#4 a2 e6/g# g.#11]v0.65r3.5)\n\n# LAYER 2: APOMIXIS (A) — clonal asexual reproduction with mutation.\n# Daughter capsules inherit the polychord motif and disperse across space.\nclones=(A132@pof qe1322[c c+f# eb7+ a7#11]v0.45r2.5)\n\n# LAYER 3: APICAL DOMINANCE (H) — vertical hierarchy over altered harmonies.\n# Dominant stem with subordinated lateral branches.\ncanopy=(H132@pof te1322[c bm11 e7b9 am7 dm7+eb]v0.55r3)\n\n# LAYER 4: STOLON (S) — horizontal rooting and lateral spreading.\nstolonRoot=(S132@pof ae1322[c d.#11 c#4 c# c.2]v0.5r3)\n\n# RHYTHMIC ANCHORS:\ngroundSub=((s55v2.2e0082'n4p0)4)\nspark=(n[~ 1 ~ 1]v0.32e0001:n8f8.5p0.4r1.5)\n\n# SECTION 1: GERMINATION (Phyllotaxis & Apomixis)\ngermination=({\n spiral\n (clones)2\n (groundSub spark)4\n}f5>8.5r3)\n\n# SECTION 2: CANOPY & ROOTS (Apical Dominance & Stolon)\ncanopySection=({\n (canopy)2\n (stolonRoot)2\n (groundSub spark)4\n}f7>4r3.5)\n\ngermination ; canopySection\n",
-    "category": "Pitch",
-    "group": "Chords"
-  },
-  {
     "name": "10 · Pitch and grain",
     "detail": "Harmonic tuning / noise timbre mapped by growth XYZ",
     "file": "tunings/10-Harmonic-noise.syn",
@@ -659,7 +651,7 @@ export const libraryStudies = [
     "file": "chords/11-Arpeggio.syn",
     "code": "# CHORDS 11 — Arpeggio orders for the talea\n#\n# 'arp reads the chord tones of a chord list from 0 (the lowest note of the\n# voicing) upward and plays them as sixteenth-note attacks across each chord\n# gate, at the written tempo. The letter is the order:\n#   s straight up       0 1 2 3 by default\n#   d straight down     4 3 2 1 0 by default\n#   l looped up–down    0 … N, N−1 … 1\n# A written order after s or d replaces the default: 'arp5s014235.\n# With ? the remaining attacks are seeded random:\n#   'arp5s?   every attack random\n#   'arp5s15? the first fifteen attacks obbligato, the rest random\n# The header envelope viewer shows the current arpeggio as an amber attack\n# train while the cursor sits inside the operator.\n!b100\n\n;straight\n# 0 1 2 3\ns[cm gm fm]'arp5s\n\n;down\n# 4 3 2 1 0\ns[cm gm fm]'arpd\n\n;looped\n# 0 1 2 3 4 5 4 3 2 1\ns[cm gm fm]'arp5l\n\n;custom\n# 0 1 4 2 3 5\ns[cm gm fm]'arp5s014235\n\n;obbligato\n# the first 15 attacks fixed, the rest seeded random\ns[cm gm fm]'arp5s15?\n\n;<looped written order>\n# 0 1 2 3 4 5, then back down: the order itself sizes the span\ns[cm gm fm]'arpl012345\n\n;random\n# all random, same seed every play\ns[cm gm fm]'arp5s?\n\n;slow\n# slower chords make the arpeggio breathe\n!b60\ns[c add9 fm9 g7+]'arp5l\n\n;<bass in sync>\n# repeat the chord list and the gate so both voices move together\n{ s[cm7 gm9 fm13]'arp5?'n1 a[cm7 gm9 fm13]'bass'n1 }r5v9f4>9>4\n",
     "category": "Pitch",
-    "group": "Chords"
+    "group": "Arpeggios"
   },
   {
     "name": "11 · Build a tuning",
@@ -1939,6 +1931,14 @@ export const libraryStudies = [
     "file": "Random-time.syn",
     "code": "# RANDOM TIME / independent random pitch and duration.\n# '? = uniform 0.1–2 seconds, resampled at every loop.\n# Loop length follows the sampled duration, without maximum-length padding.\ns?[110:880]v2e0254'?\n\n# Bounded version: s?[110:880]v2e0254'?[0.05:0.8]\n# Random timbre too: ??v2e0254'?[0.1:1.2]\n# Finite phrase: (s?[110:880]v2e0254'?[0.1:0.8])8\n# Duration changes the note gate; other parameter sweep times stay independent.\n",
     "category": "Randomness"
+  },
+  {
+    "name": "10 · Biomorphic growth in chords",
+    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
+    "file": "chords/10-Biomorphic-growth.syn",
+    "code": "# BIOMORPHIC CHORDS — botanical and clonal growth structures in harmonic fields.\n# Demonstrates biological operators G (phyllotaxis), A (apomixis), H (apical dominance)\n# and S (stolon) acting upon chromatic chord attractors in 3D FOLD space.\n# 100 BPM / 16 bars = 38.4s / Loop OFF.\n!t[Biomorphic chords · Botanical growth in harmonic fields]\n!b100\n\n# LAYER 1: PHYLLOTAXIS (G) — golden divergence spiral over chromatic chords.\n# The 3D coordinates distribute in a golden angle; pitch snaps to chord tones.\nspiral=(G132@pof se1322[c f#4 a2 e6/g# g.#11]v0.65r3.5)\n\n# LAYER 2: APOMIXIS (A) — clonal asexual reproduction with mutation.\n# Daughter capsules inherit the polychord motif and disperse across space.\nclones=(A132@pof qe1322[c c+f# eb7+ a7#11]v0.45r2.5)\n\n# LAYER 3: APICAL DOMINANCE (H) — vertical hierarchy over altered harmonies.\n# Dominant stem with subordinated lateral branches.\ncanopy=(H132@pof te1322[c bm11 e7b9 am7 dm7+eb]v0.55r3)\n\n# LAYER 4: STOLON (S) — horizontal rooting and lateral spreading.\nstolonRoot=(S132@pof ae1322[c d.#11 c#4 c# c.2]v0.5r3)\n\n# RHYTHMIC ANCHORS:\ngroundSub=((s55v2.2e0082'n4p0)4)\nspark=(n[~ 1 ~ 1]v0.32e0001:n8f8.5p0.4r1.5)\n\n# SECTION 1: GERMINATION (Phyllotaxis & Apomixis)\ngermination=({\n spiral\n (clones)2\n (groundSub spark)4\n}f5>8.5r3)\n\n# SECTION 2: CANOPY & ROOTS (Apical Dominance & Stolon)\ncanopySection=({\n (canopy)2\n (stolonRoot)2\n (groundSub spark)4\n}f7>4r3.5)\n\ngermination ; canopySection\n",
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "A · detached inheritance",

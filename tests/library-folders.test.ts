@@ -46,6 +46,7 @@ test('Growth groups operator studies and the Advanced series',()=>{
   const lsystems=growth.filter(preset=>preset.group==='L systems');
   assert.equal(lsystems.length,10);
   assert.ok(lsystems.every(preset=>preset.file?.startsWith('L-')));
-  assert.equal(growth.filter(preset=>preset.group==='Operators').length,14);
+  assert.equal(growth.filter(preset=>preset.group==='Operators').length,15);
   assert.ok(growth.filter(preset=>preset.group==='Operators').some(preset=>preset.name==='Boids · Reynolds flock'));
+  assert.ok(growth.filter(preset=>preset.group==='Operators').some(preset=>preset.name==='10 · Biomorphic growth in chords'));
 });

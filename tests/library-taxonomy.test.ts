@@ -34,6 +34,8 @@ test('the reorganisation resolves the old mixed folders',()=>{
   assert.deepEqual([at('sequences/Spatial.syn').category,at('sequences/Spatial.syn').group],['Time','Spatial']);
   assert.deepEqual([at('sequences/Tuplets.syn').category,at('sequences/Tuplets.syn').group],['Time','Tuplets']);
   assert.deepEqual([at('sequences/Articulated.syn').category,at('sequences/Articulated.syn').group],['Pitch','Arpeggios']);
+  assert.deepEqual([at('chords/11-Arpeggio.syn').category,at('chords/11-Arpeggio.syn').group],['Pitch','Arpeggios']);
+  assert.deepEqual([at('chords/10-Biomorphic-growth.syn').category,at('chords/10-Biomorphic-growth.syn').group],['Growth','Operators']);
   assert.deepEqual([at('sequences/Continuous.syn').category,at('sequences/Continuous.syn').group],['Synthesis','Voice modes']);
   assert.deepEqual([at('sequences/Per-cell-effects.syn').category,at('sequences/Per-cell-effects.syn').group],['Timbre','Effects']);
   assert.deepEqual([at('rhythm/talea/01-Talea-isorhythm.syn').category,at('rhythm/talea/01-Talea-isorhythm.syn').group],['Time','Talea']);

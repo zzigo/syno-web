@@ -53,6 +53,10 @@ const ORCHESTRAL_LABELS = { '06-plunged': '06 plunged', '20-string': '20 string'
 function classify(file) {
   // Pitch: melody, harmony and tuning are one domain; the old Rows/Chords
   // categories are its subfolders.
+  // These two studies remain in library/chords/ because they use chord notation,
+  // but the Library map follows what they teach.
+  if (file === 'chords/10-Biomorphic-growth.syn') return ['Growth', 'Operators'];
+  if (file === 'chords/11-Arpeggio.syn') return ['Pitch', 'Arpeggios'];
   if (file.startsWith('chords/vogler/')) return ['Pitch', 'Vogler'];
   if (file.startsWith('chords/macroharmony/')) return ['Pitch', 'Macroharmony'];
   if (file.startsWith('chords/') || file.startsWith('Chords-')) return ['Pitch', 'Chords'];

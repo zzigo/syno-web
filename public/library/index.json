@@ -565,13 +565,6 @@
     "group": "Chords"
   },
   {
-    "name": "10 · Biomorphic growth in chords",
-    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
-    "file": "chords/10-Biomorphic-growth.syn",
-    "category": "Pitch",
-    "group": "Chords"
-  },
-  {
     "name": "10 · Pitch and grain",
     "detail": "Harmonic tuning / noise timbre mapped by growth XYZ",
     "file": "tunings/10-Harmonic-noise.syn",
@@ -583,7 +576,7 @@
     "detail": "'arp straight / down / looped / written order / obbligato / seeded random",
     "file": "chords/11-Arpeggio.syn",
     "category": "Pitch",
-    "group": "Chords"
+    "group": "Arpeggios"
   },
   {
     "name": "11 · Build a tuning",
@@ -1709,6 +1702,13 @@
     "detail": "s? pitch · '? duration · new phrase span per loop",
     "file": "Random-time.syn",
     "category": "Randomness"
+  },
+  {
+    "name": "10 · Biomorphic growth in chords",
+    "detail": "G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields",
+    "file": "chords/10-Biomorphic-growth.syn",
+    "category": "Growth",
+    "group": "Operators"
   },
   {
     "name": "A · detached inheritance",

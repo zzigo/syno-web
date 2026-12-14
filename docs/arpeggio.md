@@ -96,4 +96,4 @@ rest of the time the viewer shows the usual green ADSR of the event at the caret
   same way; write the operator inside the definition.
 - `'arp` is also accepted inside the bracket operator form: `'[arp5s]`.
 
-See Library → Pitch → Chords → `11 · Arpeggio orders`.
+See Library → Pitch → Arpeggios → `11 · Arpeggio orders`.
