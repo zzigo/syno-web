@@ -196,7 +196,7 @@ test('instrument folders are the source of truth and keep the 04/10 catalogue nu
   assert.deepEqual(servedPiano,piano);
   assert.deepEqual(servedChoir,choir);
   const instrumentPresets=presets.filter(preset=>preset.category==='Instruments');
-  assert.deepEqual(new Set(instrumentPresets.map(preset=>preset.group)),new Set(['04 keyboard','06 plunged','10 vocal','20 string']));
+  assert.deepEqual(new Set(instrumentPresets.map(preset=>preset.group)),new Set(['04 keyboard','05 free reeds','06 plunged','10 vocal','20 string']));
   assert.equal(instrumentPresets.find(preset=>preset.file==='orchestral/04-keyboard/piano/piano.syn')?.group,'04 keyboard');
   assert.equal(instrumentPresets.find(preset=>preset.file==='orchestral/10-vocal/choir/choir.syn')?.group,'10 vocal');
 });

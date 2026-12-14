@@ -311,6 +311,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
  ['sequences/Tuplets.syn','Nested tuplets','Three inside one pulse · note-value durations'],
   ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
   ['orchestral/04-keyboard/piano/piano.syn','Piano · sample instrument','04 keyboard / sample instrument / alias pno / pad chords / sample note list'],
+  ['orchestral/05-free-reeds/bandoneon/bandoneon.syn','Bandoneon · sample instrument','05 free reeds / sample instrument / alias ban / register variabilities / p–mf–f dynamics / unique mechanical sounds'],
   ['orchestral/06-plunged/18-gt.syn','18-gt · classical guitar','physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords'],
   ['orchestral/10-vocal/choir/choir.syn','Choir · sample instrument','10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics'],
   ['orchestral/20-string/19-vl.syn','19-vl · violin','bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase'],
@@ -484,7 +485,7 @@ async function collectInstrumentFiles(dir){
 }
 await collectInstrumentFiles('library');
 instrumentFiles.sort();
-const FACETS=['voice','vowel','layer'];
+const FACETS=['voice','vowel','layer','mode'];
 const instrumentSpecs=[];
 for(const path of instrumentFiles){
   const raw=await readFile(path,'utf8');
@@ -505,6 +506,25 @@ for(const path of instrumentFiles){
     if(!sampleKeys.length)throw new Error(`${path}: a sample instrument needs at least one top-level sample bank.`);
     for(const key of sampleKeys)if(!banks[key])throw new Error(`${path}: sample bank "${key}" is missing from _syno.banks.`);
     for(const key of Object.keys(banks))if(!sampleKeys.includes(key))throw new Error(`${path}: _syno.banks.${key} has no top-level sample map.`);
+  }
+  for(const [bank, metaBank] of Object.entries(banks)){
+    if(metaBank.unpitched!==undefined&&typeof metaBank.unpitched!=='boolean')throw new Error(`${path}: _syno.banks.${bank}.unpitched must be boolean.`);
+    if(metaBank.slices!==undefined){
+      if(!metaBank.slices||typeof metaBank.slices!=='object'||Array.isArray(metaBank.slices))throw new Error(`${path}: _syno.banks.${bank}.slices must be an object.`);
+      const roots=Object.keys(metaBank.slices);
+      const top=doc[bank];
+      if(!top||typeof top!=='object'||Array.isArray(top))throw new Error(`${path}: _syno.banks.${bank}.slices needs a top-level sample map.`);
+      for(const root of roots){
+        if(!(root in top))throw new Error(`${path}: _syno.banks.${bank}.slices.${root} has no top-level sample root.`);
+        const slice=metaBank.slices[root];
+        if(!Number.isFinite(slice.midi)||!Number.isFinite(slice.start)||slice.start<0||!Number.isFinite(slice.duration)||slice.duration<=0)throw new Error(`${path}: _syno.banks.${bank}.slices.${root} needs finite midi, start≥0 and duration>0.`);
+      }
+      for(const root of Object.keys(top))if(!(root in metaBank.slices))throw new Error(`${path}: _syno.banks.${bank} sample root "${root}" has no timecode in slices.`);
+    }
+    if(metaBank.variants!==undefined){
+      if(!Array.isArray(metaBank.variants)||!metaBank.variants.length)throw new Error(`${path}: _syno.banks.${bank}.variants must be a non-empty array.`);
+      for(const [index, variant] of metaBank.variants.entries())if(!Number.isFinite(variant.start)||variant.start<0||!Number.isFinite(variant.duration)||variant.duration<=0)throw new Error(`${path}: _syno.banks.${bank}.variants[${index}] needs finite start≥0 and duration>0.`);
+    }
   }
   const defaultBank=meta.defaultBank??sampleKeys[0];
   if(!banks[defaultBank])throw new Error(`${path}: defaultBank "${defaultBank}" is not in _syno.banks.`);

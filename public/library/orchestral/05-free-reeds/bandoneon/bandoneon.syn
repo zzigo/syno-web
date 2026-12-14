@@ -1,0 +1,40 @@
+# BANDONEON · 05 free reeds / sample instrument / alias ban
+# instrument.json is the folder's source of truth; this study shows the syntax.
+!b96
+
+;default
+ban
+
+;<alias and target>
+bandoneon
+ban220
+
+;<registers, variabilities and dynamics>
+ban[n4 c4 a4 f4]'n1
+ban.oct[n4 c3 a3 f3]'n1
+ban.oct.l[n4 c3 a3 f3]'n1
+ban.tro[n4 c4 a4 f4]'n2
+ban.trw[n4 c4]'n1
+ban.trh[n4 c4]'n1
+ban.jmp[n4 c4 a4]'n2
+ban.rep[n4 c4 a4]'n2
+ban.stacc[n4 c4 a4 f4]'n4
+ban.sus[n4 c4 a4 f4]'n1
+ban[n4 c4 a4 f4]v3
+ban[n4 c4 a4 f4]v5
+ban[n4 c4 a4 f4]v6
+
+;<stateful variabilities>
+ban[n4 c4.oct a4.sus f4.stacc g4]'n2
+
+;<chords>
+ban[c cm fm g7]'n1
+
+;<unique mechanical sounds>
+ban.breath
+ban.btn.l
+ban.btn.r
+ban.blow'2
+ban.lija
+ban.tacon
+ban.vomito'3

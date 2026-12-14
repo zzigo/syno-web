@@ -991,8 +991,9 @@ if(this.randomSource&&!this.queuedScore){
       }else{
       const sampleSource=ctx.createBufferSource();sampleSource.buffer=buffer;
       const rate=pitchRate;
+      const slice=event.sample.slice;
       sampleSource.playbackRate.value=rate;
-      const offset=age*rate;
+      const offset=(slice?.start??0)+age*rate;
       nodes.push(sampleSource);
       // A sample can vocode a tuned carrier: s[...]:s220 feeds the break in as the modulator.
       let sampleOut:AudioNode=sampleSource,sampleCarrier:OscillatorNode|undefined;
@@ -1006,7 +1007,7 @@ if(this.randomSource&&!this.queuedScore){
         connect:sampleOut.connect.bind(sampleOut),
         disconnect:sampleOut.disconnect.bind(sampleOut),
         onended:null as (()=>void)|null,
-        start:(when:number)=>{sampleSource.start(when,offset);sampleCarrier?.start(when);},
+        start:(when:number)=>{if(slice)sampleSource.start(when,offset,slice.duration);else sampleSource.start(when,offset);sampleCarrier?.start(when);},
         stop:(when:number)=>{sampleSource.stop(when);sampleCarrier?.stop(when);}
       };
       sampleSource.onended=()=>proxy.onended?.();

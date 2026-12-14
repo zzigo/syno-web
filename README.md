@@ -1485,7 +1485,7 @@ v[s8v6'8 O0&gt;1&gt;0(b.35,1.8v0'8)]</pre><p>K(material)(mask) uses mask image l
 s[@pad swpad:0]'4
 @v = /samples
 s[@v glass:0]'1
-s["/samples/glass.wav"]'1</pre><p><code>owner/repo</code> (or <code>github:owner/repo</code>) loads that repository's <code>strudel.json</code> from GitHub. <code>@name = target</code> defines an alias for a repository, a full URL, or a root-relative manifest served by syNo itself: <code>@v = /samples</code> reads <code>/samples/strudel.json</code>. <code>name:index</code> picks a file from a manifest entry; a quoted path plays one file directly. Samples load on the first Play; the first loop may still be fetching.</p><p>syNo ships one sample in <code>public/samples</code>: <code>glass</code>, a 0.089 s clink of two glasses (Library → Pieces → 2002 Trevor Wishart Imago). Add your own files there and list them in <code>public/samples/strudel.json</code>, in Strudel's format.</p><p>Internal sample instruments are an exception: their native <code>instrument.json</code> lives in the Library instrument folders (04 keyboard piano, 10 vocal choir) and is served from the Library; see <b>Sample instruments · piano and choir</b> below. External/user sample repositories still use Strudel's <code>strudel.json</code>, and the sample service's old Strudel manifests remain compatibility exports.</p>
+s["/samples/glass.wav"]'1</pre><p><code>owner/repo</code> (or <code>github:owner/repo</code>) loads that repository's <code>strudel.json</code> from GitHub. <code>@name = target</code> defines an alias for a repository, a full URL, or a root-relative manifest served by syNo itself: <code>@v = /samples</code> reads <code>/samples/strudel.json</code>. <code>name:index</code> picks a file from a manifest entry; a quoted path plays one file directly. Samples load on the first Play; the first loop may still be fetching.</p><p>syNo ships one sample in <code>public/samples</code>: <code>glass</code>, a 0.089 s clink of two glasses (Library → Pieces → 2002 Trevor Wishart Imago). Add your own files there and list them in <code>public/samples/strudel.json</code>, in Strudel's format.</p><p>Internal sample instruments are an exception: their native <code>instrument.json</code> lives in the Library instrument folders (04 keyboard piano, 05 free reeds bandoneon, 10 vocal choir) and is served from the Library; see the sample-instrument sections below. External/user sample repositories still use Strudel's <code>strudel.json</code>, and the sample service's old Strudel manifests remain compatibility exports.</p>
 
 </details>
 
@@ -1508,6 +1508,38 @@ choir.?v?</pre>
 <p>Suffixes attach after the material, or directly to a bare head (<code>choirv3</code>, <code>pianof300&gt;1200</code>); a user definition that begins with a head name keeps its name.</p><p><b>Dot articulations.</b> A dot vowel (<code>ah eh ee ih oh oo uh mm</code>) selects the choir vowel. It applies to the whole phrase on the head and to a note or chord token inside material. The state persists across later unmarked notes until replaced; <code>.?</code> chooses a fresh available vowel for every note. Bare <code>?</code> in a list remains random pitch. Dot segments keep their operator: <code>.d.2</code> is the existing delay, <code>.#9</code> is a chord alteration. The piano has no vowel layers. A full bank head fixes its voice and layer; per-note vowels can choose another bank with the same voice and layer.</p>
 <p><b>Dynamics.</b> <code>v</code> 0–9 is volume and dynamics; <code>d</code> is delay, never dynamics. The nearest recorded layer is selected from the native spec: choir male p is anchored at 3 and f at 6, while female has a single n layer. If the vowel has no bank at that layer, the nearest available matching layer is used; volume still supplies the gain. Piano has no dynamic layers, so <code>v</code> is gain. <code>choir_m_mm_p</code> is p-only. A full bank head keeps the layer in its name while <code>v</code> changes gain. A volume ramp, enclosing group/bus gain or conditional change is applied as gain; it does not swap the recorded bank mid-note.</p>
 <p>Playback still picks the nearest recorded root and uses <code>playbackRate = target / root</code>; there is no time stretching. Choir releases, staccato, consonants, clusters and sustain loops remain unmapped.</p>
+
+</details>
+
+<details>
+<summary>Bandoneon · ban · modes, dynamics and unique sounds</summary>
+
+<h3>Bandoneon · 05 free reeds</h3>
+<p>Bandoneon is a folder-backed sample instrument under <code>library/orchestral/05-free-reeds/bandoneon/</code>, alias <code>ban</code>. Its <code>instrument.json</code> is the source of truth for the catalogue number, bank roots, dynamic layers, modes and the start/duration timecodes of every sound in the source sprites. The audio is served at <code>/samples/lib/bandoneon/</code>; the browser loads the sprite and starts each event at its recorded timecode.</p>
+<pre>ban
+ban[n4 c4 a4 f4]
+ban.oct[n4 c3 a3 f3]'n1
+ban.oct.l[n4 c3 a3 f3]'n1
+ban.tro[n4 c4 a4]'n2
+ban.trw[n4 c4]
+ban.trh[n4 c4]
+ban.jmp[n4 c4 a4]'n2
+ban.rep[n4 c4 a4]'n2
+ban.stacc[n4 c4 a4]'n4
+ban.sus[n4 c4 a4]
+ban[n4 c4.oct a4.sus f4.stacc]'n2
+ban[c cm fm g7]
+ban[n4 c4 a4]v3
+ban[n4 c4 a4]v5
+ban[n4 c4 a4]v6
+ban.breath
+ban.btn.l
+ban.blow'2
+ban.vomito'3</pre>
+<p><b>Registers.</b> <code>.sus</code> is SUSTAIN (the default), <code>.oct</code> and <code>.oct.l</code> are the SHORT and LONG OCTAVE takes, <code>.tro</code> is TREM OCT, <code>.trw</code> WHOLE TONE TREM, <code>.trh</code> HALF TONE TREM, <code>.jmp</code> SALTOS, <code>.rep</code> REP and <code>.stacc</code> STACC. Mode selectors work on the head or on a note/chord token and are stateful like choir vowels; <code>.sus</code> returns to the default. <code>d</code> remains delay, <code>.#9</code> remains a chord alteration, and <code>.?</code> remains the choir vowel wildcard.</p>
+<p><b>Dynamics.</b> <code>v</code> 0–9 chooses the nearest recorded layer from anchors P 3, MF 5 and F 6 and also supplies gain. STACC has P/F only, so MF selects F as in the source. The tremolo, octave, jump, rep and unique-sound banks have one <code>n</code> layer; there <code>v</code> is gain. Full bank heads such as <code>ban_sus_p</code> and <code>ban_stacc_f</code> keep their named layer.</p>
+<p><b>Unique sounds.</b> <code>.breath</code>, <code>.btn.l</code>, <code>.btn.r</code>, <code>.blow</code>, <code>.lija</code>, <code>.tacon</code> and <code>.vomito</code> are unpitched one-shots. Each event chooses one recorded take deterministically from the score seed, event id and cycle; the source used an unseeded random choice. Without a written gate a one-shot keeps its recorded duration, while a written gate cuts it. The same names are available as full bank heads (<code>ban_breath</code>, <code>ban_btn_l</code>, ...).</p>
+<p>Playback selects the nearest recorded root and uses <code>playbackRate = target / root</code>; there is no time stretching. Low-level <code>s[ban]</code>, full bank names and <code>s[ban_breath]</code> still work and use the same timecodes; <code>o</code> selects a low-level pitch. Source bellows pressure, pointer pressure and the source's live reverb/visual state are not mapped; ordinary syNo filters, volume, pan, reverb, convolution, rhythm, conditions, groups, growth and definitions apply normally.</p>
 
 </details>
 

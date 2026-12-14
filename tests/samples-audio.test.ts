@@ -78,9 +78,10 @@ class MockAudioContext {
     const n = this.node({
       startAt: 0,
       stopAt: 0,
-      start(t: number, offset?: number) {
+      start(t: number, offset?: number, duration?: number) {
         this.startAt = t;
         this.offset = offset;
+        this.duration = duration;
       },
       stop(t: number) {
         this.stopAt = t;
@@ -209,6 +210,32 @@ test('a pitched internal sample picks the nearest root and transposes by playbac
     assert.ok(Math.abs(sample.playbackRate.value - 2 ** (2 / 12)) < 1e-9, 'D4 over the C4 root is two semitones');
     assert.ok(requests.some(url => url.endsWith('/library/orchestral/04-keyboard/piano/instrument.json')));
     assert.ok(requests.some(url => url.endsWith('/samples/lib/piano/C4.mp3')));
+    engine.stop();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}));
+
+test('a sample slice starts at its timecode and keeps its slice duration', async () => withContext(async (engine) => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/library/orchestral/04-keyboard/piano/instrument.json')) {
+      return new Response(JSON.stringify({_base: '/samples/lib/piano/', piano: {C4: 'C4.mp3', C5: 'C5.mp3'}}), {status: 200, headers: {'content-type': 'application/json'}});
+    }
+    if (/\.(mp3|ogg|wav)$/.test(url)) return new Response(new Uint8Array([1, 2, 3, 4]), {status: 200});
+    return new Response('missing', {status: 404});
+  }) as typeof fetch;
+  try {
+    const score = compile("s[piano]oD4'0.5");
+    assert.deepEqual(score.diagnostics, []);
+    score.events[0].sample = {...score.events[0].sample!, slice: {start: 1.25, duration: 0.5}};
+    await engine.start(score);
+    const ctx = engine.context as unknown as MockAudioContext;
+    const sample = ctx.sources.find(node => 'playbackRate' in node);
+    assert.ok(sample, 'the sliced sample source is scheduled');
+    assert.ok(Math.abs(sample.offset - 1.25) < 1e-9, 'the source starts at the written timecode');
+    assert.equal(sample.duration, 0.5, 'the source keeps the timecode duration');
     engine.stop();
   } finally {
     globalThis.fetch = originalFetch;

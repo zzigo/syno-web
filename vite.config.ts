@@ -59,7 +59,9 @@ export default defineConfig({
     '/samples/lib/piano':{target:'https://glip.zztt.org/lib/keys/piano',changeOrigin:true,
       rewrite:path=>path.replace(/^\/samples\/lib\/piano/,'')},
     '/samples/lib/choir':{target:'https://glip.zztt.org/lib/vocals/choir',changeOrigin:true,
-      rewrite:path=>path.replace(/^\/samples\/lib\/choir/,'')}
+      rewrite:path=>path.replace(/^\/samples\/lib\/choir/,'')},
+    '/samples/lib/bandoneon':{target:'https://glip.zztt.org/lib/bandoneon',changeOrigin:true,
+      rewrite:path=>path.replace(/^\/samples\/lib\/bandoneon/,'')}
   }},
   // Hydra stays out of dependency pre-bundling so the no-eval sandbox replacement also applies in dev.
   // right-now (raf-loop, under Hydra) reads Node's `global`: give the pre-bundled copy the browser's.

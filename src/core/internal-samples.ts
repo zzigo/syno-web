@@ -1,7 +1,14 @@
 import {LIBRARY_INSTRUMENTS} from './library-instruments.generated';
 
-/** A bank in a sample instrument: the vowel/voice/layer coordinates of its audio. */
-export interface SampleBankFacets { voice?: string; vowel?: string; layer?: string }
+/** A bank in a sample instrument: the vowel/voice/layer/mode coordinates of its audio. */
+export interface SampleBankFacets { voice?: string; vowel?: string; layer?: string; mode?: string }
+/** One timecoded region of an audio file. */
+export interface SampleSliceSpec { midi?: number; start: number; duration: number; id?: string }
+export interface SampleBankSpec extends SampleBankFacets {
+  slices?: Record<string, SampleSliceSpec>;
+  variants?: SampleSliceSpec[];
+  unpitched?: boolean;
+}
 export interface SampleInstrumentSpec {
   id: string;
   name: string;
@@ -12,10 +19,10 @@ export interface SampleInstrumentSpec {
   defaultBank: string;
   defaultVolume: number;
   defaultFacets: SampleBankFacets;
-  facets: { voice?: string[]; vowel?: string[]; layer?: string[] };
+  facets: { voice?: string[]; vowel?: string[]; layer?: string[]; mode?: string[] };
   layerAnchors: Record<string, number>;
   dynamics: Record<string, number>;
-  banks: Record<string, SampleBankFacets>;
+  banks: Record<string, SampleBankSpec>;
 }
 /** A generator head resolved from an instrument folder. */
 export interface SampleVoice {
@@ -26,12 +33,13 @@ export interface SampleVoice {
   scoreMark?: boolean;
   initialVowel?: string;
   initialWildcard?: boolean;
+  initialMode?: string;
   defaultVolume: number;
   from?: number;
   offset?: number;
 }
-export interface SampleSelectorState { vowel?: string; wildcard?: boolean }
-export interface ResolvedSampleBank { repo: string; name: string }
+export interface SampleSelectorState { vowel?: string; wildcard?: boolean; mode?: string }
+export interface ResolvedSampleBank { repo: string; name: string; slice?: {start: number; duration: number}; unpitched?: boolean }
 
 const SPECS = LIBRARY_INSTRUMENTS as unknown as SampleInstrumentSpec[];
 const SPEC_BY_ID = new Map(SPECS.map(spec => [spec.id, spec]));
@@ -40,6 +48,7 @@ const familyHead = (spec: SampleInstrumentSpec): SampleVoice => ({
   instrument: spec.id,
   ...(spec.defaultFacets.voice !== undefined ? { voice: spec.defaultFacets.voice } : {}),
   ...(spec.defaultFacets.vowel !== undefined ? { initialVowel: spec.defaultFacets.vowel } : {}),
+  ...(spec.defaultFacets.mode !== undefined ? { initialMode: spec.defaultFacets.mode } : {}),
   defaultVolume: spec.defaultVolume
 });
 
@@ -49,6 +58,7 @@ const bankHead = (spec: SampleInstrumentSpec, facets: SampleBankFacets, name: st
   ...(facets.voice !== undefined ? { voice: facets.voice } : {}),
   ...(facets.layer !== undefined ? { fixedLayer: facets.layer } : {}),
   ...(facets.vowel !== undefined ? { initialVowel: facets.vowel } : {}),
+  ...(facets.mode !== undefined ? { initialMode: facets.mode } : {}),
   defaultVolume: facets.layer !== undefined ? (spec.layerAnchors[facets.layer] ?? spec.defaultVolume) : spec.defaultVolume
 });
 
@@ -133,25 +143,83 @@ export function sampleVowelOptions(instrument: string, voice?: string, fixedLaye
   return ordered;
 }
 
+/** Modes available on an instrument, optionally narrowed by voice and layer. */
+export function sampleModeOptions(instrument: string, voice?: string, fixedLayer?: string): string[] {
+  const spec = SPEC_BY_ID.get(instrument);
+  if (!spec) return [];
+  const available = new Set<string>();
+  for (const bank of Object.values(spec.banks)) {
+    if (!bank.mode) continue;
+    if (voice !== undefined && bank.voice !== voice) continue;
+    if (fixedLayer !== undefined && bank.layer !== fixedLayer) continue;
+    available.add(bank.mode);
+  }
+  const ordered = (spec.facets.mode ?? []).filter(mode => available.has(mode));
+  for (const mode of available) if (!ordered.includes(mode)) ordered.push(mode);
+  return ordered;
+}
+
+const SELECTOR_FACETS = new Map<string, Map<string, 'vowel' | 'mode'>>();
+
+/** Which bank facet a dot selector addresses. Vowels win on a hypothetical collision. */
+export function sampleSelectorFacet(instrument: string, selector: string): 'vowel' | 'mode' | undefined {
+  const spec = SPEC_BY_ID.get(instrument);
+  if (!spec) return undefined;
+  let facets = SELECTOR_FACETS.get(instrument);
+  if (!facets) {
+    facets = new Map();
+    for (const bank of Object.values(spec.banks)) {
+      if (bank.vowel !== undefined && !facets.has(bank.vowel)) facets.set(bank.vowel, 'vowel');
+    }
+    for (const bank of Object.values(spec.banks)) {
+      if (bank.mode !== undefined && !facets.has(bank.mode)) facets.set(bank.mode, 'mode');
+    }
+    SELECTOR_FACETS.set(instrument, facets);
+  }
+  return facets.get(selector);
+}
+
 export function sampleSelectorTokens(instrument: string): Set<string> {
-  const tokens = new Set(sampleVowelOptions(instrument));
-  if (tokens.size) tokens.add('?');
+  const vowels = sampleVowelOptions(instrument);
+  const tokens = new Set([...vowels, ...sampleModeOptions(instrument)]);
+  if (vowels.length) tokens.add('?');
   return tokens;
 }
 
-/** Union of every vowel layer known to the current instrument folders. */
+/** Union of every vowel or mode selector known to the current instrument folders. */
 export const SAMPLE_ARTICULATION_TOKENS: ReadonlySet<string> = new Set(
+  SPECS.flatMap(spec => Object.values(spec.banks).flatMap(bank => [
+    ...(bank.vowel !== undefined ? [bank.vowel] : []),
+    ...(bank.mode !== undefined ? [bank.mode] : [])
+  ]))
+);
+
+/** Vowel selectors alone; the syntax highlighter reserves `.?` for these. */
+export const SAMPLE_VOWEL_TOKENS: ReadonlySet<string> = new Set(
   SPECS.flatMap(spec => Object.values(spec.banks).map(bank => bank.vowel).filter((vowel): vowel is string => vowel !== undefined))
 );
 
 export function sampleInitialState(head: SampleVoice): SampleSelectorState {
-  if (head.initialWildcard) return {wildcard: true};
-  return head.initialVowel !== undefined ? {vowel: head.initialVowel} : {};
+  const state: SampleSelectorState = {};
+  if (head.initialWildcard) state.wildcard = true;
+  else if (head.initialVowel !== undefined) state.vowel = head.initialVowel;
+  if (head.initialMode !== undefined) state.mode = head.initialMode;
+  return state;
 }
 
-export function applySampleSelectors(state: SampleSelectorState, selectors: readonly string[]): SampleSelectorState {
+export function applySampleSelectors(
+  state: SampleSelectorState,
+  selectors: readonly string[],
+  instrument?: string
+): SampleSelectorState {
   let next = {...state};
-  for (const selector of selectors) next = selector === '?' ? {wildcard: true} : {vowel: selector, wildcard: false};
+  for (const selector of selectors) {
+    if (selector === '?') { next = {...next, wildcard: true}; continue; }
+    const facet = instrument !== undefined ? sampleSelectorFacet(instrument, selector) : 'vowel';
+    next = facet === 'mode'
+      ? {...next, mode: selector}
+      : {...next, vowel: selector, wildcard: false};
+  }
   return next;
 }
 
@@ -191,11 +259,17 @@ export function resolveSampleInstrumentBank(
   fixedLayer: string | undefined,
   vowel: string | undefined,
   volume: number,
-  preferredBank?: string
+  preferredBank?: string,
+  mode?: string,
+  targetHz?: number,
+  seed = 0,
+  eventId = 0,
+  cycle = 0
 ): ResolvedSampleBank | undefined {
   const spec = SPEC_BY_ID.get(instrument);
   if (!spec) return undefined;
-  if (voice === undefined && vowel === undefined && fixedLayer === undefined) {
+  const effectiveMode = mode ?? spec.defaultFacets.mode;
+  if (voice === undefined && vowel === undefined && fixedLayer === undefined && effectiveMode === undefined) {
     const bank = spec.banks[spec.defaultBank] ? spec.defaultBank : Object.keys(spec.banks)[0];
     return bank ? {repo: spec.manifest, name: bank} : undefined;
   }
@@ -204,6 +278,7 @@ export function resolveSampleInstrumentBank(
   let candidates = Object.entries(spec.banks).filter(([, facets]) =>
     (effectiveVoice === undefined || facets.voice === effectiveVoice) &&
     (effectiveVowel === undefined || facets.vowel === effectiveVowel) &&
+    (effectiveMode === undefined || facets.mode === effectiveMode) &&
     (fixedLayer === undefined || facets.layer === fixedLayer)
   );
   if (!candidates.length) return undefined;
@@ -223,7 +298,70 @@ export function resolveSampleInstrumentBank(
   const preferred = (preferredBank !== undefined ? candidates.find(([name]) => name === preferredBank) : undefined)
     ?? candidates.find(([name]) => name === spec.defaultBank)
     ?? candidates[0];
-  return preferred ? {repo: spec.manifest, name: preferred[0]} : undefined;
+  if (!preferred) return undefined;
+  const [name, meta] = preferred;
+  const timecode = timecodeForBank(meta, targetHz, seed, eventId, cycle);
+  return {
+    repo: spec.manifest,
+    name,
+    ...(timecode?.slice ? {slice: timecode.slice} : {}),
+    ...(meta.unpitched ? {unpitched: true} : {})
+  };
+}
+
+function timecodeForBank(
+  meta: SampleBankSpec,
+  targetHz: number | undefined,
+  seed: number,
+  id: number,
+  cycle: number
+): {slice?: {start: number; duration: number}} | undefined {
+  if (meta.variants?.length) {
+    const variant = meta.variants[seededIndex(meta.variants.length, seed, id, cycle)] ?? meta.variants[0];
+    return {slice: {start: variant.start, duration: variant.duration}};
+  }
+  if (!meta.slices) return undefined;
+  const targetMidi = targetHz && targetHz > 0 ? 69 + 12 * Math.log2(targetHz / 440) : 69 + 12 * Math.log2(220 / 440);
+  const candidatesByRoot = Object.entries(meta.slices)
+    .filter(([, entry]) => Number.isFinite(entry.midi))
+    .sort(([, left], [, right]) => left.midi! - right.midi!);
+  let chosen: SampleSliceSpec | undefined;
+  let best = Infinity;
+  for (const [, entry] of candidatesByRoot) {
+    const distance = Math.abs(entry.midi! - targetMidi);
+    if (distance < best) { chosen = entry; best = distance; }
+  }
+  return chosen ? {slice: {start: chosen.start, duration: chosen.duration}} : undefined;
+}
+
+/**
+ * Timecode a raw Strudel-style sample name that names an internal instrument
+ * bank. This keeps `s[ban]` and full-bank low-level compatibility on the same
+ * slice metadata as the generator heads.
+ */
+export function sampleBankTimecode(
+  repo: string | undefined,
+  name: string,
+  targetHz: number | undefined,
+  seed = 0,
+  id = 0,
+  cycle = 0
+): {slice?: {start: number; duration: number}; unpitched?: boolean} | undefined {
+  if (!repo) return undefined;
+  const spec = SPECS.find(candidate => candidate.manifest === repo);
+  const meta = spec?.banks[name];
+  if (!meta) return undefined;
+  const timecode = timecodeForBank(meta, targetHz, seed, id, cycle);
+  return timecode || meta.unpitched ? {...timecode, ...(meta.unpitched ? {unpitched: true} : {})} : undefined;
+}
+
+function seededIndex(count: number, seed: number, id: number, cycle: number): number {
+  if (count <= 1) return 0;
+  let hash = (seed ^ Math.imul(id + 1, 0x9e3779b9) ^ Math.imul(cycle + 1, 0x85ebca6b)) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+  hash ^= hash >>> 16;
+  return (hash >>> 0) % count;
 }
 
 export function sampleWildcardVowel(
@@ -236,9 +374,5 @@ export function sampleWildcardVowel(
 ): string | undefined {
   const options = sampleVowelOptions(instrument, voice, fixedLayer);
   if (!options.length) return undefined;
-  let hash = (seed ^ Math.imul(id + 1, 0x9e3779b9) ^ Math.imul(cycle + 1, 0x85ebca6b)) >>> 0;
-  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
-  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
-  hash ^= hash >>> 16;
-  return options[(hash >>> 0) % options.length];
+  return options[seededIndex(options.length, seed, id, cycle)];
 }

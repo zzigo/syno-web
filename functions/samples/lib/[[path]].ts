@@ -4,6 +4,7 @@ interface Context { request: Request; params: { path?: string[] } }
 const libraries: Record<string, { root: string; extensions: RegExp }> = {
   piano: { root: 'https://glip.zztt.org/lib/keys/piano/', extensions: /\.(json|mp3|ogg|wav)$/i },
   choir: { root: 'https://glip.zztt.org/lib/vocals/choir/', extensions: /\.(json|ogg|mp3|wav)$/i },
+  bandoneon: { root: 'https://glip.zztt.org/lib/bandoneon/', extensions: /\.(json|ogg|mp3|wav)$/i },
 };
 const segment = /^[A-Za-z0-9_.-]+$/;
 export async function onRequest({ request, params }: Context): Promise<Response> {

@@ -10,7 +10,7 @@ import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
 import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
-import {SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS} from '../core/internal-samples';
+import {SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS,SAMPLE_VOWEL_TOKENS} from '../core/internal-samples';
 import type {Range} from '@codemirror/state';
 import {EditorView,Decoration,ViewPlugin,type DecorationSet} from '@codemirror/view';
 
@@ -25,7 +25,7 @@ const SAMPLE_INSTRUMENT_HEAD_PATTERN=SAMPLE_INSTRUMENT_HEADS_SORTED.join('|');
 const SAMPLE_INSTRUMENT_HEAD_TOKEN=SAMPLE_INSTRUMENT_HEAD_PATTERN
   ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=(?:[vpfdrhiexwo](?![A-Za-z_])|f[hb](?![A-Za-z_]))))`
   : '';
-const SAMPLE_ARTICULATION_PATTERN=[...SAMPLE_ARTICULATION_TOKENS,'?'].sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|');
+const SAMPLE_ARTICULATION_PATTERN=[...SAMPLE_ARTICULATION_TOKENS,...(SAMPLE_VOWEL_TOKENS.size?['?']:[])].sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|');
 const SAMPLE_ARTICULATION_RE=new RegExp(`\\.(?:${SAMPLE_ARTICULATION_PATTERN})`);
 const SAMPLE_ARTICULATION_TOKEN=SAMPLE_ARTICULATION_RE.source;
 const SAMPLE_ARTICULATION_FULL=new RegExp(`^\\.(?:${SAMPLE_ARTICULATION_PATTERN})$`);

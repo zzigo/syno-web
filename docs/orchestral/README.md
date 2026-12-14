@@ -1,8 +1,8 @@
 # Instruments
 
 Status 2026-12-14: **18-gt** (classical guitar), **19-vl** (violin) and the
-folder-backed sample instruments **piano** and **choir** are registered.
-Library → **Instruments → 04 keyboard / 06 plunged / 10 vocal / 20 string**.
+folder-backed sample instruments **piano**, **choir** and **bandoneon** are registered.
+Library → **Instruments → 04 keyboard / 05 free reeds / 06 plunged / 10 vocal / 20 string**.
 
 ## Naming
 
@@ -22,20 +22,22 @@ Definitions are copied between scores (there is no import); each Library entry
 carries its own definition and may be dragged into a file.
 
 Folders mirror the instrument catalogue and keep their numbers: `04-keyboard`,
-`06-plunged`, `10-vocal`, `20-string` (plus the reserved orchestral folders).
-In the Library each becomes a subfolder of **Instruments**. The fixed numbers 04
-and 10 identify the piano and choir folders and their catalogue positions; do not
-renumber them.
+`05-free-reeds`, `06-plunged`, `10-vocal`, `20-string` (plus the reserved orchestral folders).
+In the Library each becomes a subfolder of **Instruments**. The fixed numbers 04,
+05 and 10 identify the piano, bandoneon and choir folders and their catalogue
+positions; do not renumber them.
 
-## Sample instruments · 04 keyboard and 10 vocal
+## Sample instruments · 04 keyboard, 05 free reeds and 10 vocal
 
 `library/orchestral/04-keyboard/piano/instrument.json` and
 `library/orchestral/10-vocal/choir/instrument.json` are the source of truth for
 the piano and choir sample banks, aliases, defaults, vowel/voice facets and
-dynamic layers. The runtime registry is generated from those files and the same
-JSON files are served from the Library as the manifests the browser fetches.
-The audio remains on the same-origin sample service at `/samples/lib/piano/` and
-`/samples/lib/choir/`.
+dynamic layers; `library/orchestral/05-free-reeds/bandoneon/instrument.json` is
+the source of truth for its modes, dynamic layers, sample roots and individual
+timecodes. The runtime registry is generated from those files and the same JSON
+files are served from the Library as the manifests the browser fetches. The audio
+remains on the same-origin sample service at `/samples/lib/piano/`,
+`/samples/lib/choir/` and `/samples/lib/bandoneon/`.
 
 ```syno
 piano                       # bare generator head
@@ -44,14 +46,36 @@ choir                       # default male ah forte
 cho.oh [n c a f]            # head vowel, inherited by the phrase
 choir[n4 c.ah d.oh f g a.ah] # stateful vowel articulations
 cho[n c e g]v4              # v (volume) is dynamics; d stays delay
+ban[n4 c4 a4 f4]            # bandoneon, SUSTAIN/MF default
+ban.oct[n4 c3 a3]           # OCTAVE (short takes)
+ban.tro[n4 c4 a4]           # TREM OCT
+ban.stacc[n4 c4 a4]         # STACC; MF falls back to F
+ban.breath                   # unpitched unique sound
 ```
 
 Full bank names are also heads (`choir_m_eh_p`, `choir_f_ah`, …). Dot vowels
 select the choir articulation; chord alterations such as `a.#9.oh` and local
 `.d.2` delay keep their own dispatch. `v` chooses the closest available recorded
 layer and always supplies gain; piano has no dynamic layers. Wildcards `.?` and
-`v?` vary vowels and volume. The precise schema, limits and proof are in
+`v?` vary vowels and volume. The bandoneon adds stateful mode selectors
+(`.oct`, `.oct.l`, `.tro`, `.trw`, `.trh`, `.jmp`, `.rep`, `.stacc`, `.sus`) and
+unpitched mechanical one-shots (`.breath`, `.btn.l`, `.btn.r`, `.blow`, `.lija`,
+`.tacon`, `.vomito`). Its `v` 0–9 uses P/MF/F recorded layers anchored at 3/5/6;
+STACC has P/F and maps MF to F. Each event is taken from its timecoded sprite
+slice, choosing the nearest recorded root. FX variants are chosen deterministically
+from the seed, event id and cycle. The precise schema, limits and proof are in
 [`docs/internal-samples.md`](../internal-samples.md).
+
+## Timecoded sprites
+
+The bandoneon audio is a set of sprites, not one file per note. The source data
+in `bandoneon/instrument.json` lists the start/duration of each individual sound
+under its mode/layer bank; the top-level maps still expose the original sprite
+files. At playback the event selects its nearest recorded root and the engine
+starts the buffer at that root's timecode for at most the recorded duration.
+The written syNo gate still cuts the voice, and the ordinary nearest-root/
+`playbackRate` transposition applies. The `.oct` mode uses the source's short
+octave takes; `.oct.l` exposes the recorded long takes.
 
 ## 18-gt · classical guitar
 

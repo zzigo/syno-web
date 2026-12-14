@@ -1814,6 +1814,16 @@ export const libraryStudies = [
     "seed": 3181
   },
   {
+    "name": "Bandoneon · sample instrument",
+    "detail": "05 free reeds / sample instrument / alias ban / register variabilities / p–mf–f dynamics / unique mechanical sounds",
+    "file": "orchestral/05-free-reeds/bandoneon/bandoneon.syn",
+    "code": "# BANDONEON · 05 free reeds / sample instrument / alias ban\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b96\n\n;default\nban\n\n;<alias and target>\nbandoneon\nban220\n\n;<registers, variabilities and dynamics>\nban[n4 c4 a4 f4]'n1\nban.oct[n4 c3 a3 f3]'n1\nban.oct.l[n4 c3 a3 f3]'n1\nban.tro[n4 c4 a4 f4]'n2\nban.trw[n4 c4]'n1\nban.trh[n4 c4]'n1\nban.jmp[n4 c4 a4]'n2\nban.rep[n4 c4 a4]'n2\nban.stacc[n4 c4 a4 f4]'n4\nban.sus[n4 c4 a4 f4]'n1\nban[n4 c4 a4 f4]v3\nban[n4 c4 a4 f4]v5\nban[n4 c4 a4 f4]v6\n\n;<stateful variabilities>\nban[n4 c4.oct a4.sus f4.stacc g4]'n2\n\n;<chords>\nban[c cm fm g7]'n1\n\n;<unique mechanical sounds>\nban.breath\nban.btn.l\nban.btn.r\nban.blow'2\nban.lija\nban.tacon\nban.vomito'3\n",
+    "category": "Instruments",
+    "group": "05 free reeds",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Choir · sample instrument",
     "detail": "10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics",
     "file": "orchestral/10-vocal/choir/choir.syn",

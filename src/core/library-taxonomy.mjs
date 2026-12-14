@@ -34,7 +34,7 @@ export const LIBRARY_SUBGROUP_ORDER = {
   Growth: ['Operators', 'L systems', 'Advanced studies'],
   Autocode: ['The 3 and 8 laws'],
   Routing: ['Buses & chains', 'Feedback & buses', 'Control functions', 'Inputs', 'Spatial output'],
-  Instruments: ['04 keyboard', '06 plunged', '10 vocal', '20 string'],
+  Instruments: ['04 keyboard', '05 free reeds', '06 plunged', '10 vocal', '20 string'],
   Dome: ['Transitions'],
 };
 
@@ -48,7 +48,7 @@ const PIECE_LABELS = {
 };
 
 // The instrument library mirrors the composer's own source folders.
-const ORCHESTRAL_LABELS = { '04-keyboard': '04 keyboard', '06-plunged': '06 plunged', '10-vocal': '10 vocal', '20-string': '20 string' };
+const ORCHESTRAL_LABELS = { '04-keyboard': '04 keyboard', '05-free-reeds': '05 free reeds', '06-plunged': '06 plunged', '10-vocal': '10 vocal', '20-string': '20 string' };
 
 function classify(file) {
   // Pitch: melody, harmony and tuning are one domain; the old Rows/Chords
