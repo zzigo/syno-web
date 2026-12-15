@@ -1618,6 +1618,15 @@
     "seed": 3181
   },
   {
+    "name": "Fuga y Misterio · viola (bandoneón)",
+    "detail": "144 BPM / viola cc. 1–10",
+    "file": "orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn",
+    "category": "Instruments",
+    "group": "05 free reeds",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "Piano · sample instrument",
     "detail": "04 keyboard / sample instrument / alias pno / pad chords / sample note list",
     "file": "orchestral/04-keyboard/piano/piano.syn",

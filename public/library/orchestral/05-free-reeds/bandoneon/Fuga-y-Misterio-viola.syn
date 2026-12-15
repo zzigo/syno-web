@@ -1,0 +1,25 @@
+!b144
+!t[Fuga y Misterio · viola (bandoneón)]
+
+;<c1 anacrusa>
+{
+ban[n4 b3.stacc]:[n8]
+;<c2>
+ban[n4 e d# e.stacc f#.stacc g.sus f# g.stacc a.stacc]:[n8 n8 n8 n8 n8 n8 n8 n8]
+;<c3>
+ban[n4 a# b c6 a# b ~ b5.stacc]:[n8 n8 n16 n16 n8/3 n8 n8]
+;<c4>
+ban[n5 e6 d6 c6.stacc b.stacc a#4.sus g4 f#4 e4 f#4]:[n8 n8 n8 n8 n8 n8 n16 n16 n4]
+;<c5>
+ban[n4 ~ e#4 f#4 g4 f#4 b4 b4 b5.stacc b5.stacc]:[n8 n16 n16 n16 n16 n16 n16 n4 n8]
+;<c6>
+ban[n5 d6 c6 b a g#5.stacc b5.sus f4 e4]:[n8 n16 n16 n8 n4 n8 n8 n8]
+;<c7>
+ban[n4 a4 g#4 a4 b4 c6 ~ a4 b4 a4 b4]:[n8 n8 n16 n16 n4 n8 n16 n16 n16 n16]
+;<c8>
+ban[n4 c6 b4 a4 g4 f#4.stacc a4.sus d4 c4]:[n8 n16 n16 n8 n4 n8 n8 n8]
+;<c9>
+ban[n4 g4 f#4 g4 a4 b4 a#4 b4 b4 b4 b4 b4 b4]:[n8 n8 n16 n16 n16/3 n16 n16 n16 n16 n16 n16 n16]
+;<c10>
+ban[n4 b4 a4 g4 f#4 e4 b4 a4 g4 f#4 e4]:[n8 n16 n16 n8 n4 n8 n16 n16 n16 n16]
+}r4

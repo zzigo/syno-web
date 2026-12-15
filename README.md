@@ -1318,7 +1318,9 @@ instC</pre><p><b>!mlist</b> writes the MIDI input devices into the patch as <cod
 'arp[0 7 14 7 0]      explicit interval list, 12-TET</pre><p>On a single note or a sequence cell the number is an <b>interval in semitones</b>, discrete 12-TET; in a chord context it stays a chord-tone index. Steps accumulate (<code>'arp7</code> = 0, +7, +14…), defaulting to a TAP. <code>'/N</code> divides the parent gate, a figure (<code>n8</code>) or seconds are also accepted, and <code>)N</code> is the count (1–64) — <code>*</code> stays function arguments.</p><h3>Local and conditional</h3><pre>s[n3 1 2 3 4'arp5]:n1          only the 4th cell arpeggiates
 s[n3 1 2 3 4?1['arp5']]:n1     10% of the time</pre><h3>Rhythm durations</h3><pre>s[n 1 2 3 4]:n4                  every cell a quarter
 s[n 1 2 3 4]:[n4 n8 n8 n4 n4]    one duration per cell
-s[n 1 2 3 4]'n1                  one whole note for the phrase</pre><p><b>:</b> sets absolute cell durations, <b>'</b> sets the phrase total, <b>)</b> is the single-event arp count, <b>*</b> stays arguments. Portamento <code>( … )_</code> and legato <code>(( … ))</code> are in the Sequences section.</p>
+s[n 1 2 3 4]:[n 8 16 16 8]       talea clef: bare figures after n
+s[n 1 2 3 4]:[n 8 16 16 '1 .25]  ' returns to seconds
+s[n 1 2 3 4]'n1                  one whole note for the phrase</pre><p><b>:</b> sets absolute cell durations, <b>'</b> sets the phrase total, <b>)</b> is the single-event arp count, <b>*</b> stays arguments. Inside a duration list, a bare <code>n</code> followed by a space is the talea clef: the following bare numbers are note figures until a bare <code>'</code> returns to ordinary seconds; explicit <code>n8</code> and <code>b2</code> work in either mode. Sample-instrument note lists also take a per-note duration that persists until renewed: <code>ban[n4 c6'n8 b4'n16 a4 g4 a4'n4 c4]</code> (there numeric values are seconds; <code>'n</code> and <code>'b</code> are musical). Portamento <code>( … )_</code> and legato <code>(( … ))</code> are in the Sequences section.</p>
 
 </details>
 

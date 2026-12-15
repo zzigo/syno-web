@@ -39,6 +39,12 @@ ban.blow'2                  # full sample; a written gate cuts it
 ban.lija
 ban.tacon
 ban.vomito
+
+# Per-note durations persist until renewed. Numeric values are seconds here;
+# 'n/'b values are musical figures. a4 and g4 inherit n16; c4 inherits n8.
+ban[n4 c6'n8 b4'n16 a4 g4 f#4.stacc'n8 a4.sus'n4 d4'n8 c4]
+# Pitch classes and a talea duration list with mixed time.
+ban[pc 0 2 4 7 11]:[n 8 16 16 '1 0.25]
 ```
 
 The source mode names and their selectors:

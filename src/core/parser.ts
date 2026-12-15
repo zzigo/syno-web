@@ -53,6 +53,20 @@ const MAP_TARGETS = 'pofvrhdigmwjt';
 const HEREDITY_SLOTS = 'frhdixgmwjW';
 const hereditySlotList = (text?:string|null):string[]|undefined => text ? [...text.replace(/\s+/g,'')] : undefined;
 const MAP_LETTERS = MAP_TARGETS + '_';
+
+/**
+ * A per-cell duration list after `:`:
+ *   :[n8 n16 n4]              explicit note values
+ *   :[n 8 16 4]               figure clef: bare numbers are n values
+ *   :[2 3 1 .3]               seconds (default)
+ *   :[n 8 16 '1 .3]           `'` switches back to seconds
+ * The clef and the switch are ambient state; explicit n/b values still work
+ * everywhere. A body with no time token is not a duration list.
+ */
+export function isCellDurationListBody(body:string):boolean{
+  const shaped=body.replace(/'/g,' ').replace(/(^|[\s,])n(?=[\s,]|$)/g,'$1 ');
+  return /\d/.test(shaped)&&/^(?:[\s,]*(?:[nb]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?)?))*[\s,]*$/.test(shaped);
+}
 const MAP3 = `[${MAP_LETTERS}]{3}`;
 const MAP_RE = new RegExp(`^[${MAP_LETTERS}]{3}$`);
 const MAP_ERROR = 'XYZ map uses three targets: p/o/f/v/r/h/d/i/g/m/w/j/t/_.';
@@ -381,6 +395,8 @@ class Reader {
   p = 0; parameter = 0;cycle=0;tempo=120;tempoExplicit=false;pendingAgentMode?:{mode:'directed'|'accumulate'|'development';line:number};voiceDefaults:{voice?:string;lang?:VoiceLang;prosody?:Prosody[];tts?:'say'}={};
   /** During a sample-instrument head, dot vowels are articulations, not chord text. */
   sampleSelectorTokens?:Set<string>;
+  /** Inside a sample-instrument call, so its note list can use per-cell durations. */
+  sampleInstrumentList=false;
   /** Voice and language of one phrase; omitted for the default English voice. */
   lyricVoice(tag?:{voice?:string;lang?:VoiceLang;prosody?:Prosody[]}){const spec=resolveVoice(this.voiceDefaults,tag),prosody=tag?.prosody??this.voiceDefaults.prosody;return {...(spec.voice===DEFAULT_SPEC.voice&&spec.lang===DEFAULT_SPEC.lang?{}:{voice:spec.voice,lang:spec.lang}),...(prosody?.length?{prosody}:{}),...(this.voiceDefaults.tts?{tts:this.voiceDefaults.tts}:{})};}
   controlNames=new Set<string>();genNames=new Set<string>();rows=new Map<string,number[]>();
@@ -688,7 +704,7 @@ class Reader {
     if(!rest.startsWith('['))return false;
     const body=rest.match(/^\[([^\]]*)\]/)?.[1];
     if(body===undefined)return false;
-    return /^(?:\s*(?:[nb]?(?:\d+(?:\.\d*)?|\.\d+)(?:\/\d+(?:\.\d*)?)?)\s*,?)+$/.test(body);
+    return isCellDurationListBody(body);
   }
   /** After `:`, a written time (list, control, random, parameter or path) means cell durations, not FM. */
   cellDurationAhead(): boolean {
@@ -704,10 +720,23 @@ class Reader {
   readCellDurationList(): number[] {
     if(this.peek()!=='[')return [this.time(this.tempo)];
     this.p++;const values:number[]=[];
+    let figure=false;
     while(this.peek()&&this.peek()!==']'){
       while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
       if(this.peek()===']')break;
-      values.push(this.time(this.tempo));
+      // standalone n: the remaining bare numbers are LilyPond-style figures
+      if(this.peek()==='n'&&!/[0-9.]/.test(this.text[this.p+1]??'')){
+        this.p++;figure=true;
+        while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
+        if(this.peek()===']'||!this.peek())continue;
+      }
+      // apostrophe: back to ordinary times (seconds) for following bare numbers
+      if(this.peek()==="'"){
+        this.p++;figure=false;
+        while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
+        if(this.peek()===']'||!this.peek())continue;
+      }
+      values.push(this.time(this.tempo,figure?'n':undefined));
       while(this.peek()&&/[\s,]/.test(this.peek()))this.p++;
       if(values.length>128)this.error('At most 128 per-cell durations.');
     }
@@ -1067,7 +1096,7 @@ class Reader {
     for(const key of this.aliases.keys()){const alias=key.startsWith('@')?key.slice(1):key;if(alias.length>name.length&&rest.startsWith(alias)){name=alias;target=this.aliases.get(key);}}
     return name&&target!==undefined?{name,target:target.trim()}:undefined;
   }
-  time(tempo=this.tempo){
+  time(tempo=this.tempo,implicitUnit?:'n'|'b'){
     // '@runit with @runit= n0.25: a stored time reads like the written one (n/b units, ratios).
     const alias=this.aliasAt();
     if(alias&&!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(alias.target)){
@@ -1081,7 +1110,9 @@ class Reader {
       if(scalar.scalar.kind==='value')this.error(`${scalar.name} is a control value, not a time; use it as a frequency or control.`);
       return this.timeText(scalar.scalar.raw!,tempo);
     }
-    const unit=this.peek();if(unit==='b'||unit==='n')this.p++;
+    let unit:'n'|'b'|undefined;
+    if(this.peek()==='b'||this.peek()==='n'){unit=this.peek() as 'n'|'b';this.p++;}
+    else unit=implicitUnit;
     let value=this.number()!;
     let hasRatio=false;
     if(this.peek()==='/'){hasRatio=true;this.p++;const denominator=this.number()!;if(!(denominator>0))this.error('Time denominator must be positive.');value/=denominator;}
@@ -1126,6 +1157,7 @@ class Reader {
     const degreeShift=()=>degreeOctave-4;
     const pcHz=(value:number,octave:number)=>pitchClassHz(((value+pcRoot)%12+12)%12,octave+Math.floor((value+pcRoot)/12));
     let octaveLocked=false;
+    let inlineSampleDurations=false;
     if(!inheritedClef){
       // [pc …] is absolute (C=0); the clef may name a root: pcD, pcD3, pcF#4, pcBb.
       const pcMarker=this.text.slice(this.p).match(/^\s*pc(?:([a-gA-G])([#b])?(\d)?|(\d))?(?=[\s,\]])/);
@@ -1296,11 +1328,22 @@ class Reader {
           }
         }
 
-        // Check for single token weight e.g. a'3, c'5, x'4
+        // A sample-instrument note list uses LilyPond-like durations:
+        //   ban[n4 c4'n8 d4'n16 e4 f4'n4]
+        // The last duration persists until renewed. Numeric values in this
+        // mode are seconds; bare n/b values are musical times.
+        const musicalWeightMatch = this.sampleInstrumentList && depth === 0
+          ? token.match(/'(?:[nb])(?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?$/)
+          : null;
         const weightMatch = token.match(/'(\d+(?:\.\d*)?|\.\d+)$/);
-        if (weightMatch) {
+        if (musicalWeightMatch) {
+          cellWeight = this.timeText(musicalWeightMatch[0].slice(1), this.tempo);
+          token = token.slice(0, musicalWeightMatch.index);
+          inlineSampleDurations = true;
+        } else if (weightMatch) {
           cellWeight = Number(weightMatch[1]);
           token = token.slice(0, weightMatch.index);
+          if (this.sampleInstrumentList && depth === 0) inlineSampleDurations = true;
         }
 
         // Mid-sequence syNo clef headers: m, n, n<oct>, c
@@ -1614,7 +1657,21 @@ class Reader {
     if(this.peek()!==closeChar)this.error(`Close the sequence with ${closeChar}.`);this.p++;
     const validLayers=layers.filter(l=>l.length>0);
     if(!validLayers.length)this.error('A sequence cannot be empty.');
-    return {cells:validLayers[0],...(validLayers.length>1?{layers:validLayers}:{})};
+    const sequence:Sequence={cells:validLayers[0],...(validLayers.length>1?{layers:validLayers}:{})};
+    if(inlineSampleDurations){
+      if(validLayers.length>1||validLayers[0].some(cell=>cell.children||cell.layers?.length))
+        this.error('Sample-note durations apply to a flat list; use :[ … ] for grouped material.');
+      let current=60/this.tempo;
+      const durations:number[]=[];
+      for(const cell of validLayers[0]){
+        if(cell.weight!==undefined)current=cell.weight;
+        if(!(current>0))this.error('Sample-note durations must be positive.');
+        durations.push(current);
+        delete cell.weight;
+      }
+      sequence.inlineDurations=durations;
+    }
+    return sequence;
   }
   controlBracket(requireEquals=false):ControlExpr {
     if(this.peek()!=='[')this.error('Expected a control bracket.');const start=++this.p;if(this.peek()==='=')this.p++;else if(requireEquals)this.error('An inline formula starts [= ...].');const bodyFrom=this.p;let depth=1;
@@ -2729,11 +2786,14 @@ class Reader {
     if(headMode!==undefined)resolved.initialMode=headMode;else delete resolved.initialMode;
     if(scoreMark)resolved.scoreMark=true;else delete resolved.scoreMark;
     const previousTokens=this.sampleSelectorTokens;
+    const previousList=this.sampleInstrumentList;
     this.sampleSelectorTokens=tokens;
+    this.sampleInstrumentList=true;
     try{
       return this.sound(depth,resolved);
     }finally{
       this.sampleSelectorTokens=previousTokens;
+      this.sampleInstrumentList=previousList;
     }
   }
   /** T[harmonics](frequency): a table-lookup carrier, the IOS-like source. */
@@ -2982,6 +3042,11 @@ if(!this.tempoExplicit&&/^[^\s\[\]{}()]*\[\s*c(?=[\s,\]])/.test(this.text.slice(
     if(freqPaths)result.rangePaths={...freqPaths};
     if(waveset){result.waveset=waveset;result.envelope='off';}
     if(cloud){result.cloud=cloud;result.envelope='off';if(cloud.density.duration&&!cloud.density.followGate)result.duration=cloud.density.duration;}
+    if(freq.sequence?.inlineDurations){
+      result.cellDurations=freq.sequence.inlineDurations;
+      result.cellDurationExplicit=true;
+      result.duration=result.cellDurations.reduce((a,b)=>a+b,0);
+    }
     let fmDepth=0,camLast='pitch';
     let modTarget:string|undefined;
     while (this.p < this.text.length && !(pmSpec?/\s|#|[)}_]/:/\s|#|~|[)}_]/).test(this.peek())) {

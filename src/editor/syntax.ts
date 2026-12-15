@@ -9,7 +9,7 @@ import {hydraRanges} from '../core/hydra';
 import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
-import {STANDARD_DRUMS,extractLocalCellModifiers} from '../core/parser';
+import {STANDARD_DRUMS,extractLocalCellModifiers,isCellDurationListBody} from '../core/parser';
 import {SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS,SAMPLE_VOWEL_TOKENS} from '../core/internal-samples';
 import type {Range} from '@codemirror/state';
 import {EditorView,Decoration,ViewPlugin,type DecorationSet} from '@codemirror/view';
@@ -84,6 +84,50 @@ function cellArpSpans(from: number, text: string): SyntaxSpan[] {
   if (text[i] === '?') { push(i, i + 1, 'syno-arp-random'); i++; }
   return spans;
 }
+
+/** Talea: `'` switches back to seconds; `n` alone starts figure mode. */
+function taleaBodySpans(from: number, body: string): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [];
+  let figure = false;
+  for (let i = 0; i < body.length;) {
+    const ch = body[i];
+    if (/[\s,]/.test(ch)) { i++; continue; }
+    if (ch === "'") {
+      spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea' });
+      figure = false;
+      i++;
+      continue;
+    }
+    if (ch === 'n' && !/[0-9.]/.test(body[i + 1] ?? '')) {
+      spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea-unit' });
+      figure = true;
+      i++;
+      continue;
+    }
+    const m = body.slice(i).match(/^(?:([nb]))?((?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?)/);
+    if (!m) { i++; continue; }
+    if (m[1]) {
+      spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea-unit' });
+      if (m[2].length) spans.push({ from: from + i + 1, to: from + i + 1 + m[2].length, cls: 'syno-talea-number' });
+    } else {
+      spans.push({ from: from + i, to: from + i + m[2].length, cls: figure ? 'syno-talea-number' : 'syno-talea-time' });
+    }
+    i += m[0].length;
+  }
+  return spans;
+}
+
+/** A per-note duration suffix such as `'n8` in a sample-instrument list. */
+function durationSuffixSpans(from: number, suffix: string): SyntaxSpan[] {
+  const spans: SyntaxSpan[] = [{ from, to: from + 1, cls: 'syno-talea' }];
+  let i = 1;
+  if (suffix[i] === 'n' || suffix[i] === 'b') {
+    spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea-unit' });
+    i++;
+  }
+  if (i < suffix.length) spans.push({ from: from + i, to: from + suffix.length, cls: 'syno-talea-number' });
+  return spans;
+}
 /** True when `at` lies inside a sample scrub list: the nearest open [ follows name:index. */
 function inScrubList(source: string, at: number): boolean {
   let depth = 0;
@@ -156,6 +200,17 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
         spans.push({from,to:from+token.length,cls});
       }
       if(hasClosingBracket)spans.push({from:bEnd,to:bEnd+1,cls:'syno-punctuation'});
+      return;
+    }
+
+    // A duration list after `:` is a talea: its numbers are figures or seconds,
+    // never note names or a note clef. `n` alone opens figure mode, and `'`
+    // returns to seconds. This check runs before the generic note/degree clef.
+    if (bStart > 0 && source[bStart - 1] === ':' && isCellDurationListBody(body)) {
+      spans.push({ from: bStart - 1, to: bStart, cls: 'syno-talea' });
+      spans.push({ from: bStart, to: bStart + 1, cls: 'syno-talea' });
+      spans.push(...taleaBodySpans(bStart + 1, body));
+      if (hasClosingBracket) spans.push({ from: bEnd, to: bEnd + 1, cls: 'syno-talea' });
       return;
     }
 
@@ -344,6 +399,8 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
       if (repMatch) {
         workingRaw = workingRaw.slice(0, repMatch.index!);
       }
+      const musicalWeightMatch = workingRaw.match(/'(?:[nb])(?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?$/);
+      if (musicalWeightMatch) workingRaw = workingRaw.slice(0, musicalWeightMatch.index!);
       const weightMatch = workingRaw.match(/'(\d+(?:\.\d*)?|\.\d+)$/);
       if (weightMatch) {
         workingRaw = workingRaw.slice(0, weightMatch.index!);
@@ -467,6 +524,9 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
             const wAt = tokenAt + weightMatch.index!;
             spans.push({ from: wAt, to: wAt + 1, cls: 'syno-modifier' });
             spans.push({ from: wAt + 1, to: wAt + weightMatch[0].length, cls: 'syno-number' });
+          }
+          if (musicalWeightMatch) {
+            spans.push(...durationSuffixSpans(tokenAt + musicalWeightMatch.index!, musicalWeightMatch[0]));
           }
           if (repMatch) {
             const rAt = tokenAt + repMatch.index!;

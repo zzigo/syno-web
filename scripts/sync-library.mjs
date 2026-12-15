@@ -312,6 +312,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
   ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
   ['orchestral/04-keyboard/piano/piano.syn','Piano · sample instrument','04 keyboard / sample instrument / alias pno / pad chords / sample note list'],
   ['orchestral/05-free-reeds/bandoneon/bandoneon.syn','Bandoneon · sample instrument','05 free reeds / sample instrument / alias ban / register variabilities / p–mf–f dynamics / unique mechanical sounds'],
+  ['orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn','Fuga y Misterio · viola (bandoneón)','144 BPM / viola cc. 1–10'],
   ['orchestral/06-plunged/18-gt.syn','18-gt · classical guitar','physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords'],
   ['orchestral/10-vocal/choir/choir.syn','Choir · sample instrument','10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics'],
   ['orchestral/20-string/19-vl.syn','19-vl · violin','bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase'],

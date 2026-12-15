@@ -22,11 +22,17 @@ a[cm dm fm7 g7]'bass'n4         # the same harmony, one bass note per beat
 ```sy
 s[n 1 2 3 4]'n1    # one whole note for the phrase; the cells divide it
 s[n 1 2 3 4]:n4    # every cell is a quarter
+s[n 1 2 3 4]:[n 8 16 16 '1 .25] # :[n starts figure mode; ' returns to seconds
 ```
 
 `'` = phrase total. `:` = cell durations. Writing both is an error. A numeric
 prefix shifts the onset: `0.5s220'1`. A section marker `;` advances the origin;
 `;n4` waits a quarter, `;10` waits ten seconds.
+Inside a duration list, a bare `n` sets a talea clef: following bare numbers are
+note figures (`8`, `16`, …). A bare `'` switches back to seconds; explicit
+`n8` and `b2` still work in either mode. Sample-instrument note lists also
+accept per-note durations that persist until renewed:
+`ban[n4 c6'n8 b4'n16 a4 g4 a4'n4 c4]`.
 
 ## 3 · The gate rule
 

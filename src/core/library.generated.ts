@@ -1817,7 +1817,7 @@ export const libraryStudies = [
     "name": "Bandoneon · sample instrument",
     "detail": "05 free reeds / sample instrument / alias ban / register variabilities / p–mf–f dynamics / unique mechanical sounds",
     "file": "orchestral/05-free-reeds/bandoneon/bandoneon.syn",
-    "code": "# BANDONEON · 05 free reeds / sample instrument / alias ban\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b96\n\n;default\nban\n\n;<alias and target>\nbandoneon\nban220\n\n;<registers, variabilities and dynamics>\nban[n4 c4 a4 f4]'n1\nban.oct[n4 c3 a3 f3]'n1\nban.oct.l[n4 c3 a3 f3]'n1\nban.tro[n4 c4 a4 f4]'n2\nban.trw[n4 c4]'n1\nban.trh[n4 c4]'n1\nban.jmp[n4 c4 a4]'n2\nban.rep[n4 c4 a4]'n2\nban.stacc[n4 c4 a4 f4]'n4\nban.sus[n4 c4 a4 f4]'n1\nban[n4 c4 a4 f4]v3\nban[n4 c4 a4 f4]v5\nban[n4 c4 a4 f4]v6\n\n;<stateful variabilities>\nban[n4 c4.oct a4.sus f4.stacc g4]'n2\n\n;<chords>\nban[c cm fm g7]'n1\n\n;<unique mechanical sounds>\nban.breath\nban.btn.l\nban.btn.r\nban.blow'2\nban.lija\nban.tacon\nban.vomito'3\n",
+    "code": "# BANDONEON · 05 free reeds / sample instrument / alias ban\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b96\n\n;default\nban\n\n;<alias and target>\nbandoneon\nban220\n\n;<registers, variabilities and dynamics>\nban[n4 c4 a4 f4]'n1\nban.oct[n4 c3 a3 f3]'n1\nban.oct.l[n4 c3 a3 f3]'n1\nban.tro[n4 c4 a4 f4]'n2\nban.trw[n4 c4]'n1\nban.trh[n4 c4]'n1\nban.jmp[n4 c4 a4]'n2\nban.rep[n4 c4 a4]'n2\nban.stacc[n4 c4 a4 f4]'n4\nban.sus[n4 c4 a4 f4]'n1\nban[n4 c4 a4 f4]v3\nban[n4 c4 a4 f4]v5\nban[n4 c4 a4 f4]v6\n\n;<stateful variabilities>\nban[n4 c4.oct a4.sus f4.stacc g4]'n2\n\n;<chords>\nban[c cm fm g7]'n1\n\n;<unique mechanical sounds>\nban.breath\nban.btn.l\nban.btn.r\nban.blow'2\nban.lija\nban.tacon\nban.vomito'3\n\n;<note durations and pitch classes>\n# Per-note durations persist until renewed; numeric values in this mode are seconds.\nban[n4 c6'n8 b4'n16 a4 g4 f#4.stacc'n8 a4.sus'n4 d4'n8 c4]\n# The same sample heads accept pitch classes and a talea clef with mixed time.\nban[pc 0 2 4 7 11]:[n 8 16 16 '1 0.25]\n",
     "category": "Instruments",
     "group": "05 free reeds",
     "loop": false,
@@ -1830,6 +1830,16 @@ export const libraryStudies = [
     "code": "# CHOIR · 10 vocal / sample instrument / alias cho\n# instrument.json is the folder's source of truth; this study shows the syntax.\n!b96\n\n;default\nchoir\n\n;alias\ncho200\n\n;<vowel phrase>\ncho.oh [n c a f]'n1\n\n;<stateful vowels>\ncho[n4 c.ah d.oh f g a.ah]'n2\n\n;<chords with vowel articulation and a flat ninth>\nchoir[c cm fm.oh g.ah a.#9.oh]'n1\n\n;<volume dynamics, with layer selection and gain fallback>\ncho[n c e g]v3\ncho[n c e g]v7\n\n;<wildcard vowels>\ncho.?[n4 c f a]'n2\n",
     "category": "Instruments",
     "group": "10 vocal",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Fuga y Misterio · viola (bandoneón)",
+    "detail": "144 BPM / viola cc. 1–10",
+    "file": "orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn",
+    "code": "!b144\n!t[Fuga y Misterio · viola (bandoneón)]\n\n;<c1 anacrusa>\n{\nban[n4 b3.stacc]:[n8]\n;<c2>\nban[n4 e d# e.stacc f#.stacc g.sus f# g.stacc a.stacc]:[n8 n8 n8 n8 n8 n8 n8 n8]\n;<c3>\nban[n4 a# b c6 a# b ~ b5.stacc]:[n8 n8 n16 n16 n8/3 n8 n8]\n;<c4>\nban[n5 e6 d6 c6.stacc b.stacc a#4.sus g4 f#4 e4 f#4]:[n8 n8 n8 n8 n8 n8 n16 n16 n4]\n;<c5>\nban[n4 ~ e#4 f#4 g4 f#4 b4 b4 b5.stacc b5.stacc]:[n8 n16 n16 n16 n16 n16 n16 n4 n8]\n;<c6>\nban[n5 d6 c6 b a g#5.stacc b5.sus f4 e4]:[n8 n16 n16 n8 n4 n8 n8 n8]\n;<c7>\nban[n4 a4 g#4 a4 b4 c6 ~ a4 b4 a4 b4]:[n8 n8 n16 n16 n4 n8 n16 n16 n16 n16]\n;<c8>\nban[n4 c6 b4 a4 g4 f#4.stacc a4.sus d4 c4]:[n8 n16 n16 n8 n4 n8 n8 n8]\n;<c9>\nban[n4 g4 f#4 g4 a4 b4 a#4 b4 b4 b4 b4 b4 b4]:[n8 n8 n16 n16 n16/3 n16 n16 n16 n16 n16 n16 n16]\n;<c10>\nban[n4 b4 a4 g4 f#4 e4 b4 a4 g4 f#4 e4]:[n8 n16 n16 n8 n4 n8 n16 n16 n16 n16]\n}r4\n",
+    "category": "Instruments",
+    "group": "05 free reeds",
     "loop": false,
     "seed": 3181
   },
