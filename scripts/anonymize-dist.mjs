@@ -18,4 +18,13 @@ if(existsSync(index)){
   const entries=JSON.parse(await readFile(index,'utf8'));
   if(Array.isArray(entries))await writeFile(index,JSON.stringify(entries.filter(entry=>entry.file!=='world/17-Credits.syn'),null,1));
 }
-console.log('Anonymous dist: credits study and credits[] removed.');
+// Double-blind review: a cited composer's surname could point at the authors' circle.
+// The shipped copy names the ported SynthDefs after the composer's first record instead.
+const ALIASES=[[/Trombini/gi,'Wormhole']];
+for(const file of await walk('dist')){
+  if(!/\.(js|css|html|json|syn|txt|md)$/.test(file))continue;
+  const source=await readFile(file,'utf8');let out=source;
+  for(const [pattern,alias] of ALIASES)out=out.replace(pattern,alias);
+  if(out!==source)await writeFile(file,out);
+}
+console.log('Anonymous dist: credits study and credits[] removed; cited names aliased.');

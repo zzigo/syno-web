@@ -42,6 +42,16 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
   ['wavesets/02-Wishart-on-glass.syn','02 · Wishart on glass','table 16.1 on the Imago clink: stretching, omission, shuffle, harmonics, averaging, substitution'],
   ['wavesets/03-Lineage.syn','03 · Lineage','W<N><U><D>: generations per loop, mutation, gene size'],
   ['wavesets/04-Voice-genomes.syn','04 · Voice genomes','W(name): a drum pattern, a chord, a melody as genomes'],
+  ['hybrid-systems/01-Context-and-memory.syn','Y · Context and memory','two regimes / adaptive threshold / inspectable defaults'],
+  ['hybrid-systems/02-Fixed-and-adaptive.syn','Y · Fixed and adaptive','matched sensitivity and memory / stereo plasticity comparison'],
+  ['hybrid-systems/03-Agentic-lineage.syn','Y& · Regime-bound lineage','Loop on / existing agent / immutable scaffold / admission at transport boundary'],
+  ['hybrid-systems/04-Protected-growth.syn','Y& · Protected G/S scaffolds','Loop on / preserve generated ancestry / accretive layers in the active branch'],
+  ['hybrid-systems/09-Systems-view.syn','Systems · regimes and genealogy','Read-only FOLD view / states, weights, guards, timeline and Y& records'],
+  ['hybrid-systems/05-Continuous-threshold.syn','Continuous · threshold memory','Pink+.3 White / cleanclip / stereo fold / d before g / FreeVerb'],
+  ['hybrid-systems/06-NRT-listening-stages.syn','NRT · listening stages','seed 3181 / $exc+$gl / stereo wet / SC freeze companion'],
+  ['hybrid-systems/07-Emergent-delay-organisms.syn','Emergent · delay organisms','shared climate / three glitch instances / G+H / fold+x / illogical rooms'],
+  ['hybrid-systems/08-SubFilterSwitch.syn','SubFilterSwitch · Trombini','unitary SC SynthDef reading / Pink+.3 White / d→tanh→block / FreeVerb / seed 3181'],
+  ['hybrid-systems/10-Holographic-degeneration.syn','Holographic degeneration · Trombini','parameterDegeneration_Holographic / two banks + degeneration / FM·Dust·Latch / comb+3 allpass / Formlet voice / 28 controls'],
   ['growth/01-Cloud-organism.syn','Advanced 01 · Cloud organism','G + M: every node a grain cloud / @fdr filter, delay, reverb by place'],
   ['growth/02-Murmuration-of-clouds.syn','Advanced 02 · Murmuration of clouds','Boids with speed: each bird a cloud, @pof trajectories during the grains'],
   ['growth/03-Clonal-genomes.syn','Advanced 03 · Clonal genomes','A + W: one glass genome, a population of mutated clones, one per node'],
@@ -83,6 +93,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
   ['signals/09-Sample-and-hold.syn','09 · Sample and hold','wave=[=sin(tau*0.37*$t)]'],
   ['signals/10-Waiting-time.syn','10 · Waiting time','Increasing phase speed produces progressively shorter waiting intervals.'],
   ['signals/11-Coupled-pressure.syn','11 · Coupled pressure',"roll=(n1v0e0'8)"],
+  ['signals/12-Living-threshold.syn','12 · Living threshold','$drive=[=…] shared instance / cross pulse decay2 settle'],
   ['control-functions/01-Independent.syn','01 · Independent grains','Independent random draws / per-event duration / probability rests'],
   ['control-functions/02-Correlated.syn','02 · One accent, three consequences','One seeded accent per candidate / correlated gain, filter and pan'],
   ['control-functions/03-Two-waves.syn','03 · Two slow waves','Event-index pitch offset / continuous envelope / GEN composition'],
@@ -150,8 +161,10 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
   ['rhythm/15-Soli-drumset.syn','15 · Soli drumset, bass & pads','Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+\' § soloing'],
   ['effects/02-Tuning-root-pitches.syn','02 · Tuning root note names','oC3 / oC4 / oA220 / oEb3 / oF#2 root definitions with uMIN / uMAJ / uDOR'],
   ['effects/03-Strudel-triangle-study.syn','03 · Strudel triangle study','Tidal/Strudel pattern in syNo / uMIN oC3 / 10s roomsize decay'],
-  ['effects/04-Bus-room-and-delay.syn','04 · Bus room & delay','Shared output bus {} with 12s cathedral tail and 250ms stereo delay'],
+  ['effects/04-Bus-room-and-delay.syn','04 · Bus room & delay','Shared bus / 12s room / tempo-synced eighth-note echo'],
   ['effects/05-Chopper-partner-crackle.syn','05 · Chopper partner and crackle','Closed half plays another sound / talea clock / n4 crackle'],
+  ['effects/06-Freeverb.syn','06 · FreeVerb','convolution vs FreeVerb A/B rooms / damp and wet return / SC NRT rooms'],
+  ['effects/07-Measured-delay.syn','07 · Measured delay','dn1 / dn8 / dn3 / dotted figures / additive meter / buses and ramps'],
   ['chords/10-Biomorphic-growth.syn','10 · Biomorphic growth in chords','G phyllotaxis / A apomixis / H apical dominance / S stolon in harmonic fields'],
   ['chords/11-Arpeggio.syn','11 · Arpeggio orders',"'arp straight / down / looped / written order / obbligato / seeded random"],
   ['chords/09-Random-and-unions.syn','09 · Random chords and unions','?/? random chord and bass / ?+? chord union / c+g/e composite collections'],
@@ -300,6 +313,7 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
  ["rhythm/10-Rhythm-and-growth.syn", "10 · Cells beneath a canopy", "Two tuned arpeggiators + quantized growth + noise rhythm"],
  ["rhythm/11-Future-canon.syn", "11 · Mutable canon", "Three cells · two named future rotators · three tuning systems"],
  ["rhythm/12-Transitional-polyphony.syn", "12 · Moving matter", "Advanced · five voices / time warps / smooth FM, filter, pan and chop"],
+ ["rhythm/16-Gradual-phase.syn", "16 · Gradual phase", "F slides a named cell in continuous time · whole cells equal !f rotation"],
 
  ['tuning/Equal-divisions.syn','31 EDO','Equal divisions · scale-degree sequences'],
  ['tuning/Just-major.syn','Just major','uJMA · exact ratios · articulated FM'],
@@ -312,12 +326,13 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
   ['sequences/Per-cell-effects.syn','Per-cell effects · sweeps inside a step','40f9>1 / 40p-1<1 / 40v3^7 / stepped ramps vs articulated voices / sample cells'],
   ['orchestral/04-keyboard/piano/piano.syn','Piano · sample instrument','04 keyboard / sample instrument / alias pno / pad chords / sample note list'],
   ['orchestral/05-free-reeds/bandoneon/bandoneon.syn','Bandoneon · sample instrument','05 free reeds / sample instrument / alias ban / register variabilities / p–mf–f dynamics / unique mechanical sounds'],
-  ['orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn','Fuga y Misterio · viola (bandoneón)','144 BPM / viola cc. 1–10'],
+  ['orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio.syn','Fuga y Misterio · Astor Piazzolla','144 BPM / sujeto completo hasta el contrasujeto / bandoneón / versión completa + comprimida por unidad mínima'],
   ['orchestral/06-plunged/18-gt.syn','18-gt · classical guitar','physical model · harmonic string modes / pluck position bridge→soundhole / nylon / strummed chords'],
   ['orchestral/10-vocal/choir/choir.syn','Choir · sample instrument','10 vocal / sample instrument / alias cho / stateful vowels / chord articulations / volume dynamics'],
   ['orchestral/20-string/19-vl.syn','19-vl · violin','bow-contact harmonic law / sul ponticello ↔ sul tasto / arco and pizz / marked phrase'],
  ['sequences/Spatial.syn','Spatial score','!sx · spaces as silent steps'],
- ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · future','Two Dorian cells · timed rotations of reichp'],
+ ['pieces/2026-syNo-Reich-future/Reich-future.syn','Reich · Piano Phase','Two piano cells · F gradual phase · 600 s full circle'],
+ ['pieces/1985-Gyorgy-Ligeti-Desordre/Desordre.syn','Desordre pour piano','1064 eighths · held contour with v · rising eighths under each step · pno'],
  ['Growth-compact.syn','Growth writing','Compact and precise controls · XYZ routing · DFS / BFS'],
  ['L-compact.syn','L · compact','Three digits · generations / angle / taper'],
  ['pieces/2026-syNo-Linaje/Linaje.syn','Linaje · one cell, a swarm, a family','72 s · cell → 24-node swarm @pov>mj_ ^[f r] → five forms → resonator coda · loop off'],
@@ -389,8 +404,8 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
  ['L-fm-complexity.syn','L · FM complexity','Cumulative $path & $depth drive FM modulation'],
  ['L-multi-species.syn','L · Multi-species','Trunk F, branch B and leaf C with morphogenetic bindings'],
  ['L-correlated-morphology.syn','L · Correlated morphology','$order, $depth, $len, $x & deterministic seeded $rand'],
- ['rhythm/talea/01-Talea-isorhythm.syn','01 · Talea isorhythm','Decoupled color & talea (x X . _) with )N sugar, weights & \'5n modulor'],
- ['rhythm/talea/02-Voice-talea.syn','02 · Voice talea','l_[hello world] vocoder sliced by \'[(x [x .])10]\'.1n with seeded carrier & pan sweep'],
+ ['rhythm/talea/01-Talea-isorhythm.syn','01 · Talea isorhythm','Decoupled color & talea (x X . _) with )N sugar, weights & n4*5 modulor'],
+ ['rhythm/talea/02-Voice-talea.syn','02 · Voice talea','l_[hello world] vocoder sliced by \'[(x [x .])10]\'n.1 with seeded carrier & pan sweep'],
  ['rhythm/talea/03-Clefs-drums-and-isorhythm.syn','03 · Clefs, drum FX & cyclic talea','[c/d dm m60 62 nd5] clefs / sn.d.3 & hhp-1d.3 / X accent & x. staccato / ? random / \'n3 triplet'],
  ['conditional-randomness/01-Talea-and-drums.syn','01 · Talea & drums','?[o-1] half-speed hi-hats (sometimes) / ?4[d0.24p-0.75] dub throws (sometimesBy)'],
  ['conditional-randomness/02-Discrete-notes.syn','02 · Discrete notes','[n4 ...] / [n ...] / [m ...] · per-note ?3[o+1a f1800r4] / ?2[.] / ?2[~] probability chains'],
@@ -434,9 +449,10 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
  ['Random-time.syn','Random time',"s? pitch · '? duration · new phrase span per loop"],
  ['Random-pitch.syn','Random questions','s? pitch · ?165 atom · ?? both'],
  ['Effects-chain.syn','Effects in order','Reverb then chopper · chopper then reverb'],
- ['Common-delay.syn','Common delay','d3 seconds · decaying echoes']
+ ['Common-delay.syn','Common delay','Seconds or n/b figures · tempo-synced echoes']
 ];
 const loopEligible = file => {
+  if (file.startsWith('hybrid-systems/') || file === 'effects/07-Measured-delay.syn') return true;
   if (file.startsWith('visuals/') && file.includes('-Native-')) return true;
   if (['control-functions/07-Cycle-garden.syn','Feedback-primer.syn','Sections.syn','B-boids-flock.syn'].includes(file)) return true;
   if (file.startsWith('perception/') || file.startsWith('world/') || file.startsWith('images/') ||
@@ -448,6 +464,8 @@ const loopEligible = file => {
     'advanced/06-Filters.syn','advanced/07-Feedback-PM.syn','advanced/08-Metal-solo.syn'].includes(file);
 };
 const loopFor = file => {
+  if (file === 'hybrid-systems/05-Continuous-threshold.syn'||file === 'hybrid-systems/06-NRT-listening-stages.syn') return false;
+  if (file.startsWith('hybrid-systems/')) return true;
   if (file.startsWith('images/') || file.startsWith('effects/convolution/')) return false;
   if (file.startsWith('world/')) return !['world/01-First-world.syn','world/07-Canvas-mode.syn','world/29-Tunnel-native-texture.syn','world/30-Tunnel-Hydra-reflections.syn','world/31-Helix-Hydra-texture.syn','world/32-Tunnel-quilt.syn','world/33-Tunnel-quilt-onset.syn'].includes(file);
   return file === 'pieces/2026-syNo-Reich-future/Reich-future.syn' ||
@@ -574,9 +592,23 @@ if(start>0&&end>start){
   const primer=await readFile('library/Feedback-primer.syn','utf8');
   const escape=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const section={chapter:7,chapterTitle:'Filters, Effects, Buses & Feedback Circuits',title:'Feedback desk · minimal comment/uncomment cases',html:'<h3>Feedback desk · start with one line</h3><p>One editable source file, 16 small cases. Copy it to the Editor; comment the active line and uncomment the case you want. The library opens this desk with Loop off.</p><p><a href="/library/Feedback-primer.syn" download="Feedback-primer.syn">Get the single .syn file</a></p><pre>'+escape(primer)+'</pre>'};
-  for(const lesson of presets.filter(p=>p.category==='Signals & arithmetic')){
-    const signalSection={chapter:11,chapterTitle:'Signals & arithmetic',title:'Signals '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Timbre → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Each trace has independent reader state; plot extrema preserve one-sample impulses.</p><pre>'+escape(lesson.code)+'</pre>'};
+  for(const lesson of presets.filter(p=>p.group==='Signals & arithmetic'||p.category==='Signals & arithmetic')){
+    const livingNote=lesson.file==='signals/12-Living-threshold.syn'?' Living <code>$name=[=…]</code> shares one instance across readers; recipes still fork state.':' Each trace has independent reader state; plot extrema preserve one-sample impulses.';
+    const signalSection={chapter:11,chapterTitle:'Signals & arithmetic',title:'Signals '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Timbre → Signals &amp; arithmetic. Play, inspect the plot, then change one value.'+livingNote+'</p><pre>'+escape(lesson.code)+'</pre>'};
     const previous=help.findIndex(s=>s.title===signalSection.title);if(previous<0)help.push(signalSection);else help[previous]=signalSection;
+  }
+  for(const lesson of presets.filter(p=>p.file?.startsWith('hybrid-systems/'))){
+    const hybridNote=lesson.file?.includes('08-SubFilterSwitch')
+      ?'Unitary syNo reading of Trombini\'s <code>subFilterSwitch</code> SynthDef (defaults amp.85 / fb.55 / delay.12 / FreeVerb room.85). SC freeze: <code>tools/hybrid-systems/verify-subfilter.mjs</code>. Not sample-identical — see the fidelity audit.'
+      :lesson.file?.includes('07-Emergent')
+      ?'Several delay/glitch organisms share one living climate and Pink+.3 White bed, then diverge (cleanclip, fold, feed-forward vs in-loop <code>d</code>, G/H growth, <code>x</code>). Diffuse routing on purpose — emergent, not an SC port.'
+      :lesson.file?.includes('06-NRT')
+      ?'Playable companion to the SC NRT freeze (parameter·regime·switched·sub·delay·wet). Offline stems: <code>tools/hybrid-systems/verify-subfilter.mjs</code> — not a sample-identical null test.'
+      :lesson.file?.includes('05-Continuous')
+        ?'Living signals, shared <code>bp</code> + <code>cleanclip</code> on unity carrier <code>s0</code>, feed-forward <code>d</code> before <code>g</code>, and FreeVerb — continuous process cut, not a SuperCollider port.'
+        :'Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.';
+    const hybridSection={chapter:6,chapterTitle:'Stochastic Processes & Mutation',title:'Hybrid systems · '+lesson.name,html:'<h3>'+escape(lesson.name)+'</h3><p>Library → Hybrid systems. '+hybridNote+'</p><pre>'+escape(lesson.code)+'</pre>'};
+    const previous=help.findIndex(s=>s.title===hybridSection.title);if(previous<0)help.push(hybridSection);else help[previous]=hybridSection;
   }
   const visualFunctions={chapter:12,chapterTitle:'Perception',domain:'Visual',title:'Visual functions · [=] · clocks and paths',html:'<h3>visual temporal functions</h3><p>Library → Dome → 10–15. Write <code>[=expression]</code> or <code>[name]</code> after a visual numeric control. Named functions must precede v[]. Numeric &gt; paths stay unchanged.</p><pre>breath=[=.5+.5*sin(tau*.1*$t)]\nv[R0&gt;360(S6(p.025x.3&gt;.7&gt;.3v[=2+5*breath]\'20))]</pre><p><code>$t</code> is written global score time; <code>$e</code> is elapsed owner time; <code>$u</code> spans 0–1 across the owner. Fields/marks use their event duration; geometry and composition use the complete body clock, including delayed children. Selected sections retain resolved curves. S order, onsets and durations stay numeric.</p><p>Functions apply to field frequency/phase/index/level, mark size/position, R/M angles, folding strength and K/D/O/W amounts. Reuse + - * / ^, sin, cos, abs, min, max, clip, named controls, numeric constants and GEN readers. Destination units and bounds remain unchanged; use clip to constrain a function. Live inputs, random draws, growth variables and stateful audio functions are outside this slice.</p><p>Curves reuse the bounded control evaluator: nominal 100 Hz, maximum 8193 points per curve and 262144 control points per compilation. Preview and export interpolate the same curves; this is not analytic shader evaluation. Unmarked edits stay visual when timing is unchanged; s! curves feed the actual field voice. A global function used by independent audio remains a musical control. These procedures do not measure thresholds or guarantee perceptual effects.</p>'};
   const functionsIndex=help.findIndex(s=>s.title===visualFunctions.title);if(functionsIndex<0)help.push(visualFunctions);else help[functionsIndex]=visualFunctions;

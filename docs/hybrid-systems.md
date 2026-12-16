@@ -1,5 +1,11 @@
 # Hybrid systems and constrained agency in syNo
-Research design log — 2026-12-15. Status: experimental, not part of executable syNo grammar.
+Research design log — 2026-12-15. Historical prototype specification.
+
+Update 2026-12-16: finite audio `Y`/`Yddd` grammar and transport replay are now
+implemented. `Y&` now has regime/rail/genealogy admission through the existing
+append agent and loop-boundary commit. See [current implementation and foundation](hybrid-systems/README.md)
+for exact semantics, defaults, limits and the original conversation PDF. The
+proposals and initial limitations below are retained as a dated research record.
 
 ## Research lineage
 The TENOR 2027 v0.8 manuscript, *SyNo: A 1-character synthetic notation for bio-inspired music structures*, establishes density, operativity, deterministic score identity, genealogy and biological operators. The EvoMusArt/agentic and Spatial/Fyrdrøm lines are related but their exact publication numbering must be checked against the author's local papers directory. This is a candidate fourth paper if Spatial remains third, not a confirmed submission or a replacement for any manuscript.

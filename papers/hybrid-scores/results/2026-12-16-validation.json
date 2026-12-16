@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-16",
+  "branch": "codex/hybrid-continuation",
+  "base": "c6129ad",
+  "baselineBeforeResearch": "3a0c5fa",
+  "checks": {
+    "baselineTypeCheck": {
+      "errors": 79,
+      "warnings": 4
+    },
+    "baselineFocusedTests": {
+      "pass": 17,
+      "fail": 3
+    },
+    "typeCheck": {
+      "errors": 0,
+      "warnings": 4
+    },
+    "testSuite": {
+      "tests": 1209,
+      "pass": 1209,
+      "fail": 0
+    },
+    "build": "passed; anonymous asset check passed; existing chunk-size advisory",
+    "browser": "passed; see 2026-12-16-audio.json",
+    "diffWhitespace": "passed"
+  },
+  "sourceSHA256": {
+    "src/core/hybrid-systems.ts": "1f496056b5d6f0df27e8a117980161064b240bac6ffac23129344cc8f16cdc8b",
+    "src/core/hybrid-process.ts": "5e4a94f49b6f2acc15a02e8e7e3ab7f95c4d87bdfce99e89d03bc537b29069e7",
+    "src/core/growth-rails.ts": "d43639793307045e6d022ecf0f0d5a7014a2046bd0e2afdaffde2be4f7db878b",
+    "src/core/parser.ts": "3ede17f67e6208973c067664e83e96c7ef07f53d03c60bfec2d09a199cf58058",
+    "src/core/sections.ts": "d876c997287be56bacb3bf557869e9a9f8bb5fd55773aac27488a6f20cabcf20",
+    "src/components/Events.svelte": "579f1dde57f743c8debddcaca67c6bff6eb93526f8e6db8b77b7c281e6e6614f",
+    "src/components/VisualSurface.svelte": "9654af4f3b9f57d68873be3ec5e38e2994b8ea98b0c58181494e68d9d4747c6f",
+    "src/visuals/native-texture.ts": "d7741018735200c4191d8a4b7b0c37e44973e738b6d0e71b0d3b47f2efec3999",
+    "src/webgpu.d.ts": "039706dee4c12a5f855fe20b669865a5af1da6e9add02e461a188821aa7a36d1",
+    "package.json": "efdfa63bb3ef669c6939424137d069b892984bf3ff38d3ccc07696e5b1cb805b",
+    "package-lock.json": "50210a1aeb178e696a4c5a1b79b25d27a5f9c593631d55607f4f3dc77cd7a0c1",
+    "tools/hybrid-systems/verify-audio.mjs": "63f1e85b295e95eb715fbe4f951cdea657dd03f6b8c52145014e9e66b02ce446",
+    "tests/hybrid-parser.test.ts": "8a66abb5b0c9113ebf126aa53ed56a9ac2e2bd95d734f75046bae0aa0ff86f6c",
+    "tests/hybrid-process.test.ts": "5022484d87d4919b26daea760b66b302623bf361fde434dabbd2f3adbc694878"
+  },
+  "limitations": [
+    "Y& musical adoption not connected; grammar rejected explicitly",
+    "No matched SC equivalence experiment",
+    "No live-edit state migration",
+    "Fixed-grid replay has finite horizon/budget",
+    "First short browser polling attempt failed; retained in separate log"
+  ],
+  "localWork": {
+    "backup": "/tmp/syno-hybrid-20261216/local-changes.patch and untracked.tar.gz",
+    "foundationPDF": "unchanged byte-for-byte",
+    "concurrentChanges": "bandoneon study/registry/tests/generated files and deployment.json retained"
+  },
+  "publication": "No commit, push, deployment or submission by this continuation"
+}

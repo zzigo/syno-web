@@ -1,0 +1,178 @@
+# HOLOGRAPHIC DEGENERATION · Trombini
+# syNo reading of the SuperCollider SynthDef `parameterDegeneration_Holographic`
+# (glitch-systems / 01-unstable-systems / 03-parameter-degeneration / 05). The largest patch
+# of the set: 29 UGen kinds, two parameter banks crossfaded by a threshold regime.
+# SC reference: tools/hybrid-systems/holographic-reference.scd (NRT, 48 s). Same 48 s from syNo:
+#   20–60 Hz 66.5 % (SC) / 66.5 %, 60–200 Hz 31.9 / 29.8 %, L/R corr −.295 / −.273,
+#   centroid 72 / 91 Hz, peak .399 / .060 (= .40 × syNo's .16 headroom).
+# Seed 3181. Loop ON (one living Synth window). !vsystems shows the network.
+# Live: every SynthDef argument that a formula reads is a control. ⌃C console:
+#   degeneration.8 · switchRate.9'n1 · dustRate40 gateRate30 latchDepth1 · Tab completes
+#   or the #> presets at the end (Shift-Enter one line, ⌘↵ a block).
+#   reverbMix/roomSize/damp/amp are bus numbers: edit them in the score.
+#
+# Mapped blocks (SC → syNo):
+#   1 SinOsc.kr(switchRate).range(.2,.8)+LFNoise1(.06).range(±.1) → $parameter
+#     delta/regime/Trig1 → Y950 location $regime, pulse(cross($regime,.5),.08) inside $low;
+#     degeneration math, Lag(lagTime) → $deg (settle = 60 dB Lag)
+#   2–3 src* LFNoise banks vs deg* parameter.range, blended by $deg → mix(n(…)[lo:hi],$parameter[lo:hi],$deg)
+#     (x[lo:hi] is SC's .range: bipolar linlin -1..1 → lo..hi, also on a sum)
+#   4 FM: SinOsc(car + SinOsc(car·paramRatio.range(1,4))·fmIndex·paramIndex.range(.2,4)·car·.5) → $fm
+#   5 Dust.kr → dust (seeded, heights 0..1); Decay2.kr → decay2sc; Latch.kr → hold; LFPulse.kr → step(osc)
+#   6 CombC → comb, 3 × AllpassC → allpass ($ap1 $ap2, third inline in $bus)
+#   7 Saw ±detune + FreqShift(SinOsc 2f) → saw + osc(2f+shift): a shift of a pure sine is
+#     that sine moved by the shift, exactly; CombC(1/f, 4 s) → comb; LFNoise2 env → $droneEnv
+#   8 Formlet bank 700/1200/2600 → the recipe formant($1), three instances
+#   9 Pink+.3 White → BPF 2400 RQ .6 → bp(...,2400,1.667) · noiseAmt
+#   10 sub osc(subFreq·(1+.5D)) → lp 80+60D · env · (1−D) · Decay2(K2A(Trig1)) duck → $low (with 9;
+#      a formula reads at most 8 sources, so noise+sub share one)
+#   11 clean·(1−D·dist·.3) + clip(·(1+D·dist·3),±.9) → inside $img (distAmt 1.2, beyond cleanclip's 0–1)
+#   12 Pan2 + mid/side → $img. In the SynthDef panR = Pan2(x,−pos)[1] equals panL exactly
+#      (sin((1−p)π/4) = cos((1+p)π/4)), so side = 0: the image is mono, moved by
+#      cos((pos+1)π/4)·(1−msRot·msDepth). Stereo comes from the drone and the 11 ms R comb.
+#   13 dryR += DelayC(.011); scopeR fold(1.6·); pre-delay → delay(·,$preDelay) on the wet copies;
+#      FreeVerb2 mix 1 room .96 damp .22, LPF 7500 → r9,0.96,0.22,0.85f7500
+#   14 LeakDC(.995) = .995·(x − one-pole lp) → hp(·,38) on each output (after the R fold; the
+#      wet copies are linear, so before the reverb is the same). Without it the comb's DC gain
+#      (fb≈.996 → ×250) turns each Latch stall into slow drift that drives the limiter.
+#      dry·(1−.55) → v4.05; wet·.55·.85 → v4.95; Limiter .95 → l.152; amp .42 → v3.78
+#
+# Known gaps (not sample-identical):
+#   · fmRatio is an argument the SynthDef never reads: not a control here
+#   · room/damp do not follow D (+.04/−.06 in SC); syNo master compressor follows
+#   · Saw is naive (SC band-limited); CombC/AllpassC interpolate linearly, not cubic
+#   · LPF/BPF/Pink algorithms differ (lp is one-pole); Latch samples at audio, not control rate
+
+!t[Holographic degeneration · Trombini]
+
+pink=(n2v0e0'48)
+white=(n1v0e0'48)
+pink
+white
+
+# SynthDef arguments read by formulas: controls (.set keeps every DSP state).
+$switchRate=[=.28]
+$degeneration=[=0]
+$fmCarrier=[=110]
+$fmIndex=[=1.4]
+$dustRate=[=14]
+$latchDepth=[=.85]
+$gateRate=[=18]
+$noiseAmt=[=.28]
+$combFreq=[=220]
+$combDecay=[=3]
+$combMix=[=.5]
+$allpassFreq=[=1200]
+$allpassDecay=[=.8]
+$droneFreq=[=55]
+$droneLevel=[=.35]
+$droneDetune=[=.012]
+$freqShiftL=[=.7]
+$freqShiftR=[=1.3]
+$voiceFreq=[=330]
+$voiceLevel=[=.22]
+$voiceFormletDecay=[=.22]
+$subFreq=[=40]
+$subLevel=[=.22]
+$distAmt=[=1.2]
+$preDelay=[=.07]
+$rotateRate=[=.04]
+$msRotateRate=[=.015]
+$msDepth=[=.85]
+
+# 1 · threshold → one regime location (Y950 = SC's bare .5 threshold, made explicit:
+#     hysteresis ±.01, 80 ms refractory, fixed threshold). D = $deg, the degeneration blend.
+$parameter=[=osc($switchRate)[.2:.8]+.1n(.06,1)]
+$regime=[=Y950($parameter)]
+$deg=[=settle(mix((1-$degeneration)*$degeneration,1,$regime),.08+.3*$regime)]
+
+# 2–3 · each bank pair: mix(independent LFNoise range, degenerated parameter range, D)
+# 4 · FM pair, ratio and index from the blended banks
+$fm=[=osc($fmCarrier+osc($fmCarrier*mix(n(.05,1)[1:3],$parameter[1.2:3],$deg)[1:4])*$fmIndex*mix(n(.09,2)[.2:3],$parameter[.4:3],$deg)[.2:4]*$fmCarrier*.5)]
+
+# 5 · glitch engine: Dust → Decay2 · Latch stall · LFPulse gate
+$trig=[=dust(clip($dustRate*mix(n(.11,1)[.2:2.5],$parameter[.3:2],$deg)[.2:3],.5,60))]
+$glitch=[=mix($fm,hold($fm,$trig),decay2sc($trig,.001,.05)*$latchDepth)*(.1+.9*step(osc(clip($gateRate*mix(n(.13,1)[.5:3],$parameter[.6:2],$deg)[.5:3],.5,60))))]
+
+# 6 · comb + allpass dispersion
+$combSig=[=mix($glitch,comb($glitch,clip(1/($combFreq*mix(n(.04,2)[.5:2],$parameter[.6:1.8],$deg)[.5:2]),.002,.05),$combDecay*n(.08,2)[.5:1.6]*mix(n(.03,2)[.6:1.6],$parameter[.7:1.4],$deg)),$combMix)]
+$ap1=[=allpass($combSig,1/$allpassFreq,$allpassDecay)]
+$ap2=[=allpass($ap1,1/($allpassFreq*1.7),$allpassDecay)]
+
+# 8 · synthetic voice: one formant organism (a recipe; $1 = formant Hz), three instances
+pVoice=[=mix(n(.07,1)[.4:2.2],$parameter[.5:2],$deg)]
+formant=[=formlet(.4*saw($voiceFreq*pVoice[.5:2])+.05*$pink,$1*pVoice[.7:1.3],.003,$voiceFormletDecay)]
+$voice=[=(formant(700)+formant(1200)+formant(2600))*.4*n(.05,2)[.2:1]*$voiceLevel]
+
+# 9–11 · noise, sub (ducked on each regime change), parallel saturation
+$low=[=bp($pink+.3*$white,2400,1.667)*$noiseAmt+lp(osc($subFreq*(1+.5*$deg)),80+60*$deg)*n(.06,2)[.5:1]*$subLevel*(1-$deg)*(1-.45*decay2sc(pulse(cross($regime,.5),.08),.01,.25))]
+$bus=[=.4*$ap1+.35*$ap2+.25*allpass($ap2,1/($allpassFreq*2.9),$allpassDecay)+$voice+$low]
+
+# 12 · Pan2 + mid/side (mono in the SynthDef, see header) and 7 · the drone envelope
+$img=[=($bus*(1-$deg*$distAmt*.3)+clip($bus*(1+$deg*$distAmt*3),-.9,.9))*cos(.7854*(osc($rotateRate)+1))*(1-osc($msRotateRate)*$msDepth)]
+$droneEnv=[=n(.03,2)[.4:1]]
+# 7 · one drone organism ($1 detune, $2 harmonic, $3 shift), an L and an R instance,
+#     each computed once and shared by the dry and pre-delayed wet outputs
+drone=[=comb(.3*saw($droneFreq*(1+$1))+.3*osc($2*$droneFreq+$3),1/$droneFreq,4)*$droneEnv*$droneLevel]
+$droneL=[=drone($droneDetune,2,$freqShiftL)]
+$droneR=[=drone(-$droneDetune,2.01,$freqShiftR)]
+
+!vsystems
+# Curves only: !vplot[$parameter $regime $deg $trig]
+
+# 13–14 · dry L/R and the pre-delayed wet.
+{
+  {
+    s0p±1v0:[=hp(lr($img+$droneL,fold(1.6*(($img+$droneR)+delay($img+$droneR,.011)),-1,1)),38)],9e0'48
+  }v4.05
+  {
+    s0p±1v0:[=hp(delay(lr($img+$droneL,($img+$droneR)+delay($img+$droneR,.011)),$preDelay),38)],9e0'48
+  }r9,0.96,0.22,0.85f7500v4.95
+}l.152v3.78
+
+# Presets: Trombini's .set lines. Shift-Enter one line; ⌘↵ a block.
+# degeneration states
+#> degeneration0
+
+#> degeneration.4
+
+#> degeneration.8
+
+#> degeneration1
+
+# temporal scales
+#> switchRate.9
+
+#> switchRate.08
+
+# glitch density
+#> dustRate40 gateRate30 latchDepth1
+
+#> dustRate4 gateRate6 latchDepth.5
+
+# holographic projection
+#> allpassFreq700 allpassDecay1.2 preDelay.12
+
+#> combFreq440 combDecay6 combMix.7
+
+# drone rotation
+#> droneLevel.55 freqShiftL1.8 freqShiftR.4
+
+#> droneLevel.3 droneFreq66 freqShiftL.3 freqShiftR2.1
+
+# image motion
+#> msRotateRate.09 msDepth1
+
+#> msRotateRate.004 msDepth.6
+
+# ghostly voice
+#> voiceLevel.4 voiceFreq220 voiceFormletDecay.35
+
+# A slow collapse, as syNo writes time: independent → degenerated over two whole notes.
+#> degeneration0>1'n1; switchRate.28>.08'n1
+
+# Back to the SynthDef defaults (2 s glide):
+#> degeneration0'2 switchRate.28'2 dustRate14'2 gateRate18'2 latchDepth.85'2
+#> allpassFreq1200'2 allpassDecay.8'2 preDelay.07'2 combFreq220'2 combDecay3'2 combMix.5'2
+#> droneLevel.35'2 droneFreq55'2 freqShiftL.7'2 freqShiftR1.3'2 msRotateRate.015'2 msDepth.85'2
+#> voiceLevel.22'2 voiceFreq330'2 voiceFormletDecay.22'2

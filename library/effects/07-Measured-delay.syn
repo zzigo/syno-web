@@ -1,0 +1,37 @@
+# DELAY MEDIDO · segundos, figuras y metro
+# !b120: un pulso = 0.5 s. d.25 = segundos; dn8 = figura que sigue a !b.
+# dn1=2 s, dn2=1 s, dn4=0.5 s, dn8=0.25 s, dn16=0.125 s.
+# n3/n5/n7 siguen los tuplets de syNo: 3/5/7 partes de UN pulso.
+# Puntillo: dn8. = 0.375 s. Metro: dn8*3+3+2 = 2 s.
+# d sigue usando el mismo eco con retorno 0.38; rango de tiempo 0.001–9 s.
+# Loop OFF. Podés escuchar cada sección por separado desde Navigator.
+
+!t[Delay medido · figuras y metro]
+!b120
+
+;<01 segundos>
+s440v2e0'0.08d.25 ;b4
+
+;<02 corchea>
+s440v2e0'0.08dn8 ;b4
+
+;<03 redonda>
+s330v2e0'0.08dn1 ;b12
+
+;<04 tercio de pulso>
+s550v2e0'0.08dn3 ;b4
+
+;<05 corchea con puntillo>
+s660v2e0'0.08dn8. ;b4
+
+;<06 metro 3+3+2>
+s220v2e0'0.08dn8*3+3+2 ;b12
+
+;<07 bus compartido>
+{s[pc 047]v2e0102:n8}dn4 ;b4
+
+;<08 tiempo de eco en rampa>
+s220v2e0'4dn8>n4 ;b4
+
+# También: bandn8 / ban[pc 047]:n8dn8 / {s440}dn8.
+# La talea de taps d[. . x ...] es una propuesta futura, no está implementada.

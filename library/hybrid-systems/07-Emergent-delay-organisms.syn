@@ -1,0 +1,60 @@
+# EMERGENT · DELAY ORGANISMS
+# Several syNo instances of the threshold/delay graph share one climate ($sky)
+# and one Pink+.3 White bed, then diverge: different thresholds, BPFs, cleanclip
+# regimes, feed-forward (sum→tanh→block) vs in-loop delay, stereo fold, growth and distortion.
+# The more crossed the routing, the less “logical” the circuit — listen for
+# emergent beating, ducked growth and rooms that refuse to settle.
+# Loop ON (~3.5 min cycle with G/H; Stop anytime). Open !vsystems. Seed 3181.
+
+!t[Emergent · delay organisms]
+!b72
+
+pink=(n2v0e0'32)
+white=(n1v0e0'32)
+pink
+white
+
+# One living climate; crossings are weather, not a score.
+$sky=[=.5+.22sin(tau*.09*$t)+.18n(.06,1)]
+$storm=[=pulse(cross($sky,.5),.1)]
+$a=[=step($sky-.4)]
+$b=[=step($sky-.55)]
+$c=[=settle(1-step($sky-.48),.06+.22*step($sky-.48))]
+$exc=[=($pink+.3*$white)*.65*(.35+.65*(.5+.5*n(.13,2)))]
+
+# Three glitch organisms — same bed, incompatible ears.
+$glA=[=cleanclip(bp($exc,620,5)*$c+bp($exc,2800,1.2)*(1-$c),$a)]
+$glB=[=cleanclip(bp($exc,940,3.2)*$c+bp($exc,4200,.85)*(1-$c),$b)]
+$glC=[=fold(1.35*delay(cleanclip(bp($exc,180,1.1)*tanh($exc*1.8),$a),.073),-1,1)]
+
+!vsystems
+
+# Diffuse garden: A predelay+fold, B delay-inside-loop, C long predelay+clip drive.
+{
+  {s0v0:[=$glA],5e0'32}d.09g.64
+  s0p-1v0:[=$glA],4e0'32
+  s0p1v0:[=fold(1.6*delay($glA,.011),-1,1)],4e0'32
+
+  {s0v0:[=$glB],4.5e0'32}g.5d.17
+
+  {s0v0:[=$glC],5e0'32x7,2}d.29g.38
+}r3.4,0.87,0.24,0.6v4
+
+# Growth that only blooms when the sky crosses — short spores, then silence.
+G234@gov(
+  s?[90:360]v0:[=.35+.65*$storm],2.2e0253'0.07p?[-1:1]
+)
+
+# Apical drones: slow, distorted, ducked by organism A (illogical dependence).
+H321(
+  a49:s12.25i1.6>4v0:[=(1-$a)*.85],2e0'32x5,3
+  0.4a73:s18i.8>3v0:[=(1-$a)*.5],1.6e0'32x6,1
+)
+
+# Sub sediment — three regimes argue under the garden.
+s33f55v0:[=(1-$a)*$c],2.2e0'32
+s47f68v0:[=(1-$b)*.75],1.9e0'32
+s58f82v0:[=$b*(1-$c)],1.4e0'32
+
+# A second, quieter room that only hears the folded C organism (misrouted wet).
+{s0v0:[=fold(1.2*delay($glC,.041),-1,1)],3e0'32}r2.8,0.9,0.2,0.55v2.5

@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-16",
+  "sameGraph": true,
+  "sameSource": true,
+  "sameHistory": true,
+  "queuePreserved": true,
+  "inspection": {
+    "width": 380,
+    "scrollWidth": 380,
+    "regimes": 2,
+    "active": 1,
+    "record": true,
+    "defaults": true
+  },
+  "error": "",
+  "elapsed": 1.6946666666666665,
+  "contextState": "running",
+  "renderedTick": 167,
+  "tick": 167,
+  "checks": {
+    "tests": 1285,
+    "pass": 1285,
+    "fail": 0,
+    "typeErrors": 0,
+    "uiWarnings": 6,
+    "productionBuild": "passed",
+    "anonymousAssetScan": "passed",
+    "diffWhitespace": "passed"
+  },
+  "sourceSHA256": {
+    "src/core/systems-view.ts": "769c0fc86aa43b4a6968a4055ba8c88c56a0eb93dc5702b34154dd69a795386e",
+    "src/components/Systems.svelte": "cf66c5d8578ea57940cca69af2013dcba0fb553e544194ce0d8f6acbb0303fd8",
+    "src/components/Growth.svelte": "93d280e9d9ccf32f14f05023fc08b1644f28dab97c0722be0c9b2146339d4d48",
+    "src/core/visualization.ts": "dd893b0ba5a4454248215a1129c1359e471f45e3bf54f6f70785357584d75afc",
+    "src/core/hybrid-process.ts": "79860db827e1956d2b3d3e5725a5741226d87345b8c360370e74687c203aac48",
+    "src/core/hybrid-agent.ts": "bcaf87f884864a27d374c00caa02777d8fe7fc2d60988c5e8314d0d3c3f23ed1",
+    "src/core/parser.ts": "95cf499322b0c9258c77d58f034afb685ac642afa9f3d9878f5929a322895d9e",
+    "src/state.svelte.ts": "5eb0fee729c11f48992276ac82f53e4ccd218e036c60339d7ba0ab97502f0991",
+    "tests/systems-view.test.ts": "7532a388754185bbafec7ce4bc0f7272b00a5ab9ac09e84ce828171bc5a832ba",
+    "library/hybrid-systems/09-Systems-view.syn": "f5027b3ccc91d111a159a9a7fdd4287a209b571a6790ea7041869fec772f10a1",
+    "tools/hybrid-systems/verify-systems-view.mjs": "a8bdd4fccd7b767711e46d896edce1aef709ebe2b7e5b456998ad13ca86278e5"
+  },
+  "scope": "Read-only projection; no controller self-reconfiguration or formal verification; local files, no push/deploy"
+}

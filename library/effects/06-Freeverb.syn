@@ -1,0 +1,22 @@
+# FREEVERB ROOMS
+# rMix and rMix,seconds keep the seeded convolution impulse.
+# rMix,room,damp[,return] is stereo FreeVerb (mix 0–9, others 0–1).
+# Sections 3–4 use the subFilterSwitch A/B rooms from the SC NRT freeze
+# (tools/hybrid-systems/verify-subfilter.mjs) — musical rooms, not a null test.
+# Loop OFF. Listen to the tail between attacks.
+
+!t[FreeVerb · rooms]
+
+hit=(s220v2e0092'0.18 t330v2e0092'0.18 a660v1e0092'0.18)
+
+;<convolution>
+{hit}r3.15
+;6
+;<impulse seconds>
+{hit}r3.15,1.5
+;6
+;<FreeVerb A · room .85 damp .30>
+{hit}r3.15,0.85,0.30,0.7
+;6
+;<FreeVerb B · room .90 damp .22>
+{hit}r3.15,0.90,0.22,0.7

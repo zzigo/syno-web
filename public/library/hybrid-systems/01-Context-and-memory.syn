@@ -1,0 +1,8 @@
+# Y: CONTEXT AND MEMORY
+# Two authored regimes, one adaptive controller. Play, then open Event stream.
+# Expand Y to inspect defaults, thresholds and transition ticks.
+# Both sources run; Y crossfades their existing output buses.
+# Loop ON preserves transport history. Fresh Play starts a new history.
+
+!vsystems
+Y555(s110v1e0'8 | t220v1e0'8)

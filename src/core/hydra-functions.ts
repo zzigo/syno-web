@@ -1,5 +1,5 @@
 /** Hydra function names, kinds and float-input counts (catalogue facts derived from hydra-synth 1.4.0, AGPL; no Hydra code is copied).
- * Regenerate when upgrading Hydra: see docs/hydra.md. */
+ * Regenerate when upgrading Hydra: see docs/50-hydra.md. */
 export type HydraKind='src'|'coord'|'color'|'combine'|'combineCoord';
 export const HYDRA_FUNCTIONS:Record<string,[HydraKind,number]>={
   // Native syNo hemisphere generators (keep when regenerating the Hydra catalogue).

@@ -5,6 +5,7 @@ import {filterHz} from '../audio/effects';
 import {buildHydraContext} from '../agents/context/hydra';
 import {TIMING_RULES} from '../agents/context/capabilities';
 import type {MutationRegion} from './mutation';
+import type {HybridAdmission} from './hybrid-agent';
 export const HYDRA_MINI_MANUAL = buildHydraContext(false);
 
 /** Model output is a data-only insertion. Existing text and musical events are immutable. */
@@ -31,14 +32,23 @@ export function accretionLevels(source:string,region:MutationRegion,seed:number)
  const score=compile(source,seed),inRegion=score.events.filter(e=>e.from>=region.from&&e.to<=region.to),events=inRegion.length?inRegion:score.events,peak=Math.max(.1,...events.map(e=>Math.max(e.volume.start,e.volume.end,...e.volume.points?.map(p=>p.value)??[])));
  return {min:Math.max(.01,Math.min(.3,peak*.15)),max:Math.max(.5,Math.min(3,peak*1.25)),suggested:[Math.max(.1,peak*.5),Math.min(3,peak)],presence:Math.min(.5,score.duration*.15)};
 }
-export function validateAccretion(source:string,region:MutationRegion,addition:string,seed:number,limit=12){
+export function validateAccretion(source:string,region:MutationRegion,addition:string,seed:number,limit=12,hybrid?:HybridAdmission){
  addition=compactAgentNumbers(addition);
  const reject=(error:string)=>({ok:false as const,error});
  if(!addition.trim()||addition.length>6000)return reject('Write 1–6000 characters of new syNo material.');
- const before=compile(source,seed);if(before.diagnostics.length)return reject('The current score must be valid.');
+ const before=compile(source,seed,hybrid?.cycle??0,hybrid?.elapsed??0);if(before.diagnostics.length)return reject('The current score must be valid.');
+ const authored=before.mutations?.find(r=>r.from===region.from&&r.to===region.to);
+ if(authored?.hybrid){
+  if(!hybrid||JSON.stringify(authored.hybrid)!==JSON.stringify(region.hybrid))return reject('Hybrid growth requires a host-owned admission ticket.');
+  const reason=hybrid.host.check(hybrid.ticket,source,seed,hybrid.time);
+  if(reason)return reject('Hybrid admission: '+reason);
+  if(hybrid.ticket.process!==region.hybrid!.process||hybrid.ticket.regime!==region.hybrid!.regime)return reject('Hybrid ticket belongs to another regime.');
+  const layer=compile(addition,seed);
+  if(layer.diagnostics.length||layer.generator||layer.hybrids?.length||layer.mutations?.length||layer.world||layer.visual?.length||layer.hydra?.length||layer.agentConfig||layer.midiInstruments?.length||layer.title||layer.tempos?.length||/(?:^|\s)[a-z_][A-Za-z_0-9]*\s*=/.test(addition))return reject('Hybrid accretion accepts finite audio layers; keep authored growth operators, definitions, context and policy unchanged.');
+ }else if(region.hybrid)return reject('Hybrid region is no longer authored.');
  const insert='\n'+addition.trim()+'\n',candidate=source.slice(0,region.to)+insert+source.slice(region.to);
  if(candidate.length>64000)return reject('The score has reached its text limit.');
- const after=compile(candidate,seed);if(after.diagnostics.length)return reject(after.diagnostics[0].message);
+ const after=compile(candidate,seed,hybrid?.cycle??0,hybrid?.elapsed??0);if(after.diagnostics.length)return reject(after.diagnostics[0].message);
  const enlarged=after.mutations?.find(r=>r.from===region.from&&r.to===region.to+insert.length&&r.algorithm===region.algorithm&&r.agent===region.agent);
  // A sound-suffix agent (s200&3) has no closing delimiter: its marker sits at the
  // end of the sound, so the inserted layer becomes a parallel statement after it.
@@ -57,8 +67,10 @@ export function validateAccretion(source:string,region:MutationRegion,addition:s
    const e=before.events[i];
    return reject(`The addition changes the existing event at ${e.t.toFixed(2)} s (${e.wave}${Math.round(e.freq.start)}); keep earlier voices and timing intact. Use a new onset or a new section instead of restacking it.`);
   }
+  if(region.hybrid&&JSON.stringify([before.events[i].node,before.events[i].growthInstance,before.events[i].hybrid])!==JSON.stringify([after.events[index].node,after.events[index].growthInstance,after.events[index].hybrid]))return reject('Preserve the existing hybrid and growth-node genealogy.');
  }
  const ids=new Set(before.events.map(e=>e.id)),added=after.events.filter(e=>!ids.has(e.id));
+ if(region.hybrid&&added.some(e=>e.hybrid?.process!==region.hybrid!.process||e.hybrid.regime!==region.hybrid!.regime))return reject('New hybrid voices must remain in the active regime.');
  const known=new Set(before.events.map((e,i)=>audibleIdentity(e,previous[i])));
  for(const {event,music}of after.events.map((event,i)=>({event,music:next[i]})).filter(({event})=>!ids.has(event.id))){const key=audibleIdentity(event,music);if(known.has(key))return reject('Rejected duplicate descendant: this voice already exists. Explicit defaults, variable names or volume-only changes are not a new musical gesture.');known.add(key);}
  if(!added.length||!added.some(e=>Math.max(e.volume.start,e.volume.end,...e.volume.points?.map(p=>p.value)??[])>0))return reject('Add at least one audible new event.');
@@ -68,7 +80,7 @@ export function validateAccretion(source:string,region:MutationRegion,addition:s
  const audible=added.map((e,i)=>{const cutoff=e.filter?filterHz(Math.max(e.filter.start,e.filter.end,...e.filter.points?.map(p=>p.value)??[]),48000):Infinity;return peaks[i]*(e.wave==='n'?1:Math.min(1,(cutoff/Math.min(e.freq.start,e.freq.end))**2));});
  if(!audible.some(v=>v>=levels.min)||added.reduce((total,e)=>total+e.dur,0)<levels.presence)return reject('The addition is too quiet or too brief to form an audible layer. Match the existing voice levels, keep the filter open enough for its fundamental, and develop the gesture.');
  const capacity=accretionCapacity(candidate,enlarged??{...region,to:region.to+insert.length},seed,limit);if(capacity.expressions>capacity.limit)return reject('Growth reached its sound-expression limit.');
- return {ok:true as const,source:candidate,addedEvents:added.length,expressions:capacity.expressions};
+ return {ok:true as const,source:candidate,addedEvents:added.length,addedIds:added.map(e=>e.id),expressions:capacity.expressions};
 }
 /** Reject an incompatible envelope as soon as its first key is streamed. Never interpret prose as music. */
 export function additionProtocolError(text:string,expected:'append'|'daughter'='append'):string|undefined {

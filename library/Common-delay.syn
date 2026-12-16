@@ -4,3 +4,13 @@
 # {s200v3'0.2e0}d3r4 applies delay then reverb to a shared bus.
 !vc
 s200v3'0.2e0d3
+
+
+# Musical delays resolve with !b; d3 above stays literal seconds.
+# n3 is the existing three-in-one-beat tuplet; n8. is a dotted eighth.
+!b120
+;measured
+s200v3'0.1e0dn8
+1s300v3'0.1e0dn3
+2s400v3'0.1e0dn8.
+# Shared output: {s200v3'0.1e0}dn4

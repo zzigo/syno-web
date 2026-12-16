@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: 0BSD
-// Experimental immutable scaffold/rail transaction. Not wired to parser or agents.
+// Immutable scaffold/rail transaction, composed by HybridProcess and the existing agent's two-phase Y& admission.
 export type GrowthKind='accretive'|'clonal'|'branching';
 export interface ScaffoldNode { readonly id:string; readonly parent:string|null; readonly depth:number; readonly operator:string }
 export interface Scaffold { readonly root:ScaffoldNode; readonly regimes:Readonly<Record<number,readonly string[]>> }

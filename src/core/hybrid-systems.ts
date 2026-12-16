@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: 0BSD
-// Experimental pure control kernel; no parser/audio integration.
+// Pure control kernel, composed by hybrid-process.ts and the finite Y audio adapter.
 export type Digits = readonly [number, number, number];
 export interface HybridConfig {
   sensitivity: number; memorySeconds: number; plasticity: number;

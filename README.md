@@ -105,7 +105,7 @@ The **Vogler** Library folder adds four chromatic/acoustic studies. In chord lis
 
 ### Composable control functions
 
-Use `accent=[=?]` for a shared seeded random value per event, `pitch=[=20sin($n*.03)+15cos($n*.07)]` for an analytic function, and bind them as `s[=220+pitch]v[=.2+.6accent]p[=2accent-1]`. `$t` is absolute transport seconds, `$n` the zero-based candidate index per cycle, `$u` normalized local time, `$c` the transport cycle. Duration accepts `'[expression]` (seconds); `~?[1-prob]` takes silence probability and `?[prob][v2]` transformation probability, both fractions 0–1. GEN tables compose with formulas. Continuous formulas use bounded control-rate automation, never JavaScript evaluation or audio-rate evaluation. Spectral/MIDI/Agent providers are not wired in yet. Eight examples are in Library → **Control functions**. Read [the complete syntax, scope and verification contract](docs/control-functions.md) before generating these forms.
+Use `accent=[=?]` for a shared seeded random value per event, `pitch=[=20sin($n*.03)+15cos($n*.07)]` for an analytic function, and bind them as `s[=220+pitch]v[=.2+.6accent]p[=2accent-1]`. `$t` is absolute transport seconds, `$n` the zero-based candidate index per cycle, `$u` normalized local time, `$c` the transport cycle. Duration accepts `'[expression]` (seconds); `~?[1-prob]` takes silence probability and `?[prob][v2]` transformation probability, both fractions 0–1. GEN tables compose with formulas. Continuous formulas use bounded control-rate automation, never JavaScript evaluation or audio-rate evaluation. Spectral/MIDI/Agent providers are not wired in yet. Eight examples are in Library → **Control functions**. Read [the complete syntax, scope and verification contract](docs/33-control-functions.md) before generating these forms.
 
 ### Uppercase growth and controls
 
@@ -169,6 +169,7 @@ Random lists: `?[110 220 440]` chooses exactly those values; `?[110:880]` draws 
 | `!sa` | Deprecated no-op (articulation is the default). |
 | `!sx` | Spatial/spacing rhythm behavior (unchanged). |
 | `!f6:48 phrase 1` | Future scheduler: rotate phrase by one step every six seconds, 48 times. |
+| `F phrase 0>12'600` | Gradual phase operator: slide the named phrase's cells through a continuous index in cells over seconds. |
 | `!t[Title]`, `!title[Title]` | Piece title. |
 | `!i1=0.9` | Input-channel gain configuration. |
 | `!vc` | FOLD; adopts room geometry when room/layout is declared. |
@@ -210,7 +211,7 @@ New agent-written formula values have at most one decimal place; inherited perfo
 | Cmd/Ctrl+P | Command palette. |
 | Cmd/Ctrl+/ | Toggle score comments. |
 | Ctrl+H | Help for command under cursor. |
-| Ctrl+Z / bottom W | Cycle wrapping: free/100 → 70 → 30. |
+| Ctrl+Shift+W / bottom W | Cycle wrapping: 70 → 30 → normal/free. Ctrl+Z remains an alias. |
 | Cmd/Ctrl+E / bottom E | PLAY keyboard mode: Q/A, W/S … change values from cursor; comma/period control time. |
 | Bottom U | Manual / next-loop / on-writing updates; invalid edits retain the running score. |
 | Glide | Smooth hot numeric updates; default 1 second. |
@@ -232,7 +233,7 @@ The footer groups editing, space, outputs, agents and monitoring. Mobile preserv
 - **R / Alt+R:** true offline audio render, stereo or spatial WAV PCM24; Ogg/MP3 are stereo. JSON metadata/channel map is available.
 - **V / Alt+V:** screen video plus stereo audio. Shift-click V / Alt+Shift+V opens composition formats; the dashed frame can move/resize. CC, PNG and frame controls are grouped with V.
 - **Share patch:** immutable code/seed/loop snapshot in the URL fragment; Save to My patches stores a local browser copy. Copy embed provides optional code overlay. The dedicated embed player starts audio on a user Play gesture and does not replace saved editor files.
-- **Native test:** `npm ci --prefix tools/multichannel`, then `npm run multichannel`. This is an isolated Node/audio-device diagnostic, not live score streaming from the browser. See [spatial output](docs/spatial-output.md) and [first hardware test](docs/multichannel-first-test.md).
+- **Native test:** `npm ci --prefix tools/multichannel`, then `npm run multichannel`. This is an isolated Node/audio-device diagnostic, not live score streaming from the browser. See [spatial output](docs/54-spatial-output.md) and [first hardware test](docs/62-multichannel-first-test.md).
 
 ## Architecture and maintenance
 
@@ -293,7 +294,7 @@ The appendix below is generated from `src/core/help-content.ts`. It preserves de
 <h3>syNo in one page</h3><pre>!b120
 s[110 165 220 330]:n8
 s[cm dm fm7 g7]'arp5l'n4
-a[cm dm fm7 g7]'bass'n4</pre><p><b>Sound.</b> <code>s t a q</code> are tonal atoms; <code>s[...]</code> also reads samples or colours. <code>v</code> intensity, <code>f</code> filter, <code>e</code> ADSR, <code>r</code> reverb, <code>d</code> delay, <code>h</code> chopper, <code>p</code> pan.</p><p><b>Time.</b> <code>'</code> gives the phrase one total and divides it between the cells; <code>:</code> gives every cell its own duration. Writing both is an error. A numeric prefix shifts the onset; <code>;</code> advances the section origin and <code>;n4</code> or <code>;10</code> waits.</p><p><b>The gate rule.</b> An explicit gate commands, a free gate uses the default grid. <code>s[cm]'arp5l'n4</code> is a quintuplet of five attacks in the beat; <code>s[cm]'arp5l</code> is the sixteenth-note grid. With a gate, a written order contributes one attack per number: <code>s[cm]'arp3s021012'n1</code> is six attacks inside n1.</p><p><b>Cells and groups.</b> <code>[a b]</code> is a sequence; <code>[a b]N</code> repeats a subdivision; <code>(a b)</code> is a group/stack; <code>(a b)N</code> repeats its contents as siblings; <code>|a b|</code> alternates per transport cycle; <code>{a b}</code> is a shared bus and <code>{a b}g</code> feedback. A multi-action group takes a shared duration: <code>(s220 a330)'n1</code>.</p><p><b>Harmony.</b> <code>c</code> inside a list selects chord names: <code>s[c c f g7 c]</code>. <code>7+</code> or <code>maj7</code> is major seventh, <code>9-</code> flat ninth, <code>m</code> minor, <code>d</code> diminished, <code>/bass</code> slash bass. <code>'arp</code> orders chord tones (<code>s</code> up, <code>d</code> down, <code>l</code> loop); <code>'bass</code> holds a bass tone per chord.</p><p><b>Colour and space.</b> <code>G</code> phyllotaxis, <code>A</code> apomixis, <code>S</code> stolon, <code>H</code> apical, <code>R</code> tropism, <code>K</code> colonisation, <code>L</code> L-system, <code>B</code> boids; <code>N</code> generations, <code>U</code> mutation, <code>D</code> spread. <code>x[]</code> opens WORLD; <code>!spk</code> declares speakers; <code>l[text]</code> speaks; <code>h[...]</code> draws Hydra.</p><p><b>Form.</b> <code>;intro</code> names a section; <code>!b</code> sets tempo; Loop, section audition and selection share one transport. One rule to remember: when a duration is written, fit the material inside it; when it is not, use the documented default grid.</p><p class="muted">Next: Time · one model; then the Library from first gestures to full pieces.</p>
+a[cm dm fm7 g7]'bass'n4</pre><p><b>Sound.</b> <code>s t a q</code> are tonal atoms; <code>s[...]</code> also reads samples or colours. <code>v</code> intensity, <code>f</code> filter, <code>e</code> ADSR, <code>r</code> reverb, <code>d</code> delay, <code>h</code> chopper, <code>p</code> pan.</p><p><b>Time.</b> <code>'</code> gives the phrase one total and divides it between the cells; <code>:</code> gives every cell its own duration. Writing both is an error. A numeric prefix shifts the onset; <code>;</code> advances the section origin and <code>;n4</code> or <code>;10</code> waits.</p><p><b>The gate rule.</b> An explicit gate commands, a free gate uses the default grid. <code>s[cm]'arp5l'n4</code> is a quintuplet of five attacks in the beat; <code>s[cm]'arp5l</code> is the sixteenth-note grid. With a gate, a written order contributes one attack per number: <code>s[cm]'arp3s021012'n1</code> is six attacks inside n1.</p><p><b>Cells and groups.</b> <code>[a b]</code> groups and subdivides one slot; <code>(a b)</code> is a group/stack; <code>(a b)N</code> repeats its contents as siblings, and <code>[(a b)N]</code> keeps that repetition inside one slot; <code>|a b|</code> alternates per transport cycle; <code>{a b}</code> is a shared bus and <code>{a b}g</code> feedback. A multi-action group takes a shared duration: <code>(s220 a330)'n1</code>.</p><p><b>Harmony.</b> <code>c</code> inside a list selects chord names: <code>s[c c f g7 c]</code>. <code>7+</code> or <code>maj7</code> is major seventh, <code>9-</code> flat ninth, <code>m</code> minor, <code>d</code> diminished, <code>/bass</code> slash bass. <code>'arp</code> orders chord tones (<code>s</code> up, <code>d</code> down, <code>l</code> loop); <code>'bass</code> holds a bass tone per chord.</p><p><b>Colour and space.</b> <code>G</code> phyllotaxis, <code>A</code> apomixis, <code>S</code> stolon, <code>H</code> apical, <code>R</code> tropism, <code>K</code> colonisation, <code>L</code> L-system, <code>B</code> boids; <code>N</code> generations, <code>U</code> mutation, <code>D</code> spread. <code>x[]</code> opens WORLD; <code>!spk</code> declares speakers; <code>l[text]</code> speaks; <code>h[...]</code> draws Hydra.</p><p><b>Form.</b> <code>;intro</code> names a section; <code>!b</code> sets tempo; Loop, section audition and selection share one transport. One rule to remember: when a duration is written, fit the material inside it; when it is not, use the documented default grid.</p><p class="muted">Next: Time · one model; then the Library from first gestures to full pieces.</p>
 
 </details>
 
@@ -302,8 +303,15 @@ a[cm dm fm7 g7]'bass'n4</pre><p><b>Sound.</b> <code>s t a q</code> are tonal ato
 
 <div class="eyebrow">A SMALL WRITTEN GESTURE</div><h2>Play the text</h2>
   <p>Write, apply, listen. A valid edit enters playback with <kbd>⌘ Enter</kbd>. An invalid edit leaves the last playing score intact. Applying restarts the cycle.</p>
-  <dl><dt>Ctrl N</dt><dd>New empty editor pod in a new tab</dd><dt>Ctrl W</dt><dd>Close the current editor tab (the main editor stays; Agents is a pod and keeps its job)</dd><dt>Ctrl S</dt><dd>Save the open My patch in place (overwrite)</dd><dt>Ctrl ⇧ S</dt><dd>Save as · open the patch snapshot dialog</dd><dt>Ctrl ⇧ N</dt><dd>New empty editor pod in a vertical split to the right</dd><dt>Ctrl M</dt><dd>Toggle direct Audio Mixer console (generator v / pan / effects / M / S / Master ST or SPAT / !mon)</dd><dt>Ctrl ⇧ M</dt><dd>Toggle visuals-only mode; audio keeps running</dd><dt>Ctrl ⇧ Z</dt><dd>Cycle the five zen states: 1 normal layout · 2 fold full screen, no code · 3 code over the fold (live coding overlay, editable) · 4 world, no code · 5 code over the world. Esc or the ZEN chip returns to 1. Panels are hidden, never closed, so open editors and the mixer survive.</dd><dt>Ctrl F</dt><dd>Toggle fullscreen (same as toolbar icon)</dd><dt>⌘ Enter</dt><dd>Play / apply whole score</dd><dt>⌘ L</dt><dd>Toggle Loop on/off (loop active score vs play once and stop)</dd><dt>Ctrl Z</dt><dd>Cycle word wrap: free / 100% → 70% → 30% screen</dd><dt>⌥ Enter</dt><dd>Play selection or current line</dd><dt>⌘ . / Escape</dt><dd>Stop all local audio, including feedback</dd><dt>⌥ ↑ / ↓</dt><dd>Change the caret digit, or cycle named tunings such as uDOR</dd><dt>⌥ ⇧ ↑ / ↓</dt><dd>Use one finer decimal place</dd><dt>⌘ /</dt><dd>Toggle # comments / MUTE on the current line or selection in either editor; keyboard-layout fallback Cmd/Ctrl+Shift+7</dd><dt>⌘ '</dt><dd>Toggle § SOLI on current line or selection (solos marked voices, mutes unmarked voices)</dd><dt>⌘ P</dt><dd>Command palette</dd><dt>⌘ 1 … 4</dt><dd>Editor / FOLD / Events / Agents</dd><dt>⌘ ⇧ F</dt><dd>Focus editor</dd></dl>
+  <p>Open the <b>shortcuts</b> tab in Help for the keyboard cheat sheet.</p>
   <p class="muted">Use Ctrl instead of ⌘ on Windows/Linux. The left ribbon opens, closes and reopens pods; drag a pod icon from the ribbon onto a docking zone to open it there, or move its existing pod. Drag tabs to rearrange them too. Dropping outside the workspace leaves the layout unchanged. Cmd/Ctrl+Alt+Enter also evaluates the selection or line; Cmd/Ctrl+K also opens the palette. Your score and layout stay in this browser.</p>
+
+</details>
+
+<details>
+<summary>Command shortcuts</summary>
+
+<h3>Command shortcuts</h3><dl><dt>Ctrl N</dt><dd>New empty editor pod in a new tab</dd><dt>Ctrl W</dt><dd>Close the current editor tab (the main editor stays; Agents is a pod and keeps its job)</dd><dt>Ctrl S</dt><dd>Save the open My patch in place (overwrite)</dd><dt>Ctrl ⇧ S</dt><dd>Save as · open the patch snapshot dialog</dd><dt>Ctrl ⇧ N</dt><dd>Toggle whole-piece Navigator</dd><dt>Ctrl M</dt><dd>Toggle direct Audio Mixer console (generator v / pan / effects / M / S / Master ST or SPAT / !mon)</dd><dt>Ctrl ⇧ M</dt><dd>Toggle visuals-only mode; audio keeps running</dd><dt>Ctrl ⇧ Z</dt><dd>Cycle seven view states · normal / FOLD / FOLD + code / WORLD / WORLD + code / MASTER / MASTER + SCORE</dd><dt>Ctrl F</dt><dd>Toggle fullscreen (same as toolbar icon)</dd><dt>⌘ Enter</dt><dd>Play / apply whole score</dd><dt>⌘ L</dt><dd>Toggle Loop on/off (loop active score vs play once and stop)</dd><dt>Ctrl ⇧ W</dt><dd>Cycle word wrap: 70% → 30% → normal / free (Ctrl Z remains an alias)</dd><dt>⌥ Enter</dt><dd>Play selection or current line</dd><dt>⌘ . / Escape</dt><dd>Stop all local audio, including feedback</dd><dt>⌥ ↑ / ↓</dt><dd>Change the caret digit, or cycle named tunings such as uDOR</dd><dt>⌥ ⇧ ↑ / ↓</dt><dd>Use one finer decimal place</dd><dt>⌘ /</dt><dd>Toggle # comments / MUTE on the current line or selection in either editor; keyboard-layout fallback Cmd/Ctrl+Shift+7</dd><dt>⌘ '</dt><dd>Toggle § SOLI on current line or selection (solos marked voices, mutes unmarked voices)</dd><dt>⌘ P</dt><dd>Command palette</dd><dt>⌥ 1 … 6 / ⌘ 1 … 6</dt><dd>Editor / FOLD / Score / Events / Agents / WORLD (Command where the browser permits)</dd><dt>⌘ ⇧ F</dt><dd>Focus editor</dd><dt>⌘ \</dt><dd>Toggle Library</dd><dt>⌘ ⇧ \</dt><dd>Toggle Help</dd><dt>Ctrl H</dt><dd>Help for the command under the cursor</dd><dt>Ctrl U</dt><dd>Cycle update mode · Manual → Next loop → On writing</dd></dl><p class="muted">Use Ctrl instead of ⌘ on Windows/Linux for shared editor commands. Library and Help use the Command shortcuts shown above. Shortcuts explicitly labelled Ctrl also use Control on macOS.</p>
 
 </details>
 
@@ -548,20 +556,31 @@ s[n3 1 2 3 4]:n4
 s[n 1 2 3 4'arp5]:n1
 s[n5 |1 3 5 8|]:n1
 s[n5 "1 3 5 8"]:n1
-s[n5 "1 3 5 8"_5]:n1</pre><p>Lists <b>articulate by default</b>: every cell is its own note, with its own timbre, envelope and side effects. <code>'</code> gives the whole phrase one duration and divides it between the cells; <code>:</code> gives every cell its own duration, written as one value (<code>:n4</code>) or a list (<code>:[n4 n8 n8 n4 n4]</code>). Writing both is an error. <code>|a b|</code> chooses one alternative per transport cycle (the first when Loop is off); <code>[a b]N</code> repeats a subdivision N times inside the same slot; <code>(a b)N</code> repeats its contents as siblings, so the phrase grows without subdividing them. <code>(a b)n4 n8 n16</code> repeats the group as <b>measured repetitions</b>: each n/b value is the duration of one repetition, and the group is fitted into it (metric diminution/acceleration). Use n4 or larger; n1–n3 name noise, so use b1–b3 for those beats. Chord lists keep their per-chord rule. <code>!sc</code> is available as the continuous option: one oscillator through the whole phrase, with its pitch, filter and intensity steps inside it. <code>!sa</code> remains accepted as a deprecated no-op, and <code>!sx</code> is the positional rhythm of ixi-lang, not an articulation switch.</p><pre>!sc
+s[n5 "1 3 5 8"_5]:n1</pre><p>Lists <b>articulate by default</b>: every cell is its own note, with its own timbre, envelope and side effects. <code>'</code> gives the whole phrase one duration and divides it between the cells; <code>:</code> gives every cell its own duration, written as one value (<code>:n4</code>) or a list (<code>:[n4 n8 n8 n4 n4]</code>). Writing both is an error. <code>|a b|</code> chooses one alternative per transport cycle (the first when Loop is off); <code>[a b]</code> groups and subdivides one slot without taking a count; <code>(a b)N</code> repeats its contents as siblings, so the phrase grows without subdividing them, while <code>[(a b)N]</code> keeps that repeated group inside one slot. <code>(a b)n4 n8 n16</code> repeats the group as <b>measured repetitions</b>: each n/b value is the duration of one repetition, and the group is fitted into it (metric diminution/acceleration). Use n4 or larger; n1–n3 name noise, so use b1–b3 for those beats. Chord lists keep their per-chord rule. <code>!sc</code> is available as the continuous option: one oscillator through the whole phrase, with its pitch, filter and intensity steps inside it. <code>!sa</code> remains accepted as a deprecated no-op, and <code>!sx</code> is the positional rhythm of ixi-lang, not an articulation switch.</p><pre>!sc
 s[110 165 220 330]f[2 5 8]v2e0'n8</pre><p>A group marked <code>( … )_</code> becomes one frequency sweep from its first to its last cell; <code>(( … ))</code> connects the same cells with one attack and stepped pitch. Both keep the group slot, so the phrase rhythm does not move: <code>:n1</code> is the duration of the group and its cells divide it. A multi-action group takes one shared duration after the group: <code>(s220 a330)'n1</code> gives both children n1; a child's own <code>'</code> wins, and the shared duration descends into nested groups. The portamento amount is graded <code>_1</code>…<code>_9</code>: <code>_9</code> or a bare <code>_</code> sweeps the whole group, <code>_1</code> reaches the last pitch in one ninth of the span and holds it. A quoted group <code>"a b"</code> is legato (one attack, its notes inside the group slot); <code>"a b"_</code> adds the minimum glide and <code>"a b"_1</code>…<code>"a b"_9</code> grades a glide into every note. Quoted groups with spaces are legato; a quoted single token such as <code>"amen"</code> or a URL stays a sample. A single <code>( … )</code> without a mark stays a nested group that subdivides one slot. A per-cell <code>'arp</code> expands only its cell (<code>n 1 2 3 4'arp5</code>); <code>?N['arp5']</code> makes one seeded decision per cell and cycle. The degree clef is <code>n&lt;octave&gt;</code> at the start of a list: <code>n3 1 2 3 4</code> is four degrees one octave below the default register; a bare <code>n</code> keeps it, and <code>1–12</code> are degrees without any clef.</p>
 
 </details>
 
 <details>
-<summary>Future · a named phrase shifts over time</summary>
+<summary>Future and F · gradual phase of a named phrase</summary>
 
-<h3>Future · a named phrase shifts over time</h3><pre>!b180 !sx
+<h3>Future and F · gradual phase of a named phrase</h3><pre>!b180 !sx
 uDOR o329.6275569
-reich=(t[n 1 2 5 6 7 2 1 6 5 2 7 6]v2'n8p-0.6)
-reichp=(t[n6 1 2 5 6 7 2 1 6 5 2 7]v2'n8p0.6)
-!f6:48 reichp 1
-reich reichp</pre><p>Enable transport LOOP. Every 6 seconds, up to 48 rotations, reichp shifts right by one cell at its next phrase boundary. A negative shift moves left. Other voices retain their order. This is discrete phase rotation, with synthetic voices; it does not change the source or gradually accelerate a piano recording. Future is deterministic and resets on Play. Tempo inside parentheses is lexical to that group. Future declarations belong at score level.</p>
+reich=(piano[n 1 2 5 6 7 2 1 6 5 2 7 6]v2e0092:n8p-0.6r5)
+reichp=(piano[n 1 2 5 6 7 2 1 6 5 2 7 6]:n8p0.6r5)
+F reichp 0>12'600
+reich reichp</pre><p><b>F target path</b> is the gradual phase operator, at score level. The target is a named articulated phrase; the path is the phase index in cells: 2–16 waypoints with one direction (&gt;, &lt; or ^), a final <code>'total</code> duration or <code>@absolute</code> keypoints. Positive values delay the phrase (right rotation); negative values lead (left). Whole cells match <code>!f</code>'s rotation. The fraction slides the cell grid in time inside the phrase period, so the second piano accelerates gradually instead of jumping a cell; after the last time the index holds. <code>!f6:48 reichp 1</code> keeps the discrete future: enable LOOP, and every 6 seconds, up to 48 times, reichp shifts right one cell. F and !f coexist and add their phase. Both reset on Play. Audio tails may cross the loop boundary without moving the loop clock. ixi lang's timed score transformations (Thor Magnusson) inspired the future mechanism; F continues it with continuous phasing.</p>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Y · context and memory</summary>
+
+<h3>Hybrid systems · Y</h3><pre>Y(s110e0'8 | n2e0'8)
+Y738(G234(s110'1) | S432(n2'1))
+organism=Y(s110'8 | t220'8)
+organism
+Y550&amp;(s110v1e0'1 | t220v1e0'1)</pre><p>Y mixes 2–16 authored audio regimes using context, hysteresis, memory and bounded threshold adaptation. The three digits set sensitivity, memory and plasticity; omission means Y555. Plasticity 0 fixes the threshold. Every execution has its own process; named expressions remain recipes.</p><p>The first audio implementation uses an autonomous deterministic stimulus, a transport clock at 100 Hz and 0.14-second smoothing. The compiled score exposes hybrids with expanded defaults, state snapshots, transition ticks and output-bus identities. Existing synthesis, filters, growth and offline audio remain in use.</p><p>Each finite execution lasts as long as its longest regime, at most 120 seconds; shorter regimes end at their written times. Loop windows replay transport history, preserving controller memory. Fresh Play resets it. Live-edit state migration, external context brackets, shared-source processing and named state references remain future work. Y&amp; uses the existing agent append stream, constrained to the active regime. The host assigns an immutable parent and revision, validates the new audio layer, then checks regime and musical preservation again at the next loop boundary. A regime transition, source edit, Stop or Pause rejects the pending adoption. Loop must be on. Y&amp; always accumulates; authored growth mechanisms stay immutable. Event stream and Export JSON expose genealogy and rejection records. Ordinary &amp; semantics remain unchanged. Library → Hybrid systems has five playable studies.</p>
 
 </details>
 
@@ -758,7 +777,7 @@ vel=[=clip(.3+.4accent+.1sin($n*.07),.2,1)]
 pitch=[=20sin($n*.03)+15cos($n*.07)]
 rate=[=.2+.8accent]
 prob=[=clip(.5+.4sin($n*.2),.05,.95)]
-(s[=220+pitch]v[vel]p[=sin(2*pi*rate*$t)]e1354'.4~?[1-prob])64</pre><p><b>$t</b>: absolute transport seconds. <b>$n</b>: candidate index from 0, in expansion order within the cycle (including probability-silent candidates). <b>$u</b>: local event time 0–1. <b>$c</b>: transport cycle number; enable Loop. Groups, calls and sections share the candidate counter; simultaneous layers receive separate indices. Growth/L-system contexts also supply their existing morphology, including $x/$y/$z and, for L, $depth/$len/$heading/$path/$order/$rand.</p><p>A named random control draws once per event and all its parameter references share the draw. Separate ? expressions are independent; ?[low:high] gives a uniform range. Duration and probability sample at onset. <code>'[=.1+.02*$n]</code> returns seconds. <code>~?[1-prob]</code> takes a silence fraction 0–1; <code>?[prob][v2]</code> takes a transformation fraction. The old <code>~?4</code> still means 40%. A group's postfix probability shares one roll; a sound's dynamic probability rolls for each candidate without collapsing the clock.</p><p>Continuous formulas compile to linearly interpolated control curves at nominal 100 Hz, capped at 8193 points per curve. These are not audio-rate oscillators. Existing parameter units/ranges apply; clip explicitly. GEN and musical definitions remain compatible. Formula-driven sequences retain articulated candidates. Hydra clocks keep their earlier meanings; spectral/MIDI/Agent sources are not yet connected to audio formulas. See Library → <b>Control functions</b> (eight studies), and <code>docs/control-functions.md</code> for exact scope, rates, limits and verification.</p>
+(s[=220+pitch]v[vel]p[=sin(2*pi*rate*$t)]e1354'.4~?[1-prob])64</pre><p><b>$t</b>: absolute transport seconds. <b>$n</b>: candidate index from 0, in expansion order within the cycle (including probability-silent candidates). <b>$u</b>: local event time 0–1. <b>$c</b>: transport cycle number; enable Loop. Groups, calls and sections share the candidate counter; simultaneous layers receive separate indices. Growth/L-system contexts also supply their existing morphology, including $x/$y/$z and, for L, $depth/$len/$heading/$path/$order/$rand.</p><p>A named random control draws once per event and all its parameter references share the draw. Separate ? expressions are independent; ?[low:high] gives a uniform range. Duration and probability sample at onset. <code>'[=.1+.02*$n]</code> returns seconds. <code>~?[1-prob]</code> takes a silence fraction 0–1; <code>?[prob][v2]</code> takes a transformation fraction. The old <code>~?4</code> still means 40%. A group's postfix probability shares one roll; a sound's dynamic probability rolls for each candidate without collapsing the clock.</p><p>Continuous formulas compile to linearly interpolated control curves at nominal 100 Hz, capped at 8193 points per curve. These are not audio-rate oscillators. Existing parameter units/ranges apply; clip explicitly. GEN and musical definitions remain compatible. Formula-driven sequences retain articulated candidates. Hydra clocks keep their earlier meanings; spectral/MIDI/Agent sources are not yet connected to audio formulas. See Library → <b>Control functions</b> (eight studies), and <code>docs/33-control-functions.md</code> for exact scope, rates, limits and verification.</p>
 
 </details>
 
@@ -795,7 +814,7 @@ s[pc5 suite+6]:n8     # P6, an octave up
 s[pcD aa<]:n8        # the row rooted on D (0 = D)
 tri = [pc 11 10 2]
 konzert = [pc tri tri&lt;!+7 tri&lt;+6 tri!+1]  # Webern op. 24, derived from one cell
-s[pc konzert, konzert!]:n8                # P and I at once, two layers</pre><p><code>[pc …]</code> is a list of pitch classes, the integers of Babbitt and Forte: C = 0 … B = 11. Spaces separate the values, so <code>10</code> and <code>11</code> need no special letters. Without spaces every character is one pitch class, and there <code>t</code> (10) and <code>e</code> (11) are needed: <code>[pc 4571638 2e09t]</code> is Schoenberg's row, <code>[pc 0123456789te]</code> the chromatic scale. Only a token that is exactly <code>10</code> or <code>11</code> reads as one number; <code>1011</code> is 1 0 1 1. Alone, <code>t</code> and <code>e</code> also work, for rows copied from the theory books. They are absolute twelve-tone equal temperament, like note names, and ignore <code>u</code> and <code>o</code>. The clef places pitch class 0: <code>pc</code> is C4 (261.63 Hz), <code>pc3</code> an octave lower, <code>pc5</code> an octave higher; <code>+</code> or <code>-</code> before a value or a row moves it by octaves. A clef may also name a root: <code>pcD</code> puts 0 on D4, <code>pcD3</code> on D3, and accidentals work (<code>pcF#</code>, <code>pcBb</code>). The numbers stay the same row, transposed to that root: <code>s[pcD 0 2 4]</code> is D E F#, and <code>s[pcD 5]</code> is a fourth above D. <code>~</code> is a rest, <code>?</code> any of the twelve, <code>?[0 4 7]</code> one of those. Durations work as in any list: <code>:n8</code> per note, <code>'6</code> for the whole list.</p><p><code>name = [pc …]</code> defines a row; it sounds only where a list plays it. Inside <code>[pc …]</code> the name stands for all its notes, one cell each, so <code>s[pc suite]</code> is twelve notes, and the name lights while each of them sounds. After the name:</p><table><thead><tr><th>Write</th><th>Form</th><th>Operation</th></tr></thead><tbody><tr><td><code>suite</code></td><td>P</td><td>the row as written</td></tr><tr><td><code>suite!</code></td><td>I</td><td>inversion: each pitch class mirrored around the first, so I starts where P starts (as <code>!</code> inverts <code>m1.n!</code> and <code>W!</code>)</td></tr><tr><td><code>suite&lt;</code></td><td>R</td><td>retrograde: the order reversed (as <code>&lt;</code> reverses a ramp or <code>W&lt;</code>)</td></tr><tr><td><code>suite&lt;!</code></td><td>RI</td><td>retrograde of the inversion</td></tr><tr><td><code>suite+5</code> <code>suite&lt;!-2</code> <code>suite+11</code></td><td>P5, RI10, P11</td><td>transposition by n semitones (mod 12), applied after the form</td></tr></tbody></table><p>Transposition counts from the row as written, which is P0 here, wherever it starts. Analysts who set P0 on C, and number R and RI by their last note, will label the same forms differently; the matrix in Library → Pieces → 1934 Anton Webern op. 24 → REIHE prints the forms of one row with their syNo names. A row can be built from rows defined before it, as Webern's op. 24 is from its trichord. A row holds 1–48 pitch classes and is not checked for repetitions, so a trichord, a hexachord or an unordered set class works the same way. Commas make layers, so <code>s[pc konzert, konzert!]</code> plays P and I together; for a chord, give each note its own layer.</p><p>Library → Pitch → Pitch classes: The row (Schoenberg op. 25), One cell, four forms (Webern op. 24), The palindrome (Webern op. 21), Triads inside the row (Berg, Violin Concerto). Library → Pieces → 1934 Anton Webern op. 24: Pitch classes · first steps, then REIHE, a piece in which every form is named where it sounds.</p>
+s[pc konzert, konzert!]:n8                # P and I at once, two layers</pre><p><code>[pc …]</code> is a list of pitch classes, the integers of Babbitt and Forte: C = 0 … B = 11. Spaces separate the values, so <code>10</code> and <code>11</code> need no special letters. Without spaces every character is one pitch class, and there <code>t</code> (10) and <code>e</code> (11) are needed: <code>[pc 4571638 2e09t]</code> is Schoenberg's row, <code>[pc 0123456789te]</code> the chromatic scale. Only a token that is exactly <code>10</code> or <code>11</code> reads as one number; <code>1011</code> is 1 0 1 1. Alone, <code>t</code> and <code>e</code> also work, for rows copied from the theory books. Only inside a <code>pc</code> list and its nested groups, runs, rests and brackets may touch: <code>ban[pc[0~~[te][ee]34.stacc]:n8]</code>. Each <code>~</code> consumes a slot; <code>[te][ee]</code> is two subdivided slots. A suffix belongs to the last note of its run: <code>34.stacc</code> means <code>3 4.stacc</code>. Inside <code>s/t/a/q</code> frequency lists, known bandoneon layers such as <code>.stacc</code> and <code>.sus</code> are ignored; pitches and grouped durations stay intact when swapping <code>ban_</code> for <code>s_</code>. Pitched sample heads marked with <code>_</code> reach Score; unpitched samples stay excluded. Written subdivisions also guide Score beams: <code>[te][ee]</code> keeps two groups; <code>[79te]</code> keeps one. Ungrouped notes beam by pulse; rests and barlines break beams. Score zoom reflows bars to fit the pod width. Other list types keep their existing rules. They are absolute twelve-tone equal temperament, like note names, and ignore <code>u</code> and <code>o</code>. The clef places pitch class 0: <code>pc</code> is C4 (261.63 Hz), <code>pc3</code> an octave lower, <code>pc5</code> an octave higher; <code>+</code> or <code>-</code> before a value or a row moves it by octaves. A clef may also name a root: <code>pcD</code> puts 0 on D4, <code>pcD3</code> on D3, and accidentals work (<code>pcF#</code>, <code>pcBb</code>). The numbers stay the same row, transposed to that root: <code>s[pcD 0 2 4]</code> is D E F#, and <code>s[pcD 5]</code> is a fourth above D. <code>~</code> is a rest, <code>?</code> any of the twelve, <code>?[0 4 7]</code> one of those. Durations work as in any list: <code>:n8</code> per note, <code>'6</code> for the whole list.</p><p><code>name = [pc …]</code> defines a row; it sounds only where a list plays it. Inside <code>[pc …]</code> the name stands for all its notes, one cell each, so <code>s[pc suite]</code> is twelve notes, and the name lights while each of them sounds. After the name:</p><table><thead><tr><th>Write</th><th>Form</th><th>Operation</th></tr></thead><tbody><tr><td><code>suite</code></td><td>P</td><td>the row as written</td></tr><tr><td><code>suite!</code></td><td>I</td><td>inversion: each pitch class mirrored around the first, so I starts where P starts (as <code>!</code> inverts <code>m1.n!</code> and <code>W!</code>)</td></tr><tr><td><code>suite&lt;</code></td><td>R</td><td>retrograde: the order reversed (as <code>&lt;</code> reverses a ramp or <code>W&lt;</code>)</td></tr><tr><td><code>suite&lt;!</code></td><td>RI</td><td>retrograde of the inversion</td></tr><tr><td><code>suite+5</code> <code>suite&lt;!-2</code> <code>suite+11</code></td><td>P5, RI10, P11</td><td>transposition by n semitones (mod 12), applied after the form</td></tr></tbody></table><p>Transposition counts from the row as written, which is P0 here, wherever it starts. Analysts who set P0 on C, and number R and RI by their last note, will label the same forms differently; the matrix in Library → Pieces → 1934 Anton Webern op. 24 → REIHE prints the forms of one row with their syNo names. A row can be built from rows defined before it, as Webern's op. 24 is from its trichord. A row holds 1–48 pitch classes and is not checked for repetitions, so a trichord, a hexachord or an unordered set class works the same way. Commas make layers, so <code>s[pc konzert, konzert!]</code> plays P and I together; for a chord, give each note its own layer.</p><p>Library → Pitch → Pitch classes: The row (Schoenberg op. 25), One cell, four forms (Webern op. 24), The palindrome (Webern op. 21), Triads inside the row (Berg, Violin Concerto). Library → Pieces → 1934 Anton Webern op. 24: Pitch classes · first steps, then REIHE, a piece in which every form is named where it sounds.</p>
 
 </details>
 
@@ -902,7 +921,8 @@ s[c g7#9#5 e7#9#5 g7b9b5]</pre><p>d is a diminished triad; d7 is fully diminishe
 <summary>Filter, chopper, reverb</summary>
 
 <h3>Filter, chopper, reverb</h3><pre>n1v0&gt;1&gt;0'10p-1&gt;1'10f2&gt;7'10e0
-n1v0&gt;1&gt;0'10p-1&gt;1'4h0.1r1e0</pre><p><code>f2&gt;7'10</code> sweeps the lowpass over 10 seconds. Omit f to bypass it; f0 is a 40 Hz cutoff. <code>h</code> uses the v1 scale: period = 0.1 + h × 0.8 / 9 seconds, half open and half closed with short fades. Omit h to bypass it. <code>r0</code> is dry; r1–9 increases the wet mix and tail length together: r1 ≈ 1.05 s, r4 ≈ 3.15 s, r9 ≈ 6.65 s. The dry/wet mix uses an equal-power curve; r9 is strongly reverberant. <code>r</code> also accepts an independent acoustic decay time in seconds (roomsize 0.05–60 s): <code>r1,12</code> sets a subtle wet mix (1) in a 12-second cathedral; <code>r8,0.4</code> sets a deep wet mix (8) in an intimate 400 ms metal box; bracket notation <code>r[mix, seconds]</code> or <code>r[mix seconds]</code> is also accepted. When the roomsize is omitted, it defaults to the standard proportional curve. Seeded impulses keep it reproducible. Stop cuts all audio, including tails.</p>
+n1v0&gt;1&gt;0'10p-1&gt;1'4h0.1r1e0</pre><p><code>f2&gt;7'10</code> sweeps the lowpass over 10 seconds. Omit f to bypass it; f0 is a 40 Hz cutoff. <code>h</code> uses the v1 scale: period = 0.1 + h × 0.8 / 9 seconds, half open and half closed with short fades. Omit h to bypass it. <code>r0</code> is dry; r1–9 increases the wet mix and tail length together: r1 ≈ 1.05 s, r4 ≈ 3.15 s, r9 ≈ 6.65 s. The dry/wet mix uses an equal-power curve; r9 is strongly reverberant. <code>r</code> also accepts an independent acoustic decay time in seconds (roomsize 0.05–60 s): <code>r1,12</code> sets a subtle wet mix (1) in a 12-second cathedral; <code>r8,0.4</code> sets a deep wet mix (8) in an intimate 400 ms metal box; bracket notation <code>r[mix, seconds]</code> or <code>r[mix seconds]</code> is also accepted. When the roomsize is omitted, it defaults to the standard proportional curve. Seeded impulses keep it reproducible. Stop cuts all audio, including tails.</p><h3>Stereo FreeVerb</h3><pre>{s220v2'1}r3.15,0.85,0.30,0.7
+{t330v2'1}r3.15,0.90,0.22,0.7</pre><p>Adding a third field selects FreeVerb. Write <code>rMix,room,damp[,return]</code>. Mix runs from 0 (dry) to 9 (fully wet) on a linear scale. Room controls persistence, damp softens high frequencies, and return scales the wet signal alone (default 1). All three range from 0 to 1. The examples keep 65% dry and add 24.5% wet. <code>r4,0.8</code> still means a 0.8-second impulse. <code>r4,0.8,0.3</code> opens a FreeVerb room. Put r after a group or bus to share one room. Compatible live edits preserve its tail. Library → Timbre → Effects → 06 · FreeVerb.</p>
 
 </details>
 
@@ -917,7 +937,7 @@ n1v0&gt;1&gt;0'10p-1&gt;1'4h0.1r1e0</pre><p><code>f2&gt;7'10</code> sweeps the l
 <summary>Common delay · d3</summary>
 
 <h3>Common delay · d3</h3><pre>s200d3
-&#123;s200v3'0.2e0&#125;d3r4</pre><p>d is delay in seconds (0.001–9). Ordinary echoes retain dry audio and repeat at 0.38 of the previous echo. The second example delays the shared output, then reverberates it. On a feedback circuit selected with g/b/f/x, d remains its internal return delay, limited to 0.001–9 seconds. Nested outer buses disambiguate post-effects.</p>
+&#123;s200v3'0.2e0&#125;d3r4</pre><p>A numeric d value is seconds (0.001–9). Musical values use the written !b: at !b120, dn1 = 2 s, dn8 = 0.25 s and dn3 = 1/6 s (the existing tuplet rule). db2, dotted dn8., ratios and meter sums such as dn8*3+3+2 work too. Endpoints may be mixed in ramps: dn8&gt;n4. This applies to voices, samples, named-call suffixes, groups and feedback delays; paired returns use dn8,n4. The time resolves at the written tempo when compiled. Library → Timbre → Effects → 07 · Measured delay contains eight executable examples; 04 · Bus room & delay applies dn8 to a shared output. Ordinary echoes retain dry audio and repeat at 0.38 of the previous echo. The second example delays the shared output, then reverberates it. On a feedback circuit selected with g/b/f/x, d remains its internal return delay, limited to 0.001–9 seconds. Nested outer buses disambiguate post-effects.</p>
 
 </details>
 
@@ -1130,7 +1150,7 @@ z4,4.005,1000,50,1,1,64'10     the legacy positional form (same audio)</pre><p>T
 !b96 y[a e i]220'2
 !b96 y[a e i o u]196'2.5v3r3
 !b96 y[hello world]196'2.4
-y220'2</pre><p><b>y[vowels]&lt;Hz&gt;'seconds</b>: a glottal-flow source (harmonics 1/n^1.6) with a 5.2 Hz vibrato, shaped by three vowel formant resonances (F1/F2/F3 of a, e, i, o, u). Vowels come first: one to sixty-four steps, default a; the list spreads across the gate and steps the formants. A phrase instead of a vowel list is mapped crudely to its vowel letters — <code>y[hello world]</code> sings e o o; it is not phoneme alignment. The pitch is an ordinary frequency (20–20000 Hz); normal suffixes v/p/r/d/f, envelopes, named calls and growth apply. One oscillator, one LFO and three biquads per voice — no AudioWorklet, no per-sample JavaScript. This is the minimum slice of a physical vocal tract: no consonants, no breath, no tongue/jaw parameters; the full waveguide (Pink Trombone / Chimera) would replace the formant bank behind the same atom. <b>!vg</b> shows the 44 tube sections from glottis to lips, shaped by the y[] vowels at the playhead, with the same articulator colours as the chimera face. See <code>docs/vocal-tract.md</code> and Library → Timbre → Advanced processing → 10.</p>
+y220'2</pre><p><b>y[vowels]&lt;Hz&gt;'seconds</b>: a glottal-flow source (harmonics 1/n^1.6) with a 5.2 Hz vibrato, shaped by three vowel formant resonances (F1/F2/F3 of a, e, i, o, u). Vowels come first: one to sixty-four steps, default a; the list spreads across the gate and steps the formants. A phrase instead of a vowel list is mapped crudely to its vowel letters — <code>y[hello world]</code> sings e o o; it is not phoneme alignment. The pitch is an ordinary frequency (20–20000 Hz); normal suffixes v/p/r/d/f, envelopes, named calls and growth apply. One oscillator, one LFO and three biquads per voice — no AudioWorklet, no per-sample JavaScript. This is the minimum slice of a physical vocal tract: no consonants, no breath, no tongue/jaw parameters; the full waveguide (Pink Trombone / Chimera) would replace the formant bank behind the same atom. <b>!vg</b> shows the 44 tube sections from glottis to lips, shaped by the y[] vowels at the playhead, with the same articulator colours as the chimera face. See <code>docs/41-vocal-tract.md</code> and Library → Timbre → Advanced processing → 10.</p>
 
 </details>
 
@@ -1401,7 +1421,7 @@ instE</pre>
 <details>
 <summary>View and audio monitoring · ISO PER PAN W</summary>
 
-<h3>View and audio monitoring · ISO PER PAN W</h3><p>Bottom ISO/PER toggles orthographic / perspective projection. Shift+drag or Shift+two-finger trackpad scrolling pans horizontally and vertically; Ctrl/Command pinch-wheel still zooms. PAN enables direct dragging and one-finger mobile panning over the scene. Double-click PAN resets position; palette Reset scene pan / zoom resets both. These view transforms are included in capture and do not alter event data.</p><p>Bottom W opens at 70%, the first wrapping width, and cycles free/100%, 70%, 30%, also on Ctrl+Z. W is muted in free mode; hover shows state and shortcut. Bottom glide configures hot-edit smoothing.</p><p>AUDIO opens the Events monitor: active voices, tails, shared static reverbs, peak, compressor reduction, late/dropped events, invalid samples and scheduler errors. Static reverbs with the same seed/amount/destination share a convolution; output has compression followed by a ±0.95 ceiling. These do not fill written rests. Dense studies repeat short rhythmic cells through longer growth spans to avoid unintended empty accompaniment.</p>
+<h3>View and audio monitoring · ISO PER PAN W</h3><p>Bottom ISO/PER toggles orthographic / perspective projection. Shift+drag or Shift+two-finger trackpad scrolling pans horizontally and vertically; Ctrl/Command pinch-wheel still zooms. PAN enables direct dragging and one-finger mobile panning over the scene. Double-click PAN resets position; palette Reset scene pan / zoom resets both. These view transforms are included in capture and do not alter event data.</p><p>Bottom W opens at 70%, the first wrapping width, and cycles free/100%, 70%, 30%, also on Ctrl+Shift+W (Ctrl+Z remains an alias). W is muted in free mode; hover shows state and shortcut. Bottom glide configures hot-edit smoothing.</p><p>AUDIO opens the Events monitor: active voices, tails, shared static reverbs, peak, compressor reduction, late/dropped events, invalid samples and scheduler errors. Static reverbs with the same seed/amount/destination share a convolution; output has compression followed by a ±0.95 ceiling. These do not fill written rests. Dense studies repeat short rhythmic cells through longer growth spans to avoid unintended empty accompaniment.</p>
 
 </details>
 
@@ -1448,7 +1468,7 @@ chorus</pre><p>A single zero-argument named call between top-level section separ
 <details>
 <summary>NAVIGATOR · whole-piece overview</summary>
 
-<h3>NAVIGATOR · the piece at a glance</h3><p>A Reaper-style overview of the whole compiled score, fitted to the available width. It is <b>hidden by default</b>: toggle it from the bottom bar <b>N</b> in the <b>view</b> mini-group (<b>F N W</b>, next to follow and wrap), the More menu, or <b>Ctrl+Shift+N</b>. The adjacent <b>mode</b> mini-group holds <b>E M U</b> (PLAY/EDIT, mixer, update mode). The choice is remembered in this browser. The band is deliberately compact: one 8 px row per voice and no header row.</p><h4>Rows and colours</h4><p>Each row is one voice: named instruments (<code>voiceName</code>, e.g. the five <code>vlna</code> variants of Stria) get their own colour and a small square chip at the left edge of their row; anonymous sounds are grouped by oscillator family (sine, triangle, saw, square, noise, input). Hover a chip for the voice name and its cell count. Click a chip to isolate that voice (other rows dim); click it again to restore all voices.</p><h4>What it shows</h4><ul><li><b>Cells</b>: one block per event, positioned and sized in real score seconds. A stepped pitch list such as <code>s[100 200 300]'2</code> is split at each step; articulated cells (<code>'[x . x x]'4n</code>) appear as separate blocks with their pauses visible.</li><li><b>Sections</b>: dashed vertical lines with the section label and a clickable top band. Absolute-time scores such as the Stria reconstruction read their <code># T0 · origin 165 s</code> headers.</li><li><b>Loop / period</b>: when the score declares a recurring root period, alternating bands mark each cycle.</li><li><b>Playhead</b>: the lime line follows the sounding score while playing.</li></ul><h4>Info dot</h4><p>The small <b>i</b> in the top-right corner hides the meta line: hover it for cells, voices, duration, loop/period and, while playing, the current position.</p><h4>Navigation</h4><p>Click a cell to jump the editor caret to its notation and select the containing section. Click the top band to audition/select a section. Focus the band and use ← / → to move between sections. Hover a cell for its voice and time range. Drawn cells are never compressed or quantised; only the drawing has a 1.2 px minimum per cell so tiny atoms remain visible.</p><p class="muted">The navigator is a reading aid, not a second transport: it does not seek the audio clock. The right-side visualization selector now lives in the footer More menu.</p>
+<h3>NAVIGATOR · the piece at a glance</h3><p>A Reaper-style overview of the whole compiled score, fitted to the available width. It is <b>hidden by default</b>: toggle it from the bottom bar <b>N</b> in the <b>view</b> mini-group (<b>F N W</b>, next to follow and wrap), the More menu, or <b>Ctrl+Shift+N</b>. The adjacent <b>mode</b> mini-group holds <b>E M U</b> (PLAY/EDIT, mixer, update mode). The choice is remembered in this browser. The band is deliberately compact: one 8 px row per voice and no header row.</p><h4>Rows and colours</h4><p>Each row is one voice: named instruments (<code>voiceName</code>, e.g. the five <code>vlna</code> variants of Stria) get their own colour and a small square chip at the left edge of their row; anonymous sounds are grouped by oscillator family (sine, triangle, saw, square, noise, input). Hover a chip for the voice name and its cell count. Click a chip to isolate that voice (other rows dim); click it again to restore all voices.</p><h4>What it shows</h4><ul><li><b>Cells</b>: one block per event, positioned and sized in real score seconds. A stepped pitch list such as <code>s[100 200 300]'2</code> is split at each step; articulated cells (<code>'[x . x x]'n4</code>) appear as separate blocks with their pauses visible.</li><li><b>Sections</b>: dashed vertical lines with the section label and a clickable top band. Absolute-time scores such as the Stria reconstruction read their <code># T0 · origin 165 s</code> headers.</li><li><b>Loop / period</b>: when the score declares a recurring root period, alternating bands mark each cycle.</li><li><b>Playhead</b>: the lime line follows the sounding score while playing.</li></ul><h4>Info dot</h4><p>The small <b>i</b> in the top-right corner hides the meta line: hover it for cells, voices, duration, loop/period and, while playing, the current position.</p><h4>Navigation</h4><p>Click a cell to jump the editor caret to its notation and select the containing section. Click the top band to audition/select a section. Focus the band and use ← / → to move between sections. Hover a cell for its voice and time range. Drawn cells are never compressed or quantised; only the drawing has a 1.2 px minimum per cell so tiny atoms remain visible.</p><p class="muted">The navigator is a reading aid, not a second transport: it does not seek the audio clock. The right-side visualization selector now lives in the footer More menu.</p>
 
 </details>
 
@@ -2459,6 +2479,579 @@ s220::[T[1 .5 .25](110)*6.3]</pre>
 08 complex table: PM 6.3 + morph + o15
 09 after Risset JCR513</pre>
 <p class="muted">The domain is highlighted as a local signal language: the body is cyan, <code>T</code> is the table, <code>o</code>/<code>%</code> are local operations. Inside it, <code>t</code> is a triangle LFO, not the carrier atom. Noise LFOs are still pending.</p>
+
+</details>
+
+<details>
+<summary>Signals 12 · Living threshold</summary>
+
+<h3>12 · Living threshold</h3><p>Library → Timbre → Signals &amp; arithmetic. Play, inspect the plot, then change one value. Living <code>$name=[=…]</code> shares one instance across readers; recipes still fork state.</p><pre>!t[Signals 12 · living threshold]
+# One living drive; many readers share its memory. Recipes still expand per reader.
+# cross / pulse / decay2 / settle / step are sample-rate; lag stays e-folding.
+$drive=[=.5+.3sin(tau*.35*$t)+.12n(.07,1)]
+$mode=[=step($drive-.5)]
+$hit=[=pulse(cross($drive,.5),.08)]
+$blend=[=settle(1-$mode,.08+.25*$mode)]
+$duck=[=1-.45decay2($hit,.01,.25)]
+!vplot[$drive $mode $blend $duck]
+s220'12v0:[=$blend*$duck],3e0
+s48f80v0:[=(1-$mode)*$duck],1.5e0'12
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Continuous · threshold memory</summary>
+
+<h3>Continuous · threshold memory</h3><p>Library → Hybrid systems. Living signals, shared <code>bp</code> + <code>cleanclip</code> on unity carrier <code>s0</code>, feed-forward <code>d</code> before <code>g</code>, and FreeVerb — continuous process cut, not a SuperCollider port.</p><pre># CONTINUOUS THRESHOLD
+# Living $drive owns one continuous process; recipes would fork state per reader.
+# Excitation: Pink + .3 White (n2/n1 taps), * noiseAmt/.LFNoise2-ish depth.
+# cleanclip = SC parallel clean+hard-clip; s0 hears formulas as audio.
+# Stereo: L = $gl, R = fold(1.6*delay($gl,.011)) — SC dryR path.
+# {…}d.12g.55: predelay → sum → tanh(±4) → one-block return (SC LocalIn style);
+#   LP f, when written, colours the wet after tanh — never softens the loop.
+# FreeVerb wraps glitch + sub. Loop OFF. Open !vsystems while playing.
+
+!t[Continuous · threshold memory]
+
+pink=(n2v0e0'24)
+white=(n1v0e0'24)
+pink
+white
+
+$drive=[=.5+.3sin(tau*.35*$t)+.12n(.07,1)]
+$mode=[=step($drive-.5)]
+$hit=[=pulse(cross($drive,.5),.08)]
+$blend=[=settle(1-$mode,.08+.25*$mode)]
+$duck=[=1-.45decay2($hit,.01,.25)]
+$exc=[=($pink+.3*$white)*.7*(.4+.6*(.5+.5*n(.15,2)))]
+$gl=[=cleanclip(bp($exc,700,4)*$blend+bp($exc,3200,1.11)*(1-$blend),$mode)]
+
+!vsystems
+
+{
+  {s0v0:[=$gl],6e0'24}d.12g.55
+  s0p-1v0:[=$gl],5e0'24
+  s0p1v0:[=fold(1.6*delay($gl,.011),-1,1)],5e0'24
+  s48f80v0:[=(1-$mode)*$duck],2.5e0'24
+}r3.15,0.85,0.30,0.7v5
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Y · Context and memory</summary>
+
+<h3>Y · Context and memory</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># Y: CONTEXT AND MEMORY
+# Two authored regimes, one adaptive controller. Play, then open Event stream.
+# Expand Y to inspect defaults, thresholds and transition ticks.
+# Both sources run; Y crossfades their existing output buses.
+# Loop ON preserves transport history. Fresh Play starts a new history.
+
+!vsystems
+Y555(s110v1e0'8 | t220v1e0'8)
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Y · Fixed and adaptive</summary>
+
+<h3>Y · Fixed and adaptive</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># Y: FIXED AND ADAPTIVE
+# Left: fixed threshold (plasticity 0). Right: adaptive threshold (plasticity 8).
+# Sensitivity and memory match. Inspect both Y windows in Event stream.
+# This is a controller/listening comparison, not an SC-equivalence study.
+
+!vsystems
+Y730(s110v1e0'8p-.7 | t220v1e0'8p-.7)
+Y738(s110v1e0'8p.7 | t220v1e0'8p.7)
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Y& · Protected G/S scaffolds</summary>
+
+<h3>Y&amp; · Protected G/S scaffolds</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># Y&amp;: PROTECTED GROWTH SCAFFOLDS
+# Loop ON. G and S are authored, immutable mechanisms in their respective regimes.
+# New proposals are accretive audio layers, admitted only in the active branch.
+# Existing generated node IDs, parents and positions must remain identical.
+# The host layer genealogy is inspected separately in Event stream / Export JSON.
+# This does not evolve G/S rules or inherit a particular generator node's genome.
+
+!vsystems
+Y550&amp;(
+  G234(s110v1e0'0.1) |
+  S432(t220v1e0'0.1)
+)
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Y& · Regime-bound lineage</summary>
+
+<h3>Y&amp; · Regime-bound lineage</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># Y&amp;: REGIME-BOUND ACCRETION
+# Loop ON. Play starts the existing agent; choose an installed model in Agents.
+# The agent appends an audio layer to the active branch. Authored sources stay.
+# Host assigns parent/identity, checks rails and validates again at the next loop.
+# A regime transition during generation or before adoption rejects the proposal.
+# Music continues; the next request uses the current regime.
+# Event stream / Export JSON include the accepted genealogy and rejection log.
+# Y&amp; uses Accumulate even if the global selector says Directed or Development.
+# No new model backend. No automatic sensor input or shared-source SC graph.
+
+!vsystems
+Y550&amp;(s110v1e0'1 | t220v1e0'1)
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · NRT · listening stages</summary>
+
+<h3>NRT · listening stages</h3><p>Library → Hybrid systems. Playable companion to the SC NRT freeze (parameter·regime·switched·sub·delay·wet). Offline stems: <code>tools/hybrid-systems/verify-subfilter.mjs</code> — not a sample-identical null test.</p><pre># NRT LISTENING STAGES
+# Playable companion to the SC NRT freeze (seed 3181, 48 kHz, block 64):
+# tools/hybrid-systems/subfilter-reference.scd
+# tools/hybrid-systems/verify-subfilter.mjs
+# papers/hybrid-scores/results/2026-12-16-subfilter-nrt.json
+# Stem order: parameter · regimeB · switched · sub · delayMix · wet.
+# Excitation Pink+.3 White; stereo fold on wet. Not sample-identical to SC.
+# Loop OFF. Open !vsystems; audition sections with Cmd/Ctrl+] .
+
+!t[NRT · listening stages]
+
+pink=(n2v0e0'8)
+white=(n1v0e0'8)
+
+$drive=[=.5+.3sin(tau*.35*$t)+.12n(.07,1)]
+$mode=[=step($drive-.5)]
+$hit=[=pulse(cross($drive,.5),.08)]
+$blend=[=settle(1-$mode,.08+.25*$mode)]
+$duck=[=1-.45decay2($hit,.01,.25)]
+$exc=[=($pink+.3*$white)*.7*(.4+.6*(.5+.5*n(.15,2)))]
+$gl=[=cleanclip(bp($exc,700,4)*$blend+bp($exc,3200,1.11)*(1-$blend),$mode)]
+
+!vsystems
+
+;&lt;parameter&gt;
+s220v0:[=$drive],1.5e0'8
+
+;&lt;regime&gt;
+s110v0:[=1-$mode],1.5e0'8
+s330v0:[=$blend],1.5e0'8
+
+;&lt;switched&gt;
+pink
+white
+s0v0:[=$gl],6e0'8
+
+;&lt;sub&gt;
+s48f80v0:[=(1-$mode)*$duck],2.5e0'8
+
+;&lt;delay&gt;
+pink
+white
+{s0v0:[=$gl],6e0'8}d.12g.55
+
+;&lt;wet&gt;
+pink
+white
+{
+  {s0v0:[=$gl],6e0'8}d.12g.55
+  s0p-1v0:[=$gl],5e0'8
+  s0p1v0:[=fold(1.6*delay($gl,.011),-1,1)],5e0'8
+  s48f80v0:[=(1-$mode)*$duck],2.5e0'8
+}r3.15,0.85,0.30,0.7v5
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Emergent · delay organisms</summary>
+
+<h3>Emergent · delay organisms</h3><p>Library → Hybrid systems. Several delay/glitch organisms share one living climate and Pink+.3 White bed, then diverge (cleanclip, fold, feed-forward vs in-loop <code>d</code>, G/H growth, <code>x</code>). Diffuse routing on purpose — emergent, not an SC port.</p><pre># EMERGENT · DELAY ORGANISMS
+# Several syNo instances of the threshold/delay graph share one climate ($sky)
+# and one Pink+.3 White bed, then diverge: different thresholds, BPFs, cleanclip
+# regimes, feed-forward (sum→tanh→block) vs in-loop delay, stereo fold, growth and distortion.
+# The more crossed the routing, the less “logical” the circuit — listen for
+# emergent beating, ducked growth and rooms that refuse to settle.
+# Loop ON (~3.5 min cycle with G/H; Stop anytime). Open !vsystems. Seed 3181.
+
+!t[Emergent · delay organisms]
+!b72
+
+pink=(n2v0e0'32)
+white=(n1v0e0'32)
+pink
+white
+
+# One living climate; crossings are weather, not a score.
+$sky=[=.5+.22sin(tau*.09*$t)+.18n(.06,1)]
+$storm=[=pulse(cross($sky,.5),.1)]
+$a=[=step($sky-.4)]
+$b=[=step($sky-.55)]
+$c=[=settle(1-step($sky-.48),.06+.22*step($sky-.48))]
+$exc=[=($pink+.3*$white)*.65*(.35+.65*(.5+.5*n(.13,2)))]
+
+# Three glitch organisms — same bed, incompatible ears.
+$glA=[=cleanclip(bp($exc,620,5)*$c+bp($exc,2800,1.2)*(1-$c),$a)]
+$glB=[=cleanclip(bp($exc,940,3.2)*$c+bp($exc,4200,.85)*(1-$c),$b)]
+$glC=[=fold(1.35*delay(cleanclip(bp($exc,180,1.1)*tanh($exc*1.8),$a),.073),-1,1)]
+
+!vsystems
+
+# Diffuse garden: A predelay+fold, B delay-inside-loop, C long predelay+clip drive.
+{
+  {s0v0:[=$glA],5e0'32}d.09g.64
+  s0p-1v0:[=$glA],4e0'32
+  s0p1v0:[=fold(1.6*delay($glA,.011),-1,1)],4e0'32
+
+  {s0v0:[=$glB],4.5e0'32}g.5d.17
+
+  {s0v0:[=$glC],5e0'32x7,2}d.29g.38
+}r3.4,0.87,0.24,0.6v4
+
+# Growth that only blooms when the sky crosses — short spores, then silence.
+G234@gov(
+  s?[90:360]v0:[=.35+.65*$storm],2.2e0253'0.07p?[-1:1]
+)
+
+# Apical drones: slow, distorted, ducked by organism A (illogical dependence).
+H321(
+  a49:s12.25i1.6&gt;4v0:[=(1-$a)*.85],2e0'32x5,3
+  0.4a73:s18i.8&gt;3v0:[=(1-$a)*.5],1.6e0'32x6,1
+)
+
+# Sub sediment — three regimes argue under the garden.
+s33f55v0:[=(1-$a)*$c],2.2e0'32
+s47f68v0:[=(1-$b)*.75],1.9e0'32
+s58f82v0:[=$b*(1-$c)],1.4e0'32
+
+# A second, quieter room that only hears the folded C organism (misrouted wet).
+{s0v0:[=fold(1.2*delay($glC,.041),-1,1)],3e0'32}r2.8,0.9,0.2,0.55v2.5
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · SubFilterSwitch · Trombini</summary>
+
+<h3>SubFilterSwitch · Trombini</h3><p>Library → Hybrid systems. Unitary syNo reading of Trombini's <code>subFilterSwitch</code> SynthDef (defaults amp.85 / fb.55 / delay.12 / FreeVerb room.85). SC freeze: <code>tools/hybrid-systems/verify-subfilter.mjs</code>. Not sample-identical — see the fidelity audit.</p><pre># SUBFILTERSWITCH · Trombini
+# Unitary syNo reading of the supplied SuperCollider SynthDef `subFilterSwitch`.
+# SC freeze (same topology, NRT stems): tools/hybrid-systems/subfilter-reference.scd
+#   verify: node tools/hybrid-systems/verify-subfilter.mjs
+#   results: papers/hybrid-scores/results/2026-12-16-subfilter-nrt.json
+# SynthDef defaults used here:
+#   amp.85  subLevel.5  subFreq48  reverbMix.35  room.85  damp.30
+#   distAmt.4  switchRate.35  fbAmt.55  delayTime.12  noiseAmt.7
+# Seed 3181. Loop ON (one living Synth window). Open !vsystems (explicit network), or !vplot for signal rows.
+# Live: the formula arguments are controls ($name=[=n]); .set them while playing from the
+#   console (⌃C: switchRate.12 · subFreq36 · switchRate.12&gt;1'n1 · ~x.set(\\distAmt, .7)) or the #&gt;
+#   presets at the end (Shift-Enter one line, ⌘↵ a block). delayTime/fbAmt/room/damp/amp
+#   are circuit/bus numbers: edit them in the score, they glide as hot edits.
+#
+# Mapped blocks (SC → syNo):
+#   SinOsc.kr+LFNoise1 → $parameter
+#   delta/regime/Trig1/Lag → Y950 location $regime, $transition, $blend (settle ≈ Lag −60 dB)
+#   Decay2.ar(K2A(Trig1)) → decay2sc: SC integrates the held 80 ms gate, so
+#     subDuck swings to ≈ −650 after each crossing. That burst IS the sound:
+#     the limiter flattens it and pumps the noise underneath.
+#   SinOsc(Lag(subFreq*(1+.5B),.15)) → osc($subHz) (phase-continuous glide)
+#   Pink+.3 White → $exc; BPF 700/RQ.25 &amp; 3200/RQ.9 → Q 4 / 1.11
+#   switched * LFNoise2 * noiseAmt → $switched (noise after the BPF blend, as in SC)
+#   DelayC+LocalIn.tanh+LocalOut → {…}d.12g.55 (sum→tanh±4→one-block return)
+#   clean+clip (distAmt.4) → cleanclip(...,$regime,.4); .range(a,b) → x[a:b]; crossfade → mix
+#   dryL = sub+glitch; dryR = (sub+DelayC 11 ms)*1.6 folded → sub sits inside the fold
+#   FreeVerb2 (mix 1) room.85 damp.30, return .7 → the send +r9,0.85,0.30,0.7; Pan2 L/R → p±1 + lr
+#   wet LPF 7000 → f7000 on the wet bus only; dry .65 → v5.85, wet .35 → v3.15; Limiter(.95,.01) → l.152 (.95 × syNo .16 scale); amp.85 → v7.7
+#
+# Known gaps (not sample-identical — see papers/hybrid-scores/sc-fidelity-audit.md):
+#   · the delay return is its own voice: not inside cleanclip nor the R fold (SC: both)
+#   · delay/fb stay at SynthDef args (.12/.55); SC also lags them by regimeB
+#   · FreeVerb room/damp stay at A; no LeakDC; syNo master compressor follows
+#   · Pink/BPF/LPF algorithms differ from SC (lp is one-pole, LPF two-pole)
+
+!t[SubFilterSwitch · Trombini]
+
+pink=(n2v0e0'48)
+white=(n1v0e0'48)
+pink
+white
+
+# SynthDef arguments read by formulas: controls, so .set keeps every DSP state.
+$switchRate=[=.35]
+$subLevel=[=.5]
+$subFreq=[=48]
+$noiseAmt=[=.7]
+$distAmt=[=.4]
+
+# Control: SinOsc.kr(switchRate).range(0.2,0.8) + LFNoise1.kr(0.07).range(-0.12,0.12)
+$parameter=[=osc($switchRate)[.2:.8]+.12n(.07,1)]
+# One regime, two locations: 0 = A (sub, 700 Hz), 1 = B (3200 Hz, clipped). Y950 is SC's
+# bare threshold .5 made explicit: sensitivity 9 (hysteresis ±.01), plasticity 0 (fixed),
+# 80 ms refractory. Try Y555/Y558 live: the threshold starts to learn from $parameter.
+$regime=[=Y950($parameter)]
+$transition=[=pulse(cross($regime,.5),.08)]
+$blend=[=settle($regime,.08+.25*$regime)]
+$duck=[=1-.45decay2sc($transition,.01,.25)]
+
+# Sub: glide 48→72 Hz in B, LPF 80/140, only in A, × the SC duck burst (subLevel .5)
+$subHz=[=settle($subFreq*(1+.5*$regime),.15)]
+$sub=[=lp(osc($subHz),80+60*$regime)*n(.06,2)[.5:1]*$subLevel*(1-$regime)*$duck]
+
+# Excitation and switched bands (noiseAmt .7 after the BPF crossfade)
+$exc=[=$pink+.3*$white]
+$switched=[=mix(bp($exc,700,4),bp($exc,3200,1.11),$blend)*n(.15,2)[.4:1]*$noiseAmt]
+$gl=[=cleanclip($switched,$regime,$distAmt)]
+
+# Gain staging: syNo voices and circuits output .16 at v9 (house headroom), so the whole
+# mix runs at .16 × SC units: Limiter .95 → l.152. Formulas stay in SC units (fold ±1 is
+# absolute). The delay input is ×6.25 so its tanh sees SC level; v5.4 ≈ delayMix .4–.8.
+$scUnit=[=6.25]
+
+!vsystems
+# To inspect only these four curves instead: !vplot[$parameter $regime $duck $gl]
+
+# One instrument, SC mix: dry*(1-.35) + LPF7000(FreeVerb2 wet)*.35*.7 → Limiter → amp.
+# p±1 is the L/R pair (lr picks each side); }dry+wet is a parallel send of the same body
+# (living signals are shared instances, so the wet copy is identical).
+{
+  {
+    {s0v0:[=$scUnit*$switched],9e0'48}d.12g.55v5.4
+    s0p±1v0:[=lr($sub+$gl,fold(1.6*($sub+delay($gl,.011)),-1,1))],9e0'48
+  }v5.85+r9,0.85,0.30,0.7f7000v3.15
+}l.152v7.7
+
+# Presets from Trombini's .set lines. Shift-Enter runs the line under the cursor; ⌘↵ runs a
+# whole #&gt; block (lines without a blank between them), like an SC ( … ) block.
+# fbAmt/delayTime/density parts are left out: not controls here (see the header).
+#&gt; switchRate.12
+
+#&gt; switchRate.9
+
+#&gt; distAmt.7
+
+#&gt; distAmt.2
+
+#&gt; subFreq36 subLevel.7
+
+#&gt; noiseAmt1
+
+# A timed move, as syNo writes time: from .12 up to .9 over one whole note (n1 = 4 beats at !b), sub falls with it.
+#&gt; switchRate.12&gt;.9'n1; subFreq&gt;36'n1
+
+# Back to the SynthDef defaults, as one block with a 2 s glide:
+#&gt; switchRate.35'2 subLevel.5'2
+#&gt; subFreq48'2 noiseAmt.7'2 distAmt.4'2
+</pre>
+
+</details>
+
+<details>
+<summary>Systems view · !vsystems</summary>
+
+<h3>Systems view · !vsystems</h3><pre>!vsystems
+Y550(s110e0'8 | t220e0'8)</pre><p>Graphical FOLD background with four visual subpanels: ◎ regime circuit, ∿ context/memory/threshold, ↦ transition trace, ⋔ agent genealogy. Current regimes have double rings; arcs show the mix. Arrows show actual adjacent-regime guards. Σ is the weighted output mix. Curves and the cursor follow the audible clock. Y&amp; adds admitted descendants and decision markers. The four footer or pod buttons show/hide panels without changing sound. More → View → systems selects the same mode. Full policies and rejection text remain in Events/JSON. This view observes existing data; it does not reconfigure the controller or verify all possible executions.</p>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Systems · regimes and genealogy</summary>
+
+<h3>Systems · regimes and genealogy</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># SYSTEMS · inspect the same controller that drives the audio
+# Loop ON. Double rings mark the active regime; outer arcs show the audible blend.
+# ◎ circuit / ∿ x,m,θ / ↦ time / ⋔ genealogy. Footer toggles visual subpanels.
+# Switch to !vc and back while playing: sound and controller continue.
+# Add &amp; after Y550 to invite proposals through your configured agent.
+!vsystems
+Y550(s110v1e0'8 | t220v1e0'8)
+</pre>
+
+</details>
+
+<details>
+<summary>Hybrid systems · Holographic degeneration · Trombini</summary>
+
+<h3>Holographic degeneration · Trombini</h3><p>Library → Hybrid systems. Y mixes authored regimes with inspectable defaults; Y&amp; admits growth inside the active regime.</p><pre># HOLOGRAPHIC DEGENERATION · Trombini
+# syNo reading of the SuperCollider SynthDef `parameterDegeneration_Holographic`
+# (glitch-systems / 01-unstable-systems / 03-parameter-degeneration / 05). The largest patch
+# of the set: 29 UGen kinds, two parameter banks crossfaded by a threshold regime.
+# SC reference: tools/hybrid-systems/holographic-reference.scd (NRT, 48 s). Same 48 s from syNo:
+#   20–60 Hz 66.5 % (SC) / 66.5 %, 60–200 Hz 31.9 / 29.8 %, L/R corr −.295 / −.273,
+#   centroid 72 / 91 Hz, peak .399 / .060 (= .40 × syNo's .16 headroom).
+# Seed 3181. Loop ON (one living Synth window). !vsystems shows the network.
+# Live: every SynthDef argument that a formula reads is a control. ⌃C console:
+#   degeneration.8 · switchRate.9'n1 · dustRate40 gateRate30 latchDepth1 · Tab completes
+#   or the #&gt; presets at the end (Shift-Enter one line, ⌘↵ a block).
+#   reverbMix/roomSize/damp/amp are bus numbers: edit them in the score.
+#
+# Mapped blocks (SC → syNo):
+#   1 SinOsc.kr(switchRate).range(.2,.8)+LFNoise1(.06).range(±.1) → $parameter
+#     delta/regime/Trig1 → Y950 location $regime, pulse(cross($regime,.5),.08) inside $low;
+#     degeneration math, Lag(lagTime) → $deg (settle = 60 dB Lag)
+#   2–3 src* LFNoise banks vs deg* parameter.range, blended by $deg → mix(n(…)[lo:hi],$parameter[lo:hi],$deg)
+#     (x[lo:hi] is SC's .range: bipolar linlin -1..1 → lo..hi, also on a sum)
+#   4 FM: SinOsc(car + SinOsc(car·paramRatio.range(1,4))·fmIndex·paramIndex.range(.2,4)·car·.5) → $fm
+#   5 Dust.kr → dust (seeded, heights 0..1); Decay2.kr → decay2sc; Latch.kr → hold; LFPulse.kr → step(osc)
+#   6 CombC → comb, 3 × AllpassC → allpass ($ap1 $ap2, third inline in $bus)
+#   7 Saw ±detune + FreqShift(SinOsc 2f) → saw + osc(2f+shift): a shift of a pure sine is
+#     that sine moved by the shift, exactly; CombC(1/f, 4 s) → comb; LFNoise2 env → $droneEnv
+#   8 Formlet bank 700/1200/2600 → the recipe formant($1), three instances
+#   9 Pink+.3 White → BPF 2400 RQ .6 → bp(...,2400,1.667) · noiseAmt
+#   10 sub osc(subFreq·(1+.5D)) → lp 80+60D · env · (1−D) · Decay2(K2A(Trig1)) duck → $low (with 9;
+#      a formula reads at most 8 sources, so noise+sub share one)
+#   11 clean·(1−D·dist·.3) + clip(·(1+D·dist·3),±.9) → inside $img (distAmt 1.2, beyond cleanclip's 0–1)
+#   12 Pan2 + mid/side → $img. In the SynthDef panR = Pan2(x,−pos)[1] equals panL exactly
+#      (sin((1−p)π/4) = cos((1+p)π/4)), so side = 0: the image is mono, moved by
+#      cos((pos+1)π/4)·(1−msRot·msDepth). Stereo comes from the drone and the 11 ms R comb.
+#   13 dryR += DelayC(.011); scopeR fold(1.6·); pre-delay → delay(·,$preDelay) on the wet copies;
+#      FreeVerb2 mix 1 room .96 damp .22, LPF 7500 → r9,0.96,0.22,0.85f7500
+#   14 LeakDC(.995) = .995·(x − one-pole lp) → hp(·,38) on each output (after the R fold; the
+#      wet copies are linear, so before the reverb is the same). Without it the comb's DC gain
+#      (fb≈.996 → ×250) turns each Latch stall into slow drift that drives the limiter.
+#      dry·(1−.55) → v4.05; wet·.55·.85 → v4.95; Limiter .95 → l.152; amp .42 → v3.78
+#
+# Known gaps (not sample-identical):
+#   · fmRatio is an argument the SynthDef never reads: not a control here
+#   · room/damp do not follow D (+.04/−.06 in SC); syNo master compressor follows
+#   · Saw is naive (SC band-limited); CombC/AllpassC interpolate linearly, not cubic
+#   · LPF/BPF/Pink algorithms differ (lp is one-pole); Latch samples at audio, not control rate
+
+!t[Holographic degeneration · Trombini]
+
+pink=(n2v0e0'48)
+white=(n1v0e0'48)
+pink
+white
+
+# SynthDef arguments read by formulas: controls (.set keeps every DSP state).
+$switchRate=[=.28]
+$degeneration=[=0]
+$fmCarrier=[=110]
+$fmIndex=[=1.4]
+$dustRate=[=14]
+$latchDepth=[=.85]
+$gateRate=[=18]
+$noiseAmt=[=.28]
+$combFreq=[=220]
+$combDecay=[=3]
+$combMix=[=.5]
+$allpassFreq=[=1200]
+$allpassDecay=[=.8]
+$droneFreq=[=55]
+$droneLevel=[=.35]
+$droneDetune=[=.012]
+$freqShiftL=[=.7]
+$freqShiftR=[=1.3]
+$voiceFreq=[=330]
+$voiceLevel=[=.22]
+$voiceFormletDecay=[=.22]
+$subFreq=[=40]
+$subLevel=[=.22]
+$distAmt=[=1.2]
+$preDelay=[=.07]
+$rotateRate=[=.04]
+$msRotateRate=[=.015]
+$msDepth=[=.85]
+
+# 1 · threshold → one regime location (Y950 = SC's bare .5 threshold, made explicit:
+#     hysteresis ±.01, 80 ms refractory, fixed threshold). D = $deg, the degeneration blend.
+$parameter=[=osc($switchRate)[.2:.8]+.1n(.06,1)]
+$regime=[=Y950($parameter)]
+$deg=[=settle(mix((1-$degeneration)*$degeneration,1,$regime),.08+.3*$regime)]
+
+# 2–3 · each bank pair: mix(independent LFNoise range, degenerated parameter range, D)
+# 4 · FM pair, ratio and index from the blended banks
+$fm=[=osc($fmCarrier+osc($fmCarrier*mix(n(.05,1)[1:3],$parameter[1.2:3],$deg)[1:4])*$fmIndex*mix(n(.09,2)[.2:3],$parameter[.4:3],$deg)[.2:4]*$fmCarrier*.5)]
+
+# 5 · glitch engine: Dust → Decay2 · Latch stall · LFPulse gate
+$trig=[=dust(clip($dustRate*mix(n(.11,1)[.2:2.5],$parameter[.3:2],$deg)[.2:3],.5,60))]
+$glitch=[=mix($fm,hold($fm,$trig),decay2sc($trig,.001,.05)*$latchDepth)*(.1+.9*step(osc(clip($gateRate*mix(n(.13,1)[.5:3],$parameter[.6:2],$deg)[.5:3],.5,60))))]
+
+# 6 · comb + allpass dispersion
+$combSig=[=mix($glitch,comb($glitch,clip(1/($combFreq*mix(n(.04,2)[.5:2],$parameter[.6:1.8],$deg)[.5:2]),.002,.05),$combDecay*n(.08,2)[.5:1.6]*mix(n(.03,2)[.6:1.6],$parameter[.7:1.4],$deg)),$combMix)]
+$ap1=[=allpass($combSig,1/$allpassFreq,$allpassDecay)]
+$ap2=[=allpass($ap1,1/($allpassFreq*1.7),$allpassDecay)]
+
+# 8 · synthetic voice: one formant organism (a recipe; $1 = formant Hz), three instances
+pVoice=[=mix(n(.07,1)[.4:2.2],$parameter[.5:2],$deg)]
+formant=[=formlet(.4*saw($voiceFreq*pVoice[.5:2])+.05*$pink,$1*pVoice[.7:1.3],.003,$voiceFormletDecay)]
+$voice=[=(formant(700)+formant(1200)+formant(2600))*.4*n(.05,2)[.2:1]*$voiceLevel]
+
+# 9–11 · noise, sub (ducked on each regime change), parallel saturation
+$low=[=bp($pink+.3*$white,2400,1.667)*$noiseAmt+lp(osc($subFreq*(1+.5*$deg)),80+60*$deg)*n(.06,2)[.5:1]*$subLevel*(1-$deg)*(1-.45*decay2sc(pulse(cross($regime,.5),.08),.01,.25))]
+$bus=[=.4*$ap1+.35*$ap2+.25*allpass($ap2,1/($allpassFreq*2.9),$allpassDecay)+$voice+$low]
+
+# 12 · Pan2 + mid/side (mono in the SynthDef, see header) and 7 · the drone envelope
+$img=[=($bus*(1-$deg*$distAmt*.3)+clip($bus*(1+$deg*$distAmt*3),-.9,.9))*cos(.7854*(osc($rotateRate)+1))*(1-osc($msRotateRate)*$msDepth)]
+$droneEnv=[=n(.03,2)[.4:1]]
+# 7 · one drone organism ($1 detune, $2 harmonic, $3 shift), an L and an R instance,
+#     each computed once and shared by the dry and pre-delayed wet outputs
+drone=[=comb(.3*saw($droneFreq*(1+$1))+.3*osc($2*$droneFreq+$3),1/$droneFreq,4)*$droneEnv*$droneLevel]
+$droneL=[=drone($droneDetune,2,$freqShiftL)]
+$droneR=[=drone(-$droneDetune,2.01,$freqShiftR)]
+
+!vsystems
+# Curves only: !vplot[$parameter $regime $deg $trig]
+
+# 13–14 · dry L/R and the pre-delayed wet.
+{
+  {
+    s0p±1v0:[=hp(lr($img+$droneL,fold(1.6*(($img+$droneR)+delay($img+$droneR,.011)),-1,1)),38)],9e0'48
+  }v4.05
+  {
+    s0p±1v0:[=hp(delay(lr($img+$droneL,($img+$droneR)+delay($img+$droneR,.011)),$preDelay),38)],9e0'48
+  }r9,0.96,0.22,0.85f7500v4.95
+}l.152v3.78
+
+# Presets: Trombini's .set lines. Shift-Enter one line; ⌘↵ a block.
+# degeneration states
+#&gt; degeneration0
+
+#&gt; degeneration.4
+
+#&gt; degeneration.8
+
+#&gt; degeneration1
+
+# temporal scales
+#&gt; switchRate.9
+
+#&gt; switchRate.08
+
+# glitch density
+#&gt; dustRate40 gateRate30 latchDepth1
+
+#&gt; dustRate4 gateRate6 latchDepth.5
+
+# holographic projection
+#&gt; allpassFreq700 allpassDecay1.2 preDelay.12
+
+#&gt; combFreq440 combDecay6 combMix.7
+
+# drone rotation
+#&gt; droneLevel.55 freqShiftL1.8 freqShiftR.4
+
+#&gt; droneLevel.3 droneFreq66 freqShiftL.3 freqShiftR2.1
+
+# image motion
+#&gt; msRotateRate.09 msDepth1
+
+#&gt; msRotateRate.004 msDepth.6
+
+# ghostly voice
+#&gt; voiceLevel.4 voiceFreq220 voiceFormletDecay.35
+
+# A slow collapse, as syNo writes time: independent → degenerated over two whole notes.
+#&gt; degeneration0&gt;1'n1; switchRate.28&gt;.08'n1
+
+# Back to the SynthDef defaults (2 s glide):
+#&gt; degeneration0'2 switchRate.28'2 dustRate14'2 gateRate18'2 latchDepth.85'2
+#&gt; allpassFreq1200'2 allpassDecay.8'2 preDelay.07'2 combFreq220'2 combDecay3'2 combMix.5'2
+#&gt; droneLevel.35'2 droneFreq55'2 freqShiftL.7'2 freqShiftR1.3'2 msRotateRate.015'2 msDepth.85'2
+#&gt; voiceLevel.22'2 voiceFreq330'2 voiceFormletDecay.22'2
+</pre>
 
 </details>
 <!-- SYNO_HELP_END -->

@@ -1,0 +1,15 @@
+{
+  "tick": 202,
+  "regimes": 0,
+  "nodes": 33,
+  "records": 0,
+  "pods": 2,
+  "inset": 0,
+  "kind": "network",
+  "edges": 49,
+  "observed": 4,
+  "formulas": 20,
+  "plots": 4,
+  "error": "",
+  "hybrids": 0
+}

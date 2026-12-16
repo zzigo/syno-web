@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-16",
+  "branch": "codex/hybrid-continuation",
+  "baseCommit": "c6129ada6c25c0eba53205e803326c590f7d1fa1",
+  "checks": {
+    "tests": 1221,
+    "pass": 1221,
+    "fail": 0,
+    "typeErrors": 0,
+    "existingTypeWarnings": 4,
+    "anonymousBuild": "passed",
+    "browserAgentFixtures": "passed; 0 inference requests",
+    "musicalRailsReplay": "passed; strict 0 admissions / relaxed 2",
+    "diffWhitespace": "passed"
+  },
+  "environment": {
+    "node": "v26.13.1",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "chrome": "158.0.8127.108"
+  },
+  "sourceSHA256": {
+    "src/core/hybrid-agent.ts": "37838e895dfefe7b1d300c588e7216d6499cb18789277b4b02b80b54e87caeff",
+    "src/core/parser.ts": "ec714a41328ebd9e69d2c85ce1b69a3fae199adf36c2babcf96ab43d53e81a1e",
+    "src/core/accretion.ts": "f6268b01b9db3fc6e8386f812cff5bf64b2a2003dab4319414ca99ad97f67924",
+    "src/core/growth-rails.ts": "b64abfdea169b7f131adb4df30a73f4c7b801473154b2d8567a7747c9bdfcecf",
+    "src/core/types.ts": "ef668972fd009e95682fc04905e033ca9514d14bd6bf753f83a7861cdded6983",
+    "src/core/mutation.ts": "3ddc00bdc2d62eaa86337aa8e341452e8f1f38ac7885cbcc2188ed341b51fb7c",
+    "src/state.svelte.ts": "9a4a9bdea2915fc8a5deab6500e6a1222972725479be275efc6b6077082c95ce",
+    "src/App.svelte": "f219a327257426fdf1ecd3f0d54a21088024bf29eb9015d2b32e08d1d10bb9ff",
+    "src/components/OrfPod.svelte": "ed08d6ede8fe6c3d5295a91337838f36d86a85648caf02455edd0cd9e866f4d9",
+    "src/components/Events.svelte": "4e12a791cd4779fbde24fb1b317962de90e7735f2341b166e59caab11b1af6db",
+    "src/audio/engine.ts": "c1f1d3cc144e9e1ea1678b4157c942f02ecafe2d1616b85abf477eafbda7427b",
+    "src/core/library-taxonomy.mjs": "225fb8dadf438e380af53f58061602302e5075a34529f067e1309dcbc6b139f9",
+    "scripts/sync-library.mjs": "07179ea48e056021d7907bde78785e5d8292dcd43ee194eb574ba7a794985876",
+    "src/core/help-content.ts": "2faa6cfbbb33eb14d256f94b6b5eb8ec79d8444af49190c07dca860bdf6f670a",
+    "tests/hybrid-agent.test.ts": "41cd7a83793c0899613998dba0ddcc310b11a139cf7471acf8e61deee8e1b1be",
+    "tests/hybrid-parser.test.ts": "fb687a639b7d115eceabd3321246f7bb2b32c65e51eb77169b7cd0c86a8fa5c1"
+  },
+  "artifactDigestMismatches": [],
+  "examples": {
+    "domain": "systems / Dynamics / Hybrid systems",
+    "files": [
+      "library/hybrid-systems/01-Context-and-memory.syn",
+      "library/hybrid-systems/02-Fixed-and-adaptive.syn",
+      "library/hybrid-systems/03-Agentic-lineage.syn",
+      "library/hybrid-systems/04-Protected-growth.syn"
+    ],
+    "loop": true,
+    "published": false
+  },
+  "scope": [
+    "same append model gateway and OrfPod",
+    "host-owned regime/epoch/revision/parent/policy",
+    "musical preservation and growth-node ancestry checked at receipt and adoption",
+    "no live-model quality or latency claims",
+    "no mechanism rewriting or selected-node genome inheritance",
+    "no commit/push/deployment"
+  ]
+}

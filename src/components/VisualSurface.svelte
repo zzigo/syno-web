@@ -20,7 +20,7 @@
    const texture=THREE?new THREE.CanvasTexture(master.canvas):undefined;if(texture)texture.colorSpace=THREE!.SRGBColorSpace;
    const renderer=THREE?new THREE.WebGLRenderer({canvas:dome,antialias:true}):undefined;renderer?.setPixelRatio(Math.min(2,devicePixelRatio));
    const scene=THREE?new THREE.Scene():undefined,geometry=THREE?(await import('../visuals/native-texture')).domeSurface():undefined,material=THREE&&texture?new THREE.MeshBasicMaterial({map:texture,side:THREE.BackSide,toneMapped:false}):undefined;
-   if(scene&&geometry&&material)scene.add(new THREE.Mesh(geometry,material));
+   if(THREE&&scene&&geometry&&material)scene.add(new THREE.Mesh(geometry,material));
    const camera=THREE?new THREE.PerspectiveCamera(100,1,.01,100):undefined,ctx=flat.getContext('2d')!;
    let yaw=0,pitch=seat==='zenith'?Math.PI/2-.0001:.6,lastSeat=seat,lastReset=resetVersion,lastPaint=-Infinity,pointer:{x:number;y:number}|undefined;
    const down=(e:PointerEvent)=>{pointer={x:e.clientX,y:e.clientY};dome.setPointerCapture(e.pointerId);};

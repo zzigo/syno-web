@@ -1,0 +1,9 @@
+{
+  "probes": 4,
+  "frames": 737503,
+  "rate": 48000,
+  "maxError": 1.1920928955078125e-7,
+  "baselineRepeatError": 1.1920928955078125e-7,
+  "peak": 0.12213879823684692,
+  "invalid": 0
+}

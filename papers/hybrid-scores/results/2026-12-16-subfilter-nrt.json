@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-16",
+  "sc": "sclang 3.14.1 (Built from tag 'Version-3.14.1' [426edf6])",
+  "rate": 48000,
+  "frames": 384000,
+  "block": 64,
+  "duration": 8,
+  "labels": [
+    "parameter",
+    "regimeB",
+    "switched",
+    "sub",
+    "delayMixL",
+    "wetL"
+  ],
+  "seed": 3181,
+  "note": "RandSeed.ir(1, 3181) inside the SynthDef; bit-stable on the same SC 3.14.1 build/plugins, not a cross-machine claim.",
+  "channels": [
+    {
+      "label": "parameter",
+      "first": 0,
+      "peak": 0.8715457916259766,
+      "rms": 0.6056150004124464,
+      "nonzero": 384000,
+      "sha256": "5955b1ff8c19733b72c9419e9850e159beb7db644f42da4c8e37f42dba02181d"
+    },
+    {
+      "label": "regimeB",
+      "first": 0,
+      "peak": 1,
+      "rms": 0.7651442873316103,
+      "nonzero": 225022,
+      "sha256": "efff06bb44f61443c2716a696a4243b73e5e8f786cc4a329a168a4cfebac5b6d"
+    },
+    {
+      "label": "switched",
+      "first": 0,
+      "peak": 0.20171566307544708,
+      "rms": 0.03871161353585242,
+      "nonzero": 384000,
+      "sha256": "52eaaad71fe4bd125d68749e210a98955732b1b83d7563b33a844035f9a7f6af"
+    },
+    {
+      "label": "sub",
+      "first": 73537,
+      "peak": 197.38072204589844,
+      "rms": 21.11465503584781,
+      "nonzero": 159293,
+      "sha256": "c914aa0657781443a1564da35569a42a666b6252917eec23cbdf2d17add50445"
+    },
+    {
+      "label": "delayMixL",
+      "first": 9216,
+      "peak": 0.19863814115524292,
+      "rms": 0.03514790000353596,
+      "nonzero": 374784,
+      "sha256": "a589b1b10d8d7a1ae5e69ac3f2f742f8668603cf23de3662eaffd08f88fc2c8e"
+    },
+    {
+      "label": "wetL",
+      "first": 1115,
+      "peak": 110.01022338867188,
+      "rms": 12.262015365818353,
+      "nonzero": 382885,
+      "sha256": "5505e67ca09f7e041576410d476098ff31e76b9585c0f1c3be7b55d66a35a31d"
+    }
+  ],
+  "scPCM": "08d377f1dd079d7e106d819964e64e4e1dd900bc00678abf1288d88547f28aaf",
+  "sources": {
+    "tools/hybrid-systems/subfilter-reference.scd": "4ca93cfc390bfaf5a3e1cdd4934ce5b93bc9e972c8cc46b05251a7275eb8c9f7",
+    "tools/hybrid-systems/verify-subfilter.mjs": "70a48332e4e1882d44a3f265cc290047c1cc061d98b3aace4fe7da2c72f48ccf",
+    "library/hybrid-systems/05-Continuous-threshold.syn": "599e7a82d414432847f07c955704df3ef5a3e25588228c0ce9b9e625b1d7eaee",
+    "src/core/signal-functions.ts": "e20f7d76295aab55eca8fe43aa36c04d0ce1f308136d1ae2d67a76d631643a75",
+    "src/audio/signal-kernel.js": "b23b7b6ef287998ff9b995b98ad525c60e64c1f7fd973d8cd3c32bac5ce31c09"
+  }
+}

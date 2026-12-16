@@ -79,7 +79,7 @@ instB=sm1.Vvm1.N        # pitch from raw velocity, volume from normalized note
 ## 4. Instruments and live transforms (no `P`)
 
 The composer dropped the separate proliferation operator: `'arp` itself covers
-tap and arpeggio from a note (see `docs/plan-arp-rhythm.md`). There is no `P`.
+tap and arpeggio from a note (see `docs/25-plan-arp-rhythm.md`). There is no `P`.
 
 
 An instrument is an ordinary named definition over the source:

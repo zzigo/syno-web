@@ -114,7 +114,7 @@ distortion landed, so the count is stale. Status today, with evidence:
 
 | # | Carencia | Status | Evidence | What still remains |
 | --- | --- | --- | --- | --- |
-| 1 | Continuous control signals | **done (first slice)** | `src/core/control-functions.ts`, `docs/control-functions.md`; `$t/$c/$n`, 100 Hz ramps, GEN tables | No shared *processed* control bus: state is per reader |
+| 1 | Continuous control signals | **done (first slice)** | `src/core/control-functions.ts`, `docs/33-control-functions.md`; `$t/$c/$n`, 100 Hz ramps, GEN tables | No shared *processed* control bus: state is per reader |
 | 2 | Parameters that depend on others | **partial** | `'o20` (periods), `:name,depth`, `f:roll`, `v:i1`, arithmetic in formulas | No event-rate parameter reading another parameter |
 | 3 | Listening to the input | **partial** | `$i1…$i8` in audio formulas; `follow edge since interval hold decay` | No pitch/timbre descriptors; triggers shape parameters but schedule no notes |
 | 4 | Microsound | **done (first slice)** | `src/audio/cloud.ts`, `M` density ramp, `async`, windows `eG eH eX eR`, `rangePaths`, `'o` | No per-grain effect chain; no named grain recipe; body cannot read the node |
@@ -124,7 +124,7 @@ distortion landed, so the count is stale. Status today, with evidence:
 | 8 | Parameter layers and phrase arithmetic | **absent** | No `\|` layer operator | Field applied to already-written phrases; phrase addition |
 | 9 | Space with time | **absent** | DBAP only, no propagation delay or Doppler | Distance delay, Doppler, spectral decorrelation |
 | 10 | Nonlinearity outside feedback | **partial** | `x` distortion on a voice (curve, tone, tight, bias, mix) | `{…}x` on a plain bus is rejected; no UGen-level nonlinearity |
-| 11 | Sub-event grammars | **partial** | Sample-rate `edge` → `decay` → shared resonator (`docs/audio-signal-functions.md`) | Triggers do not schedule notes or grains; L is still event-capped |
+| 11 | Sub-event grammars | **partial** | Sample-rate `edge` → `decay` → shared resonator (`docs/32-audio-signal-functions.md`) | Triggers do not schedule notes or grains; L is still event-capped |
 | 12 | User-defined DSP operators | **absent** | — | A validated operator registry |
 
 **From 7 on, the pattern is the same.** The audio-rate layer now has memory
@@ -606,5 +606,5 @@ YAMNet and AudioSet, checked 7 Dec 2026:
 - [MediaPipe web setup](https://developers.google.com/edge/mediapipe/solutions/setup_flutter) — runtimes must be self-hosted under a strict CSP.
 
 Project references: `docs/The SuperCollider Book → syNo catálogo, carencias y mutaciones.md`,
-`docs/control-functions.md`, `docs/audio-signal-functions.md`,
-`docs/procedural-synthesis-capabilities.md`, `docs/growth/A-apomixis.md`.
+`docs/33-control-functions.md`, `docs/32-audio-signal-functions.md`,
+`docs/46-procedural-synthesis-capabilities.md`, `docs/growth/A-apomixis.md`.

@@ -1,12 +1,14 @@
 # Hybrid Scores: Context-Sensitive Hybrid Systems and Constrained Growth in syNo
 
-Working draft v0.1 — 2026-12-15. Not submitted; no results claimed.
+Working draft v0.3 — 2026-12-16. Not submitted. Preliminary controller and audio
+integration results are recorded separately; no perceptual or SC-equivalence
+results are claimed.
 
 ## Abstract (working hypothesis)
 This research investigates a compositional notation in which continuous dynamics,
 discrete regimes and constrained generative processes can coexist. Rather than
 specifying each signal-processing operation explicitly, syNo proposes compact
-operators with inspectable semantic defaults. A candidate hybrid operator Y
+operators with inspectable semantic defaults. An experimental hybrid operator Y
 selects among authored regimes according to contextual stimuli, adaptive thresholds
 and internal memory. The agent proposes developments within an authored scaffold
 and a set of admissibility constraints (growth rails). The study distinguishes
@@ -44,12 +46,23 @@ homeostatic regulation: the prototype adjusts thresholds, not an independently
 verified homeostatic controller.
 
 ## 4. Grammar and semantic defaults
-Candidate notation (not yet parser-supported):
+Finite audio syntax implemented 2026-12-16 (Y/1):
 ```text
 Y(s110 | n2)
 Y738(G234(s110) | S432(n2))
-Y738&(G234(s110) | S432(n2))
 ```
+`Y738&(G234(s110) | S432(n2))` now delegates accretive audio additions to the
+existing agent stream. Host tickets bind regime, transition epoch, source, seed
+and genealogy revision. Musical preservation and structural rails are checked
+at response receipt and actual loop-boundary adoption. Leaving and re-entering
+the same regime invalidates the old request. Models cannot grant themselves
+policy, parent, identity or active regime.
+The finite adapter compiles every audio branch through existing generators/buses,
+then mixes their outputs from one adaptive controller trace. It therefore does
+not yet choose or rewrite the active growth mechanism. Defaults and snapshots are
+inspectable in the compiled process descriptor. Loop continuity uses fixed-grid
+transport replay; persistent named DSP signals and compatible live-edit migration
+remain future work. See docs/hybrid-systems/README.md for bounds and exclusions.
 Describe sensitivity/memory/plasticity, scope, instance identity, context inheritance,
 persistence, clock, initialization, reset and introspection. Defaults must be
 versioned, deterministic where input permits, and inspectable. The operator
@@ -70,7 +83,26 @@ B: identical stimulus after distinct histories (context sensitivity).
 C: G/S regime switching and genealogy continuity.
 D: identical agent proposals with different rails, acceptance and structural diversity.
 E: shared state read by sound and visual consumers, no camera-to-audio leakage.
-See experiments.md. Results pending.
+See experiments.md. Matched SC, perceptual and morphological case results remain
+pending; deterministic integration evidence is reported below.
+
+Preliminary executable evidence (16 December 2026): the original controller
+produces different thresholds and decisions under the same probe after two
+different histories; a matched 30-second fixed/adaptive run changes transition
+timing and occupancy while both produce 21 transitions. Host-owned structural
+admission yields different accepted graphs under different per-tick rails and
+identical proposals. These are small deterministic demonstrations, not musical
+or perceptual evaluations. A six-second integration test confirms repeatable
+offline PCM and advancing live loop state through the existing engine. Raw
+traces, negative attempts and limitations are preserved in experiments.md/results.
+
+The next increment connects Y& to the existing append agent and scheduler. A
+recorded response fixture adds one layer at tick 50 while retaining both original
+events; delayed responses, regime changes before boundary adoption, Stop and Pause
+leave source and genealogy unchanged. The same three musical append proposals
+under maxNodes=1 and maxNodes=3 yield zero and two admissions respectively. These
+tests establish constrained transaction behavior, not quality of live model output,
+genome inheritance or autonomous rewriting of growth mechanisms.
 
 ## 7. Evaluation
 Measure transition times, dwell distributions, threshold trajectories, density,

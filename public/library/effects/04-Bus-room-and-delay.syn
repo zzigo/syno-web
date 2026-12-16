@@ -1,7 +1,8 @@
 # BUS ROOM & DELAY · shared long acoustic chamber with rhythmic echo
 # An output bus {} gathers multiple voices into a shared processing chain.
 # r2,12 creates a 12-second reverberation tail with moderate wet mix (2).
-# d0.25 adds a 250 ms rhythmic delay line (eighth-note at 120 BPM).
+# dn8 adds an eighth-note delay: 250 ms at !b120; it follows the written tempo.
+# d0.25 would keep a fixed 250 ms interval when !b changes.
 # f6 adds gentle high-frequency damping.
 
 !t[Bus room and delay]
@@ -15,4 +16,4 @@ soprano = ((t[n 8 10 12 10]e0254:n8p0.5v2)4)
 # Shared acoustic bus: 12-second cathedral tail + 250ms stereo echo
 {
   tenor soprano
-}r2,12d0.25f6v3
+}r2,12dn8f6v3

@@ -23,7 +23,7 @@ Durante el trabajo aparecieron cambios concurrentes de otro agente en SCORE, not
 - `state.svelte.ts`: Play world-only informa preview sin iniciar el motor sonoro.
 - `visualization.ts`: x[] se excluye de identidad musical para no ensuciar/reiniciar audio por cambios espaciales.
 - `number-roles.ts`, `context-command.ts`, `editor/syntax.ts`: WORLD se resalta y documenta como dominio espacial; sus números no se ofrecen como controles musicales PLAY. HELP se ubicó en un capítulo propio final (10), no en Getting Started.
-- Ejemplo identificado local en `library/pieces/2026-syNo-FYRDRØM/01-World.syn` y `02-Z-tunnel.syn`; no se agrega al manifiesto anónimo. `docs/world.md` es la referencia actual de gramática y límites.
+- Ejemplo identificado local en `library/pieces/2026-syNo-FYRDRØM/01-World.syn` y `02-Z-tunnel.syn`; no se agrega al manifiesto anónimo. `docs/world/` es la referencia actual de gramática y límites.
 
 ## Verificación
 

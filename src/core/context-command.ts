@@ -10,7 +10,7 @@ export interface ContextCommand{from:number;to:number;token:string;name:string;s
 const names:Record<string,[string,string]>={
  z:['Pulse modulation voice · z[rates]','Pulse modulation · z · pulses and carrier'],j:['z jump · Hz per pulse','Pulse modulation · j · the jump'],y:['z memory · leaky integrator, y.4 or y~1000','Pulse modulation · y · the memory'], s:['Sine oscillator','Sound atoms'],t:['Triangle oscillator','Sound atoms'],a:['Sawtooth oscillator','Sound atoms'],q:['Square oscillator','Sound atoms'],n:['Noise generator','Sound atoms'],'?':['Mutable timbre / pitch','Mutable timbre · ?'],
  w:['Voice / vocoder blend','Lyrics · l[text] · voice and vocoder'],v:['Intensity contour','Intensity contours'],p:['Stereo panning','Continuous controls'],e:['Attack–decay–sustain–release','Envelope · e0153'],f:['Low-pass filter','Filter, chopper, reverb'],r:['Reverberation','Filter, chopper, reverb'],h:['Chopper','Chopper · visual gate'],d:['Delay','Common delay · d3'],i:['FM modulation index','FM'],o:['Frequency','Continuous controls'],g:['Feedback return gain','Feedback · closed circuit'],x:['Stereo cross-feedback','Two-band feedback'],b:['Band-pass frequencies','Two-band feedback'],k:['Saturation drive','Two-band feedback'],
- G:['Phyllotaxis growth','Growth shorthand · G A S H R K · N U D'],A:['Apomixis growth','Growth shorthand · G A S H R K · N U D'],S:['Stolon growth','Growth shorthand · G A S H R K · N U D'],H:['Apical dominance','Growth shorthand · G A S H R K · N U D'],R:['Tropism growth','Growth shorthand · G A S H R K · N U D'],K:['Space colonisation','Growth shorthand · G A S H R K · N U D'],N:['Growth generations','Control tables · growth N U D · compact digits'],U:['Growth mutation','Control tables · growth N U D · compact digits'],D:['Growth spread','Control tables · growth N U D · compact digits'],L:['Lindenmayer rewriting','L-system · rewriting']
+ G:['Phyllotaxis growth','Growth shorthand · G A S H R K · N U D'],A:['Apomixis growth','Growth shorthand · G A S H R K · N U D'],S:['Stolon growth','Growth shorthand · G A S H R K · N U D'],H:['Apical dominance','Growth shorthand · G A S H R K · N U D'],R:['Tropism growth','Growth shorthand · G A S H R K · N U D'],K:['Space colonisation','Growth shorthand · G A S H R K · N U D'],N:['Growth generations','Control tables · growth N U D · compact digits'],U:['Growth mutation','Control tables · growth N U D · compact digits'],D:['Growth spread','Control tables · growth N U D · compact digits'],L:['Lindenmayer rewriting','L-system · rewriting'],F:['Gradual phase','Future and F · gradual phase of a named phrase']
 };
 /** A lexical command survives incomplete drafts; targets are exact trusted Help section titles. */
 export function contextCommandAt(source:string,cursor:number,score?:CompiledScore):ContextCommand|undefined{
@@ -43,9 +43,9 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
   if(preset){at+=preset[0].length;name='Speaker preset';section='Speaker presets · spk8 · spk5.1 · spk7.1.4';}
   else if(message){at+=message[0].length;const command=message[0].match(/^![a-z]+/)![0];
    if(command==='!vplot'||command==='!spk'||command==='!speakers'||command==='!room'||command==='!r'){while(/\s/.test(source[at]??''))at++;if(source[at]==='[')at=bracket(at);}
-   [name,section]=command==='!vplot'?['Signal plot · live formulas and waveforms','Signals 01 · Time and plot']:command==='!xcanvasmode'||command==='!xthreemode'?['WORLD renderer','WORLD · x[] spatial material']:command==='!spk'||command==='!speakers'||command==='!room'||command==='!r'?['Speaker layout / spatial view','Spatial output · raw speakers · !spk · !vs']:command==='!b'?['Tempo · beats per minute','Sequences · totals, cells, groups and arps']:command==='!tts'?['Speech engine for later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!mood'?['Prosody of later lyrics','Prosody · l[@/whisper …] · !mood']:command==='!lang'||command==='!voice'?[command==='!lang'?'Language of later lyrics':'Voice of later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!f'?['Future phrase rotation','Future · a named phrase shifts over time']:command==='!i'?['Input channel trim','Input · i, channel trim, mic and effects']:(command.startsWith('!v')||command==='!st'||command==='!stocky')?['Visual mode','Visual messages']:[{'!sc':'Continuous sequence','!sa':'Articulated default (deprecated no-op)','!sx':'Spatial sequence'}[command]??'Message','Sequences · totals, cells, groups and arps'];
-  }else if(c===':'&&/^:[nb](?:\d|\.)/.test(rest)&&/(?:'arp[^\s:]*|\])\s*$/.test(source.slice(lineFrom,from))){
-   at+=rest.match(/^:[nb][\d.]*/)![0].length;name='Duration / musical figure';section='Time · duration, onset and pulse';
+   [name,section]=command==='!vsystems'?['Hybrid systems · regimes and genealogy','Systems view · !vsystems']:command==='!vplot'?['Signal plot · live formulas and waveforms','Signals 01 · Time and plot']:command==='!xcanvasmode'||command==='!xthreemode'?['WORLD renderer','WORLD · x[] spatial material']:command==='!spk'||command==='!speakers'||command==='!room'||command==='!r'?['Speaker layout / spatial view','Spatial output · raw speakers · !spk · !vs']:command==='!b'?['Tempo · beats per minute','Sequences · totals, cells, groups and arps']:command==='!tts'?['Speech engine for later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!mood'?['Prosody of later lyrics','Prosody · l[@/whisper …] · !mood']:command==='!lang'||command==='!voice'?[command==='!lang'?'Language of later lyrics':'Voice of later lyrics','Voices and languages · !lang · !voice · l[@voice]']:command==='!f'?['Future phrase rotation','Future and F · gradual phase of a named phrase']:command==='!i'?['Input channel trim','Input · i, channel trim, mic and effects']:(command.startsWith('!v')||command==='!st'||command==='!stocky')?['Visual mode','Visual messages']:[{'!sc':'Continuous sequence','!sa':'Articulated default (deprecated no-op)','!sx':'Spatial sequence'}[command]??'Message','Sequences · totals, cells, groups and arps'];
+  }else if(c===':'&&/^:(?:[nb](?=\d|\.\d)|\d|\.\d)/.test(rest)&&/(?:'arp[^\s:]*|\])\s*$/.test(source.slice(lineFrom,from))){
+   at++;if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);while(/[nb]/.test(source[at]??'')&&/[<>]/.test(source[at-1]??''))at=valueEnd(at+1);name='Duration / musical figure';section='Time · duration, onset and pulse';
   }else if(c==='@'){
    // Keep the target alphabet in step with MAP_TARGETS in parser.ts.
    const map=rest.match(/^@[pofvrhdigmwjt_]{3}(?:>[pofvrhdigmwjt_]{3}(?:,[\d.]+){0,2})?(?:\/(?:born|dfs|bfs|nnb))?/);
@@ -65,8 +65,19 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    at++;if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);while(/[nb]/.test(source[at]??'')&&/[<>]/.test(source[at-1]??''))at=valueEnd(at+1);name='Duration / musical figure';section='Time · duration, onset and pulse';
   }else if(c===';'){
    at++;const label=source.slice(at).match(/^(?:<[^>]*>|[A-Za-z_][A-Za-z_0-9-]*)/);if(label&&!/^[nb]\d/.test(label[0]))at+=label[0].length;else{if(/[nb]/.test(source[at]??''))at++;at=valueEnd(at);}name='Relative section / wait';section='Sections · ; · relative waits and repeated groups';
+  }else if(c==='F'&&/^F\s+[a-z_][A-Za-z_]+/.test(rest)){
+   at+=rest.match(/^F\s+[a-z_][A-Za-z_]+/)![0].length;
+   while(/\s/.test(source[at]??''))at++;
+   at=valueEnd(at);
+   name='Gradual phase';section='Future and F · gradual phase of a named phrase';
+  }else if(c==='Y'){
+   at++;const digits=source.slice(at).match(/^\d*/)?.[0]??'';at+=digits.length;name='Hybrid dynamics · sensitivity, memory, plasticity';section='Hybrid systems · Y · context and memory';
   }else if(/[GASHRKNUDL]/.test(c)){
    at=valueEnd(at+1);[name,section]=names[c];if(c==='p'&&/^p\[(?:o|x|\d{3})/.test(source.slice(from,at))){name=source[from+2]==='o'?'Discrete speaker output':'Spatial XYZ trajectory';section='Spatial output · raw speakers · !spk · !vs';}if(source[at]==='&'){at++;name+=' · agent';section='Autocode · local suffix G and agentic &G';}
+  }else if(c==='d'&&/^dc?[nb](?=\d|\.\d)/.test(rest)){
+   at=valueEnd(at+(source[at+1]==='c'?3:2));
+   while(/[nb]/.test(source[at]??'')&&/[<>^]/.test(source[at-1]??''))at=valueEnd(at+1);
+   name='Tempo-synced delay';section='Common delay · d3';
   }else if(c==='d'&&/^dc(?=[0-9.*?\[\s]|$)/.test(rest)){
    at=valueEnd(at+2);name='Timed comb · delay and T60';section='Sources 13 · Timed comb';
   }else if(c==='o'&&rest.startsWith('o:')){
@@ -81,6 +92,7 @@ export function contextCommandAt(source:string,cursor:number,score?:CompiledScor
    if(c==='q'&&circuit){name='Band-pass reciprocal bandwidth';section='Two-band feedback';}
    const tokenStart=Math.max(source.lastIndexOf(' ',from-1),source.lastIndexOf('\n',from-1),source.lastIndexOf('\t',from-1),lineFrom-1)+1,inZ=/(?:^|[\s(=;{])z[\d.]*\[[^\]]*\][^\s]*$/.test(source.slice(lineFrom,from));
    if(c==='w'&&(score?.events.some(e=>e.pulseWidth&&from>=e.from&&from<e.to)||/^q(?:[0-9.?*\[]|$)/.test(source.slice(tokenStart,from)))){name='Pulse width · w · PWM';section='PWM 09 · PWM';}
+   if(c==='r'&&source.slice(from+1,at).replace(/[\[\]]/g,'').trim().split(/[,\s]+/).length>=3)name='FreeVerb · mix, room, damping, wet return';
    if(c==='f'&&source.slice(from,at).includes(',')){name='Filter cutoff and Q';section='PWM 10 · Resonant filter';}
    if(c==='i'&&inZ&&!input){name='z PM index';section='Pulse modulation · ~ and i · phase modulation';}
    if(c==='x'&&!circuit&&!/[{(]/.test(source.slice(tokenStart,from))){name='Distortion · drive, curve, tone, tight, bias, mix';section='Distortion · x';}

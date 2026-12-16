@@ -6,6 +6,12 @@ Status: private research material; no submission venue or definitive paper numbe
 
 ## Editorial note
 
+Local continuation, 2026-12-16: the author-supplied PDF in
+`docs/hybrid-systems/` recovers the original SC source missing from the export
+below. Its machine extraction and provenance are recorded there. The historical
+reconstruction is retained rather than silently rewritten. Implementation/results
+after the handoff are recorded in development-log.md and experiments.md.
+
 This is a Markdown export of the discussion in ChatGPT leading to the Hybrid Scores research dossier. User interventions are reproduced verbatim from the available conversation, retaining their original spelling. The first exchange is incomplete in the accessible history: the original SuperCollider code and full first assistant response could not be recovered, so that portion is explicitly marked as a reconstruction, not a quotation. Subsequent assistant messages preserve the argument, examples, tables, implementation decisions and principal wording; interactive diagrams, controls, citations rendered by the chat interface, and visual status cards are converted to ordinary Markdown or described in brackets. This is therefore a normalized research transcript, not the platform's byte-for-byte conversation export. Statements about external services and conference requirements are historical claims from the conversation, not newly verified facts. No private reasoning or tool internals are included.
 
 ---

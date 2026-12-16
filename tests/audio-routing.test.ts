@@ -13,7 +13,7 @@ class Context {
  createDynamicsCompressor(){return this.node({threshold:this.param(),knee:this.param(),ratio:this.param()});}
  createAnalyser(){return this.node({fftSize:256});}createChannelSplitter(){return this.node();}createChannelMerger(){return this.node();}
  createConvolver(){return this.node({buffer:null});}
- createDelay(maximum=1){return this.node({delayTime:this.param(),maximum});}createBiquadFilter(){return this.node({frequency:this.param(),Q:this.param()});}createWaveShaper(){return this.node();}
+ createDelay(maximum=1){return this.node({delayTime:this.param(),maximum});}createBiquadFilter(){return this.node({frequency:this.param(),Q:this.param(),type:'lowpass'});}createWaveShaper(){return this.node({curve:null as Float32Array|null,oversample:'none'});}
  createBuffer(channels:number,length:number){const data=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData:(c:number)=>data[c]};}
  source(extra:any={}){const n=this.node({startAt:0,stopAt:0,start(t:number){this.startAt=t;},stop(t:number){this.stopAt=t;},...extra});this.sources.push(n);return n;}
  createBufferSource(){return this.source({playbackRate:this.param()});}createOscillator(){const osc=this.source({frequency:this.param()});osc.setPeriodicWave=(wave:unknown)=>osc.periodicWave=wave;return osc;}
@@ -65,6 +65,22 @@ test('hot feedback gain changes preserve the already oscillating circuit graph',
  const code="{n1v0.03'0.02e0}d0.012g1.12f6.6v2'16";await engine.start(compile(code));const ctx=engine.context as unknown as Context;ctx.currentTime=2;
  const count=ctx.nodes.length;await engine.hotUpdate(compile(code.replace('g1.12','g1.13')));assert.equal(ctx.nodes.length,count);assert.equal(engine.time,1.94);
  assert.equal(ctx.nodes.filter(n=>n.gain?.calls.some((c:any)=>c.value===1.13)).length,2);
+}));
+
+test('feed-forward return saturates after the sum with ±4 tanh and a one-block delay',async()=>withContext(async(engine)=>{
+ await engine.start(compile("{n1v0.03'0.02e0}d0.12g0.55f6v2'4"));
+ const ctx=engine.context as unknown as Context;
+ const shapes=ctx.nodes.filter(n=>n.curve instanceof Float32Array&&n.oversample==='4x');
+ assert.equal(shapes.length,2,'L/R WaveShapers');
+ const mid=shapes[0].curve[(shapes[0].curve.length-1)>>1];
+ assert.ok(Math.abs(mid)<1e-6);
+ assert.ok(Math.abs(shapes[0].curve[0]-Math.tanh(-4))<1e-6);
+ assert.ok(Math.abs(shapes[0].curve.at(-1)!-Math.tanh(4))<1e-6);
+ assert.equal(ctx.nodes.filter(n=>n.gain?.value===.25).length,2,'press 1/4 before shaper');
+ const block=128/ctx.sampleRate;
+ assert.equal(ctx.nodes.filter(n=>n.delayTime?.value===block).length,2,'one-block LocalOut');
+ // LP f stays on the heard path (post-tanh), not removed.
+ assert.ok(ctx.nodes.some(n=>n.type==='lowpass'&&n.frequency?.calls?.length));
 }));
 
 test('runtime renews random pitch at the next loop with its deterministic cycle stream',async()=>withContext(async(engine)=>{
@@ -166,7 +182,7 @@ test('an accumulated layer queues without cutting the original voice and joins i
 }));
 
 test('native free, nested-bus and feedback delay lines receive full sweeps and enough buffer capacity',async()=>{
- for(const source of ["s100v0.1e0'12d1>9'12", "((s100v0.1e0'12)d1>9'12)r3", "{s100v0.1e0'0.1}d1>9'12g0.8v1'12"]){await withContext(async(engine)=>{await engine.start(compile(source));const ctx=engine.context as unknown as Context,delays=ctx.nodes.filter(n=>n.delayTime);assert.ok(delays.length);for(const d of delays){const end=d.delayTime.calls.at(-1);assert.equal(end.kind,'linear');assert.ok(Math.abs(end.time-12.06)<1e-8);assert.ok(end.value>=9);assert.ok(d.maximum>=end.value);}});}
+ for(const source of ["s100v0.1e0'12d1>9'12", "((s100v0.1e0'12)d1>9'12)r3", "{s100v0.1e0'0.1}d1>9'12g0.8v1'12"]){await withContext(async(engine)=>{await engine.start(compile(source));const ctx=engine.context as unknown as Context,delays=ctx.nodes.filter(n=>n.delayTime?.calls?.length);assert.ok(delays.length);for(const d of delays){const end=d.delayTime.calls.at(-1);assert.equal(end.kind,'linear');assert.ok(Math.abs(end.time-12.06)<1e-8);assert.ok(end.value>=9);assert.ok(d.maximum>=end.value);}});}
 });
 test('increasing a voice or group delay in hot edit retains its graph and extends tail lifetime',async()=>{
  for(const group of [false,true])await withContext(async(engine)=>{
@@ -301,3 +317,42 @@ test('a vowel filter builds three bandpass formant filters',async()=>withContext
  assert.equal(ctx.nodes.filter(n=>(n as any).type==='bandpass').length,3,'F1 F2 F3 bank');
  engine.stop();
 }));
+
+test('controls ($name=[=number]) take SC-style .set without rebuilding the living graph',async()=>{
+ class LiveContext extends Context{audioWorklet={addModule:async()=>{}};createConstantSource(){return this.source({offset:this.param()});}}
+ const originalNode=(globalThis as any).AudioWorkletNode,worklets:any[]=[];
+ (globalThis as any).AudioWorkletNode=class{port={postMessage(){},onmessage:null};parameters=new Map();connections:unknown[]=[];constructor(){worklets.push(this);}connect(t:unknown){this.connections.push(t);return t;}disconnect(){}};
+ const original=globalThis.AudioContext;globalThis.AudioContext=LiveContext as unknown as typeof AudioContext;const engine=new AudioEngine();
+ try{
+  const code="$rate=[=.35]\n$x=[=n($rate,1)]\ns220v0:[=$x],9'4e0";
+  await engine.start(compile(code));const ctx=engine.context as unknown as LiveContext;
+  const control=ctx.sources.find(n=>n.offset);assert.ok(control);assert.equal(control.offset.value,.35);
+  const built=worklets.length;assert.ok(built>0);
+  assert.deepEqual(engine.controls(),[{name:'rate',value:.35}]);
+  assert.equal(await engine.hotUpdate(compile(code.replace('.35','.12'))),true,'a control edit stays on the hot path');
+  assert.equal(worklets.length,built,'no living worklet is rebuilt');
+  assert.deepEqual(control.offset.calls.at(-1),{kind:'linear',value:.12,time:1},'it glides over hotEditSeconds');
+  assert.deepEqual(engine.setControls({rate:.9},0),[]);assert.equal(control.offset.calls.at(-1).value,.9);
+  assert.deepEqual(engine.setControls({nope:1}),['nope'],'unknown names change nothing');
+  ctx.currentTime=2;engine.setControls({rate:1},.05,{rate:{from:.12,seconds:4}});
+  assert.deepEqual(control.offset.calls.slice(-2),[{kind:'set',value:.12,time:2},{kind:'linear',value:1,time:6}],'a>b\'dur jumps to a, then glides to b');
+  assert.equal(await engine.hotUpdate(compile(code.replace('n($rate,1)','n($rate,2)'))),false,'a formula edit still queues a rebuild');
+  assert.equal(engine.queueUpdate(compile(code.replace('.35','.2'))),true,'loop mode queues the edit');
+  ctx.currentTime=8.05;(engine as any).tick();
+  assert.equal(ctx.sources.filter(n=>n.offset).length,1,'the next loop window reuses the control');
+  assert.deepEqual(control.offset.calls.at(-1).value,.2,'and glides it to the queued score value');
+  engine.stop();assert.ok(control.disconnected);
+ }finally{engine.stop();globalThis.AudioContext=original;(globalThis as any).AudioWorkletNode=originalNode;}
+});
+
+test('adding a control does not reseed the noise of living formulas',async()=>{
+ class LiveContext extends Context{audioWorklet={addModule:async()=>{}};createConstantSource(){return this.source({offset:this.param()});}}
+ const originalNode=(globalThis as any).AudioWorkletNode,seeds:number[]=[];
+ (globalThis as any).AudioWorkletNode=class{port={postMessage(){},onmessage:null};parameters=new Map();constructor(_c:unknown,name:string,o:any){if(name==='syno-signal'&&o.processorOptions.names)seeds.push(o.processorOptions.seed);}connect(t:unknown){return t;}disconnect(){}};
+ const original=globalThis.AudioContext;globalThis.AudioContext=LiveContext as unknown as typeof AudioContext;
+ try{
+  const seedOf=async(code:string)=>{seeds.length=0;const engine=new AudioEngine();await engine.start(compile(code));const s=seeds[0];engine.stop();return s;};
+  const plain=await seedOf("$a=[=n(1,1)]\ns220v0:[=$a],9'4e0"),withControl=await seedOf("$k=[=2]\n$a=[=n(1,1)]\ns220v0:[=$a*$k],9'4e0");
+  assert.ok(plain!==undefined);assert.equal(withControl,plain);
+ }finally{globalThis.AudioContext=original;(globalThis as any).AudioWorkletNode=originalNode;}
+});

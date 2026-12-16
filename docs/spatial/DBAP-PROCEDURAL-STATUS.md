@@ -14,7 +14,7 @@ Historical integration snapshot. Current Three.js / Canvas / GLB / Sims behavior
 - `src/visuals/spatial-colors.ts`: shared SPACE_COLORS palette used by Spatial Output and WORLD; speaker labels/glyphs use #e5bb7e.
 - `src/packages/world/geometry.ts`, renderer and WORLD component: shared room origins, connected views/hearing, continuous room entry detection, wireframe corridors and labelled physical speaker markers. Both WORLD and Spatial Output import the same SPACE_COLORS.speaker palette entry (#e5bb7e), so glyphs and labels stay consistent. Invalid drafts retain the last valid speaker layout. Minimal canvas/R UI and touch controls remain.
 - `library/world/`: six registered Library → World examples, including 26-room L-system and ten distinct sonorous objects in an eight-speaker scene. Sound examples explicitly load Loop ON; pure geometry loads Loop OFF. `scripts/sync-library.mjs` and generated public/source manifests include the category. Identified FYRDRØM pieces remain unregistered.
-- HELP remains its own final chapter 10; README/help and docs/world.md share the current syntax. New tests cover array invariance, radius, procedural topology, resource limits and complete example compilation. Existing preset validation now correctly accepts a world-only scene as an executable preset.
+- HELP remains its own final chapter 10; README/help and docs/world/ share the current syntax. New tests cover array invariance, radius, procedural topology, resource limits and complete example compilation. Existing preset validation now correctly accepts a world-only scene as an executable preset.
 
 ## Semantics
 

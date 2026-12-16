@@ -142,14 +142,19 @@ test('bandoneon is classified under 05 free reeds and its study compiles',()=>{
   assert.deepEqual(compile(study!.code,3181,0).diagnostics,[]);
 });
 
-test('the Fuga y Misterio viola fragment lives in free reeds, not Pieces',()=>{
-  const file='orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn';
+test('the Fuga y Misterio fragment lives in free reeds, not Pieces',()=>{
+  const file='orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio.syn';
   const study=presets.find(preset=>preset.file===file);
   assert.ok(study);
   assert.equal(study?.category,'Instruments');
   assert.equal(study?.group,'05 free reeds');
   assert.equal(presets.some(preset=>preset.category==='Pieces'&&preset.file===file),false);
+  assert.match(study!.code,/Astor Piazzolla/);
+  assert.equal(study!.code.includes('viola'),false);
   const score=compile(study!.code,3181,0);
   assert.deepEqual(score.diagnostics,[]);
-  assert.equal(score.events.length,79);
+  assert.match(study!.code,/versión comprimida/);
+  assert.match(study!.code,/unidad mínima/);
+  assert.equal(score.events.length,220);
+  assert.equal(+score.duration.toFixed(6),40.458333);
 });

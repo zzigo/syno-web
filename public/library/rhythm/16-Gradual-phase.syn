@@ -1,0 +1,9 @@
+# RHYTHM 16 / F · gradual phase. Loop ON: transport time slides the named phrase.
+# keep repeats steadily; F speeds phase up by one cell every 16 seconds until the
+# four-cell phrase has advanced a full period (64 s). Whole cells equal !f rotation.
+# Timed/gradual score transformations are inspired by ixi lang (Thor Magnusson).
+!b120 !sx
+keep=(s[110 165 220 165]v1e0254:n8p-0.6)
+phase=(s[110 165 220 165]v0.7e0254:n8p0.6)
+F phase 0>-4'64
+keep phase

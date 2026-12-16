@@ -1,0 +1,107 @@
+# SUBFILTERSWITCH · Trombini
+# Unitary syNo reading of the supplied SuperCollider SynthDef `subFilterSwitch`.
+# SC freeze (same topology, NRT stems): tools/hybrid-systems/subfilter-reference.scd
+#   verify: node tools/hybrid-systems/verify-subfilter.mjs
+#   results: papers/hybrid-scores/results/2026-12-16-subfilter-nrt.json
+# SynthDef defaults used here:
+#   amp.85  subLevel.5  subFreq48  reverbMix.35  room.85  damp.30
+#   distAmt.4  switchRate.35  fbAmt.55  delayTime.12  noiseAmt.7
+# Seed 3181. Loop ON (one living Synth window). Open !vsystems (explicit network), or !vplot for signal rows.
+# Live: the formula arguments are controls ($name=[=n]); .set them while playing from the
+#   console (⌃C: switchRate.12 · subFreq36 · switchRate.12>1'n1 · ~x.set(\\distAmt, .7)) or the #>
+#   presets at the end (Shift-Enter one line, ⌘↵ a block). delayTime/fbAmt/room/damp/amp
+#   are circuit/bus numbers: edit them in the score, they glide as hot edits.
+#
+# Mapped blocks (SC → syNo):
+#   SinOsc.kr+LFNoise1 → $parameter
+#   delta/regime/Trig1/Lag → Y950 location $regime, $transition, $blend (settle ≈ Lag −60 dB)
+#   Decay2.ar(K2A(Trig1)) → decay2sc: SC integrates the held 80 ms gate, so
+#     subDuck swings to ≈ −650 after each crossing. That burst IS the sound:
+#     the limiter flattens it and pumps the noise underneath.
+#   SinOsc(Lag(subFreq*(1+.5B),.15)) → osc($subHz) (phase-continuous glide)
+#   Pink+.3 White → $exc; BPF 700/RQ.25 & 3200/RQ.9 → Q 4 / 1.11
+#   switched * LFNoise2 * noiseAmt → $switched (noise after the BPF blend, as in SC)
+#   DelayC+LocalIn.tanh+LocalOut → {…}d.12g.55 (sum→tanh±4→one-block return)
+#   clean+clip (distAmt.4) → cleanclip(...,$regime,.4); .range(a,b) → x[a:b]; crossfade → mix
+#   dryL = sub+glitch; dryR = (sub+DelayC 11 ms)*1.6 folded → sub sits inside the fold
+#   FreeVerb2 (mix 1) room.85 damp.30, return .7 → the send +r9,0.85,0.30,0.7; Pan2 L/R → p±1 + lr
+#   wet LPF 7000 → f7000 on the wet bus only; dry .65 → v5.85, wet .35 → v3.15; Limiter(.95,.01) → l.152 (.95 × syNo .16 scale); amp.85 → v7.7
+#
+# Known gaps (not sample-identical — see papers/hybrid-scores/sc-fidelity-audit.md):
+#   · the delay return is its own voice: not inside cleanclip nor the R fold (SC: both)
+#   · delay/fb stay at SynthDef args (.12/.55); SC also lags them by regimeB
+#   · FreeVerb room/damp stay at A; no LeakDC; syNo master compressor follows
+#   · Pink/BPF/LPF algorithms differ from SC (lp is one-pole, LPF two-pole)
+
+!t[SubFilterSwitch · Trombini]
+
+pink=(n2v0e0'48)
+white=(n1v0e0'48)
+pink
+white
+
+# SynthDef arguments read by formulas: controls, so .set keeps every DSP state.
+$switchRate=[=.35]
+$subLevel=[=.5]
+$subFreq=[=48]
+$noiseAmt=[=.7]
+$distAmt=[=.4]
+
+# Control: SinOsc.kr(switchRate).range(0.2,0.8) + LFNoise1.kr(0.07).range(-0.12,0.12)
+$parameter=[=osc($switchRate)[.2:.8]+.12n(.07,1)]
+# One regime, two locations: 0 = A (sub, 700 Hz), 1 = B (3200 Hz, clipped). Y950 is SC's
+# bare threshold .5 made explicit: sensitivity 9 (hysteresis ±.01), plasticity 0 (fixed),
+# 80 ms refractory. Try Y555/Y558 live: the threshold starts to learn from $parameter.
+$regime=[=Y950($parameter)]
+$transition=[=pulse(cross($regime,.5),.08)]
+$blend=[=settle($regime,.08+.25*$regime)]
+$duck=[=1-.45decay2sc($transition,.01,.25)]
+
+# Sub: glide 48→72 Hz in B, LPF 80/140, only in A, × the SC duck burst (subLevel .5)
+$subHz=[=settle($subFreq*(1+.5*$regime),.15)]
+$sub=[=lp(osc($subHz),80+60*$regime)*n(.06,2)[.5:1]*$subLevel*(1-$regime)*$duck]
+
+# Excitation and switched bands (noiseAmt .7 after the BPF crossfade)
+$exc=[=$pink+.3*$white]
+$switched=[=mix(bp($exc,700,4),bp($exc,3200,1.11),$blend)*n(.15,2)[.4:1]*$noiseAmt]
+$gl=[=cleanclip($switched,$regime,$distAmt)]
+
+# Gain staging: syNo voices and circuits output .16 at v9 (house headroom), so the whole
+# mix runs at .16 × SC units: Limiter .95 → l.152. Formulas stay in SC units (fold ±1 is
+# absolute). The delay input is ×6.25 so its tanh sees SC level; v5.4 ≈ delayMix .4–.8.
+$scUnit=[=6.25]
+
+!vsystems
+# To inspect only these four curves instead: !vplot[$parameter $regime $duck $gl]
+
+# One instrument, SC mix: dry*(1-.35) + LPF7000(FreeVerb2 wet)*.35*.7 → Limiter → amp.
+# p±1 is the L/R pair (lr picks each side); }dry+wet is a parallel send of the same body
+# (living signals are shared instances, so the wet copy is identical).
+{
+  {
+    {s0v0:[=$scUnit*$switched],9e0'48}d.12g.55v5.4
+    s0p±1v0:[=lr($sub+$gl,fold(1.6*($sub+delay($gl,.011)),-1,1))],9e0'48
+  }v5.85+r9,0.85,0.30,0.7f7000v3.15
+}l.152v7.7
+
+# Presets from Trombini's .set lines. Shift-Enter runs the line under the cursor; ⌘↵ runs a
+# whole #> block (lines without a blank between them), like an SC ( … ) block.
+# fbAmt/delayTime/density parts are left out: not controls here (see the header).
+#> switchRate.12
+
+#> switchRate.9
+
+#> distAmt.7
+
+#> distAmt.2
+
+#> subFreq36 subLevel.7
+
+#> noiseAmt1
+
+# A timed move, as syNo writes time: from .12 up to .9 over one whole note (n1 = 4 beats at !b), sub falls with it.
+#> switchRate.12>.9'n1; subFreq>36'n1
+
+# Back to the SynthDef defaults, as one block with a 2 s glide:
+#> switchRate.35'2 subLevel.5'2
+#> subFreq48'2 noiseAmt.7'2 distAmt.4'2

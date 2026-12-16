@@ -9,7 +9,7 @@
  import {searchHelp,helpSections,helpChapters,type HelpChapter} from '../core/help-content';
  import {CREDITS_ENABLED} from '../core/build-flags';
  import {highlightScoreHtml} from '../editor/syntax';
- let helpMode=$state<'guide'|'index'>('guide'),order=$state<CommandOrder>('asc'),indexTopic=$state(''),indexDomain=$state('');
+ let helpMode=$state<'guide'|'index'|'shortcuts'>('guide'),order=$state<CommandOrder>('asc'),indexTopic=$state(''),indexDomain=$state('');
  let cachedIndex:HelpCommand[]|undefined;
  let query=$state(''),focused=$state('');let root:HTMLDivElement;
  let openChapters=$state<Record<number,boolean>>({1:true});
@@ -149,7 +149,7 @@
  $effect(()=>{
    const target=session.helpFocus;
    if(!target)return;
-   query='';helpMode='guide';
+   query='';helpMode=target.section==='Command shortcuts'?'shortcuts':'guide';
    focused=target.section;
    const sec=helpSections.find(s=>s.title===target.section);
    if(sec){openChapters[sec.chapter]=true;openSections[target.section]=true;}
@@ -165,6 +165,9 @@
 
  // The anonymous review build never shows credits: drop the credits paragraph from the WORLD section.
  const publicHtml=(html:string)=>CREDITS_ENABLED?html:html.replace(/<h3>Credits · credits\[\]<\/h3>[\s\S]*?(?=<h3>|$)/,'').replace('Library → World 13–17 teach view[] and credits[] one step at a time.','Library → World 13–16 teach view[] one step at a time.');
+ const shortcutSection=helpSections.find(section=>section.title==='Command shortcuts')!;
+ const shortcutRows=shortcutSection.html.match(/<dt>[\s\S]*?<\/dd>/g)??[];
+ const matchedShortcuts=$derived(shortcutRows.filter(row=>row.replace(/<[^>]*>/g,' ').toLowerCase().includes(query.trim().toLowerCase())));
  const filteredSections=$derived(searchHelp(query));
  const indexEntries=$derived.by(()=>{if(helpMode!=='index')return [];return cachedIndex??=(buildCommandIndex(helpSections.map(section=>({...section,html:publicHtml(section.html)}))));});
  const indexTopics=$derived([...new Set(indexEntries.flatMap(entry=>entry.references.map(ref=>ref.topic)))].sort());
@@ -180,14 +183,14 @@
      return helpChapters.map(c=>({
        num:c.num,
        title:c.title,
-       sections:c.sections
+       sections:c.sections.filter(section=>section.title!=='Command shortcuts')
      }));
    }
    const matchedTitles=new Set(filteredSections.map(s=>s.title));
    return helpChapters.map(c=>({
      num:c.num,
      title:c.title,
-     sections:c.sections.filter(s=>matchedTitles.has(s.title))
+     sections:c.sections.filter(s=>s.title!=='Command shortcuts'&&matchedTitles.has(s.title))
    })).filter(c=>c.sections.length>0);
  });
  const sectionNumbers=new Map(helpChapters.flatMap(chapter=>chapter.sections.map((section,index)=>[section.title,`${chapter.num}.${index+1}`] as const)));
@@ -196,6 +199,7 @@
  <nav class="help-mode" aria-label="Help view">
   <button class:active={helpMode==='guide'} aria-pressed={helpMode==='guide'} onclick={()=>{helpMode='guide';query='';}}>guide</button>
   <button class:active={helpMode==='index'} aria-pressed={helpMode==='index'} onclick={()=>{helpMode='index';query='';}}>commands</button>
+  <button class:active={helpMode==='shortcuts'} aria-pressed={helpMode==='shortcuts'} onclick={()=>{helpMode='shortcuts';query='';}}>shortcuts</button>
  </nav>
  <div class="help-search">
    <div class="help-search-row">
@@ -205,7 +209,14 @@
 
  </div>
 
- {#if helpMode==='index'}
+ {#if helpMode==='shortcuts'}
+  <section data-help-section="Command shortcuts" tabindex="-1" aria-label="Command shortcuts">
+   <h3>Command shortcuts</h3>
+   <dl>{@html matchedShortcuts.join('')}</dl>
+   {#if !matchedShortcuts.length}<p class="muted">No matching shortcuts.</p>{/if}
+   <p class="muted">Use Ctrl instead of ⌘ on Windows/Linux for shared editor commands. Explicit Ctrl shortcuts use Control on macOS too.</p>
+  </section>
+ {:else if helpMode==='index'}
   <section class="command-index" aria-label="Command index">
    <div class="index-controls">
     <CycleMenu label="Command index order" value={order} options={[{value:'asc',label:'up',short:'↑'},{value:'desc',label:'down',short:'↓'},{value:'topic',label:'topics'}]} onchange={value=>order=value as CommandOrder}/>

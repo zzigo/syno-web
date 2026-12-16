@@ -43,6 +43,15 @@ ban.vomito
 # Per-note durations persist until renewed. Numeric values are seconds here;
 # 'n/'b values are musical figures. a4 and g4 inherit n16; c4 inherits n8.
 ban[n4 c6'n8 b4'n16 a4 g4 f#4.stacc'n8 a4.sus'n4 d4'n8 c4]
+# A grouped grid: 'n4 / 'n2 replace only that note; the next returns to n8.
+ban[pc [0 2'n4 4 5'n2 7 [9 11]]:n8]
+# _ sends the pitched notes to Score.
+ban_[pc[047]:n8]
+# Swap ban_ for s_/t_/a_/q_: known bandoneon layers are ignored inside pc.
+s_[pc[-e.stacc 04.sus]:n8]
+# Only inside pc: adjacent rests and subdivisions need no spaces.
+ban[pc[0~~[te][ee]34.stacc]:n8]
+# 34.stacc means 3 then 4.stacc, not staccato on both notes.
 # Pitch classes and a talea duration list with mixed time.
 ban[pc 0 2 4 7 11]:[n 8 16 16 '1 0.25]
 ```

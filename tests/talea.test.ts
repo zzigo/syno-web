@@ -66,6 +66,42 @@ test('compile applies Talea isorhythm over pitch color', () => {
   );
 });
 
+test('Bare v accents at 40% of the written volume; v%N chooses the percent', () => {
+  const res = compile("s[pc 0v 2]v2'1");
+  assert.equal(res.diagnostics.length, 0);
+  assert.equal(res.events.length, 2);
+  assert.ok(Math.abs(res.events[0].volume.start - 2.8) < 1e-6);
+  assert.ok(Math.abs(res.events[1].volume.start - 2) < 1e-6);
+  const doubled = compile("s[pc 0v%100]v2'1");
+  assert.equal(doubled.diagnostics.length, 0);
+  assert.ok(Math.abs(doubled.events[0].volume.start - 4) < 1e-6);
+  const talea = compile("s[bd sn]'[v x]'2v5");
+  assert.equal(talea.diagnostics.length, 0);
+  assert.ok(Math.abs(talea.events[0].volume.start - 7) < 1e-6);
+  assert.equal(talea.events[1].volume.start, 5);
+});
+
+test('A mode walk is an origin, signed steps and talea lengths', () => {
+  const res = compile("white = [pc 0 2 4 5 7 9 11]\ns[pc white>c4 0v^2 1^1]v2");
+  assert.deepEqual(res.diagnostics, []);
+  assert.equal(res.events.length, 3);
+  const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
+  const ordered = [...res.events].sort((a, b) => a.t - b.t || a.id - b.id);
+  assert.deepEqual(ordered.map(e => midi(e.freq.start)), [60, 62, 62]);
+  assert.ok(Math.abs(ordered[0].dur - 0.5) < 1e-6);
+  assert.ok(Math.abs(ordered[1].t - 0.25) < 1e-6);
+  assert.ok(Math.abs(ordered[1].dur - 0.25) < 1e-6);
+  assert.ok(ordered[1].volume.start < ordered[0].volume.start);
+  const again = compile("white = [pc 0 2 4 5 7 9 11]\ns[pc white>d4 0^1]v2");
+  assert.deepEqual(again.diagnostics, []);
+  assert.equal(midi(again.events[0].freq.start), 62);
+  assert.equal(again.events.length, 1);
+  assert.ok(Math.abs(ordered[0].volume.start - 2.8) < 1e-6);
+  assert.equal(ordered[2].volume.start, 2);
+  assert.ok(Math.abs(ordered[1].volume.start - 1.4) < 1e-6);
+  assert.ok(Math.abs(res.duration - 0.75) < 1e-6);
+});
+
 test('Talea accents X boost volume markedly (+4.6 dB / 1.7x)', () => {
   const res = compile("s[bd sn]'[x X]'2v5");
   assert.equal(res.diagnostics.length, 0);
@@ -140,7 +176,7 @@ test('Talea slices lyric vocoder phrase by syllables with modulor, seeded freq r
   assert.equal(simple.events[2].lyrics?.to, syls[2].to);
   assert.equal(simple.events[3].lyrics?.from, syls[0].from);
 
-  const res = compile("l_[hello world]:s?[100:200]w4'[(x [x .])10]'.1nd.3p-1>1", 3181);
+  const res = compile("l_[hello world]:s?[100:200]w4'[(x [x .])10]'n.1d.3p-1>1", 3181);
   assert.deepEqual(res.diagnostics, []);
   assert.equal(res.events.length, 20);
   assert.equal(res.duration, 20);

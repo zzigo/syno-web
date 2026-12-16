@@ -211,7 +211,7 @@ x[player[texture[faceA]]]
 x[room0[wall[faceA]]]
 ```
 
-El repo ya tiene Hydra external sources s0–s3, initCam/initScreen/initImage/initVideo, FOLD en s4, iframe y CSP. Ver `docs/hydra.md`, `library/visuals/07-Hydra-camera.syn`, `src/core/hydra.ts`, `src/visuals/hydra-layer.ts`. No duplicar cámara ni introducir permisos prematuramente.
+El repo ya tiene Hydra external sources s0–s3, initCam/initScreen/initImage/initVideo, FOLD en s4, iframe y CSP. Ver `docs/50-hydra.md`, `library/visuals/07-Hydra-camera.syn`, `src/core/hydra.ts`, `src/visuals/hydra-layer.ts`. No duplicar cámara ni introducir permisos prematuramente.
 
 ## 8. Multidisplay y networking para FYRDRØM
 
@@ -271,7 +271,7 @@ Archivos del commit `7cb5bcd666df65bc295e0523ef712ea931c416bc` (creación del á
 | `src/App.svelte` | Icono Box, ribbon y Cmd/Ctrl+5 |
 | `tests/world.test.ts` | Defaults, rooms implícitos, normalización, audio eventData invariance, errores, límites de cámara |
 | `library/pieces/2026-syNo-FYRDRØM/01-World.syn` | Primer score espacial, no registrado en biblioteca pública de revisión |
-| `docs/world.md` | Sintaxis, arquitectura y límites |
+| `docs/world/` | Sintaxis, arquitectura y límites |
 
 La rama existe y se verificó HEAD. No se ejecutaron tests, check, build ni navegador en ChatGPT. No se sincronizó la carpeta local, no se fusionó a main, no se desplegó. La interfaz no está verificada visualmente. La afirmación de implementación se refiere a código escrito, no a funcionamiento confirmado.
 

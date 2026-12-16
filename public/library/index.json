@@ -159,6 +159,15 @@
     "seed": 3181
   },
   {
+    "name": "Desordre pour piano",
+    "detail": "1064 eighths · held contour with v · rising eighths under each step · pno",
+    "file": "pieces/1985-Gyorgy-Ligeti-Desordre/Desordre.syn",
+    "category": "Pieces",
+    "group": "1985 Gyorgy Ligeti Desordre",
+    "loop": false,
+    "seed": 3181
+  },
+  {
     "name": "II · Hajdu realization (approximate)",
     "detail": "380 mixture events / 1,900 sinusoids / shared chamber / ~2:56",
     "file": "pieces/1953-1954-Karlheinz-Stockhausen-Elektronische-Studien/Studie-II-Hajdu.syn",
@@ -297,8 +306,8 @@
     "seed": 3181
   },
   {
-    "name": "Reich · future",
-    "detail": "Two Dorian cells · timed rotations of reichp",
+    "name": "Reich · Piano Phase",
+    "detail": "Two piano cells · F gradual phase · 600 s full circle",
     "file": "pieces/2026-syNo-Reich-future/Reich-future.syn",
     "category": "Pieces",
     "loop": true,
@@ -692,7 +701,7 @@
   },
   {
     "name": "01 · Talea isorhythm",
-    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & '5n modulor",
+    "detail": "Decoupled color & talea (x X . _) with )N sugar, weights & n4*5 modulor",
     "file": "rhythm/talea/01-Talea-isorhythm.syn",
     "category": "Time",
     "group": "Talea"
@@ -706,7 +715,7 @@
   },
   {
     "name": "02 · Voice talea",
-    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'.1n with seeded carrier & pan sweep",
+    "detail": "l_[hello world] vocoder sliced by '[(x [x .])10]'n.1 with seeded carrier & pan sweep",
     "file": "rhythm/talea/02-Voice-talea.syn",
     "category": "Time",
     "group": "Talea"
@@ -806,6 +815,13 @@
     "name": "15 · Soli drumset, bass & pads",
     "detail": "Discriminated drumset stems, [m …] clef bass / per-cell filter sweep 31f9>1 / Cmd+' § soloing",
     "file": "rhythm/15-Soli-drumset.syn",
+    "category": "Time",
+    "group": "Pulse & meter"
+  },
+  {
+    "name": "16 · Gradual phase",
+    "detail": "F slides a named cell in continuous time · whole cells equal !f rotation",
+    "file": "rhythm/16-Gradual-phase.syn",
     "category": "Time",
     "group": "Pulse & meter"
   },
@@ -1092,7 +1108,7 @@
   },
   {
     "name": "04 · Bus room & delay",
-    "detail": "Shared output bus {} with 12s cathedral tail and 250ms stereo delay",
+    "detail": "Shared bus / 12s room / tempo-synced eighth-note echo",
     "file": "effects/04-Bus-room-and-delay.syn",
     "category": "Timbre",
     "group": "Effects"
@@ -1168,6 +1184,13 @@
     "group": "Signals & arithmetic"
   },
   {
+    "name": "06 · FreeVerb",
+    "detail": "convolution vs FreeVerb A/B rooms / damp and wet return / SC NRT rooms",
+    "file": "effects/06-Freeverb.syn",
+    "category": "Timbre",
+    "group": "Effects"
+  },
+  {
     "name": "06 · Voices reading voices",
     "detail": "f5:roll,3 / a silent conductor / a two-voice ring, one block late",
     "file": "modulation/06-Voices-reading-voices.syn",
@@ -1187,6 +1210,15 @@
     "file": "modulation/07-Live-MIDI.syn",
     "category": "Timbre",
     "group": "Modulation"
+  },
+  {
+    "name": "07 · Measured delay",
+    "detail": "dn1 / dn8 / dn3 / dotted figures / additive meter / buses and ramps",
+    "file": "effects/07-Measured-delay.syn",
+    "category": "Timbre",
+    "group": "Effects",
+    "loop": false,
+    "seed": 3181
   },
   {
     "name": "08 · Edges and decay",
@@ -1249,6 +1281,13 @@
     "name": "11 · Coupled pressure",
     "detail": "roll=(n1v0e0'8)",
     "file": "signals/11-Coupled-pressure.syn",
+    "category": "Timbre",
+    "group": "Signals & arithmetic"
+  },
+  {
+    "name": "12 · Living threshold",
+    "detail": "$drive=[=…] shared instance / cross pulse decay2 settle",
+    "file": "signals/12-Living-threshold.syn",
     "category": "Timbre",
     "group": "Signals & arithmetic"
   },
@@ -1317,7 +1356,7 @@
   },
   {
     "name": "Common delay",
-    "detail": "d3 seconds · decaying echoes",
+    "detail": "Seconds or n/b figures · tempo-synced echoes",
     "file": "Common-delay.syn",
     "category": "Timbre",
     "group": "Effects"
@@ -1618,9 +1657,9 @@
     "seed": 3181
   },
   {
-    "name": "Fuga y Misterio · viola (bandoneón)",
-    "detail": "144 BPM / viola cc. 1–10",
-    "file": "orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio-viola.syn",
+    "name": "Fuga y Misterio · Astor Piazzolla",
+    "detail": "144 BPM / sujeto completo hasta el contrasujeto / bandoneón / versión completa + comprimida por unidad mínima",
+    "file": "orchestral/05-free-reeds/bandoneon/Fuga-y-Misterio.syn",
     "category": "Instruments",
     "group": "05 free reeds",
     "loop": false,
@@ -1738,6 +1777,86 @@
     "detail": "s? pitch · '? duration · new phrase span per loop",
     "file": "Random-time.syn",
     "category": "Randomness"
+  },
+  {
+    "name": "Continuous · threshold memory",
+    "detail": "Pink+.3 White / cleanclip / stereo fold / d before g / FreeVerb",
+    "file": "hybrid-systems/05-Continuous-threshold.syn",
+    "category": "Hybrid systems",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "Emergent · delay organisms",
+    "detail": "shared climate / three glitch instances / G+H / fold+x / illogical rooms",
+    "file": "hybrid-systems/07-Emergent-delay-organisms.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Holographic degeneration · Trombini",
+    "detail": "parameterDegeneration_Holographic / two banks + degeneration / FM·Dust·Latch / comb+3 allpass / Formlet voice / 28 controls",
+    "file": "hybrid-systems/10-Holographic-degeneration.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "NRT · listening stages",
+    "detail": "seed 3181 / $exc+$gl / stereo wet / SC freeze companion",
+    "file": "hybrid-systems/06-NRT-listening-stages.syn",
+    "category": "Hybrid systems",
+    "loop": false,
+    "seed": 3181
+  },
+  {
+    "name": "SubFilterSwitch · Trombini",
+    "detail": "unitary SC SynthDef reading / Pink+.3 White / d→tanh→block / FreeVerb / seed 3181",
+    "file": "hybrid-systems/08-SubFilterSwitch.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Systems · regimes and genealogy",
+    "detail": "Read-only FOLD view / states, weights, guards, timeline and Y& records",
+    "file": "hybrid-systems/09-Systems-view.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Y · Context and memory",
+    "detail": "two regimes / adaptive threshold / inspectable defaults",
+    "file": "hybrid-systems/01-Context-and-memory.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Y · Fixed and adaptive",
+    "detail": "matched sensitivity and memory / stereo plasticity comparison",
+    "file": "hybrid-systems/02-Fixed-and-adaptive.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Y& · Protected G/S scaffolds",
+    "detail": "Loop on / preserve generated ancestry / accretive layers in the active branch",
+    "file": "hybrid-systems/04-Protected-growth.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
+  },
+  {
+    "name": "Y& · Regime-bound lineage",
+    "detail": "Loop on / existing agent / immutable scaffold / admission at transport boundary",
+    "file": "hybrid-systems/03-Agentic-lineage.syn",
+    "category": "Hybrid systems",
+    "loop": true,
+    "seed": 3181
   },
   {
     "name": "10 · Biomorphic growth in chords",

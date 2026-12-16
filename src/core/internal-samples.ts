@@ -89,7 +89,7 @@ export function instrumentHeadPrefix(name: string): {name: string; head: SampleV
     const rest = name.slice(candidate.length);
     if (!SAMPLE_HEAD_SUFFIX_START.has(rest[0])) continue;
     const two = rest.slice(0,2);
-    if (rest.length > 1 && two !== 'fh' && two !== 'fb' && /^[A-Za-z_]/.test(rest[1])) continue;
+    if (rest.length > 1 && two !== 'fh' && two !== 'fb' && !/^d[nb]$/.test(rest) && /^[A-Za-z_]/.test(rest[1])) continue;
     if ((two === 'fh' || two === 'fb') && rest.length > 2 && /^[A-Za-z_]/.test(rest[2])) continue;
     if (!match || candidate.length > match.length) match = candidate;
   }

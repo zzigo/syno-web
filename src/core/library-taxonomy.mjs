@@ -14,7 +14,10 @@ export const LIBRARY_META_GROUPS = [
   {
     id: 'systems',
     label: 'systems',
-    categories: ['Randomness', 'Growth', 'Autocode', 'Routing'],
+    // Hybrid systems is a peer (Y regimes + continuous process), not a
+    // "Dynamics" shell: that name clashes with musical v/dynamics and only
+    // wrapped one child.
+    categories: ['Randomness', 'Hybrid systems', 'Growth', 'Autocode', 'Routing'],
   },
   {
     id: 'media',
@@ -45,6 +48,7 @@ const PIECE_LABELS = {
   '1934-Anton-Webern-op-24': '1934 Anton Webern op. 24',
   '2002-Trevor-Wishart-Imago': '2002 Trevor Wishart Imago',
   '1969-Jean-Claude-Risset-Mutations': '1969 Jean-Claude Risset Mutations',
+  '1985-Gyorgy-Ligeti-Desordre': '1985 Gyorgy Ligeti Desordre',
 };
 
 // The instrument library mirrors the composer's own source folders.
@@ -94,7 +98,8 @@ function classify(file) {
   if (file.startsWith('orchestral/')) return ['Instruments', ORCHESTRAL_LABELS[file.split('/')[1]] ?? file.split('/')[1]];
   if (file.startsWith('lyrics/')) return ['Lyrics & voice', undefined];
 
-  // Systems: chance, growth, agency and signal routing.
+  // Systems: chance, hybrid continuous/discrete process, growth, agency, routing.
+  if (file.startsWith('hybrid-systems/')) return ['Hybrid systems', undefined];
   if (file.startsWith('conditional-randomness/')) return ['Randomness', 'Conditional randomness'];
   if (file.startsWith('random/') || file === 'Questions-in-cells.syn' || /^(?:Mutable|Random)-/.test(file)) return ['Randomness', undefined];
   if (file.startsWith('growth/')) return ['Growth', 'Advanced studies'];

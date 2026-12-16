@@ -14,6 +14,8 @@ export interface ModContext {
   nodes:AudioNode[];input:(channel:number)=>AudioNode|undefined;
   /** The shared tap of a named voice: its events' waveforms after the envelope, before volume. */
   voice:(name:string)=>AudioNode|undefined;
+  /** Transport-owned living signal instance; readers share one stream. */
+  living?:(name:string)=>AudioNode|undefined;
   /** A live controller, −1…1 around the written value; undefined where MIDI is not open. */
   midi?:(channel:number,field:string)=>AudioNode|undefined;
 }
@@ -46,10 +48,14 @@ export function signal(link:ModLink,mc:ModContext,salt:number):AudioNode|undefin
   const {ctx,at,end,age}=mc;
   if(link.kind==='formula'){
     const inputs=link.inputs.map(input=>signal({...input,depth:{start:1,end:1,duration:0}},mc,salt));
-    const node=processSignal(ctx,inputs,link.inputs,link.expression,at,end,age);mc.nodes.push(node);return node;
+    const node=processSignal(ctx,inputs,link.inputs,link.expression,at,end,age,seedOf(mc,salt));mc.nodes.push(node);return node;
   }
   if(link.kind==='input')return mc.input(link.channel);
   if(link.kind==='midi')return mc.midi?.(link.channel,link.field);
+  if(link.kind==='living'){
+    const tap=mc.living?.(link.name);if(!tap)return undefined;
+    const delay=ctx.createDelay(.05);delay.delayTime.value=128/ctx.sampleRate;tap.connect(delay);mc.nodes.push(delay);return delay;
+  }
   if(link.kind==='voice'){
     // One render quantum of delay: voices may modulate each other in a ring, and Web Audio
     // silences any cycle without a DelayNode. The 128 samples become part of the sound.
@@ -88,7 +94,8 @@ export const linkUsesInput=(link:ModLink)=>link.kind==='input'||link.kind==='for
 export const eventUsesInput=(event:{inputChannel?:number;paramMods?:{link:ModLink}[]})=>!!event.inputChannel||!!event.paramMods?.some(m=>linkUsesInput(m.link));
 /** All required input channels, including formulas and output-bus readers. */
 export const scoreInputChannels=(score:CompiledScore,includePlot=false)=>{
+  const livingInputs=score.livingSignals?.flatMap(s=>s.inputs)??[];
   const links=[...(includePlot?score.signalPlot?.traces.map(t=>t.link)??[]:[]),...score.events.flatMap(e=>e.paramMods?.map(m=>m.link)??[]),...score.outputBuses.flatMap(b=>b.effects.flatMap(e=>e.mod?[e.mod]:[]))];
-  return [...new Set([...score.events.flatMap(e=>e.inputChannel?[e.inputChannel]:[]),...links.flatMap(link=>link.kind==='input'?[link.channel]:link.kind==='formula'?link.inputs.flatMap(i=>i.kind==='input'?[i.channel]:[]):[])])];
+  return [...new Set([...score.events.flatMap(e=>e.inputChannel?[e.inputChannel]:[]),...livingInputs.flatMap(i=>i.kind==='input'?[i.channel]:[]),...links.flatMap(link=>link.kind==='input'?[link.channel]:link.kind==='formula'?link.inputs.flatMap(i=>i.kind==='input'?[i.channel]:[]):[])])];
 };
 export const scoreUsesInput=(score:CompiledScore,includePlot=false)=>scoreInputChannels(score,includePlot).length>0;

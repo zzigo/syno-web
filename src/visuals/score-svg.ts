@@ -3,8 +3,8 @@
  * One staff per lane: a voice with overlapping lines simply gets more staves,
  * which keeps formatting predictable. The pod owns scrolling and the playhead.
  */
-import VexFlow, { Renderer, Stave, StaveConnector, StaveNote, Voice, Formatter, Accidental, Dot, StaveTie, Barline } from 'vexflow';
-import { splitBeats, type NotationModel, type NotatedNote, type NotatedStaff, type Spelling } from '../core/notation';
+import VexFlow, { Renderer, Stave, StaveConnector, StaveNote, Voice, Formatter, Accidental, Dot, StaveTie, Barline, Beam } from 'vexflow';
+import { notationBeamGroups, splitBeats, type NotationModel, type NotatedNote, type NotatedStaff, type Spelling } from '../core/notation';
 
 export interface DrawnNote { x: number; y: number; ys: number[]; beat: number; beats: number; eventIds: number[] }
 export interface DrawnSystem { startBeat: number; y: number; height: number }
@@ -22,8 +22,10 @@ const ROW_HEIGHT = 88;
 const LANE_GAP = 10;
 const SYSTEM_GAP = 30;
 const LABEL_WIDTH = 76;
+// Reserve enough room for eight eighth-note attacks, accidentals and bar furniture.
+const BAR_WIDTH = 300;
 const TOP = 26;
-export const SCORE_METRICS = { STAFF_HEIGHT, ROW_HEIGHT, SYSTEM_GAP, LABEL_WIDTH, TOP };
+export const SCORE_METRICS = { STAFF_HEIGHT, ROW_HEIGHT, SYSTEM_GAP, LABEL_WIDTH, BAR_WIDTH, TOP };
 
 const CLEF_RANGE: Record<'treble' | 'bass', [number, number]> = { treble: [64, 77], bass: [43, 57] };
 
@@ -141,12 +143,14 @@ export async function drawNotation(host: HTMLDivElement, model: NotationModel, o
         if (measure === measuresPerSystem - 1) stave.setEndBarType(Barline.type.SINGLE);
         stave.setContext(ctx).draw();
         const voices: Voice[] = [];
+        const beams: Beam[] = [];
         const owners = new Map<StaveNote, NotatedNote>();
         const ties: [StaveNote, StaveNote][] = [];
         for (const lane of staff.lanes) {
           const inBar = lane.notes.filter(item => item.beat >= barStart - 1e-9 && item.beat < barEnd - 1e-9);
           if (!inBar.length) continue;
           const notes: StaveNote[] = [];
+          const engravings = new Map<NotatedNote,StaveNote[]>();
           const rest = (beats: number) => {
             if (beats <= 1e-9) return;
             for (const part of splitBeats(beats)) {
@@ -168,14 +172,20 @@ export async function drawNotation(host: HTMLDivElement, model: NotationModel, o
               owners.set(staveNote, item);
               notes.push(staveNote);
             }
+            engravings.set(item,made);
             cursor = Math.max(cursor, item.beat + item.beats);
+          }
+          for(const group of notationBeamGroups(inBar,model.beatsPerBar)){
+            const members=group.flatMap(item=>engravings.get(item)??[]);
+            if(members.length>1)beams.push(new Beam(members,true));
           }
           rest(barEnd - cursor);
           if (notes.length) voices.push(new Voice({ numBeats: model.beatsPerBar, beatValue: 4 }).addTickables(notes));
         }
         if (!voices.length) continue;
-        new Formatter().joinVoices(voices).formatToStave(voices, stave);
+        new Formatter({softmaxFactor:2}).joinVoices(voices).formatToStave(voices, stave);
         voices.forEach(voice => voice.draw(ctx, stave));
+        beams.forEach(beam=>beam.setContext(ctx).draw());
         for (const [first, second] of ties) new StaveTie({ firstNote: first, lastNote: second }).setContext(ctx).draw();
         for (const note of owners.keys()) {
           const owner = owners.get(note)!;

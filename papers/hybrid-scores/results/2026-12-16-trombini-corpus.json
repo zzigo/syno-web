@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-16",
+  "method": "Static reading and mechanism inspection; no SC execution or source modifications",
+  "files": {
+    "01-unstable-systems/01-threshold-dynamics/01-threshold-dynamics.scd": {
+      "sha256": "5188b6dfe3fb245837a5c85cc055a3aaf0950ca731e179128aa37bbee1259aee",
+      "lines": 122
+    },
+    "01-unstable-systems/01-threshold-dynamics/02-threshold-dynamics.scd": {
+      "sha256": "a6bab25dd55de5391f95ba4aa3890c017ba18e481fc0c2ba528571e444e07e29",
+      "lines": 152
+    },
+    "01-unstable-systems/01-threshold-dynamics/03-threshold-dynamics.scd": {
+      "sha256": "781b7c85a3c31ae93944cbbec00d0f76aee690a596efc884bcfd32529fb0a163",
+      "lines": 163
+    },
+    "01-unstable-systems/01-threshold-dynamics/04-threshold-dynamics.scd": {
+      "sha256": "58fb278dfb0a7c8d5ab328fa05e0b12e0c069be27e8833b47971c6d59e503a2d",
+      "lines": 172
+    },
+    "01-unstable-systems/01-threshold-dynamics/05-threshold-dynamics.scd": {
+      "sha256": "46496c569ee6a201e2a1231518e1faabf2d076d4e92dd0eb3e917b818b358bcf",
+      "lines": 172
+    },
+    "01-unstable-systems/02-nonlinear-recursion/01-nonlinear-recursion.scd": {
+      "sha256": "b33dccf86e33110c15de97b7578d46dbdd62754e0e6551f41a02bbee584e5df8",
+      "lines": 172
+    },
+    "01-unstable-systems/02-nonlinear-recursion/02-nonlinear-recursion.scd": {
+      "sha256": "f3de47b6f8bae455fce9398ced311b5399f9fc59104751a363021f1b793e7041",
+      "lines": 350
+    },
+    "01-unstable-systems/02-nonlinear-recursion/03-nonlinear-recursion.scd": {
+      "sha256": "fde0aa01acee2cf31a12f1f5c4b4938993c47280693c7139c0b6b7e5f1e84b19",
+      "lines": 362
+    },
+    "01-unstable-systems/02-nonlinear-recursion/04-nonlinear-recursion.scd": {
+      "sha256": "749a66ade739953c0935db7e938a248b2ff92bb5893de10bab1aa73bc1b3c96c",
+      "lines": 241
+    },
+    "01-unstable-systems/02-nonlinear-recursion/05-nonlinear-recursion.scd": {
+      "sha256": "1baaa2774a19e812bbb138657166a8efba6104e0028f8f706ba654aa5260e22d",
+      "lines": 241
+    },
+    "01-unstable-systems/03-parameter-degeneration/01-parameter-degeneration.scd": {
+      "sha256": "0d5739ba89c16621c95f5577956ef6d7ca2941857d2f8917a32a2faea25ef7cc",
+      "lines": 247
+    },
+    "01-unstable-systems/03-parameter-degeneration/02-parameter-degeneration.scd": {
+      "sha256": "2d869ab2f701f4dfd4aae3cdf7845e901eccf47adf690d638f97976d35d78deb",
+      "lines": 224
+    },
+    "01-unstable-systems/03-parameter-degeneration/03-parameter-degeneration.scd": {
+      "sha256": "007a1d210d16680529b301fb60b80639ff3ee3e8666734e136f09d88831f38c0",
+      "lines": 226
+    },
+    "01-unstable-systems/03-parameter-degeneration/04-parameter-degeneration.scd": {
+      "sha256": "50a4ed4d39416a7d9d441ba3bdc2f2446b354da0b09c865e011c0acc1c8dd876",
+      "lines": 243
+    },
+    "01-unstable-systems/03-parameter-degeneration/05-parameter-degeneration.scd": {
+      "sha256": "9f5e7cc46d477c4335a15ff4297a4723b2edca48ab91540554e34d299b18f6bc",
+      "lines": 444
+    },
+    "01-unstable-systems/04-chaotic-dynamics/01-chaotic-dynamics.scd": {
+      "sha256": "a1b8d76660b1e2c72bc6faed4a87a560f27e5f0c2cc1afeae7b6634b20e28e0b",
+      "lines": 483
+    },
+    "01-unstable-systems/04-chaotic-dynamics/02-chaotic-dynamics.scd": {
+      "sha256": "91cb5df35c95a611a1a7677f09f84d8f53c90bcb6cfbee72c228d8af384c53b2",
+      "lines": 84
+    },
+    "01-unstable-systems/04-chaotic-dynamics/03-chaotic-dynamics.scd": {
+      "sha256": "91cb5df35c95a611a1a7677f09f84d8f53c90bcb6cfbee72c228d8af384c53b2",
+      "lines": 84
+    },
+    "01-unstable-systems/04-chaotic-dynamics/04-chaotic-dynamics.scd": {
+      "sha256": "3e3bbfae48803e63bb8d19e6e4a670d22b7c6ab475c2c3c45c62684e2b08999c",
+      "lines": 86
+    },
+    "01-unstable-systems/04-chaotic-dynamics/05-chaotic-dynamics.scd": {
+      "sha256": "21743c39c5dac9dea8d43080cff4cb60dd196eb182dd5a068af7b891fd3052ec",
+      "lines": 86
+    },
+    "01-unstable-systems/05-state-space-discontinuities/01-state-space-discontinuities.scd": {
+      "sha256": "7f588a9ca05d5036c9b0e77640ae3add135ade2662aa360c3be263350a5c8b49",
+      "lines": 125
+    },
+    "01-unstable-systems/05-state-space-discontinuities/02-state-space-discontinuities.scd": {
+      "sha256": "7d1d25383a4db9bc3175f71cda5bb9af5b589e5f98d40933e16f8a2020748264",
+      "lines": 126
+    },
+    "01-unstable-systems/05-state-space-discontinuities/03-state-space-discontinuities.scd": {
+      "sha256": "5a41f0abb01f0dbd8d3fdf64d2bc9b5a2a6d94bd6fd3ffc44f067cf5ef21df24",
+      "lines": 145
+    },
+    "01-unstable-systems/05-state-space-discontinuities/04-state-space-discontinuities.scd": {
+      "sha256": "a2b603030f4a9ccc9e7df9ca5dfa99036f754d0795214e53a54cbbb287ff9cc1",
+      "lines": 130
+    },
+    "01-unstable-systems/05-state-space-discontinuities/05-state-space-discontinuities.scd": {
+      "sha256": "760b0209aabfe36f82d8d4b066c514d517fec97930836877be5990792e7b14fa",
+      "lines": 131
+    }
+  }
+}

@@ -48,3 +48,13 @@ export const echoTail=(seconds:number)=>seconds*8;
 
 /** Timed combs retain their declared T60 tail; legacy d keeps its original eight returns. */
 export const delayTail=(seconds:number,combDecay?:number)=>combDecay===undefined?echoTail(seconds):Math.abs(combDecay)+seconds;
+
+/** Budget the slowest Freeverb comb down to -80 dB, plus diffusion.
+ * Fixed sample delays, conservatively budgeted at 44.1 kHz for score time. */
+export function reverbTail(effect:{roomSize?:number;freeverb?:import('../core/types').FreeverbSpec}, amount:number){
+ if(!effect.freeverb)return effect.roomSize??reverbSeconds(amount);
+ return .5 + 1641/44100 * Math.log(.0001)/Math.log(.7+.28*effect.freeverb.room);
+}
+
+/** SC-style limiter latency is twice its 10 ms lookahead duration. */
+export const LIMITER_LATENCY=.02;

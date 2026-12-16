@@ -3,7 +3,7 @@
   import {camera} from '../camera.svelte';
   import {scoreCommentKeys,commentKeydown,scoreSoliKeys,soliKeydown} from '../editor/comments';
   import {performanceSlots,PLAY_KEYS} from '../core/performance';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { Compartment, EditorSelection, EditorState, StateEffect, StateField, type Range } from '@codemirror/state';
   import { EditorView, Decoration, ViewPlugin, keymap, lineNumbers, highlightActiveLine, drawSelection, type DecorationSet, WidgetType } from '@codemirror/view';
   import { history, defaultKeymap, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -12,9 +12,74 @@
   import { session,activateEditorFile, updateSource, play, stop,updateContext,requestEditorUpdate,togglePerformance,toggleLoop } from '../state.svelte';
   import {scoreColors as colors} from '../editor/syntax';
   import Navigator from './Navigator.svelte';
+  import Console from './Console.svelte';
+  import {isConsoleKey,scoreCommands} from '../core/console-commands';
+  import {runConsole} from '../editor/console.svelte';
+  import {hideComments} from '../editor/hide-comments';
   import { registerEditor, changeNumber } from '../editor/controller';
   import { activeRanges, type ActiveRange } from '../editor/active-ranges';
   let {documentId='editor'}:{documentId?:string}=$props();
+  let replaceOpen=$state(false);
+  const expertView=new Compartment();
+  let consoleMode=$state<'off'|'dock'|'full'>('off'),consoleRef:Console|undefined=$state();
+  /** SC-style evaluation of `#>` lines: Shift-Enter the line, ⌘↵ its block or the selection. False when there is none. */
+  function evaluateScoreCommands(block:boolean){
+    if(!view)return false;const {state}=view,r=state.selection.main,doc=state.doc;
+    const from=doc.lineAt(r.from).number-1,to=doc.lineAt(r.empty?r.from:Math.max(r.from,r.to-1)).number-1;
+    const commands=scoreCommands(doc.toString(),from,to,block||!r.empty);if(!commands.length)return false;
+    if(consoleMode==='off')consoleMode='dock';
+    runConsole(commands.join('; '),'score');return true;
+  }
+  // ⌃C from the score: open and focus the console, or close it; from the console it returns to the score.
+  function toggleConsole(mode:'dock'|'full'){consoleMode=consoleMode===mode?(mode==='full'?'dock':'off'):mode;if(consoleMode==='off')view?.focus();else void tick().then(()=>consoleRef?.focus());}
+  let findText=$state('');
+  let replaceText=$state('');
+  let findBox:HTMLInputElement|undefined=undefined;
+  function openReplace(){
+    if(!view)return;
+    if(replaceOpen){replaceOpen=false;view.focus();return;} // ⌃⇧R toggles; Esc is the global panic and never reaches the bar
+    const range=view.state.selection.main;
+    const selected=view.state.sliceDoc(range.from,range.to);
+    if(selected&&!selected.includes('\n'))findText=selected;
+    replaceOpen=true;
+    void tick().then(()=>findBox?.focus());
+  }
+  function findHits(doc:string){
+    if(!findText)return [] as {from:number;to:number}[];
+    const hits:{from:number;to:number}[]=[];
+    let at=0;
+    while(at<=doc.length){
+      const next=doc.indexOf(findText,at);
+      if(next<0)break;
+      hits.push({from:next,to:next+findText.length});
+      at=next+Math.max(1,findText.length);
+    }
+    return hits;
+  }
+  function selectMatch(direction:1|-1){
+    if(!view||!findText)return;
+    const hits=findHits(view.state.doc.toString());
+    if(!hits.length)return;
+    const range=view.state.selection.main;
+    const hit=direction>0
+      ?hits.find(item=>item.from>=range.to)??hits[0]
+      :[...hits].reverse().find(item=>item.from<range.from)??hits[hits.length-1];
+    view.dispatch({selection:{anchor:hit.from,head:hit.to},scrollIntoView:true});
+  }
+  function replaceOne(){
+    if(!view||!findText)return;
+    const range=view.state.selection.main;
+    if(view.state.sliceDoc(range.from,range.to)!==findText){selectMatch(1);return;}
+    const cursor=range.from+replaceText.length;
+    view.dispatch({changes:{from:range.from,to:range.to,insert:replaceText},selection:{anchor:cursor}});
+    selectMatch(1);
+  }
+  function replaceAll(){
+    if(!view||!findText)return;
+    const hits=findHits(view.state.doc.toString());
+    if(!hits.length)return;
+    view.dispatch({changes:hits.map(hit=>({from:hit.from,to:hit.to,insert:replaceText}))});
+  }
   const active=$derived(session.activeDocumentId===documentId);
   const file=$derived(session.editorFiles.find(f=>f.id===documentId));
   const source=$derived(active?session.source:file?.source??'');
@@ -89,7 +154,7 @@
       lineNumbers(),history(),performanceLock.of(EditorState.readOnly.of(session.performanceMode)),performanceMarks,drawSelection(),highlightActiveLine(),activeField,mutationField,colors,wrapping.of(session.wrapMode?EditorView.lineWrapping:[]),
       EditorView.contentAttributes.of({'aria-label':'syNo score editor','spellcheck':'false','autocapitalize':'off','autocorrect':'off'}),
       autocompletion({override:[context=>{const word=context.matchBefore(/!?[A-Za-z]*/);if(!word||(!context.explicit&&word.from===word.to))return null;return {from:word.from,options:[
-        {label:'!sc',type:'keyword',detail:'continuous sequence · one living voice'},{label:'!sa',type:'keyword',detail:'articulate each step'},{label:'!sx',type:'keyword',detail:'spatial gaps are silent steps'},{label:'!b120',type:'keyword',detail:'tempo in BPM'},{label:'!f6:48 reichp 1',type:'keyword',detail:'future · rotate target every 6 s'},{label:'uJMA',type:'keyword',detail:'just major tuning'},{label:'@pov/dfs',type:'keyword',detail:'XYZ pan/frequency/volume · depth-first'},
+        {label:'!sc',type:'keyword',detail:'continuous sequence · one living voice'},{label:'!sa',type:'keyword',detail:'articulate each step'},{label:'!sx',type:'keyword',detail:'spatial gaps are silent steps'},{label:'!b120',type:'keyword',detail:'tempo in BPM'},{label:'!f6:48 reichp 1',type:'keyword',detail:'future · rotate target every 6 s'},{label:'F reichp 0>12\'600',type:'keyword',detail:'gradual phase · cells over seconds'},{label:'uJMA',type:'keyword',detail:'just major tuning'},{label:'@pov/dfs',type:'keyword',detail:'XYZ pan/frequency/volume · depth-first'},
         {label:'!xcanvasmode',type:'keyword',detail:'WORLD · original Canvas wireframe'},{label:'!xthreemode',type:'keyword',detail:'WORLD · Three.js (default)'},{label:'x[sims[room0[1.5,1.5,1.5],1,seed[42],evolve[4,8]]]',type:'function',detail:'seeded articulated genetic creature'},{label:'!vl',type:'keyword',detail:'L-system branches visual'},{label:'!vp',type:'keyword',detail:'parameter cube · @XYZ'},{label:'!vf',type:'keyword',detail:'phyllotaxis visual'},{label:'!vs',type:'keyword',detail:'room, speakers and trajectories'},{label:'!vt',type:'keyword',detail:'temporal score · Stocky'},{label:'!stocky',type:'keyword',detail:'temporal score alias'},{label:'!room[20 10 30]',type:'keyword',detail:'width / height / depth in metres'},{label:'spk8',type:'keyword',detail:'octophonic full-range ring'},{label:'spk7.1.4',type:'keyword',detail:'12 role-labelled output channels / overhead layout'},{label:'spkOCT',type:'keyword',detail:'octophonic preset alias'},{label:'!vc',type:'keyword',detail:'cube visual'},{label:'!vh',type:'keyword',detail:'Hydra view · needs h[] material'},{label:'h[osc(30 .1 $o).kaleid($x*4+3).out()]',type:'function',detail:'Hydra material · $ signals from the audio clock'},{label:'h[voronoi(8 $a*2).diff(src(fold)).out()]',type:'function',detail:'Hydra over the FOLD growth · anticipation'},{label:'!mon',type:'keyword',detail:'monitor colour: shelves, drive, +3 dB (default neutral)'},
         {label:"s?[110:880]v2e0254'?",type:'function',detail:'independent random pitch and duration'},{label:'?[s a]165',type:'function',detail:'seeded timbre choice per node'},
         {label:"l_[the trees are singing]:s[n 1 3 5 8]:n4r3",type:'function',detail:'local Kokoro voice / melodic vocoder'},
@@ -100,17 +165,20 @@
         {label:'H',type:'keyword',detail:'apical dominance'},{label:'R',type:'keyword',detail:'tropism'},{label:'K',type:'keyword',detail:'colonisation'},
         {label:'N32',type:'variable',detail:'32 generations'},{label:'U0.08',type:'variable',detail:'mutation rate'},{label:'D1',type:'variable',detail:'growth spread'}]};}]}),
       wrapSelection,
-      EditorView.domEventHandlers({keydown:(event,view)=>commentKeydown(event,view)||soliKeydown(event,view)}),
+      expertView.of(session.expertMode?hideComments:[]),
+      EditorView.domEventHandlers({keydown:(event,view)=>{if(isConsoleKey(event,!view.state.selection.main.empty)){event.preventDefault();toggleConsole(event.shiftKey?'full':'dock');return true;}return commentKeydown(event,view)||soliKeydown(event,view);}}),
       keymap.of([...scoreCommentKeys,...scoreSoliKeys,
         {key:'Mod-l',run:()=>{toggleLoop();return true;}},
         {key:'Mod-e',run:()=>{togglePerformance();return true;}},
-        {key:'Mod-Enter',run:()=>{void play();return true;}},
+        {key:'Mod-Enter',run:()=>{if(!evaluateScoreCommands(true))void play();return true;}},
+        {key:'Shift-Enter',run:()=>evaluateScoreCommands(false)},
         
         {key:'Alt-Enter',run:()=>{selection();return true;}},
         {key:'Mod-p',run:()=>{window.dispatchEvent(new Event('syno:commands'));return true;}},
         
         {key:'Mod-Alt-Enter',run:()=>{selection();return true;}},
         {key:'Mod-.',run:()=>{stop();return true;}},
+        {key:'Ctrl-Shift-r',run:()=>{openReplace();return true;}},
         {key:'Escape',run:()=>{stop();return true;}},
         {key:'Alt-ArrowUp',run:()=>changeNumber(1)},{key:'Alt-ArrowDown',run:()=>changeNumber(-1)},
         {key:'Alt-Shift-ArrowUp',run:()=>{copyLine(-1);return true;}},{key:'Alt-Shift-ArrowDown',run:()=>{copyLine(1);return true;}},
@@ -163,12 +231,24 @@
   });
   let followed=-1;
   $effect(()=>{const enabled=session.followTime,running=session.playing,ids=session.activeIds,score=session.applied;if(!enabled||!running){followed=-1;return;}if(!view||session.playbackDocumentId!==documentId||!score||active&&session.dirty)return;const event=score.events.find(e=>ids.includes(e.id));if(!event)return;const from=Math.min(event.from,view.state.doc.length),line=view.state.doc.lineAt(from).number;if(line!==followed){followed=line;view.dispatch({effects:EditorView.scrollIntoView(from,{y:'center',yMargin:50})});}});
+  $effect(()=>{const on=session.expertMode;view?.dispatch({effects:expertView.reconfigure(on?hideComments:[])});});
 </script>
-<div class="editor-pod" bind:this={root}>
+<div class="editor-pod" class:console-full={consoleMode==='full'} bind:this={root}>
   {#if session.navigatorOpen}<Navigator />{/if}
+  {#if replaceOpen}
+  <div class="editor-replace" onkeydown={(event)=>{if(event.ctrlKey&&event.shiftKey&&!event.metaKey&&(event.code==='KeyR'||event.key.toLowerCase()==='r')){event.preventDefault();openReplace();}else if(event.key==='Escape'){event.preventDefault();replaceOpen=false;view?.focus();}else if(event.key==='Enter'){event.preventDefault();event.shiftKey?selectMatch(-1):selectMatch(1);}}}>
+    <input bind:this={findBox} bind:value={findText} placeholder="Find" aria-label="Find" spellcheck="false" />
+    <input bind:value={replaceText} placeholder="Replace" aria-label="Replace" spellcheck="false" />
+    <button type="button" onclick={()=>selectMatch(-1)} aria-label="Previous">↑</button>
+    <button type="button" onclick={()=>selectMatch(1)} aria-label="Next">↓</button>
+    <button type="button" onclick={replaceOne}>Replace</button>
+    <button type="button" onclick={replaceAll}>All</button>
+  </div>
+  {/if}
   <div class="editor-body">
     <div class="editor-host" data-wrap={wrapMode} style:--score-width={wrapMode===1?'70vw':'30vw'} bind:this={host}></div>
     <button type="button" class="editor-orbit-zone" class:panning={camera.panMode} style:pointer-events={session.draggingPod?'none':undefined} style:width={wrapMode===1?'30%':wrapMode===2?'70%':'43%'} use:visualDrag aria-label="Orbit the embedded FOLD view" title="Drag to rotate · pinch to zoom · Shift+drag / Shift+scroll to pan"></button>
   </div>
-  <div class="editor-foot"><span>⌘ ↵ play / apply</span><span>⌥ ↵ line / selection</span><span>⌘ . stop</span><span>⌥ ↑ ↓ change value</span></div>
+  {#if consoleMode!=='off'}<Console bind:this={consoleRef} full={consoleMode==='full'} onleave={()=>view?.focus()} onfull={()=>toggleConsole('full')} />{/if}
+  <div class="editor-foot"><span>⌘ ↵ play / apply</span><span>⌥ ↵ line / selection</span><span>⌘ . stop</span><span>⌥ ↑ ↓ change value</span><span>⌃ ⇧ R replace</span><span>⌃ C console</span></div>
 </div>

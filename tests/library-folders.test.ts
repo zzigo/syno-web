@@ -5,7 +5,7 @@ import {presets} from '../src/core/presets';
 test('Pieces shows the current collapsible subfolders and the rest as direct entries',()=>{
   const pieces=presets.filter(preset=>preset.category==='Pieces');
   const groups=[...new Set(pieces.map(preset=>preset.group).filter(Boolean))].sort();
-  assert.deepEqual(groups,['1934 Anton Webern op. 24','1953-1954 Karlheinz Stockhausen Elektronische Studien','1969 Jean-Claude Risset Mutations','1977 John Chowning Stria','2002 Trevor Wishart Imago']);
+  assert.deepEqual(groups,['1934 Anton Webern op. 24','1953-1954 Karlheinz Stockhausen Elektronische Studien','1969 Jean-Claude Risset Mutations','1977 John Chowning Stria','1985 Gyorgy Ligeti Desordre','2002 Trevor Wishart Imago']);
   assert.equal(pieces.filter(preset=>preset.group==='1934 Anton Webern op. 24').length,2);
 
   const risset=pieces.filter(preset=>preset.group==='1969 Jean-Claude Risset Mutations');
@@ -25,7 +25,7 @@ test('Pieces shows the current collapsible subfolders and the rest as direct ent
 
   const direct=pieces.filter(preset=>!preset.group).map(preset=>preset.name);
   assert.ok(direct.includes('Confluencias'));
-  assert.ok(direct.includes('Reich · future'));
+  assert.ok(direct.includes('Reich · Piano Phase'));
   assert.ok(direct.includes('Kunstfigur · a small film'));
   assert.ok(direct.includes('LATENSAL · a film'));
   assert.ok(direct.includes('Linaje · one cell, a swarm, a family'));

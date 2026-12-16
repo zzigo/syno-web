@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-16",
+  "sourceSHA256": {
+    "src/core/hybrid-agent.ts": "37838e895dfefe7b1d300c588e7216d6499cb18789277b4b02b80b54e87caeff",
+    "src/core/parser.ts": "7f9fd99a42d0907fc2c7a66f8392490fd0ede5cd82bc0ed1691a02c675b19c6c",
+    "src/core/accretion.ts": "f6268b01b9db3fc6e8386f812cff5bf64b2a2003dab4319414ca99ad97f67924",
+    "src/components/OrfPod.svelte": "ed08d6ede8fe6c3d5295a91337838f36d86a85648caf02455edd0cd9e866f4d9",
+    "src/state.svelte.ts": "9a4a9bdea2915fc8a5deab6500e6a1222972725479be275efc6b6077082c95ce",
+    "src/audio/engine.ts": "6083b5d7fb8b581906efb037bbba6b529a1ba8a7fca3066db89948f0806ccc79",
+    "tools/hybrid-systems/verify-agent.mjs": "0a4d5d73b93f273b5ded555c1b8b1fb88b7bde45ca449c3a327eee3fea05055a"
+  },
+  "source": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+  "seed": 3181,
+  "fixture": "existing OrfPod + parseAddition + validateAccretion + commitMutation + AudioEngine; no inference",
+  "requests": 2,
+  "inferenceRequests": [],
+  "accepted": {
+    "changed": true,
+    "protectedEqual": true,
+    "records": [
+      {
+        "run": 2,
+        "process": 0,
+        "tick": 50,
+        "regime": 1,
+        "revision": 1,
+        "requestTick": 23,
+        "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+        "seed": 3181,
+        "parent": "root",
+        "id": "n1",
+        "accepted": true,
+        "reason": "adopted-at-boundary",
+        "addition": "a330v0.5e0'0.3",
+        "events": [
+          1000513
+        ]
+      }
+    ],
+    "graph": {
+      "revision": 1,
+      "tick": 50,
+      "used": 1,
+      "nodes": [
+        {
+          "id": "root",
+          "parent": null,
+          "depth": 0,
+          "operator": "Y"
+        },
+        {
+          "id": "n1",
+          "parent": "root",
+          "depth": 1,
+          "operator": "audio"
+        }
+      ]
+    },
+    "origin": 0.5,
+    "requestContract": true,
+    "raw": "{\"append\":\"a330v0.5e0'0.3\"}"
+  },
+  "delayed": {
+    "unchanged": true,
+    "records": [
+      {
+        "run": 2,
+        "process": 0,
+        "tick": 50,
+        "regime": 1,
+        "revision": 1,
+        "requestTick": 23,
+        "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+        "seed": 3181,
+        "parent": "root",
+        "id": "n1",
+        "accepted": true,
+        "reason": "adopted-at-boundary",
+        "addition": "a330v0.5e0'0.3",
+        "events": [
+          1000513
+        ]
+      },
+      {
+        "run": 2,
+        "process": 0,
+        "tick": 232,
+        "regime": 1,
+        "revision": 1,
+        "requestTick": 52,
+        "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5\na330v0.5e0'0.3\n)",
+        "seed": 3181,
+        "parent": "n1",
+        "id": "n2",
+        "accepted": false,
+        "reason": "Hybrid admission: inactive-regime",
+        "addition": "a330v0.5e0'0.3"
+      }
+    ],
+    "reason": "Rejected (&) · Hybrid admission: inactive-regime · correcting 1/3"
+  },
+  "cancelled": {
+    "result": false,
+    "sourceUnchanged": true,
+    "queuedBeforeStop": true,
+    "graphRevision": 0
+  },
+  "boundary": {
+    "result": false,
+    "unchanged": true,
+    "revision": 0,
+    "reason": "inactive-regime-or-process"
+  },
+  "paused": {
+    "result": false,
+    "unchanged": true,
+    "revision": 0,
+    "reason": "cancelled-or-edited"
+  },
+  "archive": [
+    {
+      "run": 2,
+      "initialSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+      "seed": 3181,
+      "processes": [
+        {
+          "id": 0,
+          "rails": {
+            "maxNodes": 128,
+            "maxDepth": 8,
+            "maxChildren": 4,
+            "maxPerTick": 2,
+            "kinds": [
+              "accretive",
+              "clonal",
+              "branching"
+            ]
+          },
+          "scaffold": {
+            "root": {
+              "id": "root",
+              "parent": null,
+              "depth": 0,
+              "operator": "Y"
+            },
+            "regimes": {
+              "0": [
+                "audio"
+              ],
+              "1": [
+                "audio"
+              ]
+            }
+          },
+          "graph": {
+            "revision": 1,
+            "tick": 50,
+            "used": 1,
+            "nodes": [
+              {
+                "id": "root",
+                "parent": null,
+                "depth": 0,
+                "operator": "Y"
+              },
+              {
+                "id": "n1",
+                "parent": "root",
+                "depth": 1,
+                "operator": "audio"
+              }
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "run": 2,
+          "process": 0,
+          "tick": 50,
+          "regime": 1,
+          "revision": 1,
+          "requestTick": 23,
+          "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": true,
+          "reason": "adopted-at-boundary",
+          "addition": "a330v0.5e0'0.3",
+          "events": [
+            1000513
+          ]
+        },
+        {
+          "run": 2,
+          "process": 0,
+          "tick": 232,
+          "regime": 1,
+          "revision": 1,
+          "requestTick": 52,
+          "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5\na330v0.5e0'0.3\n)",
+          "seed": 3181,
+          "parent": "n1",
+          "id": "n2",
+          "accepted": false,
+          "reason": "Hybrid admission: inactive-regime",
+          "addition": "a330v0.5e0'0.3"
+        }
+      ]
+    },
+    {
+      "run": 4,
+      "initialSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+      "seed": 3181,
+      "processes": [
+        {
+          "id": 0,
+          "rails": {
+            "maxNodes": 128,
+            "maxDepth": 8,
+            "maxChildren": 4,
+            "maxPerTick": 2,
+            "kinds": [
+              "accretive",
+              "clonal",
+              "branching"
+            ]
+          },
+          "scaffold": {
+            "root": {
+              "id": "root",
+              "parent": null,
+              "depth": 0,
+              "operator": "Y"
+            },
+            "regimes": {
+              "0": [
+                "audio"
+              ],
+              "1": [
+                "audio"
+              ]
+            }
+          },
+          "graph": {
+            "revision": 0,
+            "tick": 0,
+            "used": 0,
+            "nodes": [
+              {
+                "id": "root",
+                "parent": null,
+                "depth": 0,
+                "operator": "Y"
+              }
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "run": 4,
+          "process": 0,
+          "tick": 23,
+          "regime": 1,
+          "revision": 0,
+          "requestTick": 23,
+          "requestSource": "Y550&(s110v1e0'0.5 | t220v1e0'0.5)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": false,
+          "reason": "stopped",
+          "addition": "q440v0.5e0'0.3"
+        }
+      ]
+    },
+    {
+      "run": 6,
+      "initialSource": "Y550&(s110v1e0'2 | t220v1e0'2)",
+      "seed": 3181,
+      "processes": [
+        {
+          "id": 0,
+          "rails": {
+            "maxNodes": 128,
+            "maxDepth": 8,
+            "maxChildren": 4,
+            "maxPerTick": 2,
+            "kinds": [
+              "accretive",
+              "clonal",
+              "branching"
+            ]
+          },
+          "scaffold": {
+            "root": {
+              "id": "root",
+              "parent": null,
+              "depth": 0,
+              "operator": "Y"
+            },
+            "regimes": {
+              "0": [
+                "audio"
+              ],
+              "1": [
+                "audio"
+              ]
+            }
+          },
+          "graph": {
+            "revision": 0,
+            "tick": 0,
+            "used": 0,
+            "nodes": [
+              {
+                "id": "root",
+                "parent": null,
+                "depth": 0,
+                "operator": "Y"
+              }
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "run": 6,
+          "process": 0,
+          "tick": 200,
+          "regime": 1,
+          "revision": 0,
+          "requestTick": 23,
+          "requestSource": "Y550&(s110v1e0'2 | t220v1e0'2)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": false,
+          "reason": "inactive-regime-or-process",
+          "addition": "q440v0.5e0'0.3"
+        }
+      ]
+    }
+  ]
+}

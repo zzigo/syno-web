@@ -10,7 +10,7 @@ import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
 import {STANDARD_DRUMS,extractLocalCellModifiers,isCellDurationListBody} from '../core/parser';
-import {SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS,SAMPLE_VOWEL_TOKENS} from '../core/internal-samples';
+import {instrumentHead,SAMPLE_INSTRUMENT_HEADS,SAMPLE_ARTICULATION_TOKENS,SAMPLE_VOWEL_TOKENS} from '../core/internal-samples';
 import type {Range} from '@codemirror/state';
 import {EditorView,Decoration,ViewPlugin,type DecorationSet} from '@codemirror/view';
 
@@ -23,7 +23,7 @@ export interface SyntaxSpan {
 const SAMPLE_INSTRUMENT_HEADS_SORTED=[...SAMPLE_INSTRUMENT_HEADS].sort((a,b)=>b.length-a.length);
 const SAMPLE_INSTRUMENT_HEAD_PATTERN=SAMPLE_INSTRUMENT_HEADS_SORTED.join('|');
 const SAMPLE_INSTRUMENT_HEAD_TOKEN=SAMPLE_INSTRUMENT_HEAD_PATTERN
-  ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=(?:[vpfdrhiexwom](?![A-Za-z_])|f[hb](?![A-Za-z_]))))`
+  ? `(?<![A-Za-z0-9_/@:.])(?:${SAMPLE_INSTRUMENT_HEAD_PATTERN})(?:(?![A-Za-z_])|(?=_(?![A-Za-z_]))|(?=(?:[vpfdrhiexwom](?![A-Za-z_])|f[hb](?![A-Za-z_])|d[nb](?![A-Za-z_]))))`
   : '';
 const SAMPLE_ARTICULATION_PATTERN=[...SAMPLE_ARTICULATION_TOKENS,...(SAMPLE_VOWEL_TOKENS.size?['?']:[])].sort((a,b)=>b.length-a.length).map(escapeRegExp).join('|');
 const MIDI_FIELD_TOKEN='m\\d{1,2}(?:\\.(?:cc\\d{1,3}|[nNvVgcbBAp])|(?:[nvg]))!?';
@@ -104,7 +104,15 @@ function taleaBodySpans(from: number, body: string): SyntaxSpan[] {
       i++;
       continue;
     }
-    const m = body.slice(i).match(/^(?:([nb]))?((?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?)/);
+    if (ch === ')') {
+      spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea' });
+      let j = i + 1;
+      while (j < body.length && /[0-9]/.test(body[j])) j++;
+      if (j > i + 1) spans.push({ from: from + i + 1, to: from + j, cls: 'syno-talea-number' });
+      i = j;
+      continue;
+    }
+    const m = body.slice(i).match(/^(?:([nb]))?((?:\d+(?:\.\d+)?|\.\d+)(?:\/(?:\d+(?:\.\d+)?|\.\d+))?(?:\.*)?(?:\*(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\+(?:\d+(?:\.\d+)?|\.\d+))*))?)/);
     if (!m) { i++; continue; }
     if (m[1]) {
       spans.push({ from: from + i, to: from + i + 1, cls: 'syno-talea-unit' });
@@ -128,6 +136,158 @@ function durationSuffixSpans(from: number, suffix: string): SyntaxSpan[] {
   if (i < suffix.length) spans.push({ from: from + i, to: from + suffix.length, cls: 'syno-talea-number' });
   return spans;
 }
+
+const TIME_AMOUNT = /^(?:\d+(?:\.\d*)?|\.\d+)/;
+
+/** End index of a written time expression starting at `start`, mirroring the
+ *  parser's `time()`: n/b figures, ratios, trailing dots, `*`/`+` meter groups
+ *  and `>` / `<` time paths. Returns `undefined` when no written time follows. */
+function writtenTimeEnd(source: string, start: number, allowPath = true): number | undefined {
+  let i = start;
+  let hasUnit = false;
+  if (source[i] === 'n' || source[i] === 'b') { hasUnit = true; i++; }
+  const amount = source.slice(i).match(TIME_AMOUNT);
+  if (!amount) return undefined;
+  i += amount[0].length;
+  if (source[i] === '/') {
+    const denominator = source.slice(i + 1).match(TIME_AMOUNT);
+    if (!denominator) return undefined;
+    i += 1 + denominator[0].length;
+  }
+  if (hasUnit) while (source[i] === '.') i++;
+  if (source[i] === '*') {
+    let j = i + 1;
+    const first = source.slice(j).match(TIME_AMOUNT);
+    if (!first) return undefined;
+    j += first[0].length;
+    while (source[j] === '+') {
+      const next = source.slice(j + 1).match(TIME_AMOUNT);
+      if (!next) return undefined;
+      j += 1 + next[0].length;
+    }
+    i = j;
+  }
+  if (allowPath) {
+    while (source[i] === '>' || source[i] === '<' || source[i] === '^') {
+      const segment = writtenTimeEnd(source, i + 1, false);
+      if (segment === undefined) break;
+      i = segment;
+    }
+  }
+  return i;
+}
+
+/** Index of the `]` that balances `source[open] === '['`, or undefined. */
+function matchingBracketEnd(source: string, open: number): number | undefined {
+  if (source[open] !== '[') return undefined;
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '[') depth++;
+    else if (ch === ']' && --depth === 0) return i;
+  }
+  return undefined;
+}
+
+/** Colour every non-whitespace character of a duration body with the talea hues,
+ *  falling back to `syno-talea` for operators and separators the body lexer skips. */
+function durationBodySpans(source: string, start: number, end: number): SyntaxSpan[] {
+  const body = source.slice(start, end);
+  const sorted = taleaBodySpans(start, body).sort((a, b) => a.from - b.from || a.to - b.to);
+  const out: SyntaxSpan[] = [];
+  let cursor = start;
+  const fill = (from: number, to: number) => {
+    for (const m of source.slice(from, to).matchAll(/\S+/g)) {
+      out.push({ from: from + m.index!, to: from + m.index! + m[0].length, cls: 'syno-talea' });
+    }
+  };
+  for (const span of sorted) {
+    if (span.from > cursor) fill(cursor, span.from);
+    out.push(span);
+    cursor = Math.max(cursor, span.to);
+  }
+  if (cursor < end) fill(cursor, end);
+  return out;
+}
+
+interface DurationRange { from: number; to: number; kind: 'time' | 'list'; marker: "'" | ':' | ';' | null; }
+
+function durationRangeSpans(source: string, range: DurationRange): SyntaxSpan[] {
+  const out: SyntaxSpan[] = [];
+  if (range.kind === 'list') {
+    out.push({ from: range.from, to: range.from + 1, cls: 'syno-talea' });
+    out.push({ from: range.from + 1, to: range.from + 2, cls: 'syno-talea' });
+    out.push(...durationBodySpans(source, range.from + 2, range.to - 1));
+    out.push({ from: range.to - 1, to: range.to, cls: 'syno-talea' });
+    return out;
+  }
+  if (range.marker) out.push({ from: range.from, to: range.from + 1, cls: 'syno-talea' });
+  out.push(...durationBodySpans(source, range.marker ? range.from + 1 : range.from, range.to));
+  return out;
+}
+
+/** Section labels `;<name>` must stay prose, not duration highlights. */
+function sectionLabelRanges(source: string): { from: number; to: number }[] {
+  return [...source.matchAll(/;\s*<[^>]*>/g)].map(m => ({ from: m.index!, to: m.index! + m[0].length }));
+}
+
+/** A colon opens per-cell durations only after a sequence bracket or an `'arp…` operator. */
+function colonDurationContext(source: string, at: number): boolean {
+  if (at > 0 && source[at - 1] === ']') return true;
+  return /'arp[^\s:]*$/.test(source.slice(Math.max(0, at - 120), at));
+}
+
+function durationRanges(source: string, blocked: { from: number; to: number }[]): DurationRange[] {
+  const ranges: DurationRange[] = [];
+  const blockedAt = (at: number) => blocked.some(r => at >= r.from && at < r.to);
+  const controlNames = new Set([...source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_0-9]*)\s*=\s*\[=/g)].map(m => m[1]));
+  for (const m of source.matchAll(/[':;]/g)) {
+    const at = m.index!;
+    if (blockedAt(at) || inCommentAt(source, at)) continue;
+    const ch = source[at];
+    if (ch === "'") {
+      const end = writtenTimeEnd(source, at + 1);
+      if (end !== undefined) ranges.push({ from: at, to: end, kind: 'time', marker: "'" });
+    } else if (ch === ':') {
+      if (!colonDurationContext(source, at)) continue;
+      if (source[at + 1] === '[') {
+        const close = matchingBracketEnd(source, at + 1);
+        if (close !== undefined && isCellDurationListBody(source.slice(at + 2, close))) {
+          ranges.push({ from: at, to: close + 1, kind: 'list', marker: ':' });
+        }
+      } else {
+        const end = writtenTimeEnd(source, at + 1);
+        if (end !== undefined) ranges.push({ from: at, to: end, kind: 'time', marker: ':' });
+      }
+    } else {
+      const end = writtenTimeEnd(source, at + 1);
+      if (end !== undefined) ranges.push({ from: at, to: end, kind: 'time', marker: ';' });
+    }
+  }
+  // Compact modulor without the second apostrophe: `'[…]n4`, only after a rhythm operator.
+  for (const m of source.matchAll(/'\[/g)) {
+    const open = m.index! + 1;
+    if (blockedAt(m.index!) || inCommentAt(source, m.index!)) continue;
+    const close = matchingBracketEnd(source, open);
+    if (close === undefined) continue;
+    const body = source.slice(open + 1, close);
+    if (body.startsWith('=')) continue;
+    const name = body.trim();
+    if (/^[a-z_][A-Za-z_0-9]*$/.test(name) && controlNames.has(name)) continue;
+    if (!/^[nb](?:\d|\.\d)/.test(source.slice(close + 1))) continue;
+    const end = writtenTimeEnd(source, close + 1);
+    if (end !== undefined) ranges.push({ from: close + 1, to: end, kind: 'time', marker: null });
+  }
+  ranges.sort((a, b) => a.from - b.from || b.to - a.to);
+  const merged: DurationRange[] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (!last || r.from >= last.to) { merged.push(r); continue; }
+    if (r.to <= last.to) continue;
+  }
+  return merged;
+}
+
 /** True when `at` lies inside a sample scrub list: the nearest open [ follows name:index. */
 function inScrubList(source: string, at: number): boolean {
   let depth = 0;
@@ -399,7 +559,7 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
       if (repMatch) {
         workingRaw = workingRaw.slice(0, repMatch.index!);
       }
-      const musicalWeightMatch = workingRaw.match(/'(?:[nb])(?:\d+(?:\.\d*)?|\.\d+)(?:\/(?:\d+(?:\.\d*)?|\.\d+))?$/);
+      const musicalWeightMatch = workingRaw.match(/'(?:[nb])(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\/(?:\d+(?:\.\d+)?|\.\d+))?)(?:\.*)?(?:\*(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\+(?:\d+(?:\.\d+)?|\.\d+))*))?$/);
       if (musicalWeightMatch) workingRaw = workingRaw.slice(0, musicalWeightMatch.index!);
       const weightMatch = workingRaw.match(/'(\d+(?:\.\d*)?|\.\d+)$/);
       if (weightMatch) {
@@ -541,7 +701,7 @@ function sequenceTokensRaw(source: string): SyntaxSpan[] {
           }
           if (arpSplit > 0) spans.push(...cellArpSpans(tokenAt + arpSplit, raw.slice(arpSplit)));
     }
-    // Alternation bars and the repeat count after [ … ]N.
+    // Alternation bars; a number immediately after a bracket group stays a number.
     for (const m of body.matchAll(/\|/g)) {
       const at = bStart + 1 + m.index!;
       if (!spans.some((span) => span.from <= at && span.to > at)) spans.push({ from: at, to: at + 1, cls: 'syno-alternation' });
@@ -752,7 +912,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
       if(cls)expressionSpans.push({from,to:from+text.length,cls});x=from+text.length;}
   }
   // [pc 4 5 7 …] · konzert<!+7: pitch-class rows (0–11, t e), row names and their forms.
-  for(const match of source.matchAll(/\[(\s*)(pc\d?)(?=[\s\]])/g)){
+  for(const match of source.matchAll(/\[(\s*)(pc\d?)(?=[\s\[\]])/g)){
     const at=match.index!;if(inCommentAt(source,at))continue;
     let level=0,close=-1;for(let k=at;k<source.length;k++){const c=source[k];if(c==='[')level++;else if(c===']'&&!--level){close=k;break;}}
     if(close<0)continue;
@@ -763,7 +923,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     for(const t of body.matchAll(/([+-]+)?([a-z_][A-Za-z_]+)(<!|!<|<|!)?([+-](?:\d{1,2}|[te]))?|([+-]+)?([0-9te]+)(?![A-Za-z_\d])|[?~\[\]]|'[\d.]+|\)\d+/g)){
       const from=offset+t.index!;let x=from;
       const push=(text:string|undefined,cls:string)=>{if(!text)return;expressionSpans.push({from:x,to:x+text.length,cls});x+=text.length;};
-      if(t[2]){push(t[1],'syno-punctuation');push(t[2],'syno-name');push(t[3],'syno-modifier');push(t[4],'syno-number');}
+      if(t[2]){push(t[1],'syno-punctuation');push(t[2],/^[te]+$/i.test(t[2])?'syno-pitch':'syno-name');push(t[3],'syno-modifier');push(t[4],'syno-number');}
       else if(t[6]){push(t[5],'syno-punctuation');push(t[6],'syno-pitch');}
       else push(t[0],t[0]==='?'?'syno-clef':/^['\)]/.test(t[0])?'syno-number':'syno-punctuation');
     }
@@ -888,7 +1048,7 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
   const varNames = [...new Set([...source.matchAll(/@([A-Za-z0-9_-]+)[ \t]*=/g)].map(m => m[1]))]
     .sort((a, b) => b.length - a.length).map(n => n.replace(/[-]/g, '\\$&'));
   const varAlt = varNames.length ? `@(?:${varNames.join('|')})` : '@(?![A-Za-z0-9_-])';
-  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|${SAMPLE_INSTRUMENT_HEAD_TOKEN?SAMPLE_INSTRUMENT_HEAD_TOKEN+'|':''}${SAMPLE_ARTICULATION_TOKEN}|${MIDI_FIELD_TOKEN}|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&]|m\\d)|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&]`, 'gm');
+  const regex = new RegExp(`§|\\$(?=\\()|\\$\\d+|(?<![A-Za-z0-9_])\\$(?=[\\s:)\\]',;])|o[a-gA-G][#b]?(?:-?\\d+(?:\\.\\d+)?)?|#.*$|!&(?:exp|int|prompt)=(?:\\[[^\\]]*\\]|[^\\s#;)}\\]]+)|!&(?:dpsk|deepseek|ollama|local)(?::[a-z0-9_.-]+)?|!&(?:dir|directed|accu|accumulate|dev|development)\\b|!api(?:=[^\\s#;)}\\]]+|\\[[^\\]]*\\])?|!(?:tts|lang|voice|mood)(?![A-Za-z])|(?<dval>(?<=!(?:tts|lang|voice|mood)(?:[ \\t]*=[ \\t]*|[ \\t]+))[A-Za-z_][A-Za-z_/-]*)|!stretch(?:[ \t]*=[ \t]*(?:wsola|paul))?|!stocky|!st|!title|!t|!speakers|!spk|!room|!r(?=\\[)|!vsystems|!vplot|!v[pclsfthg]|!mon|!mlist|!mdev(?:=(?:\"[^\"]*\"|\d+))?|!s[cax]|![bf]|;(?:<[^>]*>|(?![bn]\\d)[A-Za-z_][A-Za-z_0-9-]*)|!?spk(?:\\d+(?:\\.\\d+){0,2}|[A-Z]{3})|\\$(?:x|y|z|depth|len|heading|path|order|rand)(?=\\[)|(?<=@[A-Z]=)[a-z_][A-Za-z_]+|${varAlt}|\\b[a-z_][A-Za-z_]+(?=[ \\t]*=)|${SAMPLE_INSTRUMENT_HEAD_TOKEN?SAMPLE_INSTRUMENT_HEAD_TOKEN+'|':''}${SAMPLE_ARTICULATION_TOKEN}|${MIDI_FIELD_TOKEN}|\\*\\d*|[A-Z]|[staqn](?=[\\d*?\\[&_]|m\\d)|dc(?=[0-9.*?\\[])|[vpefrihdgxbqkow]|-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[?\\[\\]:;<>'*^=(),{}+/\\-&|]`, 'gm');
   const slice = source.slice(fromOffset, toOffset);
   const text = slice.split('').map((c, i) => (customSpans.some(r => fromOffset + i >= r.from && fromOffset + i < r.to)) ? ' ' : c).join('');
   for (const m of text.matchAll(regex)) {
@@ -936,7 +1096,70 @@ export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.le
     if(cursor<span.to)pieces.push({from:cursor,to:span.to,cls:span.cls});
     return pieces;
   }):musical;
-  return [...withArticulations.filter(s=>!inVisual(s)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to);
+  // Written durations after `'`, `:`, `;` (and the compact `'[…]n4` modulor)
+  // keep the talea hues end-to-end so n/b figures never read as noise atoms.
+  const durationBlocked: { from: number; to: number }[] = [
+    ...literals,
+    ...scrubRegions(source),
+    ...worlds,
+    ...visuals,
+    ...hydraRanges(source),
+    ...quiltRanges(source),
+    ...formBodies,
+    ...tableBodies,
+    ...sectionLabelRanges(source),
+  ];
+  const delayHeads:SyntaxSpan[]=[];
+  const delayRanges:DurationRange[]=withArticulations.flatMap(span=>{
+    if(source[span.from]!=='d'||!(span.cls==='syno-modifier'||span.cls==='syno-name'&&/[0-9teTE]/.test(source[span.from-1]??'')))return [];
+    const start=span.from+(source[span.from+1]==='c'?2:1);
+    if(!/^[nb](?=\d|\.\d)/.test(source.slice(start))||durationBlocked.some(r=>start>=r.from&&start<r.to))return [];
+    const end=writtenTimeEnd(source,start);
+    if(end===undefined)return [];
+    delayHeads.push({from:span.from,to:start,cls:'syno-modifier'});
+    const ranges:DurationRange[]=[{from:start,to:end,kind:'time',marker:null}];
+    if(source[end]===','&&/^[nb](?=\d|\.\d)/.test(source.slice(end+1))){
+      const right=writtenTimeEnd(source,end+1);
+      if(right!==undefined)ranges.push({from:end+1,to:right,kind:'time',marker:null});
+    }
+    return ranges;
+  });
+  const durRanges = [...durationRanges(source, durationBlocked),...delayRanges];
+  const durationSpans = durRanges
+    .flatMap(range => durationRangeSpans(source, range))
+    .map(span => ({ from: Math.max(fromOffset, span.from), to: Math.min(toOffset, span.to), cls: span.cls }))
+    .filter(span => span.to > span.from);
+  const overlapsDuration = (span: SyntaxSpan) => durationSpans.some(d => span.from < d.to && span.to > d.from);
+  return retintVariants(source, [...withArticulations.filter(s=>!inVisual(s)&&!overlapsDuration(s)),...durationSpans,...delayHeads.filter(head=>!withArticulations.some(s=>s.from===head.from&&s.to===head.to&&s.cls===head.cls)),...visualSpans].sort((a,b)=>a.from-b.from||a.to-b.to));
+}
+
+/** `pno = pno*r5` keeps the instrument green, a step darker, so a modified instrument stays an instrument. */
+function retintVariants(source: string, spans: SyntaxSpan[]): SyntaxSpan[] {
+  const names = new Set<string>();
+  const waves = new Set<string>();
+  for (const match of source.matchAll(/(?:^|[\s;])([a-z_][A-Za-z_]*|[staqn])[ \t]*=[ \t]*([a-z_][A-Za-z_]*|[staqn])\*/g)) {
+    const at = match.index! + match[0].lastIndexOf(match[1]);
+    if (inCommentAt(source, at)) continue;
+    // Match the parser's instrument variants. A named oscillator recipe such as
+    // soundA=s* keeps its frequency parameter and ordinary name highlighting.
+    const base=match[2];
+    if(!instrumentHead(base)&&!names.has(base)&&!(base.length===1&&base===match[1]&&'staqn'.includes(base)))continue;
+    names.add(match[1]);
+    if (match[1].length === 1 && 'staqn'.includes(match[1])) waves.add(match[1]);
+  }
+  if (!names.size) return spans;
+  const out = spans.map(span => {
+    const text = source.slice(span.from, span.to);
+    if (span.cls === 'syno-atom' && waves.has(text)) return { ...span, cls: 'syno-variant' };
+    if ((span.cls === 'syno-name' || span.cls === 'syno-atom') && names.has(text)) return { ...span, cls: 'syno-variant' };
+    return span;
+  });
+  for (const match of source.matchAll(/(?:^|[\s;])([staqn])(?=[ \t]*=)/g)) {
+    const at = match.index! + match[0].length - 1;
+    if (!waves.has(match[1]) || inCommentAt(source, at) || out.some(span => span.from <= at && span.to > at)) continue;
+    out.push({ from: at, to: at + 1, cls: 'syno-variant' });
+  }
+  return out.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 /** Camera → sound: @cam.speed[2>8] / @shot.near:3[0>1] / @pelota.hit[2>8]. The source glows

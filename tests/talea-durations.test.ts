@@ -27,6 +27,17 @@ test('the default duration list is seconds and the apostrophe switches to it',()
   assert.deepEqual(mixed.events.map(e=>[e.t,e.dur]),[[0,0.25],[0.25,0.25],[0.5,1],[1.5,0.25]]);
 });
 
+test('a duration token may be repeated with )N',()=>{
+  const repeated=ok('!b120 s[n4 c d e f]:[n 8)4]');
+  const explicit=ok('!b120 s[n4 c d e f]:[n 8 8 8 8]');
+  assert.deepEqual(repeated.events.map(e=>[e.t,e.dur]),explicit.events.map(e=>[e.t,e.dur]));
+  const melody=ok('!b120 ban[pc e9764e9764]:[n 8 16 16 8 4 8 16)4]');
+  const melodyExplicit=ok('!b120 ban[pc e9764e9764]:[n 8 16 16 8 4 8 16 16 16 16]');
+  assert.deepEqual(melody.events.map(e=>[e.t,e.dur]),melodyExplicit.events.map(e=>[e.t,e.dur]));
+  assert.equal(ok('!b120 s[n4 c d]:[4)2]').duration,8);
+  assert.ok(compile('!b120 s[n4 c d]:[n 8)0]').diagnostics.length);
+});
+
 test('sample-instrument note durations are absolute and persist until renewed',()=>{
   const one=ok('!b120 ban[n5 c4\'1]');
   assert.equal(one.duration,1);
@@ -80,6 +91,11 @@ test('the colon duration list has its own talea highlight, not a note clef',()=>
   const spans=syntaxSpans(mixed).filter(span=>span.from>mixed.indexOf(':['));
   assert.ok(spans.some(span=>span.cls==='syno-talea-time'&&mixed.slice(span.from,span.to)==='0.25'));
   assert.ok(spans.some(span=>span.cls==='syno-talea'&&mixed.slice(span.from,span.to)==="'"));
+  const repeated='ban[n4 c d e f]:[n 8)4]';
+  const repeatSpans=syntaxSpans(repeated);
+  const repeatAt=repeated.indexOf(')');
+  assert.ok(repeatSpans.some(span=>span.from===repeatAt&&span.cls==='syno-talea'));
+  assert.ok(repeatSpans.some(span=>span.from===repeatAt+1&&span.cls==='syno-talea-number'&&repeated.slice(span.from,span.to)==='4'));
 });
 
 test('a per-note musical duration suffix gets the talea hues',()=>{
@@ -89,4 +105,58 @@ test('a per-note musical duration suffix gets the talea hues',()=>{
   assert.ok(spans.some(span=>span.from===suffix&&span.cls==='syno-talea'));
   assert.ok(spans.some(span=>span.from===suffix+1&&span.cls==='syno-talea-unit'));
   assert.ok(spans.some(span=>span.from===suffix+2&&span.cls==='syno-talea-number'));
+});
+
+test('written durations after the apostrophe, colon and section wait keep the talea hues',()=>{
+  const cases:[string,string][]=[
+    ["s220'n4","'n4"],
+    ["s220'2.5","'2.5"],
+    ["s220'1/60","'1/60"],
+    ["s[220 330]:n4",":n4"],
+    ["s[220]'[x . x x]'n4","'n4"],
+    ["s[220]'[x . x x]n4","n4"],
+    ["s[220]'n4*5v3","'n4*5"],
+    ["s[220 330]'n4>n8","'n4>n8"],
+    ["s220'1 ;n4 t330'1",";n4"],
+    ["n1'n4","'n4"],
+  ];
+  for(const [source,needle] of cases){
+    const at=source.indexOf(needle);
+    const spans=syntaxSpans(source).filter(span=>span.from>=at&&span.to<=at+needle.length);
+    assert.ok(spans.length>0,source);
+    assert.ok(spans.every(span=>span.cls.startsWith('syno-talea')),`${source} => ${spans.map(s=>s.cls).join(',')}`);
+  }
+});
+
+test('bar-group gates and group duration lists keep the talea hues inside a header',()=>{
+  const source="!b60 ban[pc [1 2]'n4*4 [3 4]'n4*4]";
+  const positions=[...source.matchAll(/'n4\*4/g)].map(match=>match.index!);
+  assert.equal(positions.length,2,source);
+  for(const at of positions){
+    const spans=syntaxSpans(source).filter(span=>span.from>=at&&span.to<=at+5);
+    assert.ok(spans.length>0,source);
+    assert.ok(spans.every(span=>span.cls.startsWith('syno-talea')),source);
+  }
+  const list="!b60 ban[pc [1 2]:[n 4*2 8]'n4]";
+  const colon=list.indexOf(':');
+  const listSpans=syntaxSpans(list).filter(span=>span.from>=colon&&span.to<=colon+10);
+  assert.ok(listSpans.length>0,list);
+  assert.ok(listSpans.every(span=>span.cls.startsWith('syno-talea')),list);
+});
+
+test('a noise atom before a gate keeps its own colour while the gate is a duration',()=>{
+  const source="n1'n4";
+  const spans=syntaxSpans(source);
+  assert.ok(spans.some(span=>span.from===0&&span.cls==='syno-atom'),source);
+  const gate=source.indexOf("'n4");
+  assert.ok(spans.some(span=>span.from===gate&&span.cls==='syno-talea'),source);
+  assert.ok(spans.some(span=>span.from===gate+1&&span.cls==='syno-talea-unit'),source);
+});
+
+test('FM colons and arp apostrophes keep their own colours, not the duration hues',()=>{
+  assert.ok(!syntaxSpans('s220:s100').some(span=>span.cls.startsWith('syno-talea')));
+  assert.ok(!syntaxSpans('s[220]:[break]').some(span=>span.cls.startsWith('syno-talea')));
+  const arp=syntaxSpans("s220'arp5l");
+  assert.ok(arp.some(span=>span.cls.startsWith('syno-arp')));
+  assert.ok(!arp.some(span=>span.cls.startsWith('syno-talea')));
 });

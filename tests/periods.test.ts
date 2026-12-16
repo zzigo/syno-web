@@ -10,5 +10,8 @@ test("'o measures a gate in periods of the sound's own frequency",()=>{
 test("'o explains where it applies",()=>{
  assert.match(error("s[220 330]'o4"),/repeat a single sound/);
  assert.match(error("n2'o4"),/pitched sound/);
- assert.match(error("s110'o0.1"),/0\.5–100000/);
+ // The current grammar admits fractional periods down to .001; invalid
+ // period counts must be distinguished from the resulting minimum gate.
+ assert.match(error("s110'o0.0001"),/0\.001–100000/);
+ assert.match(error("s110'o0.1"),/0\.001 and 86400 seconds/);
 });

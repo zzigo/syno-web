@@ -2,7 +2,7 @@
 
    An open generalisation of the SuperCollider tweet
    {a=LocalIn.ar;LocalOut.ar(Mix.ar(x=SinOsc.ar((Decay.ar(Impulse.ar([4,4.005]),1e3*a.abs)*50),a).distort));x;}.play
-   in five composable pieces (see docs/z-and-distortion.md):
+   in five composable pieces (see docs/z-and-distortion/):
 
      A pulse    N impulse trains (rates, one channel each)
      B memory   leaky integrator e = p + c·e, T60 fixed or T60 = κ·|a| (follow)

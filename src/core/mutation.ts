@@ -5,6 +5,7 @@ import {createGenerator} from '../vendor/fold-generators.js';
 export type MutationAlgorithm='G'|'A'|'S'|'H'|'R'|'K'|'L'|'&'|';'|'h'|'l'|'p';
 export type MutationTarget='free'|'section'|'form'|'time'|'freq'|'volume'|'filter'|'pan'|'delay'|'reverb'|'index'|'chop'|'wet'|'lyrics'|'hydra'|'world';
 export interface MutationRegion {
+ hybrid?:{process:number;regime:number;operator:string};
  from:number;
  to:number;
  algorithm:MutationAlgorithm;

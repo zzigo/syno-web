@@ -31,7 +31,7 @@ Approximation: syNo uses `e0090` edge fades instead of Max `line~`, equal-power
 stereo panning instead of the Max MIDI pan implementation, and one shared
 synthetic convolution `r4` instead of `yafr2`; the final level goes through the
 normal master limiter. Attack, decay, spatial image and loudness therefore
-differ from the Max realization. See [docs/hajdu-studie-ii.md](../../../docs/hajdu-studie-ii.md)
+differ from the Max realization. See [docs/61-hajdu-studie-ii.md](../../../docs/61-hajdu-studie-ii.md)
 and `docs/hajdu-studie-ii.json` for the translation contract and hash manifest.
 
 ### After Studie I / After Studie II (original syNo studies)
@@ -53,7 +53,7 @@ recording, and no FM/carrier synthesis stands in for the sine components.
   order and level trajectories are original. The synthetic 6.65 s stereo `r9`
   impulse is not the historical 10 s chamber.
 
-Full construction notes and differences: [docs/historical-studies.md](../../../docs/historical-studies.md).
+Full construction notes and differences: [docs/60-historical-studies.md](../../../docs/60-historical-studies.md).
 
 ## Playing
 

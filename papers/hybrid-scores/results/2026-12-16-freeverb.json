@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-16",
+  "sc": "sclang 3.14.1 (Built from tag 'Version-3.14.1' [426edf6])",
+  "rate": 48000,
+  "frames": 144000,
+  "block": 64,
+  "impulse": 192,
+  "change": 24000,
+  "channels": [
+    {
+      "room": "A",
+      "channel": "L",
+      "first": 1308,
+      "max": 3.725290298461914e-9,
+      "rms": 1.365308900191592e-10,
+      "tail": 0.009559164357055264,
+      "sha256": "3e799d4b06f8398676c5b7922c9b81242f117ee3d0548c4d95501d42ee675a25"
+    },
+    {
+      "room": "A",
+      "channel": "R",
+      "first": 1331,
+      "max": 3.725290298461914e-9,
+      "rms": 1.379792455347063e-10,
+      "tail": 0.010586088949538159,
+      "sha256": "2596fda13124507cfa0dbb92de4d4f0cef242d4ea20615dd08fc4d2f4cd075bf"
+    },
+    {
+      "room": "B",
+      "channel": "L",
+      "first": 1308,
+      "max": 4.190951585769653e-9,
+      "rms": 3.6903403111504224e-10,
+      "tail": 0.023123620959717407,
+      "sha256": "c0e18e1117e081a48234b42dd13ae04b79b5fbbf59cde08cb3e3a2bd9a94dac3"
+    },
+    {
+      "room": "B",
+      "channel": "R",
+      "first": 1331,
+      "max": 4.6566128730773926e-9,
+      "rms": 3.760231356492701e-10,
+      "tail": 0.025220568250601087,
+      "sha256": "56bc5e200728b3c48a239cfa23ce05a8cdb77190745ce56d4a9ce468170843fa"
+    },
+    {
+      "room": "A to B",
+      "channel": "L",
+      "first": 1308,
+      "max": 3.725290298461914e-9,
+      "rms": 1.462923164443705e-10,
+      "tail": 0.012106700826290943,
+      "sha256": "228cc8109f1d2191bd7402f38b6d9731130521e5ebcac94ea96921e0c77f732f"
+    },
+    {
+      "room": "A to B",
+      "channel": "R",
+      "first": 1331,
+      "max": 3.725290298461914e-9,
+      "rms": 1.4697156667284497e-10,
+      "tail": 0.013257651858224183,
+      "sha256": "5b35a0efce549bc2a561f70ac05e1c85f6731cc8cbeca14e56499d9472399a48"
+    }
+  ],
+  "scPCM": "00b3128700d68777f8a6721f67bdc8ac3051f175754e6616aa6387711efbf55c",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "engine": {
+    "renders": [
+      {
+        "frames": 288223,
+        "peak": 0.02810060977935791,
+        "tail": 3.119691918401962
+      },
+      {
+        "frames": 288223,
+        "peak": 0.02810060977935791,
+        "tail": 3.119691918401962
+      },
+      {
+        "frames": 1259393,
+        "peak": 0.04439765214920044,
+        "tail": 0.4127347150773666
+      }
+    ],
+    "live": [
+      {
+        "body": "s220v1'3",
+        "hot": true,
+        "pending": false,
+        "error": ""
+      },
+      {
+        "body": "{s220v1'3}",
+        "hot": true,
+        "pending": false,
+        "error": ""
+      }
+    ]
+  },
+  "sources": {
+    "tools/hybrid-systems/freeverb-reference.scd": "90e115e680f3fc20759dc4152d5a34f7ed32d1976b64f58986ea3fc136f0f4b1",
+    "src/audio/freeverb-kernel.js": "45f6cde099990c774bd53abcdd0eb8e6b37dc0690cf0f2f88bba37d1687749a7",
+    "src/audio/freeverb.ts": "bb510a357d56ec6c665ce3d021c50e7b445b19e24ad038cd03708d094332eac8",
+    "src/audio/output-bus.ts": "533743ecc125db9a963b596881dea58f0b8fd9cf0f23b279c717e76500ce390d",
+    "src/audio/engine.ts": "6083b5d7fb8b581906efb037bbba6b529a1ba8a7fca3066db89948f0806ccc79",
+    "library/effects/06-Freeverb.syn": "5c2febe73339d6a9873a73d39588c30bb438fa181f670c7eb6e241e3f9286194"
+  }
+}

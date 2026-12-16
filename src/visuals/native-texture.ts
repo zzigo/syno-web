@@ -52,7 +52,7 @@ export class NativeVisualTexture {
   if(!this.renderer||!this.mesh||!this.material.uniforms)throw Error('Visual texture is not ready.');
   const shader=this.material as THREE.ShaderMaterial;
   if(plan.key!==this.compositionKey){const previous=shader;const next=new THREE.ShaderMaterial({uniforms:previous.uniforms,vertexShader:previous.vertexShader,fragmentShader:nativeShader(plan.glsl,functions)});this.material=next;this.mesh.material=next;previous.dispose();this.compositionKey=plan.key;}
-  const u=this.material.uniforms;u.clipDisc.value=clip?1:0;
+  const u=(this.material as THREE.ShaderMaterial).uniforms;u.clipDisc.value=clip?1:0;
   for(let i=0;i<plan.amounts.length;i++)u.amounts.value[Math.floor(i/4)].setComponent(i%4,plan.amounts[i]);u.count.value=fields.length;u.seed.value=seed%1048576;
   fields.forEach((f,i)=>{u.phases.value[i].set(f.phase,f.modPhase);u.fields.value[i].set(f.frequency,f.modFrequency,f.index,f.volume);u.waves.value[i].set(f.wave==='n'?1:0,f.modulator==='n'?1:0,f.shape==='point'?1:f.shape==='bar'?2:0,f.transforms?.length??0);if(f.shape)u.marks.value[i].set(...f.size!,...f.position!);f.transforms?.forEach((t,k)=>u.transforms.value[i*8+k].set(t.kind==='R'?1:t.kind==='M'?2:3,t.value,t.strength,0));});
   this.renderer.render(this.scene,this.camera);return this.canvas;

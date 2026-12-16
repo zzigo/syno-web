@@ -49,21 +49,21 @@ test('a recurring root loop exposes its period; the position wraps inside it',()
 });
 
 test('the two written loop examples deploy into visible cells',()=>{
-  const first=compile("s[100 200 300]'[x . x x]'4n");
+  const first=compile("s[100 200 300]'[x . x x]'n4");
   assert.deepEqual(first.diagnostics,[]);
   const a=buildNavigatorModel(first);
   assert.equal(a.eventCount,3);
   assert.equal(a.lanes.length,1);
   assert.ok(a.lanes[0].cells.every(cell=>cell.to>cell.from));
 
-  const second=compile("s[20 60 50]'[(x x x)3]8n");
+  const second=compile("s[20 60 50]'[(x x x)3]n8");
   assert.deepEqual(second.diagnostics,[]);
   const b=buildNavigatorModel(second);
   assert.equal(b.eventCount,9);
   const gaps=b.lanes[0].cells.slice(1).map((cell,index)=>+(cell.from-(b.lanes[0].cells[index].to)).toFixed(6));
   assert.ok(gaps.every(gap=>gap>=0),'cells stay ordered and do not overlap');
-  // the compact modulor also works with the second apostrophe
-  assert.deepEqual(compile("s[100 200 300]'[x . x x]'4n").diagnostics,[]);
+  // the modulor may omit the second apostrophe
+  assert.deepEqual(compile("s[100 200 300]'[x . x x]'n4").diagnostics,[]);
 });
 
 test('absolute-time scores expose their comment section headers',()=>{

@@ -3,7 +3,7 @@
   import { session } from '../state.svelte';
   import { scoreSections } from '../core/sections';
   import { notationOf, notatable, beatAt, spellHz, type NotationModel } from '../core/notation';
-  import { drawNotation, drawSingleChord, playheadGeometry, type ScoreLayout } from '../visuals/score-svg';
+  import { drawNotation, drawSingleChord, playheadGeometry, type ScoreLayout, SCORE_METRICS } from '../visuals/score-svg';
   import { jumpEditorTo, focusEditor } from '../editor/controller';
   let {overlay=false}:{overlay?:boolean}=$props();
 
@@ -32,7 +32,9 @@
 
   const ALTER_LABEL:Record<string,string>={'none':'','#':'♯','b':'♭','+':'¼♯','d':'¼♭','++':'¾♯','db':'¾♭'};
 
-  function width(){return Math.max(240,(scroll?.clientWidth??720));}
+  // Engrave in logical coordinates, then scale into the current pod width.
+  // Zoom therefore changes how many bars fit, not just the size of a fixed sheet.
+  function width(){return Math.max(240,(scroll?.clientWidth??720)/zoom);}
 
   function staticEvents(){
     const score=session.score;
@@ -58,7 +60,7 @@
         return;
       }
       note='';staticNotes=[];
-      const next=notationOf(session.score,{markedOnly:useMarks,beatsPerSystem:Math.max(4,Math.min(16,Math.floor((width()-86)/190)*4))});
+      const next=notationOf(session.score,{markedOnly:useMarks,beatsPerSystem:Math.max(4,Math.min(64,Math.floor((width()-86)/SCORE_METRICS.BAR_WIDTH)*4))});
       if(!next.staves.length){layout=undefined;model=undefined;host.innerHTML='';return;}
       const drawn=await drawNotation(host,next,{width:width()});
       if(current!==generation)return;
@@ -66,7 +68,7 @@
     }catch(cause){error=String(cause instanceof Error?cause.message:cause);}
   }
 
-  $effect(()=>{void session.score;void mode;void scope;void staticIndex;void session.codeRevision;void render();});
+  $effect(()=>{void session.score;void mode;void scope;void staticIndex;void session.codeRevision;void zoom;void render();});
 
   function currentBeat(){
     if(!session.playing&&!overlay)return undefined;
@@ -159,7 +161,7 @@
     </div>
     {#if error}<p class="score-note">{error}</p>{/if}
     {#if mode==='event'&&note}<p class="score-note score-pitch">{note}</p>{/if}
-    {#if mode==='scroll'&&!markedEvents&&scope==='marked'}<p class="score-note">Nothing is notated yet: send a line with s_ / k_ / gt_.</p>{/if}
+    {#if mode==='scroll'&&!markedEvents&&scope==='marked'}<p class="score-note">Nothing is notated yet: send a line with s_ / k_ / ban_ / gt_.</p>{/if}
   </div>
   <div class="score-controls">
   {#if !overlay}<div class="score-bar" role="group" aria-label="Score modes">

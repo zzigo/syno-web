@@ -12,8 +12,8 @@ import {setViewMessage,musicalCanonical} from '../src/core/visualization';
 import {drawSignalPlot} from '../src/visuals/signal-plot';
 
 test('every progressive signal lesson is registered, served and present in visible Help',()=>{
-  const files=readdirSync(new URL('../library/signals/',import.meta.url)).filter(f=>f.endsWith('.syn')).sort();assert.equal(files.length,11);
-  const chapter=helpChapters.find(c=>c.title==='Signals & arithmetic');assert.ok(chapter);assert.equal(chapter.sections.length,11);
+  const files=readdirSync(new URL('../library/signals/',import.meta.url)).filter(f=>f.endsWith('.syn')).sort();assert.equal(files.length,12);
+  const chapter=helpChapters.find(c=>c.title==='Signals & arithmetic');assert.ok(chapter);assert.equal(chapter.sections.length,12);
   for(const file of files){
     const code=readFileSync(new URL('../library/signals/'+file,import.meta.url),'utf8');
     const preset=presets.find(p=>p.file==='signals/'+file);assert.ok(preset,file);assert.equal(preset.category,'Timbre');assert.equal(preset.group,'Signals & arithmetic');assert.equal(preset.code,code);

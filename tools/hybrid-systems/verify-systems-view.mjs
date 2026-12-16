@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: 0BSD
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {withBrowser} from '../fulldome/browser.mjs';
+await withBrowser(async({evaluate,send,errors})=>{
+ await send('Emulation.setDeviceMetricsOverride',{width:380,height:820,deviceScaleFactor:1,mobile:false});
+ const result=await evaluate(`(async()=>{
+  await import('/src/style.css');
+  const {compile}=await import('/src/core/parser.ts');
+  const {session,engine,replaceSource,chooseVisualization,hybridAgentHost}=await import('/src/state.svelte.ts');
+  const {hybridRegionActive}=await import('/src/core/hybrid-agent.ts');
+  const {mount,unmount,tick}=await import('/node_modules/.vite/deps/svelte.js');
+  const Growth=(await import('/src/components/Growth.svelte')).default;
+  const source="!vsystems\\nY550&(s110v1e0'8 | t220v1e0'8)";
+  replaceSource(source,'Systems view');
+  engine.loop=true;await engine.start(compile(source,3181));
+  session.playing=true;session.applied=engine.currentScore;
+  const target=document.createElement('div');target.style.cssText='position:fixed;inset:0;background:#0d1712';document.body.append(target);
+  let view=mount(Growth,{target});await tick();
+  const timer=setInterval(()=>{session.time=engine.cycleTime;},50);
+  await new Promise(r=>setTimeout(r,1800));
+  const frame=engine.currentScore,region=frame.mutations.find(r=>r.hybrid&&hybridRegionActive(frame,r,engine.cycleTime));
+  const ticket=hybridAgentHost.begin(source,3181,frame,region,engine.time);
+  hybridAgentHost.reject(ticket,engine.time,'inspection-fixture');session.hybridGrowth=hybridAgentHost.inspect();
+  await tick();
+  const graph=engine.graph,sourceBefore=session.source,history=JSON.stringify(hybridAgentHost.inspect());
+  engine.queueUpdate(compile(source.replace('v1','v1.1'),3181));
+  const pending=engine.pendingUpdate;
+  chooseVisualization('cube');await tick();
+  chooseVisualization('systems');await tick();
+  const neutral={sameGraph:graph===engine.graph,sameSource:sourceBefore===session.source,sameHistory:history===JSON.stringify(hybridAgentHost.inspect()),queuePreserved:pending&&engine.pendingUpdate};
+  engine.cancelQueuedUpdate();
+  await new Promise(r=>setTimeout(r,90));
+  const canvas=target.querySelector('canvas.fold-canvas');
+  const graphic=JSON.parse(canvas.dataset.systems);
+  const oldPods=graphic.pods;
+  target.querySelector('[aria-label="Context and memory"]').click();await tick();
+  await new Promise(r=>setTimeout(r,90));
+  const toggled=JSON.parse(canvas.dataset.systems).pods===oldPods-1;
+  target.querySelector('[aria-label="Context and memory"]').click();await tick();
+  const inspection={width:target.clientWidth,height:canvas.clientHeight,scrollWidth:target.scrollWidth,...graphic,toggled,
+    textualInspector:!!target.querySelector('.variables'),controls:target.querySelectorAll('.systems-controls button').length};
+  window.systemsBackground=async()=>{
+    await unmount(view);view=mount(Growth,{target,props:{background:true}});await tick();
+    await new Promise(r=>setTimeout(r,120));
+    const canvas=target.querySelector('canvas'),viewData=JSON.parse(canvas.dataset.systems);
+    const c=canvas.getContext('2d'),left=c.getImageData(0,0,400,canvas.height).data;
+    return {inset:viewData.inset,clearEditorArea:left.every((v,i)=>i%4!==3||v===0),height:canvas.clientHeight};
+  };
+  window.systemsCleanup=async()=>{clearInterval(timer);await unmount(view);target.remove();engine.stop();session.playing=false;await engine.dispose();};
+  return {...neutral,inspection,error:engine.lastError,elapsed:engine.time,contextState:engine.context.state,tick:Math.floor(engine.audibleCycleTime/.01)};
+ })()`);
+ console.log(JSON.stringify(result,null,2));
+ assert.ok(result.sameGraph&&result.sameSource&&result.sameHistory&&result.queuePreserved);
+ assert.equal(result.inspection.regimes,2);assert.ok(result.inspection.tick>50);assert.equal(result.inspection.pods,4);
+ assert.equal(result.inspection.records,1);assert.equal(result.inspection.textualInspector,false);assert.ok(result.inspection.toggled);assert.equal(result.inspection.controls,4);assert.ok(result.inspection.height>600);
+ assert.ok(result.inspection.scrollWidth<=result.inspection.width);assert.equal(result.error,'');assert.ok(result.tick>50);assert.deepEqual(errors,[]);
+ const screenshot=await send('Page.captureScreenshot',{format:'png'});
+ writeFileSync('/tmp/syno-systems/graphic-view.png',Buffer.from(screenshot.data,'base64'));
+ await send('Emulation.setDeviceMetricsOverride',{width:1280,height:820,deviceScaleFactor:1,mobile:false});
+ result.background=await evaluate('window.systemsBackground()');
+ assert.equal(result.background.inset,400);assert.ok(result.background.clearEditorArea);
+ const desktop=await send('Page.captureScreenshot',{format:'png'});
+ writeFileSync('/tmp/syno-systems/graphic-background.png',Buffer.from(desktop.data,'base64'));
+ await evaluate('window.systemsCleanup()');
+ writeFileSync('papers/hybrid-scores/results/2026-12-16-systems-graphic-view.json',JSON.stringify({date:'2026-12-16',...result},null,2)+'\n');
+});

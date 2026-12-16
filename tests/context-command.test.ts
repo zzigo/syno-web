@@ -21,6 +21,8 @@ test('chord arp, note arp and colon/quote durations are detected',()=>{
  const colon="s[cm dm fm7 g7]'arp5l:n4";
  assert.equal(at(colon,"'arp")?.section,"Arpeggio · 'arp chord-tone orders");
  assert.equal(at(colon,":n4")?.name,'Duration / musical figure');
+ assert.equal(at("s[220 330]:8",':8')?.name,'Duration / musical figure');
+ assert.equal(at("s[220 330]:n4*4",':n4*4')?.name,'Duration / musical figure');
  const note="s220'1'arp7'/2)3";
  assert.equal(at(note,"'arp")?.section,'MIDI IN · channels (planned) · arp from a note (executable)');
 });

@@ -1,0 +1,28 @@
+# Fuga y Misterio — Astor Piazzolla
+!b144
+!t[Fuga y Misterio · Astor Piazzolla]
+
+{
+ban.breath 0.4ban.lija 1ban.breath'0.5
+;<c1 anacrusa>
+ban[n4 b3.stacc]:n8 ;<c2>
+ban[pc 43 4.stacc 6.stacc 7.sus 6 7.stacc 9.stacc]:n8 ;<c3>
+ban[pc t e ++0 t e ~ +e.stacc]:[n 8 8 16 16 8/3 8 8] ;<c4>
+ban[pc ++4'n8 ++2 ++0.stacc +e.stacc t.sus 7 6'n16 4 6'n4] ;<c5>
+ban[pc ~ 5676ee +e.stacc)2]:[n 8 16 16 16 16 16 16 4 8] ;<c6>
+ban[pc5 +2'n8 +0'n16 e 9'n8 8.stacc'n4 e.sus'n8 -5 -4] ;<c7>
+ban[pc 989e ++0 ~ 9e9e]:[n 8 8 16 16 4 8 16 16 16 16] ;<c8>
+ban[pc ++0'n8 e'n16 9 7'n8 6.stacc'n4 9.sus'n8 2 0] ;<c9>
+ban[pc 7679et e)6]:[n 8 8 16 16 16/3 16 16 16 16 16 16 16] ;<c10>
+ban[pc e9764)2]:[n 8 16 16 8 4 8 16 16 16 16] ;
+ban[pc t9764)2]:[n 8 16 16 8 4 8 16 16 16 16] ;
+ban[pc 97643)2]:[n 8 16 16 8 4 8 16 16 16 16] ;
+ban[pc 43467679te]:n16 ;
+}r4
+
+# Versión comprimida — cabecera única, unidad mínima y agrupamientos
+# 'n4 / 'n2 / 'n4. reemplazan solo la nota anterior; después vuelve a :n8.
+# ~~ son dos silencios; [te][ee] son dos subdivisiones consecutivas.
+# 34.stacc equivale a 3 4.stacc.
+;<versión comprimida>
+{ban_[pc[-e.stacc]:n8[4.sus 34.stacc 67.sus 67.stacc 9]:n8[t.sus e[++0 t]e'n4.~+e.stacc]:n8[++4.sus ++2 ++0.stacc +e t.sus 7[64]6]:n8[~[56][76][ee]+e.stacc'n4 +e]:n8[++2.sus[++0 +e]+9 +8.stacc~+e.sus 54]:n8[98[9e]++0~~[9e][9e]]:n8[++0[e9]76.stacc~9.sus 20]:n8[76[79]e~[te][ee][ee]]:n8[e[97]64~e[97][64]]:n8[t[97]64v'n4 t[97][64]]:n8[9[76]43v'n4 9[76][43]]:n8[43467679te]:n16]}r4

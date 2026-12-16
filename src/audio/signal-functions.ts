@@ -5,7 +5,7 @@ import type {ControlExpr} from '../core/control-functions';
 
 const source=`const createSignalReader=(${createSignalReader.toString()});
 class SynoSignal extends AudioWorkletProcessor {
- constructor(options){super();const p=options.processorOptions;this.capture=false;this.batch=[];this.low=Infinity;this.high=-Infinity;this.port.onmessage=e=>{this.capture=e.data?.capture===true;};this.start=p.start;this.stop=p.stop;this.age=p.age;this.duration=p.duration;this.values=new Float64Array(p.names.length);this.read=createSignalReader(p.formula,sampleRate,p.names);}
+ constructor(options){super();const p=options.processorOptions;this.capture=false;this.batch=[];this.low=Infinity;this.high=-Infinity;this.port.onmessage=e=>{this.capture=e.data?.capture===true;};this.start=p.start;this.stop=p.stop;this.age=p.age;this.duration=p.duration;this.values=new Float64Array(p.names.length);this.read=createSignalReader(p.formula,sampleRate,p.names,p.seed>>>0||1);}
  process(inputs,outputs){const out=outputs[0][0];
   for(let i=0;i<out.length;i++){const frame=currentFrame+i;if(frame<this.start||frame>=this.stop){out[i]=0;continue;}
    for(let j=0;j<this.values.length;j++)this.values[j]=inputs[j]?.[0]?.[i]??0;
@@ -32,8 +32,9 @@ export async function ensureSignalWorklet(ctx:BaseAudioContext){
   await promise;
 }
 export const linkHasFormula=(link:ModLink):boolean=>link.kind==='formula'||(link.kind==='osc'&&!!link.next&&linkHasFormula(link.next));
-export const scoreHasSignalFormulas=(score:CompiledScore)=>!!score.signalPlot||score.events.some(e=>e.paramMods?.some(m=>linkHasFormula(m.link)))||score.outputBuses.some(b=>b.effects.some(e=>e.mod&&linkHasFormula(e.mod)));
-export function processSignal(ctx:BaseAudioContext,inputs:(AudioNode|undefined)[],sources:SignalInput[],formula:ControlExpr,at:number,end:number,age:number){
-  const node=new AudioWorkletNode(ctx,'syno-signal',{numberOfInputs:Math.max(1,inputs.length),numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{formula,names:sources.map(s=>s.kind==='voice'?s.name:'i'+s.channel),start:Math.round(at*ctx.sampleRate),stop:Math.round(end*ctx.sampleRate),age,duration:Math.max(1/ctx.sampleRate,end-at+age)}});
+export const scoreHasSignalFormulas=(score:CompiledScore)=>!!score.signalPlot||!!score.livingSignals?.length||score.events.some(e=>e.paramMods?.some(m=>linkHasFormula(m.link)))||score.outputBuses.some(b=>b.effects.some(e=>e.mod&&linkHasFormula(e.mod)));
+const inputName=(s:SignalInput)=>s.kind==='voice'?s.name:s.kind==='living'?s.name:'i'+s.channel;
+export function processSignal(ctx:BaseAudioContext,inputs:(AudioNode|undefined)[],sources:SignalInput[],formula:ControlExpr,at:number,end:number,age:number,seed=1){
+  const node=new AudioWorkletNode(ctx,'syno-signal',{numberOfInputs:Math.max(1,inputs.length),numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{formula,names:sources.map(inputName),start:Math.round(at*ctx.sampleRate),stop:Math.round(end*ctx.sampleRate),age,duration:Math.max(1/ctx.sampleRate,end-at+age),seed:seed>>>0||1}});
   inputs.forEach((input,i)=>input?.connect(node,0,i));return node;
 }

@@ -7,7 +7,7 @@ export function describeAt(source:string,cursor:number,score:CompiledScore){
  const lyric=lyricRanges(source).find(r=>cursor>=r.from&&cursor<r.to);if(lyric){if(lyric.kind==='directive')return `Agent directive · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`;if(lyric.kind==='quilt')return `Quilt · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`;return lyric.kind==='hydra'?`Hydra · ${lyric.text.trim().replace(/\s+/g,' ').slice(0,80)}`:`${source[lyric.from]==='!'?'Piece title':'Lyrics'} · ${lyric.text}`;}
  const from=source.lastIndexOf('\n',Math.max(0,cursor-1))+1,to=source.indexOf('\n',cursor),line=source.slice(from,to<0?undefined:to);
  if([...line.matchAll(/#/g)].some(m=>cursor>=from+m.index!&&!isMusicalSharp(source,from+m.index!)&&!chordRanges(source).some(r=>from+m.index!>=r.from&&from+m.index!<r.to)))return '';
- const tokens=[...line.matchAll(/!f[\d.]+:\d+\s+[a-z_]+\s+-?\d+|!s[cax]|!b[\d.]+|u(?:\[[^\]]*\](?::[\d./]+)?|[A-Z]{3}|\d+)|@[povfhdi_]{3}(?:\/[a-z]+)?|[GASHRK]\d{3}|[NUD][\d.]+|'(?:[nb])?[\d./]+|[vpefrhdiogw](?:\[[^\]]*\]|[?\d.<>^\-]+)|[staqnk?](?:\[[^\]]*\]|[?\d.<>^\-]+)/g)];
+ const tokens=[...line.matchAll(/!f[\d.]+:\d+\s+[a-z_]+\s+-?\d+|F\s+[a-z_][A-Za-z_]+\s+[?\d.@<>^'\-]+|!s[cax]|!b[\d.]+|u(?:\[[^\]]*\](?::[\d./]+)?|[A-Z]{3}|\d+)|@[povfhdi_]{3}(?:\/[a-z]+)?|[GASHRK]\d{3}|[NUD][\d.]+|'(?:[nb])?[\d./]+|[vpefrhdiogw](?:\[[^\]]*\]|[?\d.<>^\-]+)|[staqnk?](?:\[[^\]]*\]|[?\d.<>^\-]+)/g)];
  const token=tokens.filter(t=>t.index!<=cursor-from).at(-1)?.[0],event=cursorEvent(score,source,cursor);
  if(!token)return event?`${event.wave} · ${event.freq.start.toFixed(1)} Hz · ${event.dur.toFixed(2)} s`:'';
  if(token==='!sc')return 'Continuous · one living voice, changing parameters';
@@ -15,6 +15,8 @@ export function describeAt(source:string,cursor:number,score:CompiledScore){
  if(token==='!sx')return 'Spatial · extra spaces become silent steps';
  const future=token.match(/^!f([\d.]+):(\d+)\s+(\w+)\s+(-?\d+)/);
  if(future)return `Future · ${future[3]} shifts ${future[4]} · every ${future[1]} s × ${future[2]}`;
+ const phase=token.match(/^F\s+([a-z_][A-Za-z_]+)\s+(.+)$/);
+ if(phase)return `Gradual phase · ${phase[1]} ${phase[2]}`;
  if(token.startsWith('p[o'))return 'Discrete output gains · raw channels, no DBAP';
  if(/^p\[(?:x|\d{3})/.test(token))return 'Spatial XYZ trajectory · DBAP';
  if(token.startsWith('!b'))return `Tempo · ${token.slice(2)} beats per minute`;

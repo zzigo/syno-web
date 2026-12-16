@@ -1,0 +1,7 @@
+# SYSTEMS · inspect the same controller that drives the audio
+# Loop ON. Double rings mark the active regime; outer arcs show the audible blend.
+# ◎ circuit / ∿ x,m,θ / ↦ time / ⋔ genealogy. Footer toggles visual subpanels.
+# Switch to !vc and back while playing: sound and controller continue.
+# Add & after Y550 to invite proposals through your configured agent.
+!vsystems
+Y550(s110v1e0'8 | t220v1e0'8)

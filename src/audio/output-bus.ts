@@ -1,3 +1,4 @@
+import {createFreeverb,createLimiter} from './freeverb';
 import {createTimedComb} from './timed-comb';
 import {nativeFilterQ} from './filter-q';
 import {rampPeak} from '../core/curves';
@@ -18,19 +19,28 @@ import {chopCurve,chopPeriod,reverbMix,filterFreq,VOWEL_FORMANTS} from './effect
 function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:AudioNode,impulse:(amount:number,roomSize?:number)=>AudioBuffer,modulate?:BusModulate,channels=2){
  const input=ctx.createGain(),volume=ctx.createGain(),nodes:AudioNode[]=[input,volume];let tail:AudioNode=input;
  const clocks:ReturnType<typeof chopClock>[]=[];
- const updates:((value:Ramp,now:number,age:number)=>void)[]=[];const stops:AudioBufferSourceNode[]=[];
+ const updates:((value:Ramp,now:number,age:number,next:BusEffect,end:number)=>void)[]=[];const stops:AudioBufferSourceNode[]=[];
  for(const effect of bus.effects){
   const ramp=effect.ramp??{start:effect.value,end:effect.value,duration:0};
   if(effect.kind==='conv'&&effect.conv){
    const buffer=getCachedSampleBuffer(ctx,effect.conv);
    if(buffer){const conv=ctx.createConvolver();conv.buffer=buffer;tail.connect(conv);tail=conv;nodes.push(conv);}
    updates.push(()=>{});
+  }else if(effect.kind==='reverb'&&effect.freeverb){
+   const room=createFreeverb(ctx,ramp,effect.freeverb,at,at+bus.dur+bus.tail,channels);
+   tail.connect(room.node);tail=room.node;nodes.push(room.node);
+   if(effect.mod&&modulate)modulate(effect,room.mix,1,nodes);
+   updates.push((value,now,age,next,end)=>room.update(value,next.freeverb!,now,age,end));
   }else if(effect.kind==='reverb'){
    const dry=ctx.createGain(),wet=ctx.createGain(),sum=ctx.createGain(),reverb=ctx.createConvolver();nodes.push(dry,wet,sum,reverb);
    tail.connect(dry).connect(sum);tail.connect(reverb).connect(wet).connect(sum);
    const update=(value:Ramp,now:number,age=0)=>{const peak=rampPeak(value);if(peak){const next=impulse(peak,effect.roomSize);if(reverb.buffer!==next)reverb.buffer=next;}automateMapped(dry.gain,value,v=>reverbMix(v).dry,now,age);automateMapped(wet.gain,value,v=>reverbMix(v).wet,now,age);};
    update(ramp,at);updates.push(update);tail=sum;
    if(effect.mod&&modulate){const r=ramp.start,slope=reverbMix(Math.min(9,r+.5)).wet-reverbMix(Math.max(0,r-.5)).wet;modulate(effect,wet.gain,slope,nodes);}
+  }else if(effect.kind==='limit'){
+   const limiter=createLimiter(ctx,effect.value,at+bus.dur+bus.tail,channels);
+   tail.connect(limiter.node);tail=limiter.node;nodes.push(limiter.node);
+   updates.push((value,now,age,next,end)=>limiter.update(next.value,end));
   }else if(effect.kind==='volume'){
    const gain=ctx.createGain();nodes.push(gain);tail.connect(gain);tail=gain;
    automate(gain.gain,ramp,at,1/9);updates.push((value,now,age)=>updateAutomation(gain.gain,value,now,age,1/9));
@@ -69,8 +79,8 @@ function ordinaryBus(ctx:BaseAudioContext,bus:OutputBus,at:number,destination:Au
  tail.connect(volume).connect(destination);automate(volume.gain,bus.volume,at,1/9);
  let disposed=false,current=bus;
  return {input,gateAt(now:number){return clocks.reduce((gain,clock)=>gain*clock.levelAt(now),1);},get end(){return at+current.dur+current.tail;},update(next:OutputBus,now:number){
-  if(next.effects.length!==current.effects.length||next.effects.some((e,i)=>e.kind!==current.effects[i].kind))return false;
-  next.effects.forEach((e,i)=>updates[i](e.ramp??{start:e.value,end:e.value,duration:0},now,Math.max(0,now-at)));for(const source of stops)source.stop(at+next.dur+next.tail);updateAutomation(volume.gain,next.volume,now,Math.max(0,now-at),1/9);current=next;return true;
+  if(next.effects.length!==current.effects.length||next.effects.some((e,i)=>e.kind!==current.effects[i].kind||!!e.freeverb!==!!current.effects[i].freeverb))return false;
+  next.effects.forEach((e,i)=>updates[i](e.ramp??{start:e.value,end:e.value,duration:0},now,Math.max(0,now-at),e,at+next.dur+next.tail));for(const source of stops)source.stop(at+next.dur+next.tail);updateAutomation(volume.gain,next.volume,now,Math.max(0,now-at),1/9);current=next;return true;
  },dispose(){if(disposed)return;disposed=true;for(const node of nodes)node.disconnect();}};
 }
 
@@ -94,7 +104,7 @@ export function createOutputBus(ctx:BaseAudioContext,bus:OutputBus,at:number,des
  const gain=ctx.createGain();nodes.push(gain);tail.connect(gain).connect(destination);automate(gain.gain,bus.volume,at,1/9);
  let current=bus;
  return {input,get end(){return at+current.dur+current.tail;},gateAt(now:number){return parts.reduce((g,p,i)=>i%n===0?g*p.gateAt(now):g,1);},update(next:OutputBus,now:number){
-   if(next.effects.length!==current.effects.length||next.effects.some((e,i)=>e.kind!==current.effects[i].kind))return false;
+   if(next.effects.length!==current.effects.length||next.effects.some((e,i)=>e.kind!==current.effects[i].kind||!!e.freeverb!==!!current.effects[i].freeverb))return false;
    let part=0,panner=0;const age=Math.max(0,now-at);
    for(const effect of next.effects){if(effect.kind==='pan')panners[panner++].update(effect.spatial,effect.ramp??{start:effect.value,end:effect.value,duration:0},now,age);
     else for(let ch=0;ch<n;ch++)parts[part++].update({...next,effects:[effect],volume:{start:9,end:9,duration:0}},now);}

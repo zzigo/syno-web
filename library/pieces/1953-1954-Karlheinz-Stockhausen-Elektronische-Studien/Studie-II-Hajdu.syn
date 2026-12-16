@@ -6,7 +6,7 @@
 # Score copyright: 1954 Stockhausen Verlag. The supplied Max example states Used with permission.
 # That credit is retained; score data are NOT relicensed under syNo's 0BSD code license.
 # No Max UI, image assets, or Max DSP source are bundled.
-# See docs/hajdu-studie-ii.md for the translation and its sonic differences.
+# See docs/61-hajdu-studie-ii.md for the translation and its sonic differences.
 # Exact row order, roots, mixture types, dB endpoints and rounded-ms timing are retained.
 # syNo uses e0090 edge fades, standard equal-power panning and convolution r4;
 # it does NOT contain yafr2, nor claim sample-identical sound to Max.

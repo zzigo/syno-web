@@ -45,7 +45,7 @@ WASD / Q E move; Shift accelerates; arrows and drag look; wheel travels. Touch: 
 
 With `!spk`, object positions determine DBAP weights into the fixed physical array, independently of camera yaw. Player distance controls a separate listening gain; `hear[range,reference]` edits it without rebuilding the voices. Without `!spk`, DBAP feeds two virtual listener-relative monitor channels. No Three audio or ambisonics is used. Use an N-channel offline render to obtain the discrete speaker feeds; the browser's existing output is its stereo monitor. Physical playback on an interface/PA is a separate hardware check.
 
-Three.js is the default graphics renderer, retaining wireframe. `!xcanvasmode` restores Canvas; `!xthreemode` switches back. Canvas draws imported assets as labelled bounding proxies; Sims chains animate in both. See `docs/world.md` and `docs/spatial/ENTITY-COMPONENTS.md`.
+Three.js is the default graphics renderer, retaining wireframe. `!xcanvasmode` restores Canvas; `!xthreemode` switches back. Canvas draws imported assets as labelled bounding proxies; Sims chains animate in both. See `docs/world/` and `docs/spatial/ENTITY-COMPONENTS.md`.
 
 Sims rest until Play. While playing, motors, gravity and room/floor contacts run at 60 Hz on the existing transport; Stop resets the spawn/pose. Geometry-only Sims play until Stop. `part[0,sound[body]]` attaches a voice to the root; `part[1,sound[limb]]` attaches another to the first child, etc. Unassigned parts are silent. A top-level `sound[]` remains an optional extra whole-creature output. These are simplified motor/contact dynamics, not a full rigid-body/neural Sims reproduction.
 

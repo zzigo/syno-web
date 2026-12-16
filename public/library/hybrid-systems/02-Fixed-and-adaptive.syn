@@ -1,0 +1,8 @@
+# Y: FIXED AND ADAPTIVE
+# Left: fixed threshold (plasticity 0). Right: adaptive threshold (plasticity 8).
+# Sensitivity and memory match. Inspect both Y windows in Event stream.
+# This is a controller/listening comparison, not an SC-equivalence study.
+
+!vsystems
+Y730(s110v1e0'8p-.7 | t220v1e0'8p-.7)
+Y738(s110v1e0'8p.7 | t220v1e0'8p.7)

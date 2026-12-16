@@ -1,0 +1,445 @@
+{
+  "date": "2026-12-16",
+  "kind": "E04 musical append replay; no live model",
+  "source": "Y550&(s110v1e0'4 | t220v1e0'4)",
+  "seed": 3181,
+  "context": "autonomous Y550; all proposal/adoption ticks 0",
+  "proposals": [
+    "a165v0.5e0'1",
+    "q330v0.5e0'1",
+    "s440v0.5e0'1"
+  ],
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "sourceSHA256": {
+    "src/core/hybrid-agent.ts": "37838e895dfefe7b1d300c588e7216d6499cb18789277b4b02b80b54e87caeff",
+    "src/core/accretion.ts": "f6268b01b9db3fc6e8386f812cff5bf64b2a2003dab4319414ca99ad97f67924",
+    "src/core/parser.ts": "ec714a41328ebd9e69d2c85ce1b69a3fae199adf36c2babcf96ab43d53e81a1e",
+    "src/core/growth-rails.ts": "b64abfdea169b7f131adb4df30a73f4c7b801473154b2d8567a7747c9bdfcecf",
+    "tools/hybrid-systems/experiment-agent.ts": "e38bb2e31f8c1dd1cf944835cd682bf6dcb7a3d55647b4de7dc846a0850c5ff1"
+  },
+  "strict": {
+    "rails": {
+      "maxNodes": 1,
+      "maxDepth": 8,
+      "maxChildren": 4,
+      "maxPerTick": 2,
+      "kinds": [
+        "accretive",
+        "clonal",
+        "branching"
+      ]
+    },
+    "history": [
+      {
+        "time": 0,
+        "addition": "a165v0.5e0'1",
+        "accepted": false,
+        "reason": "Hybrid admission: node-budget",
+        "revision": 0,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": true
+      },
+      {
+        "time": 0,
+        "addition": "q330v0.5e0'1",
+        "accepted": false,
+        "reason": "Hybrid admission: node-budget",
+        "revision": 0,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": true
+      },
+      {
+        "time": 0,
+        "addition": "s440v0.5e0'1",
+        "accepted": false,
+        "reason": "Hybrid admission: node-budget",
+        "revision": 0,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": true
+      }
+    ],
+    "finalSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+    "state": {
+      "run": 1,
+      "initialSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+      "seed": 3181,
+      "processes": [
+        {
+          "id": 0,
+          "rails": {
+            "maxNodes": 1,
+            "maxDepth": 8,
+            "maxChildren": 4,
+            "maxPerTick": 2,
+            "kinds": [
+              "accretive",
+              "clonal",
+              "branching"
+            ]
+          },
+          "scaffold": {
+            "root": {
+              "id": "root",
+              "parent": null,
+              "depth": 0,
+              "operator": "Y"
+            },
+            "regimes": {
+              "0": [
+                "audio"
+              ],
+              "1": [
+                "audio"
+              ]
+            }
+          },
+          "graph": {
+            "revision": 0,
+            "tick": 0,
+            "used": 0,
+            "nodes": [
+              {
+                "id": "root",
+                "parent": null,
+                "depth": 0,
+                "operator": "Y"
+              }
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 0,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": false,
+          "reason": "Hybrid admission: node-budget",
+          "addition": "a165v0.5e0'1"
+        },
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 0,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": false,
+          "reason": "Hybrid admission: node-budget",
+          "addition": "q330v0.5e0'1"
+        },
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 0,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": false,
+          "reason": "Hybrid admission: node-budget",
+          "addition": "s440v0.5e0'1"
+        }
+      ]
+    }
+  },
+  "relaxed": {
+    "rails": {
+      "maxNodes": 3,
+      "maxDepth": 8,
+      "maxChildren": 4,
+      "maxPerTick": 2,
+      "kinds": [
+        "accretive",
+        "clonal",
+        "branching"
+      ]
+    },
+    "history": [
+      {
+        "time": 0,
+        "addition": "a165v0.5e0'1",
+        "accepted": true,
+        "revision": 1,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000001,
+            "t": 0,
+            "dur": 1,
+            "wave": "a",
+            "freq": 165
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": null
+      },
+      {
+        "time": 0,
+        "addition": "q330v0.5e0'1",
+        "accepted": true,
+        "revision": 2,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000001,
+            "t": 0,
+            "dur": 1,
+            "wave": "a",
+            "freq": 165
+          },
+          {
+            "id": 1000002,
+            "t": 0,
+            "dur": 1,
+            "wave": "q",
+            "freq": 330
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": null
+      },
+      {
+        "time": 0,
+        "addition": "s440v0.5e0'1",
+        "accepted": false,
+        "reason": "Hybrid admission: node-budget",
+        "revision": 2,
+        "events": [
+          {
+            "id": 1000000,
+            "t": 0,
+            "dur": 4,
+            "wave": "s",
+            "freq": 110
+          },
+          {
+            "id": 1000001,
+            "t": 0,
+            "dur": 1,
+            "wave": "a",
+            "freq": 165
+          },
+          {
+            "id": 1000002,
+            "t": 0,
+            "dur": 1,
+            "wave": "q",
+            "freq": 330
+          },
+          {
+            "id": 1000512,
+            "t": 0,
+            "dur": 4,
+            "wave": "t",
+            "freq": 220
+          }
+        ],
+        "rejectedGraphUnchanged": true
+      }
+    ],
+    "finalSource": "Y550&(s110v1e0'4 \na165v0.5e0'1\n\nq330v0.5e0'1\n| t220v1e0'4)",
+    "state": {
+      "run": 1,
+      "initialSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+      "seed": 3181,
+      "processes": [
+        {
+          "id": 0,
+          "rails": {
+            "maxNodes": 3,
+            "maxDepth": 8,
+            "maxChildren": 4,
+            "maxPerTick": 2,
+            "kinds": [
+              "accretive",
+              "clonal",
+              "branching"
+            ]
+          },
+          "scaffold": {
+            "root": {
+              "id": "root",
+              "parent": null,
+              "depth": 0,
+              "operator": "Y"
+            },
+            "regimes": {
+              "0": [
+                "audio"
+              ],
+              "1": [
+                "audio"
+              ]
+            }
+          },
+          "graph": {
+            "revision": 2,
+            "tick": 0,
+            "used": 2,
+            "nodes": [
+              {
+                "id": "root",
+                "parent": null,
+                "depth": 0,
+                "operator": "Y"
+              },
+              {
+                "id": "n1",
+                "parent": "root",
+                "depth": 1,
+                "operator": "audio"
+              },
+              {
+                "id": "n2",
+                "parent": "n1",
+                "depth": 2,
+                "operator": "audio"
+              }
+            ]
+          }
+        }
+      ],
+      "records": [
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 1,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 | t220v1e0'4)",
+          "seed": 3181,
+          "parent": "root",
+          "id": "n1",
+          "accepted": true,
+          "reason": "adopted-at-boundary",
+          "addition": "a165v0.5e0'1",
+          "events": [
+            1000001
+          ]
+        },
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 2,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 \na165v0.5e0'1\n| t220v1e0'4)",
+          "seed": 3181,
+          "parent": "n1",
+          "id": "n2",
+          "accepted": true,
+          "reason": "adopted-at-boundary",
+          "addition": "q330v0.5e0'1",
+          "events": [
+            1000002
+          ]
+        },
+        {
+          "run": 1,
+          "process": 0,
+          "tick": 0,
+          "regime": 0,
+          "revision": 2,
+          "requestTick": 0,
+          "requestSource": "Y550&(s110v1e0'4 \na165v0.5e0'1\n\nq330v0.5e0'1\n| t220v1e0'4)",
+          "seed": 3181,
+          "parent": "n2",
+          "id": "n3",
+          "accepted": false,
+          "reason": "Hybrid admission: node-budget",
+          "addition": "s440v0.5e0'1"
+        }
+      ]
+    }
+  }
+}

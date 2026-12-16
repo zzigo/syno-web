@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { compile } from '../src/core/parser';
 
 // Normative time model: an explicit gate commands, a free gate uses the
-// operator's default grid. See docs/TIME.md.
+// operator's default grid. See docs/13-time-model.md.
 
 test("' is the phrase total and : is per cell", () => {
   const phrase = compile("!b60\ns[220 330]'n1");

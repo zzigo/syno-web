@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-16",
+  "branch": "codex/hybrid-continuation",
+  "baseCommit": "c6129ada6c25c0eba53205e803326c590f7d1fa1",
+  "initial": {
+    "tests": 1251,
+    "fail": 15,
+    "typeErrors": 7
+  },
+  "verified": {
+    "tests": 1251,
+    "pass": 1251,
+    "fail": 0,
+    "typeErrors": 0,
+    "warnings": 6,
+    "anonymousBuild": "passed",
+    "diffWhitespace": "passed",
+    "agentFixtures": "passed, no inference requests",
+    "livingLifecycle": "31–32 silent blocks per tested loop before, 0 after",
+    "limiterTail": "last-sample impulse at 4799 heard at 5759 (48 kHz)",
+    "fullPatchAudio": {
+      "sampleRate": 48000,
+      "frames": 2657503,
+      "channels": 2,
+      "seconds": 55.364645833333334,
+      "peak": 0.12213134765625,
+      "rms": 0.04540941904939818,
+      "sha256": "00760a0010bd0ef618873a7ecc09e17d0e2152d8b579fd6dfed14b094c4008cb"
+    }
+  },
+  "environment": {
+    "node": "v26.13.1",
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O"
+  },
+  "sourceSHA256": {
+    "src/audio/engine.ts": "6083b5d7fb8b581906efb037bbba6b529a1ba8a7fca3066db89948f0806ccc79",
+    "src/audio/signal-kernel.js": "70eb02341539b931a8db1990f5ab57ffcc2e72b72839bdb75bc4ed2238b61294",
+    "src/audio/freeverb.ts": "bb510a357d56ec6c665ce3d021c50e7b445b19e24ad038cd03708d094332eac8",
+    "src/audio/freeverb-kernel.js": "45f6cde099990c774bd53abcdd0eb8e6b37dc0690cf0f2f88bba37d1687749a7",
+    "src/audio/output-bus.ts": "533743ecc125db9a963b596881dea58f0b8fd9cf0f23b279c717e76500ce390d",
+    "src/audio/effects.ts": "85d11467b50b61e9bd77b10ae207e571b5d57ea018f3fbc5bb71e04b423b03f5",
+    "src/audio/feedback.ts": "1ca7700d0774d57b0c923b7b35d383ed6db813c8427d9aab6ae49112861b28ac",
+    "src/core/parser.ts": "82c1a7592e09ee4fe94195cfe8b121681e8af6764bdc75d50af4682e42a67773",
+    "src/core/types.ts": "a2fbeae0532233f1fe1bc21ece9b9fdc7d3429e819b7715fca483417bb257441",
+    "src/editor/syntax.ts": "4b6df3d154f9e4a7621d3d74239aef5f27e1e40cfedbe36fc855c413611ac574",
+    "tests/living-signals.test.ts": "de7b2804469aa9c5f985478caa5df77db6ebb4e7a189cb198e2cb2f53a2f2857",
+    "tests/instrument-variant.test.ts": "ac93e2a76302b8745f5f1b1369ef3468e6080b49861d25e917a8239f4ee46d9e",
+    "tests/freeverb.test.ts": "463d711c571791ad5632b3b3d877c3d50e4e9e2b976311c94a474ed3cd11ca90",
+    "tools/hybrid-systems/verify-living-lifecycle.mjs": "f694c9d3685c8be0ddbb76a6bf30334236d2087c2554dca770917bd5ed31084f",
+    "tools/hybrid-systems/verify-limiter-tail.mjs": "45c1f2933ad230d947a98d9a62d77a11fcd76f62439cc985ccb7869b0a7d6e9f",
+    "library/hybrid-systems/08-SubFilterSwitch.syn": "d9ccb473503d1c6e5bfd708d789675a671eccd0b2f023bed11168e92b60aef6e"
+  },
+  "artifactSHA256": {
+    "2026-12-16-living-lifecycle-before.json": "77e6af1bf3253725037567a59065694a80429857c3ee9750e485c2c96bc6b0d7",
+    "2026-12-16-living-lifecycle-after.json": "62b8812af286559a4c3ac2fd8dfbb1afa473a127f4642398d6433482a35754f8",
+    "2026-12-16-limiter-tail.json": "7975b41d121ff3aaf8525fa3aecf1376192d1c26eec564a44ceae4064b11d1bc",
+    "2026-12-16-agent-review.json": "b3dab4a5c4833d08f4d82eb49d6795073f593b88268f99b552d205628590a3e4",
+    "2026-12-16-freeverb.json": "e934068b9d9e8ad1dc0f3a7756717509ef941354235e8b870ac80664a5e9c6ed"
+  },
+  "limitations": [
+    "Current living signals reset at loop boundaries",
+    "Full SC graph remains approximate",
+    "FreeVerb impulse comparison validated at 48 kHz for recorded parameters",
+    "Real LLM proposal quality not evaluated"
+  ],
+  "published": false
+}

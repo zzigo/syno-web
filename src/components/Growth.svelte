@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Systems from './Systems.svelte';
+  import {drawSystems} from '../visuals/systems';
+  import {setSystemsHover} from '../visuals/system-network';
+  import {systemsView} from '../visuals/systems-view.svelte';
   import SignalPlot from './SignalPlot.svelte';
   import TableScope from './TableScope.svelte';
   import type {SignalPlotData} from '../audio/signal-plot';
@@ -28,7 +32,7 @@
   // !vh enters Hydra only when the score holds h[] material; otherwise the view stays on FOLD.
   $effect(()=>{if(session.visualization==='plot')signalPlotView.freeze=false;});
   const hydraLive=$derived(session.visualization==='hydra'&&!!hydraCues()?.length);
-  const displayedScore=$derived(session.playing&&session.applied?session.applied:session.score);
+  const displayedScore=$derived(session.playing?(session.time,engine.currentScore??session.applied??session.score):session.score);
   const axes=$derived(cubeAxes(displayedScore.events));
   const tableEvents=$derived(displayedScore.events.filter(event=>event.tableModulator||event.tableCarrier));
   const tableLocal=(event:NoteEvent)=>{
@@ -46,6 +50,7 @@
   const soundTrajectories=$derived(displayedScore.events.length>0&&displayedScore.events.every(event=>!event.node&&event.sequence?.mode!=='spatial'));
   onMount(() => {
     const ctx=canvas.getContext('2d')!;
+    let systemsDrawAt=-Infinity;
     let frame=0,width=0,height=0,frameWindow=canvas.ownerDocument.defaultView??window;
     const schedule=()=>{frameWindow=canvas.ownerDocument.defaultView??window;frame=frameWindow.requestAnimationFrame(draw);};
     let yaw=camera.yaw,pitch=camera.pitch,fromYaw=yaw,fromPitch=pitch,toYaw=yaw,toPitch=pitch,changedAt=0;
@@ -72,6 +77,15 @@
       const phase=orbitPhase();
       const angle=yaw+(session.visualization!=='lsystem'?phase:0);
       schedule();hydra(session.visualization==='hydra'?hydraCues():undefined,now);
+      if(session.visualization==='systems'){
+        if(now-systemsDrawAt<50)return;systemsDrawAt=now;
+        if(width&&height){
+          const score=engine.running?(engine.currentScore??displayedScore):displayedScore;
+          const history=!session.playing||session.playbackDocumentId===session.activeDocumentId?session.hybridGrowth:undefined;
+          const view=drawSystems(ctx,width,height,score,engine.running?engine.audibleCycleTime:0,history,systemsView,background,session.infoHidden||session.zenPhase===2,engine.signalPlots,{controls:engine.running?engine.controls():undefined,probe:name=>engine.probe(name)});
+          canvas.dataset.systems=JSON.stringify(view);
+        }return;
+      }
       if(session.visualization==='plot'){
         if(signalPlotView.freeze){frozenPlot??=engine.signalPlots.map(trace=>({...trace,points:trace.points.slice()}));}else frozenPlot=undefined;
         if(width&&height)drawSignalPlot(ctx,width,height,frozenPlot??engine.signalPlots,(displayedScore.signalPlot?.traces??[]).map(t=>t.label),signalPlotView.seconds,background,session.infoHidden||session.zenPhase===2);return;
@@ -267,11 +281,13 @@
     draw();return()=>{window.removeEventListener('syno:document-moved',moved);window.removeEventListener('syno:follow-time',follow);frameWindow.cancelAnimationFrame(frame);resize.disconnect();layer?.dispose();if(background)canvas.ownerDocument.documentElement.removeAttribute('data-hydra');};
   });
 </script>
+<svelte:window onpointermove={e=>{if(session.visualization!=='systems'||!canvas){setSystemsHover(undefined);return;}const r=canvas.getBoundingClientRect();setSystemsHover([e.clientX-r.left,e.clientY-r.top]);}} />
 <div bind:this={pod} class:background class="growth-pod" data-hydra={hydraLive?'on':undefined} data-axis-x={physicalDisplay?'X · RIGHT':axes.labels[0]} data-axis-y={physicalDisplay?'Y · UP':axes.labels[1]} data-axis-z={physicalDisplay?'Z · DEPTH':axes.labels[2]} data-visualization={session.visualization}>
-  <canvas class="fold-canvas" bind:this={canvas} use:orbitDrag tabindex={background?-1:0} aria-label={session.visualization==='plot'?'Signal plot: separate measured waveform rows over time. '+(displayedScore.signalPlot?.traces.map(t=>t.label).join(', ')??''):physicalDisplay?'Spatial speaker positions and source trajectories. X right, Y up, Z depth. Camera movement does not change audio.':session.visualization==='stocky'?'Stocky score. Frequency bands in Hz above; intensity envelopes in dB below. Playhead follows transport.':session.visualization==='vocalTract'?'Vocal tract: the 44 tube sections from glottis to lips, shaped by the vowels of the y[] voice at the playhead.':session.visualization==='lsystem'?'L-system branches. Timed trunk, forks and veins; noise and complex sound bodies. Drag to orbit.':soundTrajectories?'Sound trajectories. X pan, Y frequency, Z intensity. One moving point per voice. Drag to orbit.':session.visualization==='phyllotaxis'?'Phyllotaxis points. One point per note; golden-angle event layout. Drag to orbit.':`FOLD growth cube. ${axes.labels.join('; ')}. Drag to orbit; three-finger touch or trackpad drag. Arrow keys rotate the view.`}></canvas>
+  {#if !background&&session.visualization==='systems'}<div class="fold-systems-controls"><Systems score={displayedScore}/></div>{/if}
+  <canvas class="fold-canvas" bind:this={canvas} use:orbitDrag tabindex={background?-1:0} aria-label={session.visualization==='systems'?'Hybrid system circuits, context curves, regime timeline and agent genealogy. Read-only visualization.':session.visualization==='plot'?'Signal plot: separate measured waveform rows over time. '+(displayedScore.signalPlot?.traces.map(t=>t.label).join(', ')??''):physicalDisplay?'Spatial speaker positions and source trajectories. X right, Y up, Z depth. Camera movement does not change audio.':session.visualization==='stocky'?'Stocky score. Frequency bands in Hz above; intensity envelopes in dB below. Playhead follows transport.':session.visualization==='vocalTract'?'Vocal tract: the 44 tube sections from glottis to lips, shaped by the vowels of the y[] voice at the playhead.':session.visualization==='lsystem'?'L-system branches. Timed trunk, forks and veins; noise and complex sound bodies. Drag to orbit.':soundTrajectories?'Sound trajectories. X pan, Y frequency, Z intensity. One moving point per voice. Drag to orbit.':session.visualization==='phyllotaxis'?'Phyllotaxis points. One point per note; golden-angle event layout. Drag to orbit.':`FOLD growth cube. ${axes.labels.join('; ')}. Drag to orbit; three-finger touch or trackpad drag. Arrow keys rotate the view.`}></canvas>
   {#if !background&&session.visualization==='plot'}<div class="fold-plot-controls"><SignalPlot/></div>{/if}
   {#if !background&&activeTableEvent}<TableScope event={activeTableEvent}/>{/if}
-  {#if !background&&session.visualization!=='stocky'&&session.visualization!=='plot'}<div class="growth-caption"><span>{activeTableEvent?'TABLE · ':''}{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
+  {#if !background&&session.visualization!=='stocky'&&session.visualization!=='plot'&&session.visualization!=='systems'}<div class="growth-caption"><span>{activeTableEvent?'TABLE · ':''}{session.visualization==='hydra'?(hydraLive?'HYDRA · h[] · audio clock as heard':'HYDRA · no h[] in this score · showing FOLD'):session.visualization==='lsystem'?'L · BRACKETED GROWTH':new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size>1?'FOREST · '+new Set(displayedScore.events.map(e=>e.growthInstance).filter(id=>id!==undefined)).size+' GROWTHS':soundTrajectories?'TRAJECTORIES · X p / Y Hz / Z v':session.visualization==='vocalTract'?'VOCAL TRACT · 44 TUBES':session.visualization==='phyllotaxis'?'PHYLLOTAXIS · POINTS':(displayedScore.generator||'trajectories · X pan / Y Hz / Z intensity').toUpperCase()}</span><span>{session.visualization==='hydra'?'$o onset · $a anticipation · $x $y $z FOLD · $b beat · $name voice':session.visualization==='lsystem'?(()=>{const active=session.playing?displayedScore.events.find(e=>session.activeIds.includes(e.id)&&e.lSegment!==undefined):undefined;const seg=active&&active.lSystemIndex!==undefined?displayedScore.lSystems[active.lSystemIndex]?.turtle?.segments[active.lSegment!]:undefined;return seg?`seg #${seg.id} · depth ${seg.depth} · len ${seg.len.toFixed(2)} · path ${(seg.morph?.path??0).toFixed(2)}${active?.lSegmentArgs?` · args [${active.lSegmentArgs.map(v=>v.toFixed(2)).join(', ')}]`:''}`:'[ ] fork · + − turn · $x $y $z $depth $len $heading $path $order $rand';})():session.visualization==='cube'?axes.summary+' · s sphere · t pyramid · a ramp · q cube · n noise':'seed '+session.seed+' · drag to orbit · slow Y'}</span></div>{/if}
 </div>
 
-<style>.fold-plot-controls{position:absolute;bottom:8px;right:12px}</style>
+<style>.fold-systems-controls{position:absolute;bottom:8px;right:12px;z-index:2}.fold-plot-controls{position:absolute;bottom:8px;right:12px}</style>

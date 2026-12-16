@@ -1,0 +1,382 @@
+# DESORDRE — György Ligeti, Études pour piano, Book 1, No. 1 (1985).
+# Kunze, An Algorithmic Model (Stanford, 1999): each hand is four lists.
+#   mode          white = [pc 0 2 4 5 7 9 11]    black = [pc 1 3 6 8 10]
+#   steps         the signed number on each attack, measured from the cycle origin
+#   transposition the origin (white>b3, then one white step up per cycle;
+#                 black>d#3, then two black steps down). After 253 left-hand
+#                 attacks the origin jumps +20 mode steps: the keyboard floor.
+#   talea         the ^ count. 0v^3 holds that degree for 3 eighths, accented,
+#                 and the two eighths under it climb the mode.
+# v accents the held note at +40% of the written v (v2 → 2.8). The eighths
+# under it stay at 0.7 of that written v. v%100 would double the accent.
+# X in a talea is still the older 1.7× accent.
+# A step that would fall under 20 Hz sounds up the octaves until it clears.
+# Register: held foreground octaves start B3+B4 / D#3+D#4.
+# Passing eighths start C4 D4 / F#3 G#3; they are not octave-doubled.
+# Each hand writes its held upper octave as a parallel ordinary note list.
+# This is the octave model, with deterministic rising background, not a literal
+# transcription of the printed passing figures or later chord voicings.
+# Opening checked against Fig. 1 in Callender, Complementary Collections:
+# https://cliftoncallender.com/img/pdfs/CallenderMCM2017.pdf
+# Pulse: the patch's whole note is 63, so the quarter is 252. Kunze's whole
+# note is 76 (quarter 304). Change !b252 to hear the paper.
+# Cycles meet at eighths 404, 635, 747 and 1064. Sections cut where both
+# taleas land, and stay under 128 cells.
+# rh = right hand, white keys, pan +0.35. lh = left hand, black keys, pan −0.35.
+!t[Desordre pour piano]
+!b252
+pno=pno*r5
+
+white = [pc 0 2 4 5 7 9 11]
+black = [pc 1 3 6 8 10]
+
+;<01 1-120>
+rh=(
+pno_[pc
+white>b3 0v^3 0v^5 1v^3 0v^5 2v^5 1v^3 -1v^7
+-1v^3 -1v^5 2v^3 1v^5 3v^5 2v^3 -2v^7 2v^3
+2v^5 4v^3 3v^5 5v^5 4v^3 -1v^3 0v^4 3v^5
+2v^3 6v^3 5v^5 white>c4 0v^3 0v^5 1v^3
+]v2p0.35
+pno_[n4
+b4'b1.5 b4'b2.5 c5'b1.5 b4'b2.5 d5'b2.5 c5'b1.5 a4'b3.5 a4'b1.5
+a4'b2.5 d5'b1.5 c5'b2.5 e5'b2.5 d5'b1.5 g4'b3.5 d5'b1.5 d5'b2.5
+f5'b1.5 e5'b2.5 g5'b2.5 f5'b1.5 a4'b1.5 b4'b2 e5'b2.5 d5'b1.5
+a5'b1.5 g5'b2.5 c5'b1.5 c5'b2.5 d5'b1.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>d#3 0v^3 0v^5 1v^3 0v^5 2v^5 2v^3 0v^8
+1v^3 1v^5 2v^3 1v^5 -2v^5 -2v^3 -1v^8 1v^3
+1v^5 2v^3 2v^5 0v^5 -1v^3 -4v^3 -3v^5 0v^5
+-1v^3 3v^3 2v^5 1v^3 -1v^5
+]v2p-0.35
+pno_[n4
+d#4'b1.5 d#4'b2.5 f#4'b1.5 d#4'b2.5 g#4'b2.5 g#4'b1.5 d#4'b4 f#4'b1.5
+f#4'b2.5 g#4'b1.5 f#4'b2.5 a#3'b2.5 a#3'b1.5 c#4'b4 f#4'b1.5 f#4'b2.5
+g#4'b1.5 g#4'b2.5 d#4'b2.5 c#4'b1.5 f#3'b1.5 g#3'b2.5 d#4'b2.5 c#4'b1.5
+a#4'b1.5 g#4'b2.5 f#4'b1.5 c#4'b2.5
+]v2.8p-0.35
+)
+rh lh
+
+;<02 121-197>
+rh=(
+pno_[pc
+white>c4 0v^4 2v^5 1v^3 -1v^8 -1v^3 -1v^5 2v^3
+1v^4 3v^5 2v^3 -2v^8 2v^3 2v^5 4v^3 3v^4
+5v^5 4v^3 -1v^3
+]v2p0.35
+pno_[n4
+c5'b2 e5'b2.5 d5'b1.5 b4'b4 b4'b1.5 b4'b2.5 e5'b1.5 d5'b2
+f5'b2.5 e5'b1.5 a4'b4 e5'b1.5 e5'b2.5 g5'b1.5 f5'b2 a5'b2.5
+g5'b1.5 b4'b1.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>d#3 0v^3 -3v^5 -2v^5 -3v^3 -5v^8 black>a#2 0v^3
+0v^5 1v^3 0v^5 2v^5 2v^3 0v^8 1v^3 1v^5
+2v^3 1v^5 -2v^5
+]v2p-0.35
+pno_[n4
+d#4'b1.5 g#3'b2.5 a#3'b2.5 g#3'b1.5 d#3'b4 a#3'b1.5 a#3'b2.5 c#4'b1.5
+a#3'b2.5 d#4'b2.5 d#4'b1.5 a#3'b4 c#4'b1.5 c#4'b2.5 d#4'b1.5 c#4'b2.5
+f#3'b2.5
+]v2.8p-0.35
+)
+rh lh
+
+;<03 198-272>
+rh=(
+pno_[pc
+white>c4 0v^5 3v^5 2v^3 6v^3 5v^4 white>d4 0v^3
+0v^5 1v^3 0v^5 2v^5 1v^3 -1v^7 -1v^3 -1v^5
+2v^3 1v^5 3v^5 2v^3
+]v2p0.35
+pno_[n4
+c5'b2.5 f5'b2.5 e5'b1.5 b5'b1.5 a5'b2 d5'b1.5 d5'b2.5 e5'b1.5
+d5'b2.5 f5'b2.5 e5'b1.5 c5'b3.5 c5'b1.5 c5'b2.5 f5'b1.5 e5'b2.5
+g5'b2.5 f5'b1.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>a#2 -2v^3 -1v^8 1v^3 1v^5 2v^3 2v^5 0v^5
+-1v^3 -4v^3 -3v^5 0v^5 -1v^3 3v^3 2v^5 1v^3
+-1v^5 0v^3 -3v^5
+]v2p-0.35
+pno_[n4
+f#3'b1.5 g#3'b4 c#4'b1.5 c#4'b2.5 d#4'b1.5 d#4'b2.5 a#3'b2.5 g#3'b1.5
+c#3'b1.5 d#3'b2.5 a#3'b2.5 g#3'b1.5 f#4'b1.5 d#4'b2.5 c#4'b1.5 g#3'b2.5
+a#3'b1.5 d#3'b2.5
+]v2.8p-0.35
+)
+rh lh
+
+;<04 273-392>
+rh=(
+pno_[pc
+white>d4 -2v^7 2v^3 2v^5 4v^3 3v^5 5v^5 4v^3
+-1v^3 0v^4 3v^5 2v^3 6v^3 5v^5 white>e4 0v^3
+0v^5 1v^3 0v^4 2v^5 1v^2 -1v^7 -1v^2 -1v^4
+2v^2 1v^4 3v^4 2v^2 -2v^5 2v^2 2v^3 4v^2
+3v^3 5v^3 4v^1
+]v2p0.35
+pno_[n4
+b4'b3.5 f5'b1.5 f5'b2.5 a5'b1.5 g5'b2.5 b5'b2.5 a5'b1.5 c5'b1.5
+d5'b2 g5'b2.5 f5'b1.5 c6'b1.5 b5'b2.5 e5'b1.5 e5'b2.5 f5'b1.5
+e5'b2 g5'b2.5 f5'b1 d5'b3.5 d5'b1 d5'b2 g5'b1 f5'b2
+a5'b2 g5'b1 c5'b2.5 g5'b1 g5'b1.5 b5'b1 a5'b1.5 c6'b1.5
+b5'b0.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>a#2 -2v^5 -3v^3 -5v^8 black>f#2 0v^3 0v^5 1v^3
+0v^5 2v^5 2v^3 0v^8 1v^3 1v^5 2v^3 1v^5
+-2v^5 -2v^2 -1v^7 1v^3 1v^4 2v^3 2v^4 0v^4
+-1v^2 -4v^2 -3v^4 0v^4 -1v^2 3v^2 2v^3 1v^2
+-1v^3
+]v2p-0.35
+pno_[n4
+f#3'b2.5 d#3'b1.5 a#2'b4 f#3'b1.5 f#3'b2.5 g#3'b1.5 f#3'b2.5 a#3'b2.5
+a#3'b1.5 f#3'b4 g#3'b1.5 g#3'b2.5 a#3'b1.5 g#3'b2.5 c#3'b2.5 c#3'b1
+d#3'b3.5 g#3'b1.5 g#3'b2 a#3'b1.5 a#3'b2 f#3'b2 d#3'b1 g#2'b1
+a#2'b2 f#3'b2 d#3'b1 c#4'b1 a#3'b1.5 g#3'b1 d#3'b1.5
+]v2.8p-0.35
+)
+rh lh
+
+;<05 393-511>
+rh=(
+pno_[pc
+white>e4 -1v^1 0v^3 3v^3 2v^1 6v^1 5v^3 white>f4
+0v^1 0v^2 1v^1 0v^2 2v^2 1v^1 -1v^3 -1v^1
+-1v^2 2v^1 1v^2 3v^2 2v^1 -2v^3 2v^1 2v^2
+4v^1 3v^2 5v^2 4v^1 -1v^1 0v^2 3v^2 2v^1
+6v^1 5v^2 white>g4 0v^1 0v^2 1v^1 0v^2 2v^2
+1v^1 -1v^3 -1v^1 -1v^2 2v^1 1v^2 3v^2 2v^1
+-2v^3 2v^1 2v^2 4v^1 3v^2 5v^2 4v^1 -1v^1
+0v^2 3v^2 2v^1 6v^1 5v^2 white>a4 0v^1 0v^2
+1v^1 0v^2 2v^2 1v^1 -1v^3 -1v^1 -1v^2 2v^1
+1v^2 3v^2 2v^1 -2v^2
+]v2p0.35
+pno_[n4
+d5'b0.5 e5'b1.5 a5'b1.5 g5'b0.5 d6'b0.5 c6'b1.5 f5'b0.5 f5'b1
+g5'b0.5 f5'b1 a5'b1 g5'b0.5 e5'b1.5 e5'b0.5 e5'b1 a5'b0.5
+g5'b1 b5'b1 a5'b0.5 d5'b1.5 a5'b0.5 a5'b1 c6'b0.5 b5'b1
+d6'b1 c6'b0.5 e5'b0.5 f5'b1 b5'b1 a5'b0.5 e6'b0.5 d6'b1
+g5'b0.5 g5'b1 a5'b0.5 g5'b1 b5'b1 a5'b0.5 f5'b1.5 f5'b0.5
+f5'b1 b5'b0.5 a5'b1 c6'b1 b5'b0.5 e5'b1.5 b5'b0.5 b5'b1
+d6'b0.5 c6'b1 e6'b1 d6'b0.5 f5'b0.5 g5'b1 c6'b1 b5'b0.5
+f6'b0.5 e6'b1 a5'b0.5 a5'b1 b5'b0.5 a5'b1 c6'b1 b5'b0.5
+g5'b1.5 g5'b0.5 g5'b1 c6'b0.5 b5'b1 d6'b1 c6'b0.5 f5'b1
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>f#2 0v^1 -3v^3 -2v^3 -3v^1 -5v^4 black>c#2 0v^1
+0v^3 1v^1 0v^2 2v^2 2v^1 0v^3 1v^1 1v^2
+2v^1 1v^2 -2v^2 -2v^1 -1v^3 1v^1 1v^2 2v^1
+2v^2 0v^2 -1v^1 -4v^1 -3v^2 0v^2 -1v^1 3v^1
+2v^2 1v^1 -1v^2 0v^1 -3v^2 -2v^2 -3v^1 -5v^3
+black>g#1 0v^1 0v^3 1v^1 0v^2 2v^2 2v^1 0v^3
+1v^1 1v^2 2v^1 1v^2 -2v^2 -2v^1 -1v^3 1v^1
+1v^2 2v^1 2v^2 0v^2 -1v^1 -4v^1 -3v^2 0v^2
+-1v^1 3v^1 2v^2 1v^1 -1v^2 0v^1 -3v^2 -2v^2
+-3v^1
+]v2p-0.35
+pno_[n4
+f#3'b0.5 a#2'b1.5 c#3'b1.5 a#2'b0.5 f#2'b2 c#3'b0.5 c#3'b1.5 d#3'b0.5
+c#3'b1 f#3'b1 f#3'b0.5 c#3'b1.5 d#3'b0.5 d#3'b1 f#3'b0.5 d#3'b1
+g#2'b1 g#2'b0.5 a#2'b1.5 d#3'b0.5 d#3'b1 f#3'b0.5 f#3'b1 c#3'b1
+a#2'b0.5 d#2'b0.5 f#2'b1 c#3'b1 a#2'b0.5 g#3'b0.5 f#3'b1 d#3'b0.5
+a#2'b1 c#3'b0.5 f#2'b1 g#2'b1 f#2'b0.5 c#2'b1.5 g#2'b0.5 g#2'b1.5
+a#2'b0.5 g#2'b1 c#3'b1 c#3'b0.5 g#2'b1.5 a#2'b0.5 a#2'b1 c#3'b0.5
+a#2'b1 d#2'b1 d#2'b0.5 f#2'b1.5 a#2'b0.5 a#2'b1 c#3'b0.5 c#3'b1
+g#2'b1 f#2'b0.5 a#1'b0.5 c#2'b1 g#2'b1 f#2'b0.5 d#3'b0.5 c#3'b1
+a#2'b0.5 f#2'b1 g#2'b0.5 c#2'b1 d#2'b1 c#2'b0.5
+]v2.8p-0.35
+)
+rh lh
+
+;<06 512-631>
+rh=(
+pno_[pc
+white>a4 2v^1 2v^2 4v^1 3v^2 5v^2 4v^1 -1v^1
+0v^2 3v^2 2v^1 6v^1 5v^2 white>b4 0v^1 0v^2
+1v^1 0v^2 2v^2 1v^1 -1v^2 -1v^1 -1v^2 2v^1
+1v^2 3v^2 2v^1 -2v^2 2v^1 2v^2 4v^1 3v^2
+5v^2 4v^1 -1v^1 0v^2 3v^2 2v^1 6v^1 5v^2
+white>c5 0v^1 0v^2 1v^1 0v^2 2v^2 1v^1 -1v^2
+-1v^1 -1v^2 2v^1 1v^2 3v^1 2v^1 -2v^2 2v^1
+2v^2 4v^1 3v^2 5v^2 4v^1 -1v^1 0v^1 3v^2
+2v^1 6v^1 5v^1 white>d5 0v^1 0v^2 1v^1 0v^1
+2v^1 1v^1 -1v^2 -1v^1 -1v^1 2v^1 1v^1 3v^1
+2v^1 -2v^2 2v^1 2v^1 4v^1 3v^1 5v^1 4v^1
+-1v^1 0v^1
+]v2p0.35
+pno_[n4
+c6'b0.5 c6'b1 e6'b0.5 d6'b1 f6'b1 e6'b0.5 g5'b0.5 a5'b1
+d6'b1 c6'b0.5 g6'b0.5 f6'b1 b5'b0.5 b5'b1 c6'b0.5 b5'b1
+d6'b1 c6'b0.5 a5'b1 a5'b0.5 a5'b1 d6'b0.5 c6'b1 e6'b1
+d6'b0.5 g5'b1 d6'b0.5 d6'b1 f6'b0.5 e6'b1 g6'b1 f6'b0.5
+a5'b0.5 b5'b1 e6'b1 d6'b0.5 a6'b0.5 g6'b1 c6'b0.5 c6'b1
+d6'b0.5 c6'b1 e6'b1 d6'b0.5 b5'b1 b5'b0.5 b5'b1 e6'b0.5
+d6'b1 f6'b0.5 e6'b0.5 a5'b1 e6'b0.5 e6'b1 g6'b0.5 f6'b1
+a6'b1 g6'b0.5 b5'b0.5 c6'b0.5 f6'b1 e6'b0.5 b6'b0.5 a6'b0.5
+d6'b0.5 d6'b1 e6'b0.5 d6'b0.5 f6'b0.5 e6'b0.5 c6'b1 c6'b0.5
+c6'b0.5 f6'b0.5 e6'b0.5 g6'b0.5 f6'b0.5 b5'b1 f6'b0.5 f6'b0.5
+a6'b0.5 g6'b0.5 b6'b0.5 a6'b0.5 c6'b0.5 d6'b0.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>g#1 -5v^2 black>d#1 0v^1 0v^2 1v^1 0v^2 2v^2
+2v^1 0v^2 1v^1 1v^2 2v^1 1v^2 -2v^2 -2v^1
+-1v^2 1v^1 1v^2 2v^1 2v^2 0v^2 -1v^1 -4v^1
+-3v^2 0v^2 -1v^1 3v^1 2v^2 1v^1 -1v^2 0v^1
+-3v^2 -2v^2 -3v^1 -5v^2 black>a#0 0v^1 0v^2 1v^1
+0v^2 2v^2 2v^1 0v^2 1v^1 1v^2 2v^1 1v^2
+-2v^2 -2v^1 -1v^2 1v^1 1v^2 2v^1 2v^2 0v^2
+-1v^1 -4v^1 -3v^2 0v^1 -1v^1 3v^1 2v^2 1v^1
+-1v^1 0v^1 -3v^1 -2v^1 -3v^1 -5v^2 black>f#0 0v^1
+0v^1 1v^1 0v^1 2v^1 2v^1 0v^2 1v^1 1v^1
+2v^1 1v^1 -2v^1 -2v^1 -1v^2 1v^1 1v^1 2v^1
+2v^1
+]v2p-0.35
+pno_[n4
+g#1'b1 d#2'b0.5 d#2'b1 f#2'b0.5 d#2'b1 g#2'b1 g#2'b0.5 d#2'b1
+f#2'b0.5 f#2'b1 g#2'b0.5 f#2'b1 a#1'b1 a#1'b0.5 c#2'b1 f#2'b0.5
+f#2'b1 g#2'b0.5 g#2'b1 d#2'b1 c#2'b0.5 f#1'b0.5 g#1'b1 d#2'b1
+c#2'b0.5 a#2'b0.5 g#2'b1 f#2'b0.5 c#2'b1 d#2'b0.5 g#1'b1 a#1'b1
+g#1'b0.5 d#2'b1 a#1'b0.5 a#1'b1 c#2'b0.5 a#1'b1 d#2'b1 d#2'b0.5
+a#1'b1 c#2'b0.5 c#2'b1 d#2'b0.5 c#2'b1 f#1'b1 f#1'b0.5 g#1'b1
+c#2'b0.5 c#2'b1 d#2'b0.5 d#2'b1 a#1'b1 g#1'b0.5 c#2'b0.5 d#2'b1
+a#1'b0.5 g#1'b0.5 f#2'b0.5 d#2'b1 c#2'b0.5 g#1'b0.5 a#1'b0.5 d#2'b0.5
+f#1'b0.5 d#2'b0.5 a#1'b1 f#1'b0.5 f#1'b0.5 g#1'b0.5 f#1'b0.5 a#1'b0.5
+a#1'b0.5 f#1'b1 g#1'b0.5 g#1'b0.5 a#1'b0.5 g#1'b0.5 c#2'b0.5 c#2'b0.5
+d#2'b1 g#1'b0.5 g#1'b0.5 a#1'b0.5 a#1'b0.5
+]v2.8p-0.35
+)
+rh lh
+
+;<07 632-750>
+rh=(
+pno_[pc
+white>d5 3v^1 2v^1 6v^1 5v^1 white>e5 0v^3 0v^5
+1v^3 0v^5 2v^5 1v^3 -1v^8 -1v^3 -1v^5 2v^3
+1v^5 3v^5 2v^3 -2v^8 2v^3 2v^5 4v^3 3v^5
+5v^5 4v^3 -1v^3 0v^5 3v^5 2v^3 6v^3 5v^5
+white>f5 0v^3
+]v2p0.35
+pno_[n4
+g6'b0.5 f6'b0.5 c7'b0.5 b6'b0.5 e6'b1.5 e6'b2.5 f6'b1.5 e6'b2.5
+g6'b2.5 f6'b1.5 d6'b4 d6'b1.5 d6'b2.5 g6'b1.5 f6'b2.5 a6'b2.5
+g6'b1.5 c6'b4 g6'b1.5 g6'b2.5 b6'b1.5 a6'b2.5 c7'b2.5 b6'b1.5
+d6'b1.5 e6'b2.5 a6'b2.5 g6'b1.5 d7'b1.5 c7'b2.5 f6'b1.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>f#0 0v^1 -1v^1 -4v^1 -3v^1 black>c#4 0v^5 0v^3
+1v^3 0v^5 2v^3 2v^5 0v^3 1v^5 1v^5 2v^3
+1v^8 -2v^3 -2v^5 -1v^3 1v^5 1v^5 2v^3 2v^8
+0v^3 -1v^5 -4v^3 -3v^5 0v^5 -1v^3 3v^8 black>g#3
+0v^3
+]v2p-0.35
+pno_[n4
+f#1'b0.5 d#2'b0.5 g#1'b0.5 a#1'b0.5 c#5'b2.5 c#5'b1.5 d#5'b1.5 c#5'b2.5
+f#5'b1.5 f#5'b2.5 c#5'b1.5 d#5'b2.5 d#5'b2.5 f#5'b1.5 d#5'b4 g#4'b1.5
+g#4'b2.5 a#4'b1.5 d#5'b2.5 d#5'b2.5 f#5'b1.5 f#5'b4 c#5'b1.5 a#4'b2.5
+d#4'b1.5 f#4'b2.5 c#5'b2.5 a#4'b1.5 g#5'b4 g#4'b1.5
+]v2.8p-0.35
+)
+rh lh
+
+;<08 751-854>
+rh=(
+pno_[pc
+white>f5 0v^5 1v^3 0v^5 2v^5 1v^3 -1v^8 -1v^3
+-1v^5 2v^3 1v^5 3v^5 2v^3 -2v^8 2v^3 2v^5
+4v^3 3v^5 5v^5 4v^3 -1v^3 0v^5 3v^5 2v^3
+6v^3
+]v2p0.35
+pno_[n4
+f6'b2.5 g6'b1.5 f6'b2.5 a6'b2.5 g6'b1.5 e6'b4 e6'b1.5 e6'b2.5
+a6'b1.5 g6'b2.5 b6'b2.5 a6'b1.5 d6'b4 a6'b1.5 a6'b2.5 c7'b1.5
+b6'b2.5 d7'b2.5 c7'b1.5 e6'b1.5 f6'b2.5 b6'b2.5 a6'b1.5 e7'b1.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>g#3 0v^5 1v^3 0v^5 2v^5 2v^3 0v^3 1v^5
+1v^6 2v^3 1v^3 -2v^5 -2v^3 -1v^5 1v^3 1v^6
+2v^5 2v^3 0v^8 -1v^3 -4v^6 -3v^3 0v^5 -1v^5
+3v^3
+]v2p-0.35
+pno_[n4
+g#4'b2.5 a#4'b1.5 g#4'b2.5 c#5'b2.5 c#5'b1.5 g#4'b1.5 a#4'b2.5 a#4'b3
+c#5'b1.5 a#4'b1.5 d#4'b2.5 d#4'b1.5 f#4'b2.5 a#4'b1.5 a#4'b3 c#5'b2.5
+c#5'b1.5 g#4'b4 f#4'b1.5 a#3'b3 c#4'b1.5 g#4'b2.5 f#4'b2.5 d#5'b1.5
+]v2.8p-0.35
+)
+rh lh
+
+;<09 855-971>
+rh=(
+pno_[pc
+white>f5 5v^5 white>g5 0v^3 0v^5 1v^3 0v^5 2v^5
+1v^3 -1v^8 -1v^3 -1v^5 2v^3 1v^5 3v^5 2v^3
+-2v^8 2v^3 2v^5 4v^3 3v^5 5v^5 4v^3 -1v^3
+0v^5 3v^5 2v^3 6v^3 5v^5
+]v2p0.35
+pno_[n4
+d7'b2.5 g6'b1.5 g6'b2.5 a6'b1.5 g6'b2.5 b6'b2.5 a6'b1.5 f6'b4
+f6'b1.5 f6'b2.5 b6'b1.5 a6'b2.5 c7'b2.5 b6'b1.5 e6'b4 b6'b1.5
+b6'b2.5 d7'b1.5 c7'b2.5 e7'b2.5 d7'b1.5 f6'b1.5 g6'b2.5 c7'b2.5
+b6'b1.5 f7'b1.5 e7'b2.5
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>g#3 2v^9 1v^3 -1v^5 0v^3 -3v^5 -2v^6 -3v^3
+-5v^8 black>d#3 0v^3 0v^5 1v^3 0v^6 2v^5 2v^3
+0v^3 1v^5 1v^6 2v^3 1v^3 -2v^5 -2v^3 -1v^5
+1v^3 1v^6 2v^5 2v^3
+]v2p-0.35
+pno_[n4
+c#5'b4.5 a#4'b1.5 f#4'b2.5 g#4'b1.5 c#4'b2.5 d#4'b3 c#4'b1.5 g#3'b4
+d#4'b1.5 d#4'b2.5 f#4'b1.5 d#4'b3 g#4'b2.5 g#4'b1.5 d#4'b1.5 f#4'b2.5
+f#4'b3 g#4'b1.5 f#4'b1.5 a#3'b2.5 a#3'b1.5 c#4'b2.5 f#4'b1.5 f#4'b3
+g#4'b2.5 g#4'b1.5
+]v2.8p-0.35
+)
+rh lh
+
+;<10 972-1064>
+rh=(
+pno_[pc
+white>a5 0v^3 0v^5 1v^3 0v^5 2v^5 1v^3 -1v^8
+-1v^3 -1v^5 2v^3 1v^5 3v^5 2v^3 -2v^8 2v^3
+2v^5 4v^3 3v^5 5v^5 4v^8
+]v2p0.35
+pno_[n4
+a6'b1.5 a6'b2.5 b6'b1.5 a6'b2.5 c7'b2.5 b6'b1.5 g6'b4 g6'b1.5
+g6'b2.5 c7'b1.5 b6'b2.5 d7'b2.5 c7'b1.5 f6'b4 c7'b1.5 c7'b2.5
+e7'b1.5 d7'b2.5 f7'b2.5 e7'b4
+]v2.8p0.35
+)
+lh=(
+pno_[pc
+black>d#3 0v^9 -1v^3 -4v^7 -3v^3 0v^8 -1v^9 3v^3
+2v^13 1v^3 -1v^11 0v^3 -3v^21
+]v2p-0.35
+pno_[n4
+d#4'b4.5 c#4'b1.5 f#3'b3.5 g#3'b1.5 d#4'b4 c#4'b4.5 a#4'b1.5 g#4'b6.5
+f#4'b1.5 c#4'b5.5 d#4'b1.5 g#3'b10.5
+]v2.8p-0.35
+)
+rh lh

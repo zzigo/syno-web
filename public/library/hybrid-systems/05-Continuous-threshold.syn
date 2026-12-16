@@ -1,0 +1,32 @@
+# CONTINUOUS THRESHOLD
+# Living $drive owns one continuous process; recipes would fork state per reader.
+# Excitation: Pink + .3 White (n2/n1 taps), * noiseAmt/.LFNoise2-ish depth.
+# cleanclip = SC parallel clean+hard-clip; s0 hears formulas as audio.
+# Stereo: L = $gl, R = fold(1.6*delay($gl,.011)) — SC dryR path.
+# {…}d.12g.55: predelay → sum → tanh(±4) → one-block return (SC LocalIn style);
+#   LP f, when written, colours the wet after tanh — never softens the loop.
+# FreeVerb wraps glitch + sub. Loop OFF. Open !vsystems while playing.
+
+!t[Continuous · threshold memory]
+
+pink=(n2v0e0'24)
+white=(n1v0e0'24)
+pink
+white
+
+$drive=[=.5+.3sin(tau*.35*$t)+.12n(.07,1)]
+$mode=[=step($drive-.5)]
+$hit=[=pulse(cross($drive,.5),.08)]
+$blend=[=settle(1-$mode,.08+.25*$mode)]
+$duck=[=1-.45decay2($hit,.01,.25)]
+$exc=[=($pink+.3*$white)*.7*(.4+.6*(.5+.5*n(.15,2)))]
+$gl=[=cleanclip(bp($exc,700,4)*$blend+bp($exc,3200,1.11)*(1-$blend),$mode)]
+
+!vsystems
+
+{
+  {s0v0:[=$gl],6e0'24}d.12g.55
+  s0p-1v0:[=$gl],5e0'24
+  s0p1v0:[=fold(1.6*delay($gl,.011),-1,1)],5e0'24
+  s48f80v0:[=(1-$mode)*$duck],2.5e0'24
+}r3.15,0.85,0.30,0.7v5

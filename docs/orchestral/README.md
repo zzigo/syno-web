@@ -64,7 +64,7 @@ unpitched mechanical one-shots (`.breath`, `.btn.l`, `.btn.r`, `.blow`, `.lija`,
 STACC has P/F and maps MF to F. Each event is taken from its timecoded sprite
 slice, choosing the nearest recorded root. FX variants are chosen deterministically
 from the seed, event id and cycle. The precise schema, limits and proof are in
-[`docs/internal-samples.md`](../internal-samples.md).
+[`docs/30-internal-samples.md`](../internal-samples.md).
 
 ## Timecoded sprites
 

@@ -27,6 +27,7 @@ export function audibleIdentity(event:NoteEvent,processing?:unknown){
   waveOptions:event.waveOptions,freqRange:event.freqRange,freqEndRange:event.freqEndRange,freqRandomSweep:event.freqRandomSweep||undefined,
   durationRange:event.durationRange,durationChoices:event.durationChoices,panRandom:event.panRandom,restGates:event.restGates};
  const baseJson=JSON.parse(JSON.stringify(identity,(_key,value)=>typeof value==='number'?Number(agentNumber(value)):value));
+ if(event.freeverb)baseJson.freeverb=event.freeverb;
  baseJson.delay=ramp(event.delay,4);
  if(feedback!==undefined)baseJson.feedback=feedback;
  if(graph?.outputBus!==undefined)baseJson.outputBus=graph.outputBus;

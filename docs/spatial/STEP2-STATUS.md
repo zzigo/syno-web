@@ -2,7 +2,7 @@
 
 Historical integration snapshot. Current Three.js / Canvas / GLB / Sims behavior and verification supersede renderer and asset limits here: see [ASSETS-RENDERER-STATUS.md](ASSETS-RENDERER-STATUS.md) and [world.md](../world.md).
 
-> Historical snapshot of the initial stereo delivery. The later authorized DBAP/array/procedural extension supersedes its stereo-only restrictions; see DBAP-PROCEDURAL-STATUS.md and docs/world.md for current behavior.
+> Historical snapshot of the initial stereo delivery. The later authorized DBAP/array/procedural extension supersedes its stereo-only restrictions; see DBAP-PROCEDURAL-STATUS.md and docs/world/ for current behavior.
 
 2026-12-02. El compositor autorizó avanzar desde etapa 1 y eligió primero «Objetos sonoros: escucharlos al acercarse y recorrerlos». Todo local, sin commit, push ni despliegue.
 
@@ -24,7 +24,7 @@ Se reutiliza el compilador de named calls bajo un bus exterior por objeto. Las v
 - `src/packages/world/renderer.ts`: color de objetos sonoros.
 - `tests/world-sound.test.ts`: compilación, reutilización, buses/feedback, diagnósticos, identidad musical, distancias, paneo y rooms.
 - `library/pieces/2026-syNo-FYRDRØM/03-Sound-objects.syn`: tres objetos en dos salas; no se registra en la Library anónima.
-- `src/core/help-content.ts` / `README.md` y `docs/world.md`: capítulo 10 propio al final de HELP y referencia sincronizada.
+- `src/core/help-content.ts` / `README.md` y `docs/world/`: capítulo 10 propio al final de HELP y referencia sincronizada.
 
 ## Límites explícitos
 

@@ -34,7 +34,7 @@ export class ControlError extends Error {
 const arities: Record<string, [
     number,
     number
-]> = { sin: [1, 1], cos: [1, 1], abs: [1, 1], min: [2, 16], max: [2, 16], clip: [3, 3] };
+]> = { sin: [1, 1], cos: [1, 1], abs: [1, 1], min: [2, 16], max: [2, 16], clip: [3, 3], mix: [3, 3], range: [3, 3] };
 export const CONTROL_FUNCTION_NAMES=Object.freeze(Object.keys(arities));
 type Token = {
     value: string;
@@ -47,7 +47,7 @@ export function parseControl(text: string, offset = 0): ControlExpr {
             at++;
             continue;
         }
-        const m = text.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^\$[a-z][A-Za-z_0-9]*|^[a-z_][A-Za-z_0-9]*|^[+\-*/^(),?:\[\]|]/);
+        const m = text.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|^\$(?:[a-z][A-Za-z_0-9]*|[1-9])|^Y\d*(?=\s*\()|^[a-z_][A-Za-z_0-9]*|^[+\-*/^(),?:\[\]|]/);
         if (!m)
             throw new ControlError(`Invalid control expression at ${offset + at}: '${text[at]}'.`);
         tokens.push({ value: m[0], at: offset + at });
@@ -94,6 +94,18 @@ export function parseControl(text: string, offset = 0): ControlExpr {
             value = { kind: 'number', value: Number(s) };
         else if (s[0] === '$')
             value = { kind: 'variable', name: s.slice(1) };
+        else if (s[0] === 'Y') {
+            // Y950(x[,regimes]): a regime location with hysteresis, refractory, memory and plasticity (Y/1 digits).
+            const digits = s.length === 1 ? '555' : s.slice(1);
+            if (digits.length !== 3)
+                throw new ControlError('Y takes exactly three digits: sensitivity, memory, plasticity; omitted means Y555.');
+            need('(');
+            const x = binary(0);
+            let regimes: ControlExpr = { kind: 'number', value: 2 };
+            if (peek() === ',') { take(); regimes = binary(0); }
+            need(')');
+            value = { kind: 'call', name: 'Y', args: [x, regimes, ...[...digits].map(d => ({ kind: 'number' as const, value: Number(d) }))] };
+        }
         else if (/^[a-z_]/.test(s)) {
             if (peek() === '(') {
                 take();
@@ -116,6 +128,15 @@ export function parseControl(text: string, offset = 0): ControlExpr {
         }
         else
             throw new ControlError(`Unexpected '${s}' in control expression.`);
+        // x[lo:hi]: SC .range, maps a bipolar -1..1 atom onto lo..hi.
+        while (peek() === '[') {
+            take();
+            const low = binary(0);
+            need(':');
+            const high = binary(0);
+            need(']');
+            value = { kind: 'call', name: 'range', args: [value, low, high] };
+        }
         depth--;
         return value;
     };
@@ -268,7 +289,7 @@ export function controlValue(expr: ControlExpr, context: ControlContext, library
                 const args = n.args.map(a => evaluate(a, tag, stack, u));
                 if (!arities[n.name])
                     throw new ControlError(`Unknown control function '${n.name}'.`);
-                result = n.name === 'sin' ? Math.sin(args[0]) : n.name === 'cos' ? Math.cos(args[0]) : n.name === 'abs' ? Math.abs(args[0]) : n.name === 'min' ? Math.min(...args) : n.name === 'max' ? Math.max(...args) : (() => { if (args[1] > args[2])
+                result = n.name === 'sin' ? Math.sin(args[0]) : n.name === 'cos' ? Math.cos(args[0]) : n.name === 'abs' ? Math.abs(args[0]) : n.name === 'min' ? Math.min(...args) : n.name === 'max' ? Math.max(...args) : n.name === 'mix' ? args[0] + (args[1] - args[0]) * args[2] : n.name === 'range' ? args[1] + (args[2] - args[1]) * (args[0] + 1) / 2 : (() => { if (args[1] > args[2])
                     throw new ControlError('clip minimum exceeds maximum.'); return Math.max(args[1], Math.min(args[2], args[0])); })();
             }
         }

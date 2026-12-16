@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-16",
+  "sameGraph": true,
+  "sameSource": true,
+  "sameHistory": true,
+  "queuePreserved": true,
+  "inspection": {
+    "width": 380,
+    "height": 820,
+    "scrollWidth": 380,
+    "tick": 173,
+    "regimes": 2,
+    "nodes": 1,
+    "records": 1,
+    "pods": 4,
+    "inset": 0,
+    "toggled": true,
+    "textualInspector": false,
+    "controls": 4
+  },
+  "error": "",
+  "elapsed": 1.8546666666666667,
+  "contextState": "running",
+  "tick": 183,
+  "background": {
+    "inset": 400,
+    "clearEditorArea": true,
+    "height": 820
+  },
+  "checks": {
+    "tests": 1285,
+    "pass": 1285,
+    "fail": 0,
+    "typeErrors": 0,
+    "existingUIWarnings": 6,
+    "productionBuild": "passed",
+    "anonymousAssetScan": "passed",
+    "diffWhitespace": "passed"
+  },
+  "sourceSHA256": {
+    "src/visuals/systems.ts": "c2f9f49a90a3fb5c8a0326298bfa7c4a265d31bb6aca5c445ba0457f2441b012",
+    "src/visuals/systems-view.svelte.ts": "791735fb16e73f2993ae3e5677cce690574665cf099127a0147d44ee5f920050",
+    "src/components/Systems.svelte": "c7125626d753e925b048fb2c7708f60a2e33804735d2b55b0f0b7eeea1cc18a4",
+    "src/components/Growth.svelte": "ae57d60373037927efb7525d03ab229f369a4a772e1e8846829751cb2beb1203",
+    "src/App.svelte": "681622d4a1c5129bc22ce71faf6a0f34f4705ae39bda4867a39588198f5715df",
+    "src/core/systems-view.ts": "769c0fc86aa43b4a6968a4055ba8c88c56a0eb93dc5702b34154dd69a795386e",
+    "tools/hybrid-systems/verify-systems-view.mjs": "115d8de00d73428366cd546af81c8dd618d79ed77d2950b9dc6f1fc191e81cc3"
+  },
+  "scope": "Graphical observation in existing FOLD canvas; no probability estimates or formal verification; no controller self-reconfiguration"
+}

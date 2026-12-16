@@ -2,7 +2,7 @@
 # Reference: Stockhausen, Studie I (1953), programme note published by IRCAM.
 # Individual sine frequencies, levels, attacks and lifetimes compose each spectrum.
 # This is a new event schedule, NOT a transcription or the original recording.
-# Source/provenance: docs/historical-studies.md in the development repository.
+# Source/provenance: docs/60-historical-studies.md in the development repository.
 # Every line is one independently shaped pure sine; no FM or borrowed score data.
 
 # SPECTRUM 01 / 3 independent sine components.

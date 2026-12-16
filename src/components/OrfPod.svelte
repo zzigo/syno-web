@@ -9,7 +9,8 @@
   import { BYOA_MODELS, isByoaModel, loadByoaKey, saveByoaKey, resolveByoaKey, streamByoaChat, type ByoaChunk } from '../integrations/byoa';
   import AgentScore from './AgentScore.svelte';
   import {Copy,Check,Play,Square,OctagonX,Pause,Undo2,RefreshCw,Info,ChevronDown,ChevronUp,Send} from '@lucide/svelte';
-  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel,addEditorFile,setFormPlan } from '../state.svelte';
+  import { session, replaceSource, stop,commitMutation,undoMutation,chooseAgentModel,addEditorFile,setFormPlan,beginHybridGrowth,hybridAdmission,rejectHybridGrowth } from '../state.svelte';
+  import {hybridBrief,type HybridTicket} from '../core/hybrid-agent';
   import {mutationRange} from '../editor/mutation-range';
   import { compile, sha256 } from '../core/parser';
   import {parseDaughter,daughterCode,apomicticMessages} from '../core/apomictic-agent';
@@ -168,6 +169,9 @@
     status=`Frozen · ${Object.keys(takes).length} scenes in a new tab; it replays without a model.`;
   }
   async function evolveRegion(region:MutationRegion){
+    // Hybrid scopes always use the existing append stream; destructive directed
+    // edits/development and their fallback repairs cannot bypass hybrid rails.
+    if(region.hybrid){if(busy||!model)return;if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await growRegion(region);return;}
     if(busy||!model)return;if(region.target==='world'){if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;await directRegion(region);return;}if(model!==retryModel){retryFailures=0;retryAt=0;retryModel=model;}if(performance.now()<retryAt)return;const mode=region.mode??session.mutationMode;if(mode==='development'||(region.target&&region.target!=='free')){await developRegion(region);return;}if(mode==='accumulate'){await growRegion(region);return;}const beforeSource=session.source,body=beforeSource.slice(region.from,region.to);
     const options=directedOptions(beforeSource,region,session.seed,session.mutationGeneration,session.mutationHistory.flatMap(edit=>[edit.before,edit.after]));
     if(!options.length){session.mutationStatus='AI · no valid mutation options';return;}
@@ -213,6 +217,7 @@
     return undefined;
   }
   async function repairLocally(source:string,region:MutationRegion,reason:string,label:string){
+    if(region.hybrid){session.mutationStatus=`Y& rejected · ${reason} · waiting for an admissible proposal`;activityPhase='error';return false;}
     // Law 2 before law 3: a delegated slot may change, but otherwise try a new
     // related layer first and mutate the human material only if nothing fits.
     const slot=region.locus&&region.target&&SLOT_DEFAULTS[region.target]?slotRepair(source,region):undefined;
@@ -235,6 +240,8 @@
   }
   async function growRegion(region:MutationRegion){
     const beforeSource=session.source,body=beforeSource.slice(region.from,region.to),capacity=accretionCapacity(beforeSource,region,session.seed,session.mutationLayerLimit);
+    let ticket:HybridTicket|undefined;
+    if(region.hybrid){try{ticket=beginHybridGrowth(region);}catch(error){session.mutationStatus=String(error);return;}}
     if(await growTemporal(region,beforeSource))return;
     // A sound-suffix region has no closing delimiter: its previous layers live after
     // the marker, in the same statement/section. Show them, or the model repeats them.
@@ -247,25 +254,27 @@
     activityTimer=setInterval(()=>{elapsed=(performance.now()-startedAt)/1000;publishActivity();},200);
     session.mutationStatus=`AI ${region.algorithm} · writing a new layer`;status=session.mutationStatus;
     let messages;try{const directive=region.directive??(region.weightLevel?weightBrief(region.weightLevel,'append'):undefined);messages=region.algorithm==='A'?apomicticMessages(beforeSource,region,session.seed,session.mutationLastRejection,session.mutationGeneration):accretionMessages(context,region.algorithm,session.score.duration,capacity.limit-capacity.expressions,session.mutationLastRejection,region.parameters,model,directive);}catch(error){session.mutationLastRejection=error instanceof Error?error.message:String(error);session.mutationStatus=session.mutationLastRejection+' · retrying';status=session.mutationStatus;if(activityTimer)clearInterval(activityTimer);busy=false;publishActivity();return;}
+    if(ticket)messages=messages.map((m,i)=>i===0?{...m,content:hybridBrief(ticket!)+String.fromCharCode(10)+m.content}:m);
     const request={...proposalRequest(model,context,'Grow by adding a new layer',controller.signal),messages,maxTokens:-1,format:'json',temperature:.35,seed:session.seed+session.mutationGeneration+(growthAttempt++)*997};
     beginActivity(region.algorithm,request.messages);let receivedAddition:string|undefined,daughter:unknown,conversionError='',protocolError:string|undefined;
     try{
       try{telemetry=await runStream(request,chunk=>{if(chunk.error)throw Error(chunk.error);if(chunk.telemetry)telemetry=chunk.telemetry;if(chunk.delta){output+=chunk.delta;receivedChunks++;protocolError=additionProtocolError(output,region.algorithm==='A'?'daughter':'append');if(region.algorithm==='A'){daughter=parseDaughter(output);if(daughter!==undefined){try{receivedAddition=daughterCode(beforeSource,region,session.seed,daughter,session.mutationGeneration);}catch(error){conversionError=error instanceof Error?error.message:String(error);}}}else receivedAddition=parseAddition(output);}if(chunk.reasoningDelta)reasoning+=chunk.reasoningDelta;activityPhase='streaming';publishActivity();if(receivedAddition!==undefined||daughter!==undefined||protocolError)controller?.abort();});}catch(error){if(receivedAddition===undefined&&daughter===undefined&&!protocolError)throw error;}
 
-      if(session.source!==beforeSource){session.mutationStatus='Growth discarded · source edited during generation';}
+      if(session.source!==beforeSource){if(ticket)rejectHybridGrowth(ticket,'stale-source',receivedAddition??'');session.mutationStatus='Growth discarded · source edited during generation';}
       else if(!session.mutationPaused&&session.playing){
-        const addition=receivedAddition??(region.algorithm==='A'?undefined:parseAddition(output)),checked=addition?validateAccretion(beforeSource,region,addition,session.seed,session.mutationLayerLimit):undefined;
+        const addition=receivedAddition??(region.algorithm==='A'?undefined:parseAddition(output)),checked=addition?validateAccretion(beforeSource,region,addition,session.seed,session.mutationLayerLimit,ticket?hybridAdmission(ticket):undefined):undefined;
         if(!checked?.ok){
           const reason=protocolError??checked?.error??(conversionError||(region.algorithm==='A'?'Expected JSON with a daughter object; no syNo syntax should be generated.':'Incomplete or invalid append JSON; no complete quoted append string was received'));
           session.mutationLastRejection=reason;
+          if(ticket)rejectHybridGrowth(ticket,reason,addition);
           const attempt=noteRejection(`${region.from}:${region.to}:${region.target??''}`);
           if(attempt>=3)await repairLocally(beforeSource,region,reason,'growth');
           else{session.mutationStatus=`Rejected (${region.algorithm}) · ${reason} · correcting ${attempt}/3`;activityPhase='error';}
         }
-        else {mutationSucceeded();session.mutationLastRejection='';clearRejections();activityPhase='writing';publishActivity();edited=checked.source;await commitMutation(checked.source,`AI ${region.algorithm} · added ${checked.addedEvents} events · ${checked.expressions}/${capacity.limit} expressions`);session.mutationStatus='New layer added · earlier music retained';}
-      }else session.mutationStatus='Growth stopped · proposal not applied';
+        else {mutationSucceeded();session.mutationLastRejection='';clearRejections();activityPhase='writing';publishActivity();edited=checked.source;const adopted=await commitMutation(checked.source,`AI ${ticket?'Y&':region.algorithm} · added ${checked.addedEvents} events · ${checked.expressions}/${capacity.limit} expressions`,ticket?{ticket,addition:addition!}:undefined);if(adopted)session.mutationStatus='New layer added · earlier music retained';}
+      }else{if(ticket)rejectHybridGrowth(ticket,'paused-or-stopped',receivedAddition??'');session.mutationStatus='Growth stopped · proposal not applied';}
       if(activityPhase!=='error')activityPhase='done';status=session.mutationStatus;
-    }catch(error){activityPhase=controller?.signal.aborted?'stopped':'error';session.mutationStatus=controller?.signal.aborted?'Growth generation stopped':mutationFailure(error);status=session.mutationStatus;}
+    }catch(error){if(ticket)rejectHybridGrowth(ticket,controller?.signal.aborted?'generation-cancelled':String(error),receivedAddition??'');activityPhase=controller?.signal.aborted?'stopped':'error';session.mutationStatus=controller?.signal.aborted?'Growth generation stopped':mutationFailure(error);status=session.mutationStatus;}
     finally{archiveResponse();if(activityTimer)clearInterval(activityTimer);elapsed=(performance.now()-startedAt)/1000;busy=false;publishActivity();}
   }
   async function requestFormPlan():Promise<FormPlan|undefined>{

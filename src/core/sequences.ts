@@ -7,16 +7,16 @@ export interface SampleSpec {repo?:string;name:string;index?:number;url?:string;
 /** A per-cell modifier that moves during the cell: 40f9>1 = filter 9 to 1 across that step. */
 export interface ModifierSweep {end:number;exponential?:boolean}
 export type ModifierSweeps = Partial<Record<'delay'|'reverb'|'filter'|'volume'|'pan'|'chop',ModifierSweep>>;
-export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;children?:Cell[];layers?:Cell[][];gap?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;/** `( … )_`: one frequency sweep from the first to the last cell. */portamento?:boolean;/** `_1`…`_9`: fraction of the group span used by the sweep (9 = whole span). */portamentoAmount?:number;/** Quote portamento: glide each transition instead of one first→last sweep. */glide?:boolean;/** `(( … ))`: the cells connected without re-attacking. */legato?:boolean;/** A per-cell `'arp…` expansion; arpChance < 1 is a seeded conditional. */arp?:ArpNoteSpec;arpChance?:number;sampleSelectors?:string[]}
-export interface Sequence {cells:Cell[];layers?:Cell[][];/** Sample-instrument cells written with per-note durations. */inlineDurations?:number[]}
+export interface Cell {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;/** Bare `v` / `v%40`: this cell is louder by that fraction of its real volume. 0.4 means +40%. */accentRatio?:number;/** Eighths that climb the mode under a held walk note, after its attack. */fillHz?:number[];children?:Cell[];layers?:Cell[][];gap?:number;weight?:number;/** Explicit meter gate on a top-level bar group, in seconds. */gate?:number;/** Local absolute duration exception inside a sample-instrument grid. */gridDuration?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;/** `( … )_`: one frequency sweep from the first to the last cell. */portamento?:boolean;/** `_1`…`_9`: fraction of the group span used by the sweep (9 = whole span). */portamentoAmount?:number;/** Quote portamento: glide each transition instead of one first→last sweep. */glide?:boolean;/** `(( … ))`: the cells connected without re-attacking. */legato?:boolean;/** A per-cell `'arp…` expansion; arpChance < 1 is a seeded conditional. */arp?:ArpNoteSpec;arpChance?:number;sampleSelectors?:string[]}
+export interface Sequence {cells:Cell[];layers?:Cell[][];/** Sample-instrument cells written with per-note durations. */inlineDurations?:number[];/** Sum of explicit top-level bar gates, in seconds. */intrinsicDuration?:number}
 /** One pitch point inside a legato group, relative to the group start. */
 export interface SeqPathPoint {at:number;value:number;degree?:boolean;octave?:number;end?:number;endDegree?:boolean;endOctave?:number}
 export function hasChords(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.chord||c.chordRef||c.chordExpression||c.children&&hasChords({cells:c.children})||c.layers?.some(l=>hasChords({cells:l})))||!!sequence?.layers?.some(l=>hasChords({cells:l}));}
 export function hasSamples(sequence?:Sequence):boolean{return !!sequence?.cells.some(c=>c.sample||c.children&&hasSamples({cells:c.children})||c.layers?.some(l=>hasSamples({cells:l})))||!!sequence?.layers?.some(l=>hasSamples({cells:l}));}
-export interface SeqLeaf {sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;portamentoAmount?:number;glide?:boolean;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;sampleSelectors?:string[];sampleVowel?:string;sampleMode?:string;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[];/** A legato/portamento phrase: leaves of one group share this tag. */connect?:{id:number;kind:'portamento'|'legato'|'glide';end:number;amount?:number}}
+export interface SeqLeaf {/** Written subdivision provenance, for Score beaming only. */scoreGroup?:{from:number;to:number;instance:number};sample?:SampleSpec;chordExpression?:import('./chord-expressions').ChordExpression;chordRef?:string;chord?:import('./chords').Chord;from?:number;to?:number;value?:number;end?:number;endDegree?:boolean;endOctave?:number;parameter?:number;random?:boolean;randomBounds?:[number,number];randomOpen?:[boolean,boolean];randomChoices?:number[];degree?:boolean;octave?:number;rest?:boolean;tie?:boolean;staccato?:boolean;accent?:boolean;accentRatio?:number;fillHz?:number[];at:number;dur:number;index:number;layer?:number;weight?:number;delay?:number;reverb?:number;filter?:number;volume?:number;pan?:number;chop?:number;sweep?:ModifierSweeps;portamento?:boolean;portamentoAmount?:number;glide?:boolean;legato?:boolean;arp?:ArpNoteSpec;arpChance?:number;sampleSelectors?:string[];sampleVowel?:string;sampleMode?:string;/** Legato pitch path, relative to `at`. */path?:SeqPathPoint[];/** A legato/portamento phrase: leaves of one group share this tag. */connect?:{id:number;kind:'portamento'|'legato'|'glide';end:number;amount?:number}}
 export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift=0):SeqLeaf[]{
- const leaves:SeqLeaf[]=[];let serial=0;let connectSerial=0;
- const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0)=>{
+ const leaves:SeqLeaf[]=[];let serial=0;let connectSerial=0;let scoreGroupSerial=0;
+ const walkLayer=(cells:Cell[],at:number,span:number,nested:boolean,layerIdx=0,scoreGroup?:SeqLeaf['scoreGroup'])=>{
   const list=cells.flatMap(cell=>[...(spatial?Array.from({length:cell.gap??0},()=>({rest:true} as Cell)):[]),cell]);
   if(!list.length)throw Error('A sequence cannot be empty.');
   const rotated=list.map((_,i)=>list[((i-shift)%list.length+list.length)%list.length]);
@@ -40,9 +40,13 @@ export function sequenceLeaves(sequence:Sequence,step:number,spatial=false,shift
     if(cell.layers?.length&&cell.layers.length>1){
       for(let li=0;li<cell.layers.length;li++)walkLayer(cell.layers[li],time,unit,true,li);
     }else if(cell.children){
-      walkLayer(cell.children,time,unit,true,layerIdx);
+      // A metered top-level group is a bar; its inner brackets are the
+      // written subdivisions. Keep each execution distinct after repetition.
+      const group=cell.gate===undefined&&cell.from!==undefined&&cell.to!==undefined
+        ?{from:cell.from,to:cell.to,instance:scoreGroupSerial++}:scoreGroup;
+      walkLayer(cell.children,time,unit,true,layerIdx,group);
     }else{
-      leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx});
+      leaves.push({...cell,at:time,dur:unit,index:serial++,layer:layerIdx,...(scoreGroup?{scoreGroup}:{})});
     }
     time+=unit;
   }
@@ -128,6 +132,8 @@ export interface TaleaStepNode {
   weight: number;
   staccato?: boolean;
   chance?: number;
+  /** Accent multiplier for `v` / `v%N`. Absent on `X`, which stays at 1.7×. */
+  boost?: number;
   from?: number;
   to?: number;
   children?: TaleaStepNode[];
@@ -139,6 +145,7 @@ export interface FlatTaleaStep {
   offset: number;
   staccato?: boolean;
   chance?: number;
+  boost?: number;
   from?: number;
   to?: number;
 }
@@ -147,7 +154,8 @@ export interface FlatTaleaStep {
  * Parses a Talea pattern string (e.g. `(x x .)4  x . x . [x .]`, `X . x. x_ ?`)
  * Supported tokens:
  *   `x` / `1`: normal attack (takes next Color event)
- *   `X`: accented attack (markedly louder)
+ *   `X`: accented attack (markedly louder, 1.7×)
+ *   `v` / `v%40`: accent at a fraction of the written volume (bare `v` is +40%)
  *   `x.` / `X.`: staccato attack (shortened gate within the full step slot)
  *   `x_` / `X_`: attack followed immediately by a tied step (or standalone `_` / `-` tie)
  *   `.` / `~` / `0`: rest / silence (when standalone)
@@ -221,7 +229,19 @@ export function parseTaleaPattern(text: string, baseOffset = 0): TaleaStepNode[]
         let kind: TaleaStepNode['kind'] = 'hit';
         let staccato = false;
         let chance: number | undefined;
+        let boost: number | undefined;
         if (ch === 'X') kind = 'accent';
+        else if (ch === 'v') {
+          kind = 'accent';
+          boost = 1.4;
+          if (text[p] === '%') {
+            const pct = text.slice(p + 1).match(/^\d+(?:\.\d+)?/);
+            if (pct) {
+              boost = 1 + Number(pct[0]) / 100;
+              p += 1 + pct[0].length;
+            }
+          }
+        }
         else if (ch === 'x' || ch === '1') kind = 'hit';
         else if (ch === '?') {
           kind = 'random';
@@ -262,6 +282,7 @@ export function parseTaleaPattern(text: string, baseOffset = 0): TaleaStepNode[]
             weight,
             ...(staccato ? { staccato: true } : {}),
             ...(chance !== undefined ? { chance } : {}),
+            ...(boost !== undefined ? { boost } : {}),
             from: baseOffset + tokStart,
             to: baseOffset + tokEnd,
           });
@@ -296,6 +317,7 @@ export function flattenTaleaPattern(nodes: TaleaStepNode[], totalDur: number, of
         offset: curr,
         ...(n.staccato ? { staccato: true } : {}),
         ...(n.chance !== undefined ? { chance: n.chance } : {}),
+        ...(n.boost !== undefined ? { boost: n.boost } : {}),
         ...(n.from !== undefined ? { from: n.from } : {}),
         ...(n.to !== undefined ? { to: n.to } : {}),
       });

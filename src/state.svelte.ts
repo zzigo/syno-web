@@ -1,4 +1,7 @@
 import {hasHydraDirector} from './core/hydra-scenes';
+import {HybridAgentHost,hybridRegionActive,type HybridTicket} from './core/hybrid-agent';
+import {validateAccretion} from './core/accretion';
+import type {MutationRegion} from './core/mutation';
 import {embedOptions} from './core/shared-patch';
 export const embedded=typeof location!=='undefined'&&embedOptions(location.href).enabled;
 import {FILES_KEY,readEditorFiles,type EditorFile} from './core/editor-files';
@@ -30,11 +33,14 @@ export const session = $state({
   contextCommand:undefined as ContextCommand|undefined,helpFocus:undefined as {section:string;request:number}|undefined,
   followTime:false,performanceMode:false,performanceAnchor:0,performancePulse:-1,
   navigatorOpen:(()=>{try{return localStorage.getItem('syno.lab.navigator')==='true';}catch{return false;}})(),
+  expertMode:(()=>{try{return localStorage.getItem('syno.lab.expert')==='true';}catch{return false;}})(),
   mixerMode:false,mixerHeight:164,masterMeters:{mode:'ST' as 'ST'|'SPAT',levels:[0,0] as number[]},channelMeters:{} as Record<string,number>,
   updateMode:(()=>{try{return updateMode(localStorage.getItem(UPDATE_MODE_KEY));}catch{return 'manual' as UpdateMode;}})(),
   defaultModel:(()=>{try{return localStorage.getItem(DEFAULT_MODEL_KEY)||DEFAULT_MODEL;}catch{return DEFAULT_MODEL;}})(),
   aiModels:[...BYOA_MODELS] as import('./integrations/orf').InstalledModel[],aiSelectedModel:'',
   mutationLastRejection:'',
+  hybridGrowth:{run:0,source:undefined,initialSource:undefined,seed:undefined,processes:[],records:[]} as ReturnType<HybridAgentHost['inspect']>,
+  hybridArchive:[] as ReturnType<HybridAgentHost['inspect']>[],
   aiModelReady:false,
   aiActivity:{working:false,phase:'idle',algorithm:'',elapsed:0,promptTokens:0,completionTokens:0,estimated:true} as import('./integrations/model-activity').ModelActivity,
   /** True while a visible WORLD pod shows the l_ cinema subtitles itself. */
@@ -50,6 +56,19 @@ export const session = $state({
   title: initialFile?.title??'Untitled score', loop: initialFile?.loop??true, master: .6, codeRevision: 0, focusMode: false, infoHidden:false, zenPhase:0
 });
 export const engine = new AudioEngine();
+export const hybridAgentHost=new HybridAgentHost();
+const hybridTime=()=>engine.time+(engine.currentScore?.playbackRange?.from??0);
+export function beginHybridGrowth(region:MutationRegion){
+ if(!engine.running||!engine.loop||engine.pendingUpdate||engine.currentScore?.canonical!==session.score.canonical)throw Error('Y& waits for an unchanged playing score with Loop on and no pending edit.');
+ if(!hybridRegionActive(engine.currentScore,region,engine.cycleTime))throw Error('Y& process or regime is inactive.');
+ if(!hybridAgentHost.matches(session.source,session.seed)&&session.hybridGrowth.records.length)session.hybridArchive=[...session.hybridArchive,session.hybridGrowth];
+ const ticket=hybridAgentHost.begin(session.source,session.seed,session.score,region,hybridTime());
+ session.hybridGrowth=hybridAgentHost.inspect();return ticket;
+}
+export function hybridAdmission(ticket:HybridTicket){return {host:hybridAgentHost,ticket,time:hybridTime()};}
+export function rejectHybridGrowth(ticket:HybridTicket,reason:string,addition=''){
+ hybridAgentHost.reject(ticket,hybridTime(),reason,addition);session.hybridGrowth=hybridAgentHost.inspect();
+}
 engine.onVoiceStatus=message=>session.message=message;
 engine.onBusy=count=>session.busy=count;
 /** Show the busy wheel while any long preparation runs, including renders made by other engines. */
@@ -69,6 +88,9 @@ export function updateSource(source: string) {
   try{if(!embedded){localStorage.setItem('syno.lab.source',source);localStorage.setItem('syno.lab.grammar','2');}}catch{ /* Storage can be disabled. */ }
 }
 export function chooseVisualization(mode:VisualMode){
+  // Systems inspection and return to geometry preserve agent source bindings,
+  // pending admissions and audio. Plot keeps its existing trace-preparation path.
+  if(engine.running&&(mode==='systems'||session.visualization==='systems'&&mode!=='plot')){session.visualization=mode;return;}
   const source=setViewMessage(session.source,mode,session.score.viewMessages);
   session.visualization=mode;updateSource(source);session.codeRevision++;
 }
@@ -103,6 +125,8 @@ export async function play(source?: string, offset=0, scope:'line'|'selection'='
     traces:e.traces.map(r=>({from:r.from+offset,to:r.to+offset}))}));
   if(source) session.localPlayScore=result;
   try {
+    if(session.hybridGrowth.records.length)session.hybridArchive=[...session.hybridArchive,session.hybridGrowth];
+    hybridAgentHost.reset();session.hybridGrowth=hybridAgentHost.inspect();
     engine.loop=session.loop; const started=await engine.start(result);if(!started)return false;session.applied=result;session.playbackScore=full;session.playbackFileName=session.fileName;session.playbackDocumentId=session.activeDocumentId;session.pendingSection=undefined;session.pendingHotEdit=false;session.playing=true;session.visualization=result.visualization;session.playbackOwner=owner;
     session.dirty=false;session.message=source?(scope==='line'?'Playing line':'Playing selection'):'Playing';return true;
   }catch(error){session.message=error instanceof Error?error.message:String(error);return false;}
@@ -153,8 +177,37 @@ export async function applyWritingEdit(next=session.score){
 export function updateContext(source:string,cursor:number,owner:'editor'|'agent'='editor'){session.envelopeOwner=owner;session.envelopeCursor=cursor;if(owner==='agent')session.envelopeAgentSource=source;const score=owner==='editor'?session.score:compile(source,session.seed);session.subtitle=describeAt(source,cursor,score);session.contextCommand=contextCommandAt(source,cursor,score);}
 
 let mutationVisualId=0;
-export async function commitMutation(candidate:string,description:string){
+export async function commitMutation(candidate:string,description:string,hybrid?:{ticket:HybridTicket;addition:string}){
  const checked=compile(candidate,session.seed);if(checked.diagnostics.length||candidate===session.source)return false;
+ if(!hybrid&&(session.score.hybrids?.some(h=>h.agent)||checked.hybrids?.some(h=>h.agent))){session.mutationStatus='Y& requires regime-aware accretive adoption.';return false;}
+ if(hybrid){
+  const before=session.source,ticket=hybrid.ticket;
+  const region=session.score.mutations?.find(r=>r.hybrid?.process===ticket.process&&r.hybrid?.regime===ticket.regime);
+  const validation=region?validateAccretion(before,region,hybrid.addition,session.seed,session.mutationLayerLimit,hybridAdmission(ticket)):undefined;
+  if(!validation?.ok||validation.source!==candidate){rejectHybridGrowth(ticket,validation&&!validation.ok?validation.error:'candidate-mismatch',hybrid.addition);return false;}
+  const accepted=await new Promise<boolean>(resolve=>{
+   const queued=engine.queueGuardedMutation(checked,(time,cycle,frame)=>{
+    if(session.mutationPaused||session.source!==before||session.playbackDocumentId!==session.activeDocumentId)return 'cancelled-or-edited';
+    if(!hybridRegionActive(frame,region!,0))return 'inactive-regime-or-process';
+    const boundary=validateAccretion(before,region!,hybrid.addition,session.seed,session.mutationLayerLimit,
+      {host:hybridAgentHost,ticket,time,cycle,elapsed:time-(engine.currentScore?.playbackRange?.from??0)});
+    return boundary.ok?undefined:boundary.error;
+   },(ok,time,reason)=>{
+    if(ok){
+     const rejected=hybridAgentHost.commit(ticket,before,candidate,session.seed,time,hybrid.addition,validation.addedIds);
+     if(rejected){session.mutationStatus='Y& rejected · '+rejected;resolve(false);return;}
+     // Publish text/history only after the scheduler has admitted the same score.
+     session.mutationHistory=[...session.mutationHistory.slice(-15),{before,after:candidate,description}];
+     updateSource(candidate);session.codeRevision++;session.mutationGeneration++;session.mutationStatus=description;
+     session.applied=engine.currentScore;session.playbackScore=session.score;
+     session.pendingHotEdit=engine.pendingUpdate;session.dirty=engine.currentScore?.canonical!==checked.canonical;
+    }else{hybridAgentHost.reject(ticket,time,reason,hybrid.addition);session.mutationStatus='Y& rejected at boundary · '+reason;}
+    session.hybridGrowth=hybridAgentHost.inspect();resolve(ok);
+   });
+   if(!queued){rejectHybridGrowth(ticket,'transport-not-ready',hybrid.addition);resolve(false);}
+  });
+  return accepted;
+ }
  const before=session.source,range=mutationRange(before,candidate),id=++mutationVisualId;
  session.mutationHistory=[...session.mutationHistory.slice(-15),{before,after:candidate,description}];
  session.mutationVisual={id,from:range.from,to:range.to,revealed:range.from,removed:range.removed,agent:description.startsWith('AI '),settled:false};
@@ -208,4 +261,6 @@ export function navigateSection(direction:number,target?:number){
 }
 
 export function toggleFollowTime(){session.followTime=!session.followTime;window.dispatchEvent(new Event('syno:follow-time'));session.message=session.followTime?'Follow current time · on':'Follow current time · off';}
+/** EXPERT: hides help text and score comments, leaving only the live-coding text. ⌃⇧X. */
+export function toggleExpert(){session.expertMode=!session.expertMode;try{localStorage.setItem('syno.lab.expert',String(session.expertMode));}catch{}session.message=session.expertMode?'EXPERT · help and comments hidden':'EXPERT off · help and comments shown';}
 export function toggleNavigator(){session.navigatorOpen=!session.navigatorOpen;try{localStorage.setItem('syno.lab.navigator',String(session.navigatorOpen));}catch{}session.message=session.navigatorOpen?'NAVIGATOR · whole-piece overview on':'NAVIGATOR hidden';}

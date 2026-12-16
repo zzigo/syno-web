@@ -3,10 +3,11 @@
  * into a small model that an engraver can draw: one staff per voice, notes on a
  * sixteenth grid, barlines, ties and section marks.
  *
- * Planning notes: docs/score-pod.md. This module is pure — the VexFlow pod and
+ * Planning notes: docs/score-pod/. This module is pure — the VexFlow pod and
  * any future LilyPond export read the same model.
  */
 import type {CompiledScore, NoteEvent} from './types';
+import {instrumentHead} from './internal-samples';
 
 export const DEFAULT_BPM = 120;
 export const BEATS_PER_BAR = 4;
@@ -62,7 +63,7 @@ export interface NotationModel {
   beats: number;
   beatsPerBar: number;
   beatsPerSystem: number;
-  /** Events that are not pitched notation (noise, input, samples, lyrics). */
+  /** Events that are not pitched notation (noise, input, unpitched samples, lyrics). */
   skipped: number;
   /** How many drawn events came from lines marked with a trailing _. */
   marked: number;
@@ -140,14 +141,33 @@ export function secondsAtBeat(score: CompiledScore, beats: number): number {
 }
 
 const voiceFamily = (event: NoteEvent): string =>
-  event.voiceName ?? ({ s: 'sine', t: 'triangle', a: 'saw', q: 'square', k: 'modal', n: 'noise', i: 'input' } as Record<string, string>)[event.wave] ?? event.wave;
+  event.voiceName ?? (event.sample ? (instrumentHead(event.sample.name)?.instrument ?? event.sample.name) : undefined) ?? ({ s: 'sine', t: 'triangle', a: 'saw', q: 'square', k: 'modal', n: 'noise', i: 'input' } as Record<string, string>)[event.wave] ?? event.wave;
 
-/** Pitched notation only; noise, input, samples and lyrics are counted, not drawn. */
+/** Pitched notation only; noise, input, unpitched samples and lyrics are counted, not drawn. */
 export function notatable(event: NoteEvent): boolean {
-  if (event.sample || event.lyrics) return false;
+  if (event.lyrics || (event.sample && !event.sampleExplicitFreq)) return false;
   if (event.wave === 'n' || event.wave === 'i' || event.wave === 'z' || event.inputChannel) return false;
   const hz = event.freq.start;
   return Number.isFinite(hz) && hz >= 16 && hz <= 20000;
+}
+
+/** Beam short adjacent notes by written subdivision, otherwise by quarter-note pulse.
+ * A bar boundary, a rest, a long note or another written group ends the beam.
+ */
+export function notationBeamGroups(notes:NotatedNote[],beatsPerBar=BEATS_PER_BAR):NotatedNote[][]{
+  const groups:NotatedNote[][]=[];
+  let run:NotatedNote[]=[],key='';
+  const flush=()=>{if(run.length>1)groups.push(run);run=[];};
+  for(const note of notes){
+    if(note.beats>=1-1e-9){flush();key='';continue;}
+    const written=note.events.map(event=>event.scoreGroup?JSON.stringify(event.scoreGroup):undefined);
+    const explicit=written[0]&&written.every(value=>value===written[0])?written[0]:undefined;
+    const group=`${Math.floor((note.beat+1e-9)/beatsPerBar)}:${explicit??`beat${Math.floor(note.beat+1e-9)}`}`;
+    const previous=run.at(-1);
+    if(group!==key||previous&&Math.abs(previous.beat+previous.beats-note.beat)>1e-6)flush();
+    run.push(note);key=group;
+  }
+  flush();return groups;
 }
 
 const quantise = (value: number, grid: number): number => Math.round(value / grid) * grid;
