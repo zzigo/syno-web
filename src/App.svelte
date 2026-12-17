@@ -1,6 +1,8 @@
 <script lang="ts">
   import {hybridRegionActive} from './core/hybrid-agent';
   import {needsWorldPod} from './core/world-pod';
+  import {isConsoleKey} from './core/console-commands';
+  import Console from './components/Console.svelte';
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
   import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box, Captions, CaptionsOff } from '@lucide/svelte';
@@ -159,7 +161,7 @@ import SignalPlot from './components/SignalPlot.svelte';
 
   let embedReady=$state(false);
   let shareRead=0;
-  async function readSharedLink(){const generation=++shareRead;try{const patch=await patchFromHash(location.hash);if(patch&&generation===shareRead){if(embed.enabled){openPatch(patch);session.infoHidden=true;embedReady=true;if(embed.view==='systems')chooseVisualization('systems');else if(embed.view!=='fold')requestAnimationFrame(()=>setZen(embed.view==='world'?3:6));}else shareDialog={patch,incoming:true};}}catch(error){session.message=error instanceof Error?error.message:String(error);}}
+  async function readSharedLink(){const generation=++shareRead;try{const patch=await patchFromHash(location.hash);if(patch&&generation===shareRead){if(embed.enabled){openPatch(patch);session.infoHidden=true;embedReady=true;if(embed.view==='systems')chooseVisualization('systems');else if(embed.view!=='fold')setTimeout(()=>setZen(embed.view==='world'?3:6));}else shareDialog={patch,incoming:true};}}catch(error){session.message=error instanceof Error?error.message:String(error);}}
   let dragEndedAt=-Infinity;
   function startPodDrag(event:DragEvent,id:PodId){if(!event.dataTransfer)return;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-syno-pod',id);session.draggingPod=id;}
   function startFileDrag(event:DragEvent,data:{source:string;title:string;name:string;key?:string;seed?:number;loop?:boolean}){if(event.dataTransfer){event.dataTransfer.effectAllowed='copyMove';event.dataTransfer.setData('application/x-syno-file',JSON.stringify(data));}}
@@ -309,7 +311,8 @@ import SignalPlot from './components/SignalPlot.svelte';
   // the same tab opens it too; plain edits never steal the panel back.
   $effect(()=>{
     const score=session.score;
-    if(score.diagnostics.length)return;
+    // Embeds and zen draw WORLD in their own stage; opening the pod would drop zen.
+    if(score.diagnostics.length||embed.enabled||session.zenPhase)return;
     const key=session.activeDocumentId+'|'+session.fileName+'|'+session.title;
     if(!needsWorldPod(score)){worldPatchKey='';return;}
     if(worldPatchKey===key)return;
@@ -323,8 +326,10 @@ import SignalPlot from './components/SignalPlot.svelte';
   function save(){download(session.fileName,session.source,'text/plain');session.message='Score downloaded';}
   function togglePalette(){palette=!palette;query='';if(!libraryPinned)library=false;}
   function execute(run:()=>void){palette=false;run();}
+  let floatingConsole=$state(false),floatingRef=$state<{focus:()=>void}>();
   function keydown(e:KeyboardEvent){
     if(e.defaultPrevented)return;
+    if(isConsoleKey(e,!!getSelection()?.toString())){e.preventDefault();floatingConsole=!floatingConsole;if(floatingConsole)requestAnimationFrame(()=>floatingRef?.focus());return;}
     const mod=e.metaKey||e.ctrlKey;
     if(e.key==='Escape'){shareDialog=undefined;session.captureModal=false;palette=false;if(!libraryPinned)library=false;return;}
     if(mod&&['p','k'].includes(e.key.toLowerCase())){e.preventDefault();togglePalette();}
@@ -479,9 +484,10 @@ import SignalPlot from './components/SignalPlot.svelte';
       </div>
       <div class="ribbon-bottom"><button class="ribbon-button" onclick={()=>workspace?.focus()} title="Focus editor (Cmd+Shift+F)" aria-label="Focus editor"><Focus size={19}/></button><button class="ribbon-button" onclick={togglePalette} title="Commands (Cmd+P)" aria-label="Commands"><Command size={18}/></button><button class="ribbon-button pod-drag-source" draggable="true" ondragstart={event=>startPodDrag(event,'help')} ondragend={endPodDrag} onclick={()=>togglePod('help')} title="Help · Cmd+Shift+Backslash · drag to dock" aria-label="Language and shortcuts"><CircleHelp size={19}/></button></div>
     </nav>
-    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase>=3}<div class="zen-world"><WorldStage visualMode={session.zenPhase>=5?'flat':'dome'} presentation={session.zenPhase>=5}/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
+    <section class="stage" aria-label="Live coding workspace"><Growth background={true}/>{#if session.zenPhase>=3&&needsWorldPod(session.score)}<div class="zen-world"><WorldStage visualMode={session.zenPhase>=5?'flat':'dome'} presentation={session.zenPhase>=5}/></div>{/if}<Workspace bind:this={workspace} onchange={(ids)=>pods=ids}/>
       {#if session.zenPhase===6}<div class="zen-score" aria-label="Score over WORLD master"><Score overlay/></div>{/if}
       {#if session.infoHidden&&session.visualization!=='plot'&&session.visualization!=='systems'}<button type="button" class="scene-orbit-zone interactive" use:orbitDrag tabindex="0" aria-label="Orbit the biological growth view" title="Drag to orbit · pinch to zoom · Shift+drag to pan"></button>{/if}
+      {#if floatingConsole}<div class="floating-console"><Console bind:this={floatingRef} onleave={()=>floatingConsole=false} onfull={()=>{}}/></div>{/if}
       {#if embed.enabled&&embedReady}
         {#if embed.code}<pre class="embed-code" aria-label="Embedded score code">{session.source}</pre>{/if}
         <div class="embed-transport"><button class="icon-button" aria-label={session.playing?'Stop embedded score':'Play embedded score'} title={session.playing?'Stop':'Play'} onclick={()=>session.playing?stop():void play()}>{#if session.playing}<Square size={18}/>{:else}<Play size={18}/>{/if}</button><span role="status">{session.playing?'PLAYING':session.message==='Patch opened · press Play when ready'?'syNo · click to play':session.message}</span></div>

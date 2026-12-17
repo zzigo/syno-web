@@ -5,12 +5,14 @@ import {existsSync} from 'node:fs';
 import path from 'node:path';
 const dir='dist/library';
 const creditsFile=/credits/i;
+// credits[…] can hold nested brackets (view[]), so cut at the matching ], not the first one.
+function stripCredits(source){let out='',from=0;for(let at;(at=source.indexOf('credits[',from))>=0;){out+=source.slice(from,at);let depth=0,end=at+7;for(;end<source.length;end++){if(source[end]==='[')depth++;else if(source[end]===']'&&--depth===0)break;}from=end+1;if(source[from]==='\n')from++;}return out+source.slice(from);}
 async function walk(folder){const out=[];if(!existsSync(folder))return out;for(const entry of await readdir(folder,{withFileTypes:true})){const file=path.join(folder,entry.name);if(entry.isDirectory())out.push(...await walk(file));else out.push(file);}return out;}
 for(const file of await walk(dir)){
   if(creditsFile.test(path.basename(file))){await rm(file,{force:true});continue;}
   if(file.endsWith('.syn')){
     const source=await readFile(file,'utf8');
-    if(/credits\[/.test(source))await writeFile(file,source.replace(/credits\[[^\]]*\]\n?/g,''));
+    if(/credits\[/.test(source))await writeFile(file,stripCredits(source));
   }
 }
 const index=path.join(dir,'index.json');
