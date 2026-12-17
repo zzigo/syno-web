@@ -38,8 +38,10 @@ test('embed HTML keeps the snapshot in the fragment and supports code overlay on
   const html=await patchEmbed('https://example.test/?old=1#old',{...patch,title:'<sound "&">'},code);
   assert.ok(html.startsWith('<iframe '));assert.ok(html.includes('title="&lt;sound &quot;&amp;&quot;&gt;"'));
   const src=html.match(/src="([^"]+)"/)![1].replaceAll('&amp;','&'),url=new URL(src);
-  assert.deepEqual(embedOptions(src),{enabled:true,code});assert.equal(url.searchParams.has('old'),false);
+  assert.deepEqual(embedOptions(src),{enabled:true,code,view:'fold'});assert.equal(url.searchParams.has('old'),false);
   assert.equal((await patchFromHash(url.hash))?.source,patch.source);assert.ok(html.includes('allowfullscreen'));
  }
- assert.deepEqual(embedOptions('https://example.test/'),{enabled:false,code:false});
+ assert.deepEqual(embedOptions('https://example.test/'),{enabled:false,code:false,view:'fold'});
+ for(const view of ['systems','world','score'] as const){const src=(await patchEmbed('https://example.test/',patch,false,view)).match(/src="([^"]+)"/)![1].replaceAll('&amp;','&');assert.equal(embedOptions(src).view,view);}
+ assert.equal(embedOptions('https://example.test/embed.html?view=evil').view,'fold');
 });

@@ -672,7 +672,7 @@ export const helpSections: HelpSection[] = [
     "chapter": 9,
     "chapterTitle": "Reference",
     "title": "Share patch · embed · code overlay",
-    "html": "<h3>Embed a patch</h3><p>Share patch → Code overlay → Copy embed creates an iframe with this exact source, seed and Loop setting. Toggle Code overlay to include or hide the written score. The dedicated embed player shows only the visual, optional code and a small Play/Stop control; click Play to start audio. Fragments keep the score out of HTTP requests. Browser storage and agent settings belong to the embedded player’s origin, subject to the browser’s third-party storage policy. Embeds do not autostart audio.</p>"
+    "html": "<h3>Embed a patch</h3><p>Share patch → Code overlay → Copy embed creates an iframe with this exact source, seed and Loop setting. Toggle Code overlay to include or hide the written score. Open as chooses the first view: FOLD (default), SYSTEMS, WORLD or SCORE. The dedicated embed player shows only the visual, optional code and a small Play/Stop control; click Play to start audio. Fragments keep the score out of HTTP requests. Browser storage and agent settings belong to the embedded player’s origin, subject to the browser’s third-party storage policy. Embeds do not autostart audio.</p>"
   },
   {
     "chapter": 9,

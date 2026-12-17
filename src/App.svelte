@@ -159,7 +159,7 @@ import SignalPlot from './components/SignalPlot.svelte';
 
   let embedReady=$state(false);
   let shareRead=0;
-  async function readSharedLink(){const generation=++shareRead;try{const patch=await patchFromHash(location.hash);if(patch&&generation===shareRead){if(embed.enabled){openPatch(patch);session.infoHidden=true;embedReady=true;}else shareDialog={patch,incoming:true};}}catch(error){session.message=error instanceof Error?error.message:String(error);}}
+  async function readSharedLink(){const generation=++shareRead;try{const patch=await patchFromHash(location.hash);if(patch&&generation===shareRead){if(embed.enabled){openPatch(patch);session.infoHidden=true;embedReady=true;if(embed.view==='systems')chooseVisualization('systems');else if(embed.view!=='fold')requestAnimationFrame(()=>setZen(embed.view==='world'?3:6));}else shareDialog={patch,incoming:true};}}catch(error){session.message=error instanceof Error?error.message:String(error);}}
   let dragEndedAt=-Infinity;
   function startPodDrag(event:DragEvent,id:PodId){if(!event.dataTransfer)return;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('application/x-syno-pod',id);session.draggingPod=id;}
   function startFileDrag(event:DragEvent,data:{source:string;title:string;name:string;key?:string;seed?:number;loop?:boolean}){if(event.dataTransfer){event.dataTransfer.effectAllowed='copyMove';event.dataTransfer.setData('application/x-syno-file',JSON.stringify(data));}}

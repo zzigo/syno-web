@@ -25,9 +25,10 @@ export async function decodePatch(token:string):Promise<PatchSnapshot>{
 export async function patchLink(base:string,patch:PatchSnapshot){const url=new URL(base);url.search='';url.hash='patch='+await encodePatch(patch);return url.href;}
 export async function patchFromHash(hash:string){if(!hash.startsWith('#patch='))return undefined;return decodePatch(hash.slice(7));}
 
-export function embedOptions(base:string){const query=new URL(base).searchParams;return {enabled:/^\/embed(?:\.html)?$/.test(new URL(base).pathname)||query.get('embed')==='1',code:query.get('code')==='1'};}
-export async function patchEmbed(base:string,patch:PatchSnapshot,showCode=true){
- const url=new URL(await patchLink(base,patch));url.pathname='/embed.html';url.searchParams.set('embed','1');url.searchParams.set('code',showCode?'1':'0');
+export const EMBED_VIEWS=['fold','systems','world','score'] as const;export type EmbedView=typeof EMBED_VIEWS[number];
+export function embedOptions(base:string){const query=new URL(base).searchParams,view=query.get('view') as EmbedView;return {enabled:/^\/embed(?:\.html)?$/.test(new URL(base).pathname)||query.get('embed')==='1',code:query.get('code')==='1',view:EMBED_VIEWS.includes(view)?view:'fold' as EmbedView};}
+export async function patchEmbed(base:string,patch:PatchSnapshot,showCode=true,view:EmbedView='fold'){
+ const url=new URL(await patchLink(base,patch));url.pathname='/embed.html';url.searchParams.set('embed','1');url.searchParams.set('code',showCode?'1':'0');if(view!=='fold')url.searchParams.set('view',view);
  const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  return `<iframe src="${escape(url.href)}" title="${escape(patch.title)}" width="100%" height="560" allow="autoplay; fullscreen" allowfullscreen style="border:0"></iframe>`;
 }
