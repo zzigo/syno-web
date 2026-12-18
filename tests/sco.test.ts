@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseSco, renderScore, scoreHTML, SP} from '../src/packages/sco/index';
+import {split} from '../src/packages/sco/metric';
 import {wrap, shortYear} from '../src/packages/sco/cover';
 import {scoBlocks, maskScoBlocks, scoSpans} from '../src/packages/sco-block';
 import {synoRealizer} from '../src/core/sco-realize';
@@ -118,4 +119,31 @@ test('sco: !staffsize and !separation set the staff space and the gaps', () => {
   assert.deepEqual(parseSco('!staffsize 0\n!separation a\n!separation 2 3 4').diagnostics.map(d => d.line), [1, 2, 3]);
   const s = parseSco('!separation 5 12\n' + base);
   assert.deepEqual([s.meta.separation, s.meta.systemGap], [5, 12]);
+});
+
+test('sco: a staff makes room for its ledger notes so neighbours never collide', () => {
+  const doc = (pitch: string) => `!cover none\n!staffsize 6\n!separation 3\n@a perc\n@hp hp\n§ 10\nhp 1 note ${pitch}`;
+  const firstHarpLine = (pitch: string) => {
+    const ys = [...renderScore(parseSco(doc(pitch)))[0].matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="\2"/g)]
+      .filter(m => Number(m[3]) - Number(m[1]) > 500).map(m => Number(m[2])); // staff lines span the page; ledgers are short
+    return [...new Set(ys)].sort((x, y) => x - y)[5]; // perc staff has 5 lines; the 6th line is the harp's top
+  };
+  assert.ok(firstHarpLine('F#6') > firstHarpLine('C5'), 'a high harp note pushes the harp staff down');
+  assert.equal(firstHarpLine('C5'), firstHarpLine('E5'), 'notes inside the staff change nothing');
+});
+
+test('sco metric: § bars =bpm gives the duration; values, rests, beams and signatures are drawn', () => {
+  assert.deepEqual(split(2.5), [2, 0.5]);
+  assert.deepEqual(split(1.5), [1.5]);
+  const s = parseSco('!cover none\n@vn vn\n@vc vc\n§ 2×4/4 3/8 =60\nvn 0-1 note C5 ; 1-1.5 note D5 ; 1.5-2 note E5 ; 2-4 note F5 ; 4-9 note G4\nvc 0-4 note C3', {realize: synoRealizer()});
+  assert.deepEqual(s.diagnostics, []);
+  assert.equal(s.systems[0].duration, 9.5);
+  assert.deepEqual(s.systems[0].meters?.map(m => `${m.num}/${m.den}`), ['4/4', '4/4', '3/8']);
+  const svg = renderScore(s)[0];
+  assert.ok(svg.includes('\uE084'), 'time signature digit 4');
+  assert.ok(svg.includes('\uE083\uE088') || svg.includes('\uE083'), 'time signature 3/8');
+  assert.ok(svg.includes('\uE0A3'), 'half note head for F5');
+  assert.ok(svg.includes('\uE4E3'), 'whole-bar rest where the cello is silent');
+  assert.ok(svg.includes(`stroke-width="${SP * 0.5}"`), 'a beam joins D5 and E5');
+  assert.match(parseSco('§ 4/5').diagnostics[0].message, /lower number/);
 });

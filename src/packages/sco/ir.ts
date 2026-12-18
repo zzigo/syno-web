@@ -66,7 +66,10 @@ export interface Instrument extends InstrumentDef {
 }
 
 export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze';
-export type Head = 'black' | 'white' | 'diamond' | 'diamondWhite';
+export type Head = 'black' | 'white' | 'half' | 'diamond' | 'diamondWhite';
+
+/** A bar of a metric system: 3/8 is {num: 3, den: 8}. */
+export interface Meter {num: number; den: number}
 
 export interface Item {
   instrument: string;
@@ -100,6 +103,8 @@ export interface TextNote {
 export interface System {
   /** Length of the system in seconds; x is proportional to time. */
   duration: number;
+  /** Bars of a metric system (§ 4/4 3/8 =50); duration then follows from them and the tempo. */
+  meters?: Meter[];
   tempo?: number;
   /** Big label at the top left (Incursion's "4"). */
   label?: string;

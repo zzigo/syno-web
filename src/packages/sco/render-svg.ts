@@ -3,6 +3,7 @@
  * SVG prints at true size. Time-space notation: x is proportional to seconds.
  * Glyphs are SMuFL text in Bravura (installed or bundled; see docs/BACKENDS.md).
  */
+import {drawMetric} from './metric';
 import type {Score, System, Item, Lane, Instrument} from './ir';
 import {GLYPH, dynamicGlyph} from './smufl';
 import {renderCover} from './cover';
@@ -18,7 +19,7 @@ export const PAGE = {
 const SP_MAX = 28;
 export let SP = SP_MAX;
 /** SMuFL text: font size 4 staff spaces = one staff height (the SMuFL em). */
-const music = (size = SP * 4) => `font-family="ScoBravura, Bravura" font-size="${f(size)}"`;
+export const music = (size = SP * 4) => `font-family="ScoBravura, Bravura" font-size="${f(size)}"`;
 
 /** Where Bravura comes from. Each page carries its own @font-face, so glyphs survive
  *  print frames, popout windows and the CLI, which do not share the editor's fonts. */
@@ -26,21 +27,47 @@ export interface RenderOptions {font?: string}
 let fontFace = '';
 const SANS = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif"`;
 const MONO = `font-family="Courier New, Courier, monospace"`;
-const f = (n: number) => +n.toFixed(1);
+export const f = (n: number) => +n.toFixed(1);
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-interface PlacedLane {lane: Lane; instrument: Instrument; top: number; height: number; mid: number}
+export interface PlacedLane {lane: Lane; instrument: Instrument; top: number; height: number; mid: number}
 
 export function pageSize(score: Score): [number, number] {
   const [w, h] = PAGE[score.meta.paper][score.meta.orientation];
   return [w, h];
 }
 
-/** Stack every instrument's lanes for one system, starting at y. */
+/**
+ * Staff spaces each staff needs beyond its outer lines, over the whole score: ledger
+ * notes plus their head, and the dynamic or text written above a note.
+ */
+function reach(score: Score): Map<string, {above: number; below: number}> {
+  const lines = {treble: ['F5', 'E4'], bass: ['A3', 'G2'], alto: ['G4', 'F3'], perc: ['F5', 'E4']};
+  const out = new Map<string, {above: number; below: number}>();
+  for (const instrument of score.instruments) for (const lane of instrument.lanes) {
+    if (lane.kind !== 'staff' && lane.kind !== 'grand') continue;
+    const [topLine, bottomLine] = lane.kind === 'grand' ? ['F5', 'G2'] : lines[lane.clef ?? 'treble'];
+    const r = {above: 0, below: 0};
+    for (const system of score.systems) for (const item of system.items) {
+      if (item.instrument !== instrument.alias || item.lane !== lane.id || !item.pitch) continue;
+      const d = diatonic(item.pitch);
+      r.above = Math.max(r.above, (d - diatonic(topLine)) / 2 + (item.dyn || item.text ? 2.8 : 1));
+      r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1);
+    }
+    out.set(`${instrument.alias}.${lane.id}`, r);
+  }
+  return out;
+}
+
+/** Stack every instrument's lanes for one system, starting at y; a gap grows to clear what its neighbours reach. */
 function placeLanes(score: Score, y: number): PlacedLane[] {
-  const placed: PlacedLane[] = [];
+  const placed: PlacedLane[] = [], room = reach(score);
+  let below = 0;
   score.instruments.forEach((instrument, n) => instrument.lanes.forEach((lane, i) => {
-    y += (n > 0 && i === 0 ? score.meta.separation ?? lane.gap ?? 0 : lane.gap ?? 0) * SP;
+    const r = room.get(`${instrument.alias}.${lane.id}`) ?? {above: 0, below: 0};
+    const gap = n > 0 && i === 0 ? score.meta.separation ?? lane.gap ?? 0 : lane.gap ?? 0;
+    y += Math.max(gap, below + r.above) * SP;
+    below = r.below;
     const height = lane.height * SP;
     placed.push({lane, instrument, top: y, height, mid: y + height / 2});
     y += height;
@@ -51,7 +78,8 @@ function placeLanes(score: Score, y: number): PlacedLane[] {
 function systemHeight(score: Score): number {
   const lanes = placeLanes(score, 0);
   const last = lanes.at(-1);
-  return (last ? last.top + last.height : 0) + SP * 4;
+  const below = last ? reach(score).get(`${last.instrument.alias}.${last.lane.id}`)?.below ?? 0 : 0;
+  return (last ? last.top + last.height : 0) + Math.max(4, below + 1) * SP;
 }
 
 /** Staff names need a left margin; graphic instruments (no name) keep Incursion's. */
@@ -128,10 +156,13 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
   for (const t of system.sync) out.push(`<line x1="${f(x(t))}" y1="${f(firstTop + SP * 1.5)}" x2="${f(x(t))}" y2="${f(guideBottom - SP)}" stroke="#000" stroke-width="2.4" stroke-dasharray="11 8"/>`);
   system.marks.forEach((t, i) => out.push(`<circle cx="${f(x(t))}" cy="${f(firstTop - SP * 1.3)}" r="${SP * 0.8}" fill="#dcdcdc"/><text x="${f(x(t))}" y="${f(firstTop - SP * 1.3 + SP * 0.42)}" ${SANS} font-size="${SP * 1.2}" text-anchor="middle">${marksBefore + i + 1}</text>`));
 
+  // A metric system draws its notes with values, rests, barlines and signatures (metric.ts).
+  const metricNote = (item: Item, placed: PlacedLane) => !!system.meters && item.shape === 'note' && (placed.lane.kind === 'staff' || placed.lane.kind === 'grand');
   for (const item of system.items) {
     const placed = find(item);
-    if (placed) out.push(drawItem(item, placed, x));
+    if (placed && !metricNote(item, placed)) out.push(drawItem(item, placed, x));
   }
+  if (system.meters) out.push(drawMetric(system, lanes, x, find));
   const lastBottom = lanes.at(-1) ? lanes.at(-1)!.top + lanes.at(-1)!.height : y0;
   for (const note of system.below) out.push(`<text x="${f(x(note.t))}" y="${f(lastBottom + SP * 3.6)}" ${MONO} font-size="${SP * 1.3}">${esc(note.text)}</text>`);
   return `<g data-line="${system.line}">${out.join('')}</g>`;
@@ -179,7 +210,7 @@ function diatonic(pitch: string): number {
 }
 
 /** y of a pitch on a staff or grand staff lane, plus the ledger lines it needs. */
-function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; ledgers: number[]} {
+export function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; ledgers: number[]} {
   const d = diatonic(pitch);
   // Bottom-line pitch of each clef; a grand staff takes the treble from middle C up.
   const clef = lane.kind === 'grand' ? (d >= diatonic('C4') ? 'treble' : 'bass') : lane.clef ?? 'treble';
@@ -191,7 +222,7 @@ function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; led
   return {y, ledgers};
 }
 
-function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): string {
+export function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): string {
   const {top, height, mid, lane} = placed;
   const x0 = x(item.t0), x1 = item.t1 !== undefined ? x(item.t1) : x0;
   const color = item.color ?? lane.tint ?? '#000';
@@ -235,7 +266,7 @@ function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): str
       const {y, ledgers} = staffY(item.pitch!, placed);
       for (const l of ledgers) out.push(`<line x1="${f(x0 - SP * 0.8)}" y1="${f(l)}" x2="${f(x0 + SP * 0.8)}" y2="${f(l)}" stroke="#000" stroke-width="1.8"/>`);
       if (x1 > x0) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${color}" stroke-width="${SP * 0.32}"/>`);
-      const head = {black: GLYPH.noteheadBlack, white: GLYPH.noteheadWhole, diamond: GLYPH.noteheadDiamondBlack, diamondWhite: GLYPH.noteheadDiamondWhite}[item.head ?? 'black'];
+      const head = {black: GLYPH.noteheadBlack, white: GLYPH.noteheadWhole, half: GLYPH.noteheadHalf, diamond: GLYPH.noteheadDiamondBlack, diamondWhite: GLYPH.noteheadDiamondWhite}[item.head ?? 'black'];
       out.push(`<text x="${f(x0 - SP * 0.55)}" y="${f(y)}" ${music()} fill="${color}">${head}</text>`);
       const acc = item.pitch!.match(/^[A-G](#|b|n)/)?.[1];
       if (acc) out.push(`<text x="${f(x0 - SP * 1.9)}" y="${f(y)}" ${music()}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);

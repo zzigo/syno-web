@@ -24,7 +24,7 @@ keep this page and the parser in step (the syntax workstream owns both).
 | `!paper A3 landscape` | `A3`, `A4` or `tablet` (280 × 210 mm); `landscape` or `portrait`. | `A3 landscape` |
 | `!cover zz` | Cover template: `zz` (house style) or `none`. | `zz` |
 | `!staffsize 6` | Staff height in mm (five lines). An explicit size wins even if a system overflows the page. | largest size that fits one system per page (max 11.2 mm) |
-| `!separation 5 12` | Staff spaces between instruments' staves, then optionally between systems. Lanes inside one instrument keep their own gaps. | each instrument's gap · 6 |
+| `!separation 5 12` | Minimum staff spaces between instruments' staves, then optionally between systems. A gap grows on its own to clear ledger notes and the dynamics or text above them (over the whole score, so every system keeps one layout). Lanes inside one instrument keep their own gaps. | each instrument's gap · 6 |
 
 Planned: `!font`, `!parts`, `!lang`, `!edition`, `!notes` (performance notes pages).
 
@@ -143,3 +143,25 @@ vn1 4-20 [n4 g [a b] c5]            # nesting subdivides, as in syNo
 - shortcut: pitches round to the semitone and spell with sharps; quarter tones and
   spelling from the clef come with the engraving workstream.
 - Planned: chords (`([pc4 0 4 7])` as one stacked item), talea, transposing parts.
+
+## Metric systems
+
+```
+§ 2×4/4 3/4 3/8 5/4 =50 "rubato"
+vn1 0-0.6 note G5 mp ; 1.2-1.8 note G5 ; 2.4 [n5 a b]:.6
+```
+
+A system written in bars instead of seconds: `§` followed by time signatures (`2×4/4`
+repeats) and the tempo. Its duration follows (beats × 60 / bpm), x is still time, and
+items are still written in seconds, so a metric page is proportional notation.
+
+On staff and grand lanes the metric layer (`metric.ts`) turns every note's duration into
+values: heads, stems, flags, dots, beams per beat (a dotted quarter in 6/8 9/8 12/8, the
+whole bar in other x/8), ties across barlines and into representable values, rests in
+every uncovered stretch (a whole-bar rest when a staff is silent) and time signatures
+above the system where the meter changes. A note without a span lasts until the next
+attack in its staff, at most to its barline. Other shapes draw as in time-space systems.
+
+- shortcut: stem direction is per chord; a beam group whose stems disagree gets flags.
+- shortcut: values shorter than a 32nd are dropped; tuplets are not written yet.
+- Planned: tuplets from syNo talea, beam direction per group, cue-size notes.

@@ -2,7 +2,7 @@
  * .sco text → Score IR. Pure and total: bad lines become diagnostics, never throws.
  * Grammar: docs/SYNTAX.md (keep the two in step).
  */
-import type {Score, System, Item, Shape, Head, Paper, Orientation} from './ir';
+import type {Score, System, Item, Shape, Head, Paper, Orientation, Meter} from './ir';
 import {INSTRUMENTS} from './instruments';
 import {DYNAMICS} from './smufl';
 
@@ -12,6 +12,7 @@ const COLORS: Record<string, string> = {
   lavender: '#d9c9f2', grey: '#9a9a9a', black: '#000000',
 };
 const PITCH = /^[A-G](#|b|n)?-?\d$/;
+const METER = /^(?:(\d+)[×x])?(\d+)\/(\d+)$/;
 const TIME = /^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/;
 
 /** Split on spaces, keeping "quoted text" as one token (quotes removed, flagged by a leading \u0001). */
@@ -100,15 +101,23 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
     const parts = tokens(text);
     if (parts[0] === '§' || parts[0].startsWith('§')) {
       const head = parts[0] === '§' ? parts.slice(1) : [parts[0].slice(1), ...parts.slice(1)];
-      const duration = Number(head[0]);
-      if (!(duration > 0)) return fail(line, 'A system starts with § and its length in seconds, e.g. § 60.');
-      system = {duration, marks: [], sync: [], below: [], items: [], line};
-      for (const t of head.slice(1)) {
+      // Metric system: bars instead of seconds, e.g. § 2×4/4 3/8 5/4 =50.
+      const meters: Meter[] = [];
+      while (head.length && METER.test(head[0])) {
+        const [, times, num, den] = head.shift()!.match(METER)!;
+        if (![1, 2, 4, 8, 16, 32].includes(Number(den))) return fail(line, `A time signature's lower number is 1, 2, 4, 8, 16 or 32, not ${den}.`);
+        for (let k = 0; k < Number(times ?? 1); k++) meters.push({num: Number(num), den: Number(den)});
+      }
+      const duration = meters.length ? 0 : Number(head.shift());
+      if (!meters.length && !(duration > 0)) return fail(line, 'A system starts with § and its length in seconds (§ 60) or its bars (§ 4/4 3/4 =60).');
+      system = {duration, marks: [], sync: [], below: [], items: [], line, ...(meters.length ? {meters} : {})};
+      for (const t of head) {
         if (isQuoted(t)) system.note = unquote(t);
         else if (/^=\d+(\.\d+)?$/.test(t)) system.tempo = Number(t.slice(1));
         else if (/^n\S+$/.test(t)) system.label = t.slice(1);
         else fail(line, `Unexpected "${t}" in the system line.`);
       }
+      if (meters.length) system.duration = meters.reduce((s, m) => s + (m.num * 4) / m.den, 0) * 60 / (system.tempo ?? 60);
       score.systems.push(system);
       return;
     }
