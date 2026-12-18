@@ -3,7 +3,7 @@
  * SVG prints at true size. Time-space notation: x is proportional to seconds.
  * Glyphs are SMuFL text in Bravura (installed or bundled; see docs/BACKENDS.md).
  */
-import {drawMetric} from './metric';
+import {drawMetric, barTimes} from './metric';
 import type {Score, System, Item, Lane, Instrument} from './ir';
 import {GLYPH, dynamicGlyph} from './smufl';
 import {renderCover} from './cover';
@@ -52,7 +52,7 @@ function reach(score: Score): Map<string, {above: number; below: number}> {
       if (item.instrument !== instrument.alias || item.lane !== lane.id || !item.pitch) continue;
       const d = diatonic(item.pitch);
       r.above = Math.max(r.above, (d - diatonic(topLine)) / 2 + (item.dyn || item.text ? 2.8 : 1));
-      r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1);
+      r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1, item.hairpin ? 3.6 : 0);
     }
     out.set(`${instrument.alias}.${lane.id}`, r);
   }
@@ -129,9 +129,36 @@ function separator(y: number): string {
   return `<text x="90" y="${f(y + SP * 1.5)}" ${music(SP * 4)}>${GLYPH.systemDivider}</text>`;
 }
 
+/** Consecutive staves of one orchestral section; an instrument without a section stands alone (Gould p. 518). */
+export function sectionRuns(staves: PlacedLane[]): PlacedLane[][] {
+  const runs: PlacedLane[][] = [];
+  for (const l of staves) { const prev = runs.at(-1)?.at(-1); if (prev && prev.instrument.section && prev.instrument.section === l.instrument.section) runs.at(-1)!.push(l); else runs.push([l]); }
+  return runs;
+}
+
+/** Margin: a square bracket per section, a brace per grand staff, inside the bracket (Gould pp. 516–517). */
+function drawMargin(lanes: PlacedLane[], x0: number): string {
+  const out: string[] = [], staves = lanes.filter(l => l.lane.kind === 'staff' || l.lane.kind === 'grand');
+  const thick = SP * 0.5, bx = x0 - SP * 1.7;
+  for (const run of sectionRuns(staves)) {
+    if (!run[0].instrument.section) continue;
+    const top = run[0].top, bottom = run.at(-1)!.top + run.at(-1)!.height;
+    out.push(`<rect x="${f(bx - thick)}" y="${f(top - SP * 0.25)}" width="${f(thick)}" height="${f(bottom - top + SP * 0.5)}"/>`,
+      `<text x="${f(bx - thick)}" y="${f(top - SP * 0.25)}" ${music()}>${GLYPH.bracketTop}</text>`,
+      `<text x="${f(bx - thick)}" y="${f(bottom + SP * 0.25)}" ${music()}>${GLYPH.bracketBottom}</text>`);
+  }
+  for (const l of staves.filter(l => l.lane.kind === 'grand')) {
+    const k = l.height / (SP * 4);
+    out.push(`<text transform="translate(${f(x0 - SP * 1.1)} ${f(l.top + l.height)}) scale(${f(Math.min(k, 1.6))} ${f(k)})" ${music()}>${GLYPH.brace}</text>`);
+  }
+  return out.join('');
+}
+
 function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number): string {
   const xLabel = 105, x0 = hasNames(score) ? 90 + SP * 6 : 140, xm = x0 + SP * 5, x1 = W - 90;
-  const x = (t: number) => xm + (t / system.duration) * (x1 - xm);
+  // Metric systems leave a staff space after each barline (Gould p. 42): proportional inside a bar, padded between bars.
+  const bars = system.meters ? barTimes(system) : [0, system.duration], pad = system.meters ? SP * 1.4 : 0;
+  const x = (t: number) => { let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t) b++; return xm + pad * (b + 1) + (t / system.duration) * (x1 - xm - pad * (bars.length - 1)); };
   const lanes = placeLanes(score, y0);
   const find = (item: Item) => lanes.find(l => l.instrument.alias === item.instrument && l.lane.id === item.lane);
   const out: string[] = [];
@@ -147,8 +174,9 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
   for (const placed of lanes) out.push(drawGround(placed, xLabel, x0, x1));
   for (const instrument of score.instruments) {
     const own = lanes.filter(l => l.instrument === instrument && l.lane.kind !== 'lane');
-    if (instrument.label && own.length) out.push(`<text x="${f(x0 - SP * 0.8)}" y="${f((own[0].top + own.at(-1)!.top + own.at(-1)!.height) / 2 + SP * 0.45)}" ${SANS} font-size="${f(SP * 1.25)}" text-anchor="end">${esc(instrument.label)}</text>`);
+    if (instrument.label && own.length) out.push(`<text x="${f(x0 - SP * (instrument.section ? 3.4 : 0.8))}" y="${f((own[0].top + own.at(-1)!.top + own.at(-1)!.height) / 2 + SP * 0.45)}" ${SANS} font-size="${f(SP * 1.25)}" text-anchor="end">${esc(instrument.label)}</text>`);
   }
+  out.push(drawMargin(lanes, x0));
   if (groundBottom) out.push(`<line x1="${x0}" y1="${f(firstTop)}" x2="${x0}" y2="${f(groundBottom.top + groundBottom.height)}" stroke="#000" stroke-width="5"/>`);
 
   // Synchronisation guides, then marks.
@@ -163,9 +191,20 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
     if (placed && !metricNote(item, placed)) out.push(drawItem(item, placed, x));
   }
   if (system.meters) out.push(drawMetric(system, lanes, x, find));
+  for (const item of system.items) { const placed = find(item); if (placed && item.hairpin) out.push(drawHairpin(item, placed, x)); }
   const lastBottom = lanes.at(-1) ? lanes.at(-1)!.top + lanes.at(-1)!.height : y0;
   for (const note of system.below) out.push(`<text x="${f(x(note.t))}" y="${f(lastBottom + SP * 3.6)}" ${MONO} font-size="${SP * 1.3}">${esc(note.text)}</text>`);
   return `<g data-line="${system.line}">${out.join('')}</g>`;
+}
+
+/** Hairpin under the staff (under the lane's middle for graphic lanes), with its end dynamic. */
+function drawHairpin(item: Item, {lane, top, height, mid}: PlacedLane, x: (t: number) => number): string {
+  const h = item.hairpin!, end = h.t1 ?? item.t1 ?? item.t0;
+  const y = lane.kind === 'staff' || lane.kind === 'grand' ? top + height + SP * 2.4 : mid + SP * 2.4, open = SP * 0.6;
+  const xa = x(item.t0) + SP * 0.6, xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 3.2 : SP * 0.4));
+  const [narrow, wide] = h.dir === '<' ? [xa, xb] : [xb, xa];
+  const line = (y2: number) => `<line x1="${f(narrow)}" y1="${f(y)}" x2="${f(wide)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
+  return line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
 }
 
 function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: number, x1: number): string {

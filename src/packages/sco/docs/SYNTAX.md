@@ -140,9 +140,29 @@ vn1 4-20 [n4 g [a b] c5]            # nesting subdivides, as in syNo
   item's span divides it like `'`. Without a span or a time, syNo's default applies.
 - Modifiers after the fragment (`pp`, `"text"`, `<>`, `#green`) apply to every note;
   the dynamic and the text mark only the first.
-- shortcut: pitches round to the semitone and spell with sharps; quarter tones and
-  spelling from the clef come with the engraving workstream.
-- Planned: chords (`([pc4 0 4 7])` as one stacked item), talea, transposing parts.
+- `[n g5]` is a single note; it replaces `note G5` (still read, for older files).
+- Chords: `,` layers whole voices as in syNo/Tidal, one voice per chord tone:
+  `[n g5 . g5 g5, b5 . b5 b5]'2.4`. `.` is a rest. With layers prefer `'` (the
+  phrase total): `:` then scales the whole cycle, as syNo does.
+- In a metric system the system's tempo is syNo's `!b`, so `:n4`, `:n8` and syNo's
+  tuplet values follow the score: `[pc 1 2 [3 3 3] 1]:n4` writes a triplet.
+- A line with an open `[` continues on the next lines, so a long fragment can be laid
+  out bar by bar.
+- shortcut: pitches round to the semitone; they spell with flats when the fragment
+  writes flats (`bb`, `eb`), else with sharps. Quarter tones come later.
+- Planned: talea, transposing parts.
+
+## Hairpins
+
+```
+vn 0-4 [n5 c d e f] p<ff        # from p, crescendo to ff over the item
+vc 4-8 [n2 eb] f>p ; 8 [n3 c] < # end or start dynamic optional
+```
+
+`<` crescendo, `>` diminuendo, with optional dynamics either side, written as one word.
+The hairpin runs from the item's first attack to its end (the whole fragment), under
+the staff, with the closing dynamic after it. `f` is a dynamic here and never a pitch:
+sco pitches are capitals (`F5`) and syNo pitches live inside `[ ]`.
 
 ## Metric systems
 
@@ -163,5 +183,15 @@ above the system where the meter changes. A note without a span lasts until the 
 attack in its staff, at most to its barline. Other shapes draw as in time-space systems.
 
 - shortcut: stem direction is per chord; a beam group whose stems disagree gets flags.
-- shortcut: values shorter than a 32nd are dropped; tuplets are not written yet.
-- Planned: tuplets from syNo talea, beam direction per group, cue-size notes.
+- Tuplets: a duration that no plain value writes is tried as 3:2, 5:4, 6:4, 7:4, 9:8;
+  the number goes above the group inside a bracket whose hooks point at the notes.
+- Barlines run through each orchestral section (wind, brass, perc, keys, strings, from
+  the instrument library), as margin brackets do (Gould, *Behind Bars* p. 518).
+- Each bar starts a staff space after its barline (Gould p. 42): x is proportional
+  inside a bar and padded between bars.
+- Margin: a square bracket per section and a brace per grand staff (harp, piano), the
+  brace inside the bracket (Gould pp. 516–517). Instruments without a section (graphic
+  ones) take none. This holds in every system, metric or not.
+- shortcut: values shorter than a 32nd are dropped; nested tuplets and rests inside a
+  tuplet are written plain.
+- Planned: beam direction per group, cue-size notes.

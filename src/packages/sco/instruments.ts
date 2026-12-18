@@ -34,16 +34,16 @@ export const INSTRUMENTS: Record<string, InstrumentDef> = {
   // Conventional instruments (string quartet and orchestra templates): one staff each,
   // lane 'st', so a source line may name the alias alone (vn1 0-10 note E5).
   ...staves({
-    vn: ['violin', 'Vn.', 'treble'], va: ['viola', 'Va.', 'alto'], vc: ['cello', 'Vc.', 'bass'], cb: ['double bass', 'Cb.', 'bass'],
-    fl: ['flute', 'Fl.', 'treble'], ob: ['oboe', 'Ob.', 'treble'], cl: ['clarinet', 'Cl.', 'treble'], bn: ['bassoon', 'Bn.', 'bass'],
-    hn: ['horn', 'Hn.', 'treble'], tpt: ['trumpet', 'Tpt.', 'treble'], tbn: ['trombone', 'Tbn.', 'bass'], tba: ['tuba', 'Tba.', 'bass'],
-    perc: ['percussion', 'Perc.', 'perc'],
+    vn: ['violin', 'Vn.', 'treble', 'strings'], va: ['viola', 'Va.', 'alto', 'strings'], vc: ['cello', 'Vc.', 'bass', 'strings'], cb: ['double bass', 'Cb.', 'bass', 'strings'],
+    fl: ['flute', 'Fl.', 'treble', 'wind'], ob: ['oboe', 'Ob.', 'treble', 'wind'], cl: ['clarinet', 'Cl.', 'treble', 'wind'], bn: ['bassoon', 'Bn.', 'bass', 'wind'],
+    hn: ['horn', 'Hn.', 'treble', 'brass'], tpt: ['trumpet', 'Tpt.', 'treble', 'brass'], tbn: ['trombone', 'Tbn.', 'bass', 'brass'], tba: ['tuba', 'Tba.', 'bass', 'brass'],
+    perc: ['percussion', 'Perc.', 'perc', 'perc'],
   }),
-  hp: {lib: 'hp', name: 'harp', short: 'Hp.', lanes: [{id: 'st', kind: 'grand', height: 10, gap: 3}]},
-  pno: {lib: 'pno', name: 'piano', short: 'Pno.', lanes: [{id: 'st', kind: 'grand', height: 10, gap: 3}]},
+  hp: {lib: 'hp', name: 'harp', short: 'Hp.', section: 'keys', lanes: [{id: 'st', kind: 'grand', height: 10, gap: 3}]},
+  pno: {lib: 'pno', name: 'piano', short: 'Pno.', section: 'keys', lanes: [{id: 'st', kind: 'grand', height: 10, gap: 3}]},
 };
 
-function staves(list: Record<string, [string, string, Lane['clef']]>): Record<string, InstrumentDef> {
-  return Object.fromEntries(Object.entries(list).map(([lib, [name, short, clef]]) =>
-    [lib, {lib, name, short, lanes: [{id: 'st', kind: 'staff', clef, height: 4, gap: 3}]}]));
+function staves(list: Record<string, [string, string, Lane['clef'], string]>): Record<string, InstrumentDef> {
+  return Object.fromEntries(Object.entries(list).map(([lib, [name, short, clef, section]]) =>
+    [lib, {lib, name, short, section, lanes: [{id: 'st', kind: 'staff', clef, height: 4, gap: 3}]}]));
 }

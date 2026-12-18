@@ -14,8 +14,9 @@ function ownsTime(fragment: string): boolean {
 }
 
 export function synoRealizer(seed = 3181): Realize {
-  return (fragment, span) => {
-    const source = 's' + fragment + (!ownsTime(fragment) && span !== undefined ? `'${span}` : '');
+  return (fragment, span, tempo) => {
+    // The system tempo is syNo's !b, so n-values (:n4, :n8, n3 tuplets) follow the score.
+    const source = (tempo ? `!b${tempo}\n` : '') + 's' + fragment + (!ownsTime(fragment) && span !== undefined ? `'${span}` : '');
     const score = compile(source, seed, 0, 0, true);
     if (score.diagnostics.length) return {error: score.diagnostics[0].message};
     return {notes: score.events.map(e => ({t: e.t, dur: e.dur, midi: 69 + 12 * Math.log2(e.freq.start / 440)}))};

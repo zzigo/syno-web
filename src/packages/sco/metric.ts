@@ -6,7 +6,7 @@
  */
 import type {Item, System, Meter} from './ir';
 import {GLYPH} from './smufl';
-import {SP, f, music, staffY, drawItem, type PlacedLane} from './render-svg';
+import {SP, f, music, staffY, drawItem, type PlacedLane, sectionRuns} from './render-svg';
 
 /** Representable values in quarter-note beats, longest first (dotted values included). */
 const VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.1875, 0.125];
@@ -22,6 +22,22 @@ export function split(beats: number): number[] {
   return out.length ? out : [VALUES.at(-1)!];
 }
 
+/** A written value and the real beats it lasts (they differ inside a k:base tuplet). */
+export interface Written {w: number; real: number; k?: number}
+const TUPLETS = [[3, 2], [5, 4], [6, 4], [7, 4], [9, 8]];
+const exact = (beats: number, chain: number[]) => Math.abs(chain.reduce((a, b) => a + b, 0) - beats) < 1e-3;
+
+/** Beats as written values: plain when they add up, else the first tuplet (3:2, 5:4 …) that writes them exactly. */
+export function notate(beats: number): Written[] {
+  const plain = split(beats);
+  if (exact(beats, plain)) return plain.map(w => ({w, real: w}));
+  for (const [k, base] of TUPLETS) {
+    const chain = split(beats * k / base);
+    if (exact(beats * k / base, chain)) return chain.map(w => ({w, real: w * base / k, k}));
+  }
+  return plain.map(w => ({w, real: w}));
+}
+
 export const barBeats = (m: Meter) => (m.num * 4) / m.den;
 
 /** Bar start times in seconds, plus the end. */
@@ -31,7 +47,7 @@ export function barTimes(system: System): number[] {
   return times;
 }
 
-interface Piece {t: number; v: number; items: Item[]; tieNext: boolean}
+interface Piece {t: number; v: number; w: number; k?: number; items: Item[]; tieNext: boolean}
 
 export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) => number, find: (item: Item) => PlacedLane | undefined): string {
   const out: string[] = [], bars = barTimes(system), beat = 60 / (system.tempo ?? 60);
@@ -40,12 +56,14 @@ export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) =
   const staves = lanes.filter(l => l.lane.kind === 'staff' || l.lane.kind === 'grand');
 
   // Barlines on every staff, and time signatures above the system where the meter changes.
-  for (const l of staves) for (const t of bars.slice(1)) out.push(`<line x1="${f(x(t) - SP * 0.3)}" y1="${f(l.top)}" x2="${f(x(t) - SP * 0.3)}" y2="${f(l.top + l.height)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
+  // Barlines run through each section (Gould p. 518): consecutive staves of one section share them.
+  const bar = (t: number) => x(t - EPS) - SP * 0.3;
+  for (const run of sectionRuns(staves)) for (const t of bars.slice(1)) out.push(`<line x1="${f(bar(t))}" y1="${f(run[0].top)}" x2="${f(bar(t))}" y2="${f(run.at(-1)!.top + run.at(-1)!.height)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
   (system.meters ?? []).forEach((m, i) => {
     const prev = system.meters![i - 1];
     if (prev && prev.num === m.num && prev.den === m.den) return;
     const digits = (n: number) => [...String(n)].map(d => String.fromCharCode(0xE080 + Number(d))).join('');
-    const tx = x(bars[i]) + SP * 0.4;
+    const tx = (i ? bar(bars[i]) : x(0) - SP * 1.2) + SP * 0.4;
     out.push(`<text x="${f(tx)}" y="${f(firstTop - SP * 3.4)}" ${music(SP * 3)}>${digits(m.num)}</text><text x="${f(tx)}" y="${f(firstTop - SP * 1.9)}" ${music(SP * 3)}>${digits(m.den)}</text>`);
   });
 
@@ -67,7 +85,7 @@ export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) =
       const end = Math.max(...chord.map(n => n.t1 ?? Math.min(next ?? barEnd, barEnd)));
       let t = t0;
       for (const cut of [...bars.filter(b => b > t0 + EPS && b < end - EPS), end]) {
-        for (const v of split(toBeats(cut - t))) { pieces.push({t, v, items: chord, tieNext: true}); t += v * beat; }
+        for (const n of notate(toBeats(cut - t))) { pieces.push({t, v: n.real, w: n.w, ...(n.k ? {k: n.k} : {}), items: chord, tieNext: true}); t += n.real * beat; }
         t = cut;
       }
       pieces.at(-1)!.tieNext = false;
@@ -83,7 +101,7 @@ export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) =
       if (!inBar.length) { out.push(rest(4, (x(bs) + x(be)) / 2 - SP * 0.6, top)); continue; }
       let t = bs;
       for (const [s, e] of [...inBar, [be, be] as [number, number]]) {
-        if (s > t + EPS) for (const v of split(toBeats(s - t))) { out.push(rest(v, x(t), top)); t += v * beat; }
+        if (s > t + EPS) for (const n of notate(toBeats(s - t))) { out.push(rest(n.w, x(t), top)); t += n.real * beat; }
         t = Math.max(t, e);
       }
     }
@@ -106,27 +124,48 @@ function drawPieces(pieces: Piece[], placed: PlacedLane, staffTop: number, x: (t
     const x0 = x(p.t), first = i === 0 || pieces[i - 1].items !== p.items;
     const ys = p.items.map(n => staffY(n.pitch!, placed).y);
     for (const n of p.items) {
-      const head = n.head === 'diamond' || n.head === 'diamondWhite' ? (p.v >= 2 ? 'diamondWhite' : 'diamond') : p.v >= 4 ? 'white' : p.v >= 2 ? 'half' : 'black';
+      const head = n.head === 'diamond' || n.head === 'diamondWhite' ? (p.w >= 2 ? 'diamondWhite' : 'diamond') : p.w >= 4 ? 'white' : p.w >= 2 ? 'half' : 'black';
       out.push(drawItem({...n, t0: p.t, t1: undefined, head, ...(first ? {} : {dyn: undefined, text: undefined})}, placed, x));
     }
     const lo = Math.max(...ys), hi = Math.min(...ys);
     const center = mid;
     const up = (lo + hi) / 2 > center;
-    if (dotted(p.v)) for (const y of ys) out.push(`<text x="${f(x0 + SP * 0.9)}" y="${f(y - SP * 0.25)}" ${music()}>${GLYPH.augmentationDot}</text>`);
-    if (p.v < 4) {
+    if (dotted(p.w)) for (const y of ys) out.push(`<text x="${f(x0 + SP * 0.9)}" y="${f(y - SP * 0.25)}" ${music()}>${GLYPH.augmentationDot}</text>`);
+    if (p.w < 4) {
       const sx = up ? x0 + SP * 0.6 : x0 - SP * 0.52, tip = up ? hi - SP * 3.5 : lo + SP * 3.5;
       out.push(`<line x1="${f(sx)}" y1="${f(up ? lo : hi)}" x2="${f(sx)}" y2="${f(tip)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
-      stems.push({x: sx, tip, up, v: p.v, t: p.t});
+      stems.push({x: sx, tip, up, v: p.w, t: p.t});
     }
     if (p.tieNext && pieces[i + 1]) {
       const x1 = x(pieces[i + 1].t);
       for (const y of ys) { const dy = up ? SP * 0.9 : -SP * 0.9; out.push(`<path d="M ${f(x0 + SP * 0.7)} ${f(y + dy * 0.6)} Q ${f((x0 + x1) / 2)} ${f(y + dy * 1.8)} ${f(x1 - SP * 0.7)} ${f(y + dy * 0.6)}" fill="none" stroke="#000" stroke-width="${f(SP * 0.14)}"/>`); }
     }
   });
+  // Tuplet numbers: a run of pieces of one k:base tuplet closes when its written values fill k of the smallest.
+  let run: Piece[] = [];
+  const close = () => {
+    if (!run.length) return;
+    const xa = x(run[0].t), xb = x(run.at(-1)!.t), y = Math.min(staffTop - SP * 1.6, ...run.flatMap(p => p.items.map(n => staffY(n.pitch!, placed).y - SP * 3.4)));
+    const digits = [...String(run[0].k)].map(d => String.fromCharCode(0xE880 + Number(d))).join('');
+    // Bracket over the group, broken for the number, hooks pointing at the notes.
+    const mid = (xa + xb + SP * 1.2) / 2, by = y - SP * 0.55, hook = SP * 0.7, left = xa - SP * 0.2, right = xb + SP * 1.4;
+    const path = (a: number, b: number, hookAt: number) => `<path d="M ${f(hookAt)} ${f(by + hook)} L ${f(hookAt)} ${f(by)} L ${f(a === hookAt ? b : a)} ${f(by)}" fill="none" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
+    out.push(path(left, mid - SP * 0.9, left), path(mid + SP * 0.9, right, right));
+    out.push(`<text x="${f(mid)}" y="${f(y)}" ${music(SP * 3)} text-anchor="middle">${digits}</text>`);
+    run = [];
+  };
+  for (const p of pieces) {
+    if (!p.k || (run.length && run[0].k !== p.k)) close();
+    if (!p.k) continue;
+    run.push(p);
+    const sum = run.reduce((a, q) => a + q.w, 0), least = Math.min(...run.map(q => q.w));
+    if (sum >= p.k * least - EPS) close();
+  }
+  close();
   // Beams: consecutive flagged stems inside one beat group share a beam; lone ones get flags.
   // The group is a quarter in x/4, a dotted quarter in 6/8 9/8 12/8, the whole bar in other x/8 and x/16.
   const beatIndex = (t: number) => {
-    let b = 0; while (b + 1 < bars.length && bars[b + 1] <= t + EPS) b++;
+    let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t + EPS) b++; // the closing barline belongs to the last bar
     const m = meters[b], unit = m.den <= 4 ? 1 : m.num % 3 === 0 && m.num > 3 ? 1.5 : barBeats(m);
     return `${b}:${Math.floor((t - bars[b]) / (unit * beat) + EPS)}`;
   };

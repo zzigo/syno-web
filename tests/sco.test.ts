@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseSco, renderScore, scoreHTML, SP} from '../src/packages/sco/index';
-import {split} from '../src/packages/sco/metric';
+import {split, notate} from '../src/packages/sco/metric';
 import {wrap, shortYear} from '../src/packages/sco/cover';
 import {scoBlocks, maskScoBlocks, scoSpans} from '../src/packages/sco-block';
 import {synoRealizer} from '../src/core/sco-realize';
@@ -146,4 +146,24 @@ test('sco metric: § bars =bpm gives the duration; values, rests, beams and sign
   assert.ok(svg.includes('\uE4E3'), 'whole-bar rest where the cello is silent');
   assert.ok(svg.includes(`stroke-width="${SP * 0.5}"`), 'a beam joins D5 and E5');
   assert.match(parseSco('§ 4/5').diagnostics[0].message, /lower number/);
+});
+
+test('sco rhythm: syNo groups make tuplets, hairpins parse, [ continues lines, sections share barlines', () => {
+  assert.deepEqual(notate(1 / 3), [{w: 0.5, real: 1 / 3, k: 3}]);
+  assert.deepEqual(notate(0.2), [{w: 0.25, real: 0.2, k: 5}]);
+  const s = parseSco("!cover none\n@vn vn\n@va va\n@hn hn\n§ 4/4 =60\nvn 0 [pc5 1 2 [3 3 3] 1]:n4 p<ff\nva 0 [n c4 . c4 c4,\n  e4 . e4 e4]'4\nhn 0-4 [n bb4] f>p", {realize: synoRealizer()});
+  assert.deepEqual(s.diagnostics, []);
+  const vn = s.systems[0].items.filter(i => i.instrument === 'vn');
+  assert.equal(vn.length, 6);
+  assert.deepEqual(vn[0].hairpin, {dir: '<', to: 'ff', t1: 4});
+  assert.equal(vn[0].dyn, 'p');
+  assert.equal(s.systems[0].items.filter(i => i.instrument === 'va').length, 6, 'two layered voices across a line break');
+  assert.equal(s.systems[0].items.find(i => i.instrument === 'hn')?.pitch, 'Bb4', 'flats spell as flats');
+  const svg = renderScore(s)[0];
+  assert.ok(svg.includes('\uE883'), 'tuplet number 3');
+  assert.equal((svg.match(/\uE003/g) ?? []).length, 2, 'one bracket for the strings, one for the horn');
+  assert.ok(/<path d="M [\d.]+ [\d.]+ L/.test(svg), 'the triplet has a bracket');
+  // vn and va (strings) share one barline; hn (brass) has its own: two bar-end lines at the same x.
+  const ends = [...svg.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="\1"/g)].map(m => m[1]);
+  assert.equal(ends.filter(x => x === ends.at(-1)).length, 2);
 });

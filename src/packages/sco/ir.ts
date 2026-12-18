@@ -55,6 +55,8 @@ export interface InstrumentDef {
   name: string;
   /** Short name printed left of the staff (Vn., Fl.); none for graphic instruments. */
   short?: string;
+  /** Orchestral section (wind, brass, perc, keys, strings): barlines run continuously through a section. */
+  section?: string;
   lanes: Lane[];
 }
 
@@ -66,6 +68,9 @@ export interface Instrument extends InstrumentDef {
 }
 
 export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze';
+/** A crescendo (<) or diminuendo (>) hairpin, ending at t1 (default: the item's end) on an optional dynamic. */
+export interface Hairpin {dir: '<' | '>'; to?: string; t1?: number}
+
 export type Head = 'black' | 'white' | 'half' | 'diamond' | 'diamondWhite';
 
 /** A bar of a metric system: 3/8 is {num: 3, den: 8}. */
@@ -83,6 +88,7 @@ export interface Item {
   color?: string;
   /** SMuFL dynamic name: ppp, pp, p, mp, mf, f, ff, fff. */
   dyn?: string;
+  hairpin?: Hairpin;
   text?: string;
   /** Scientific pitch, e.g. 'Bb2', 'F#5'. */
   pitch?: string;

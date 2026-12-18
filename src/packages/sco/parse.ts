@@ -12,6 +12,8 @@ const COLORS: Record<string, string> = {
   lavender: '#d9c9f2', grey: '#9a9a9a', black: '#000000',
 };
 const PITCH = /^[A-G](#|b|n)?-?\d$/;
+/** p<ff, pp>, <, >, <mf: a hairpin over the item's span, with optional start and end dynamics. */
+const HAIRPIN = /^(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff)?([<>])(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff)?$/;
 const METER = /^(?:(\d+)[×x])?(\d+)\/(\d+)$/;
 const TIME = /^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/;
 
@@ -31,7 +33,7 @@ export interface RealizedNote {t: number; dur: number; midi: number}
  * Injected by the host (syNo's own compiler), so sco reads every clef and every time form
  * syNo has, and the two never diverge. `span` is the item's length when it gives one.
  */
-export type Realize = (fragment: string, span?: number) => {notes: RealizedNote[]} | {error: string};
+export type Realize = (fragment: string, span?: number, tempo?: number) => {notes: RealizedNote[]} | {error: string};
 export interface ParseOptions {
   /** Document line of the first source line (a sco[ block's body starts mid-document). */
   line?: number;
@@ -46,7 +48,14 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
   const fail = (line: number, message: string) => score.diagnostics.push({line, message});
   let system: System | undefined;
 
+  // A line with an open [ continues on the next lines (long syNo fragments); the joined text keeps its first line number.
+  const rows: [number, string][] = [];
+  let open = 0;
   source.split('\n').forEach((raw, index) => {
+    if (open > 0) rows.at(-1)![1] += ' ' + raw.trim(); else rows.push([index, raw]);
+    if (!/^\s*#(\s|$)/.test(raw)) for (const c of raw) open = Math.max(0, open + (c === '[' ? 1 : c === ']' ? -1 : 0));
+  });
+  rows.forEach(([index, raw]) => {
     const line = index + (options.line ?? 1);
     const text = raw.trim();
     if (!text || /^#(\s|$)/.test(text)) return;
@@ -151,18 +160,19 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
     for (const chunk of body.split(';')) {
       const words = tokens(chunk);
       if (!words.length) continue;
-      for (const item of parseItem(chunk, words, line, fail, options.realize)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
+      for (const item of parseItem(chunk, words, line, fail, options.realize, system.tempo)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
     }
   });
   return score;
 }
 
 type Partial = Omit<Item, 'instrument' | 'lane'>;
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-/** shortcut: rounds to the semitone and spells sharps; quarter tones and spelling from the clef come later. */
-export const midiName = (midi: number) => { const m = Math.round(midi); return NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+/** shortcut: rounds to the semitone; spells with flats when asked (the fragment wrote flats), else sharps. */
+export const midiName = (midi: number, flats = false) => { const m = Math.round(midi); return (flats ? FLATS : SHARPS)[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
 
-function parseItem(chunk: string, words: string[], line: number, fail: (line: number, message: string) => void, realize?: Realize): Partial[] {
+function parseItem(chunk: string, words: string[], line: number, fail: (line: number, message: string) => void, realize?: Realize, tempo?: number): Partial[] {
   const time = words[0].match(TIME);
   if (!time) { fail(line, `An item starts with a time or span, e.g. 12 or 12-20, not "${words[0]}".`); return []; }
   const t0 = Number(time[1]), t1 = time[2] !== undefined ? Number(time[2]) : undefined;
@@ -177,12 +187,16 @@ function parseItem(chunk: string, words: string[], line: number, fail: (line: nu
     const fragment = chunk.slice(open, end);
     if (depth > 0) { fail(line, `Close the syNo list ${fragment}.`); return []; }
     if (!realize) { fail(line, 'Pitch lists are read by syNo: open the score in the SCO pod or with scripts/sco-pdf.ts.'); return []; }
-    const result = realize(fragment, t1 !== undefined ? t1 - t0 : undefined);
+    const result = realize(fragment, t1 !== undefined ? t1 - t0 : undefined, tempo);
     if ('error' in result) { fail(line, `syNo: ${result.error}`); return []; }
     const template: Partial = {shape: 'note', t0, line};
     if (!applyModifiers(template, tokens(chunk.slice(end)), line, fail)) return [];
-    return result.notes.map((n, i) => ({...template, ...(i ? {dyn: undefined, text: undefined} : {}),
-      t0: t0 + n.t, ...(n.dur > 0 ? {t1: t0 + n.t + n.dur} : {}), pitch: midiName(n.midi)}));
+    const flats = /\[n-?\d*\s[^\]]*\b[a-g]b/.test(fragment) || /(^|[\s,\[])[a-g]b-?\d/.test(fragment);
+    // The item's dynamic, text and hairpin belong to its first note; the hairpin spans the whole item.
+    const itemEnd = Math.max(...result.notes.map(n => t0 + n.t + n.dur));
+    const first = result.notes.findIndex(n => n.t === Math.min(...result.notes.map(m => m.t)));
+    return result.notes.map((n, i) => ({...template, ...(i === first ? (template.hairpin ? {hairpin: {...template.hairpin, t1: itemEnd}} : {}) : {dyn: undefined, text: undefined, hairpin: undefined}),
+      t0: t0 + n.t, ...(n.dur > 0 ? {t1: t0 + n.t + n.dur} : {}), pitch: midiName(n.midi, flats)}));
   }
 
   const shape = words[1] as Shape;
@@ -200,6 +214,7 @@ function applyModifiers(item: Partial, words: string[], line: number, fail: (lin
     else if (/^\d+(\.\d+)?:\d*(\.\d+)?$/.test(w)) { const [t, v] = w.split(':').map(Number); (item.points ??= []).push([t, v]); }
     else if (w.startsWith('#')) item.color = COLORS[w.slice(1)] ?? w;
     else if (DYNAMICS.test(w)) item.dyn = w;
+    else if (HAIRPIN.test(w)) { const [, from, dir, to] = w.match(HAIRPIN)!; if (from) item.dyn = from; item.hairpin = {dir: dir as '<' | '>', ...(to ? {to} : {})}; }
     else if (PITCH.test(w)) item.pitch = w;
     else if (w === '^') item.accent = true;
     else if (w === '8va') item.ottava = 8;

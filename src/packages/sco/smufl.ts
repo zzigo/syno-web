@@ -3,6 +3,9 @@
  * Verified against VexFlow 5's glyph table. Add a glyph here, never inline.
  */
 export const GLYPH = {
+  brace: '\uE000',
+  bracketTop: '\uE003',
+  bracketBottom: '\uE004',
   gClef: '\uE050',
   fClef: '\uE062',
   cClef: '\uE05C',

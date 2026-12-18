@@ -95,6 +95,7 @@ developer's machine (CLI, tests, `npm run dev`), where Chrome and LilyPond are i
 
 - [ARCHITECTURE](docs/ARCHITECTURE.md): layers, principles, how syNo, glip, syntactile and Dendroreed connect.
 - [SYNTAX](docs/SYNTAX.md): the `.sco` language, every directive and item.
+- [REFERENCES](docs/REFERENCES.md): the notation treatises and the rules taken from them.
 - [IR](docs/IR.md): the data contract and its invariants.
 - [INSTRUMENTS](docs/INSTRUMENTS.md): lanes, how to add an instrument, the LilyPond `.ily` link.
 - [BACKENDS](docs/BACKENDS.md): SVG/PDF today; LilyPond and VexFlow next; fonts and paper.
