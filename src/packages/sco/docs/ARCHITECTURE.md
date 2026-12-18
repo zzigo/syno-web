@@ -17,7 +17,7 @@ many back ends read it. Nobody writes LilyPond by hand, and nobody draws by hand
 front ends                IR                      back ends
 ───────────               ──                      ─────────
 .sco text   ─┐                                ┌─► SVG pages ─► PDF (A3/A4/tablet)
-syNo !sco   ─┼─►  Score { meta, instruments,  ├─► LilyPond .ly ─► engraved metric passages, parts
+syNo sco[ ]  ─┼─►  Score { meta, instruments,  ├─► LilyPond .ly ─► engraved metric passages, parts
 glip TAEs   ─┘          systems[ items ] }    └─► VexFlow ─► live scores (Dendroreed)
 ```
 
@@ -44,7 +44,7 @@ glip TAEs   ─┘          systems[ items ] }    └─► VexFlow ─► live 
 In syNo's tree today, `src/packages/sco/`, beside `src/packages/world/`:
 
 - syNo already has a pure notation model (`src/core/notation.ts`), VexFlow 5 with
-  Bravura (`src/visuals/score-svg.ts`) and the editor in which `!sco` will live.
+  Bravura (`src/visuals/score-svg.ts`) and the editor in which `sco[ ]` blocks live.
 - The package imports nothing from syNo. Keep it that way: it must move out unchanged.
 
 It moves to its own repository (`@zztt/sco`) when a second service consumes it,
@@ -55,7 +55,7 @@ leaves `src/packages/sco/`.
 
 | Service | Role for sco | Link |
 |---|---|---|
-| **syNo** | Front end (`!sco` mode in the editor); host of live VexFlow scores; electronics. | `src/core/parser.ts`, `src/visuals/score-svg.ts` |
+| **syNo** | Front end (`sco[ ]` blocks in the editor; `src/core/sco-realize.ts` realizes pitch lists); host of live VexFlow scores; electronics. | `src/core/parser.ts`, `src/visuals/score-svg.ts` |
 | **glip** | Dictionary of timbral actions (TAE): each technique has a symbol, a gesture, samples and descriptors. sco places a TAE's symbol by id. | `glip.md` (Obsidian 07-systems/glip) |
 | **syntactile** | Glyph editor: `glyph-doc/v1` symbols built from glyph outlines, exported as cropped SVG with `data-anchor-x/y` (the notehead point). sco places such SVGs by their anchor. | `/Users/zztt/projects/27-syntactile/src/lib/materials/glyph.js` |
 | **Dendroreed** | First mixed piece: bass clarinet, syNo and agents producing live VexFlow scores, plus a clean LilyPond part for the player. Proves that live and printed systems coexist on one IR. | Obsidian 04-creation/_on/27 dendroreed |

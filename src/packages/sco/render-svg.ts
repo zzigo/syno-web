@@ -13,9 +13,17 @@ export const PAGE = {
   tablet: {landscape: [2800, 2100], portrait: [2100, 2800]},
 } as const;
 
-/** One staff space, 2.8 mm: a system of the tuba lanes fills about a third of an A3 page, as in Incursion. */
-export const SP = 28;
-const MUSIC = `font-family="Bravura" font-size="${SP * 4}"`;
+/** Largest staff space, 2.8 mm (Incursion's tuba lanes). renderScore lowers it when one
+ *  system is taller than the page (orchestra); it is module state for one render. */
+const SP_MAX = 28;
+export let SP = SP_MAX;
+/** SMuFL text: font size 4 staff spaces = one staff height (the SMuFL em). */
+const music = (size = SP * 4) => `font-family="ScoBravura, Bravura" font-size="${f(size)}"`;
+
+/** Where Bravura comes from. Each page carries its own @font-face, so glyphs survive
+ *  print frames, popout windows and the CLI, which do not share the editor's fonts. */
+export interface RenderOptions {font?: string}
+let fontFace = '';
 const SANS = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif"`;
 const MONO = `font-family="Courier New, Courier, monospace"`;
 const f = (n: number) => +n.toFixed(1);
@@ -46,11 +54,18 @@ function systemHeight(score: Score): number {
   return (last ? last.top + last.height : 0) + SP * 4;
 }
 
-export function renderScore(score: Score): string[] {
+/** Staff names need a left margin; graphic instruments (no name) keep Incursion's. */
+const hasNames = (score: Score) => score.instruments.some(i => i.label);
+
+export function renderScore(score: Score, options: RenderOptions = {}): string[] {
+  fontFace = options.font ? `<defs><style>@font-face{font-family:ScoBravura;src:url("${options.font}")}</style></defs>` : '';
   const [W, H] = pageSize(score);
   const pages: string[] = [];
   if (score.meta.cover !== 'none') pages.push(renderCover(score.meta, W, H));
-  const top = 160, header = 300, bottom = 220, sysH = systemHeight(score), sep = SP * 6;
+  const top = 160, header = 300, bottom = 220;
+  SP = SP_MAX;
+  SP = Math.min(SP_MAX, Math.floor((H - top - header - bottom) / (systemHeight(score) / SP)));
+  const sysH = systemHeight(score), sep = SP * 6;
   let body: string[] = [], y = top + header, onPage = 0, marks = 0, pageNo = 0;
   const flush = () => {
     if (!onPage) return;
@@ -61,7 +76,7 @@ export function renderScore(score: Score): string[] {
   };
   for (const system of score.systems) {
     if (onPage && y + sep + sysH > H - bottom) flush();
-    if (onPage) { body.push(separator(y - sep * 0.1)); y += sep; }
+    if (onPage) { body.push(separator(y + sep * 0.15)); y += sep; }
     const drawn = drawSystem(score, system, y, W, marks);
     marks += system.marks.length;
     body.push(drawn);
@@ -72,7 +87,7 @@ export function renderScore(score: Score): string[] {
 }
 
 function svg(W: number, H: number, content: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W / 10}mm" height="${H / 10}mm"><rect width="${W}" height="${H}" fill="#fff"/>${content}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W / 10}mm" height="${H / 10}mm">${fontFace}<rect width="${W}" height="${H}" fill="#fff"/>${content}</svg>`;
 }
 
 function titleLine(score: Score): string {
@@ -81,11 +96,12 @@ function titleLine(score: Score): string {
 }
 
 function separator(y: number): string {
-  return [0, 1].map(i => `<path d="M ${90} ${f(y + 40 + i * 50)} L ${200} ${f(y - 20 + i * 50)}" stroke="#000" stroke-width="22"/>`).join('');
+  // SMuFL systemDivider: two parallelograms with vertical ends.
+  return `<text x="90" y="${f(y + SP * 1.5)}" ${music(SP * 4)}>${GLYPH.systemDivider}</text>`;
 }
 
 function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number): string {
-  const xLabel = 105, x0 = 140, xm = x0 + SP * 5, x1 = W - 90;
+  const xLabel = 105, x0 = hasNames(score) ? 90 + SP * 6 : 140, xm = x0 + SP * 5, x1 = W - 90;
   const x = (t: number) => xm + (t / system.duration) * (x1 - xm);
   const lanes = placeLanes(score, y0);
   const find = (item: Item) => lanes.find(l => l.instrument.alias === item.instrument && l.lane.id === item.lane);
@@ -94,12 +110,16 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
   // Header: big label, tempo, note.
   const headY = y0 - SP * 4.2;
   if (system.label) out.push(`<text x="${90}" y="${f(headY + SP * 2.6)}" ${MONO} font-size="${SP * 5}">${esc(system.label)}</text>`);
-  if (system.tempo) out.push(`<text x="${xLabel + SP * 3.2}" y="${f(headY)}" ${MUSIC} font-size="${SP * 2}">${GLYPH.metNoteQuarterUp}</text><text x="${xLabel + SP * 4.3}" y="${f(headY)}" ${MONO} font-size="${SP * 1.3}">= ${system.tempo}</text>`);
+  if (system.tempo) out.push(`<text x="${xLabel + SP * 3.2}" y="${f(headY)}" ${music(SP * 2)}>${GLYPH.metNoteQuarterUp}</text><text x="${xLabel + SP * 4.3}" y="${f(headY)}" ${MONO} font-size="${SP * 1.3}">= ${system.tempo}</text>`);
   if (system.note) out.push(`<text x="${xLabel + SP * 12}" y="${f(headY + SP * 0.3)}" ${MONO} font-size="${SP * 1.3}">${esc(system.note)}</text>`);
 
   // Grounds: every lane's own staff.
   const firstTop = lanes[0]?.top ?? y0, groundBottom = lanes.filter(l => l.lane.kind !== 'lane').at(-1);
   for (const placed of lanes) out.push(drawGround(placed, xLabel, x0, x1));
+  for (const instrument of score.instruments) {
+    const own = lanes.filter(l => l.instrument === instrument && l.lane.kind !== 'lane');
+    if (instrument.label && own.length) out.push(`<text x="${f(x0 - SP * 0.8)}" y="${f((own[0].top + own.at(-1)!.top + own.at(-1)!.height) / 2 + SP * 0.45)}" ${SANS} font-size="${f(SP * 1.25)}" text-anchor="end">${esc(instrument.label)}</text>`);
+  }
   if (groundBottom) out.push(`<line x1="${x0}" y1="${f(firstTop)}" x2="${x0}" y2="${f(groundBottom.top + groundBottom.height)}" stroke="#000" stroke-width="5"/>`);
 
   // Synchronisation guides, then marks.
@@ -138,8 +158,10 @@ function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: nu
       const staves = lane.kind === 'grand' ? [top, top + height - SP * 4] : [top];
       staves.forEach((st, i) => {
         for (let l = 0; l < 5; l++) out.push(thin(st + l * SP));
-        const clef = i === 0 ? `<text x="${x0 + SP * 0.6}" y="${f(st + SP * 3)}" ${MUSIC}>${GLYPH.gClef}</text>` : `<text x="${x0 + SP * 0.6}" y="${f(st + SP)}" ${MUSIC}>${GLYPH.fClef}</text>`;
-        out.push(clef);
+        const clef = lane.kind === 'grand' ? (i === 0 ? 'treble' : 'bass') : lane.clef ?? 'treble';
+        // Each clef sits on its own line: G on the 2nd from the bottom, F on the 4th, C and percussion on the middle.
+        const [glyph, line] = {treble: [GLYPH.gClef, 3], bass: [GLYPH.fClef, 1], alto: [GLYPH.cClef, 2], perc: [GLYPH.unpitchedPercussionClef1, 2]}[clef] as [string, number];
+        out.push(`<text x="${f(x0 + SP * 0.6)}" y="${f(st + SP * line)}" ${music()}>${glyph}</text>`);
       });
       break;
     }
@@ -158,9 +180,10 @@ function diatonic(pitch: string): number {
 /** y of a pitch on a staff or grand staff lane, plus the ledger lines it needs. */
 function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; ledgers: number[]} {
   const d = diatonic(pitch);
-  const treble = lane.kind === 'staff' || d >= diatonic('C4');
-  const bottom = treble ? top + SP * 4 : top + height;
-  const y = bottom - (d - diatonic(treble ? 'E4' : 'G2')) * SP / 2;
+  // Bottom-line pitch of each clef; a grand staff takes the treble from middle C up.
+  const clef = lane.kind === 'grand' ? (d >= diatonic('C4') ? 'treble' : 'bass') : lane.clef ?? 'treble';
+  const bottom = lane.kind === 'grand' && clef === 'bass' ? top + height : top + SP * 4;
+  const y = bottom - (d - diatonic({treble: 'E4', bass: 'G2', alto: 'F3', perc: 'E4'}[clef])) * SP / 2;
   const topLine = bottom - SP * 4, ledgers: number[] = [];
   for (let l = bottom + SP; l <= y + 0.1; l += SP) ledgers.push(l);
   for (let l = topLine - SP; l >= y - 0.1; l -= SP) ledgers.push(l);
@@ -186,7 +209,7 @@ function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): str
     case 'wedge': {
       const h = SP * 0.75;
       out.push(`<rect x="${f(x0 - SP * 0.35)}" y="${f(mid - SP * 0.35)}" width="${SP * 0.7}" height="${SP * 0.7}" fill="${color}"/><path d="M ${f(x0)} ${f(mid - h / 2)} L ${f(x1)} ${f(mid)} L ${f(x0)} ${f(mid + h / 2)} Z" fill="${color}"/>`);
-      if (item.accent) out.push(`<text x="${f(x0)}" y="${f(mid - SP * 0.8)}" ${MUSIC} text-anchor="middle">${GLYPH.articulationMarcatoAbove}</text>`);
+      if (item.accent) out.push(`<text x="${f(x0)}" y="${f(mid - SP * 0.8)}" ${music()} text-anchor="middle">${GLYPH.articulationMarcatoAbove}</text>`);
       break;
     }
     case 'arrow': {
@@ -212,16 +235,16 @@ function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): str
       for (const l of ledgers) out.push(`<line x1="${f(x0 - SP * 0.8)}" y1="${f(l)}" x2="${f(x0 + SP * 0.8)}" y2="${f(l)}" stroke="#000" stroke-width="1.8"/>`);
       if (x1 > x0) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${color}" stroke-width="${SP * 0.32}"/>`);
       const head = {black: GLYPH.noteheadBlack, white: GLYPH.noteheadWhole, diamond: GLYPH.noteheadDiamondBlack, diamondWhite: GLYPH.noteheadDiamondWhite}[item.head ?? 'black'];
-      out.push(`<text x="${f(x0 - SP * 0.55)}" y="${f(y)}" ${MUSIC} fill="${color}">${head}</text>`);
+      out.push(`<text x="${f(x0 - SP * 0.55)}" y="${f(y)}" ${music()} fill="${color}">${head}</text>`);
       const acc = item.pitch!.match(/^[A-G](#|b|n)/)?.[1];
-      if (acc) out.push(`<text x="${f(x0 - SP * 1.9)}" y="${f(y)}" ${MUSIC}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);
+      if (acc) out.push(`<text x="${f(x0 - SP * 1.9)}" y="${f(y)}" ${music()}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);
       if (item.ottava) out.push(`<text x="${f(x0)}" y="${f(y - SP * 2.6)}" ${MONO} font-size="${SP * 1.4}" text-anchor="middle">${item.ottava}</text>`);
-      if (item.dyn) out.push(`<text x="${f(x0 - SP * 0.2)}" y="${f(y - SP * 1.3)}" ${MUSIC} font-size="${SP * 3}" text-anchor="end">${dynamicGlyph(item.dyn)}</text>`);
+      if (item.dyn) out.push(`<text x="${f(x0 - SP * 0.2)}" y="${f(y - SP * 1.3)}" ${music(SP * 3)} text-anchor="end">${dynamicGlyph(item.dyn)}</text>`);
       out.push(label(x0 + SP * 0.9, y - SP * 1.3));
       return out.join('');
     }
   }
-  if (item.dyn) out.push(`<text x="${f(x1 - SP * 0.8)}" y="${f(mid + SP * 2.6)}" ${MUSIC} font-size="${SP * 3}">${dynamicGlyph(item.dyn)}</text>`);
+  if (item.dyn) out.push(`<text x="${f(x1 - SP * 0.8)}" y="${f(mid + SP * 2.6)}" ${music(SP * 3)}>${dynamicGlyph(item.dyn)}</text>`);
   out.push(label(x0, mid + SP * 2.2));
   return out.join('');
 }

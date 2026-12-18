@@ -1,6 +1,13 @@
 # .sco syntax (draft 0.1)
 
-A `.sco` file is lines. Blank lines and lines starting with `# ` are ignored. Order:
+A score lives in a **`sco[ … ]` block** inside a syNo document, like `h[ ]`, `v[ ]` and
+`x[ ]`. syNo blanks the block before compiling (lines kept), so the syNo code around it
+still sounds; the editor tints the block in its own palette (ink on paper) while every
+token keeps its syNo role colour. A `.sco` file is a syNo document whose first block is
+the score; comment lines outside the block are fine. Diagnostics carry document lines.
+
+The body is lines. Blank lines and lines starting with `# ` are ignored (`f#` and `#green`
+are not comments). Order:
 header directives, instruments (the organic), then systems. Every mistake becomes a
 diagnostic with its line number; parsing never stops. Grammar source: `parse.ts`;
 keep this page and the parser in step (the syntax workstream owns both).
@@ -9,7 +16,6 @@ keep this page and the parser in step (the syntax workstream owns both).
 
 | Directive | Meaning | Default |
 |---|---|---|
-| `!sco` | Marks the file as a score. Optional in a `.sco` file; required to switch syNo's editor into score mode. | — |
 | `!t TITLE` | Title (the cover shows it in caps). | — |
 | `!composer Name` | Composer. | — |
 | `!year 2021 - 23` | Year or span; the cover uses the last two digits (`/23`). | — |
@@ -27,8 +33,14 @@ Planned: `!font`, `!parts`, `!lang`, `!edition`, `!notes` (performance notes pag
 @bc bcl
 ```
 
-`@alias library-id` adds an instrument. The alias names it in lane lines. Library ids
-and lanes: [INSTRUMENTS](INSTRUMENTS.md).
+`@alias library-id ["Name"]` adds an instrument. The alias names it in lane lines; the
+optional name is printed left of its staff (default: the library's short name, e.g.
+`Vn.`). Library ids and lanes: [INSTRUMENTS](INSTRUMENTS.md).
+
+```
+@vn1 vn "Vn. I"
+@fl fl "Fl. 1·2"
+```
 
 ## Systems
 
@@ -53,8 +65,9 @@ Optional, in any order: `n<label>` big label at top left, `=bpm` metronome mark,
 [alias.]lane[,lane…]  item ; item ; …
 ```
 
-With one instrument the alias may be omitted. Several lanes (`v1,v2`) receive the same
-items. `;` separates items.
+A target is `alias.lane`, an **alias alone** (its staff, else its first lane: `vn1 0-10
+note E5`) or, with one instrument, a bare lane (`sl`). Several targets (`v1,v2`,
+`vn1,vn2`) receive the same items. `;` separates items.
 
 An item is `time shape modifiers…`, where time is `t` (a point) or `t0-t1` (a span),
 in seconds from the system start.
@@ -76,7 +89,7 @@ in seconds from the system start.
 |---|---|
 | `t:v` | Curve point (time, vertical 0–1). At least two for a curve. |
 | `#green` `#blue` `#orange` `#magenta` `#lavender` `#grey` `#black` `#rrggbb` | Colour. Without one, the lane's tint or black. |
-| `ppp pp p mp mf f ff fff` | Dynamic (Bravura glyph). |
+| `pppp ppp pp p mp mf f ff fff ffff` | Dynamic (Bravura glyph). |
 | `Bb3` `F#5` `Bn2` | Pitch, scientific octave (C4 = middle C); `n` draws a natural. |
 | `<>` `<o>` `o` | Head: black diamond, white diamond, white (default black). |
 | `^` | Accent (marcato) over a wedge. |
@@ -103,3 +116,28 @@ sl 0-1 curve 0:1      A curve needs at least two t:v points.
 - Planned items: `box "[o]"` (technique box), `glyph id` (glip/syntactile symbol by
   anchor), `syn [= … ]` (syNo sound fragment for electronics), `ly { … }` (a LilyPond
   passage for a metric lane), `gliss`, `trill`, `multiphonic id` (fingering diagram).
+
+## Pitches and time from syNo
+
+After the time or span, an item may be a **syNo fragment** instead of a shape: a list in
+any syNo clef, with any syNo time form. syNo's own compiler realizes it (the host injects
+it as `realize`, see `src/core/sco-realize.ts`), so sco and sound never disagree.
+
+```
+vn1 0-8 [n5 e f# g a] mp            # the span divides the list: four notes of 2 s
+vn2 0 [pc4 0 4 7 11]'2 p            # ' gives the list its own total: four notes in 2 s
+va 0 [m 53 55 57]:2 pp              # : gives each note its duration
+vc 0-20 [n2 c g] f                  # names with an octave clef
+vn1 4-20 [n4 g [a b] c5]            # nesting subdivides, as in syNo
+```
+
+- Clefs: `[n …]` names, `[n4 …]` names from octave 4, `[pc4 …]` pitch classes from
+  octave 4 (`[pcD3 …]` with a root), `[m …]` MIDI. Every syNo form works because syNo
+  reads it.
+- Time: when the fragment carries its own time (`'`, `:` …) it keeps it; otherwise the
+  item's span divides it like `'`. Without a span or a time, syNo's default applies.
+- Modifiers after the fragment (`pp`, `"text"`, `<>`, `#green`) apply to every note;
+  the dynamic and the text mark only the first.
+- shortcut: pitches round to the semitone and spell with sharps; quarter tones and
+  spelling from the clef come with the engraving workstream.
+- Planned: chords (`([pc4 0 4 7])` as one stacked item), talea, transposing parts.

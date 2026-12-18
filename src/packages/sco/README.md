@@ -13,14 +13,14 @@ uses it ([ARCHITECTURE](docs/ARCHITECTURE.md#where-it-lives)).
 
 ```
 .sco text ─┐                      ┌─► SVG pages (this package) ─► PDF A3 / A4 / tablet
-syNo !sco ─┼─► IR: lanes + time ──┼─► LilyPond .ly (planned)  ─► metric passages, parts
+syNo sco[ ]┼─► IR: lanes + time ──┼─► LilyPond .ly (planned)  ─► metric passages, parts
 glip TAEs ─┘                      └─► VexFlow (planned)       ─► live scores in the browser
 ```
 
 ## Quick start
 
 ```bash
-npx tsx src/packages/sco/cli.ts library/scores/incursion-p1.sco out.pdf
+npx tsx scripts/sco-pdf.ts library/scores/incursion-p1.sco out.pdf
 npx tsx --test tests/sco.test.ts
 ```
 
@@ -51,9 +51,11 @@ below 33.9 "dont' allow e2 to stabilize"
 ## Writing in syNo (SCO pod)
 
 In the dev server (`npm run dev`), the ribbon has a **SCO** pod (Alt+7). Start an
-editor document with `!sco` on its first line: syNo treats it as silence (no
-diagnostics), and the pod renders the pages live beside the editor, with sco's own
-diagnostics on top. **PDF** opens Chrome's print dialog at the score's paper size
+`sco[ … ]` block anywhere in an editor document: syNo blanks the block (the code around
+it keeps sounding), the editor tints it as its own domain, and the pod renders the first
+block's pages live beside the editor, with sco's diagnostics on document lines on top.
+Pitch lists inside the block (`[n4 c d e]'8`, `[pc4 0 4 7]`, `[m 60 67]`) are read by
+syNo's compiler. **PDF** opens Chrome's print dialog at the score's paper size
 (choose *Save as PDF*). The pod is `src/components/ScoPod.svelte`; it does not exist
 in builds.
 
@@ -83,7 +85,8 @@ developer's machine (CLI, tests, `npm run dev`), where Chrome and LilyPond are i
 | `render-svg.ts` | IR → true-size SVG pages. | engraving |
 | `cover.ts` | Cover templates (`zz` = house style). | engraving |
 | `index.ts` | Public API and printable HTML. | core |
-| `cli.ts` | Command line, PDF via headless Chrome. | core |
+| `../../../scripts/sco-pdf.ts` | Command line, PDF via headless Chrome (needs syNo to read pitch lists). | core |
+| `../sco-block/` | `sco[ ]` detection and highlight; ships in syNo builds, tiny and score-free. | syno-bridge |
 | `library/scores/` (repo root) | Real pieces as acceptance fixtures; they appear under **Scores** in syNo's Library, dev server only. | everyone (add, never edit another's) |
 | `docs/` | The contracts below. | the workstream that owns the topic |
 | `../../../tests/sco.test.ts` | Tests (`npm test` runs `tests/*.test.ts`). | everyone |
@@ -103,4 +106,4 @@ Proof of concept, working end to end. The syntax is a first draft: expect rename
 before 1.0. In: cover `zz`; tuba and bass clarinet; lanes `line band grand staff
 lane`; items `bar dash curve wedge arrow dot ring note text haze`; dynamics; marks; sync
 guides; system separator; page flow; A3, A4 and tablet; PDF. Out: LilyPond and VexFlow
-back ends, `!sco` inside the syNo editor, glip and syntactile symbols, parts, bundled font.
+back ends, glip and syntactile symbols, parts, bundled font.

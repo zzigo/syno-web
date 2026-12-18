@@ -6,6 +6,7 @@ import {chordRanges,chordTokens,parseChord,isMusicalSharp} from '../core/chords'
 import {worldRanges} from '../packages/world/ranges';
 import {visualRanges} from '../visuals/visual-ranges';
 import {hydraRanges} from '../core/hydra';
+import {scoBlocks, scoSpans} from '../packages/sco-block';
 import {quiltRanges} from '../core/quilt';
 import {lyricRanges,scanLyricLiteral,AGENT_DIRECTIVE_HEAD_RE} from '../core/lyrics';
 import {numberRoles} from '../core/number-roles';
@@ -814,7 +815,19 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** sco[ … ] blocks: their own tokens, syNo spans only inside bracketed pitch/time fragments. */
 export function syntaxSpans(source: string, fromOffset = 0, toOffset = source.length): SyntaxSpan[] {
+  const spans = synoSpans(source, fromOffset, toOffset);
+  if (!source.includes('sco[')) return spans;
+  const blocks = scoBlocks(source), sco: SyntaxSpan[] = [], keep: {from: number; to: number}[] = [];
+  for (const block of blocks) { const r = scoSpans(source, block); sco.push(...r.spans); keep.push(...r.fragments); }
+  const inBlock = (s: SyntaxSpan) => blocks.some(b => s.from < b.to && s.to > b.from);
+  const inFragment = (s: SyntaxSpan) => keep.some(f => s.from >= f.from && s.to <= f.to);
+  const clipped = sco.filter(s => s.to > fromOffset && s.from < toOffset).map(s => ({...s, from: Math.max(s.from, fromOffset), to: Math.min(s.to, toOffset)}));
+  return [...spans.filter(s => !inBlock(s) || inFragment(s)), ...clipped].sort((a, b) => a.from - b.from || a.to - b.to);
+}
+
+function synoSpans(source: string, fromOffset: number, toOffset: number): SyntaxSpan[] {
   const spans: SyntaxSpan[] = [];
   const worlds=worldRanges(source);
   const visuals=visualRanges(source);
@@ -1322,6 +1335,7 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
   const spans = syntaxSpans(source);
   const worlds = worldRanges(source);
   const visuals = visualRanges(source);
+  const scos = scoBlocks(source);
   let html = '';
   let cursor = 0;
   for (const span of spans) {
@@ -1334,7 +1348,8 @@ export function highlightScoreHtml(source: string, activeRanges: {from: number; 
     const isSounding = activeRanges.some(r => span.from < r.to && span.to > r.from);
     const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
     const inVisual = visuals.some(visual => span.from < visual.to && span.to > visual.from);
-    const cls = `${span.cls}${isSounding ? ' syno-sounding' : ''}${inWorld ? ' syno-world' : ''}${inVisual ? ' syno-visual syno-visual-region' : ''}`;
+    const inSco = scos.some(b => span.from < b.to && span.to > b.from);
+    const cls = `${span.cls}${isSounding ? ' syno-sounding' : ''}${inWorld ? ' syno-world' : ''}${inVisual ? ' syno-visual syno-visual-region' : ''}${inSco ? ' syno-sco syno-sco-region' : ''}`;
     html += `<span class="${cls}">${escapeHtml(source.slice(span.from, span.to))}</span>`;
     cursor = span.to;
   }
@@ -1351,7 +1366,12 @@ function colorize(view: EditorView) {
   const source = view.state.doc.toString();
   const worlds = worldRanges(source);
   const visuals = visualRanges(source);
+  const scos = scoBlocks(source);
   for (const visible of view.visibleRanges) {
+    for (const block of scos) {
+      const from=Math.max(block.from,visible.from),to=Math.min(block.to,visible.to);
+      if(to>from)marks.push(Decoration.mark({class:'syno-sco-region'}).range(from,to));
+    }
     // The x[] block carries a dark world theme; the audio-coloured tokens inside
     // overlap it and take the world palette (they are 3D-world commands there).
     for (const world of worlds) {
@@ -1367,7 +1387,8 @@ function colorize(view: EditorView) {
     for (const span of spans) {
       const inWorld = worlds.some(world => span.from < world.to && span.to > world.from);
       const inVisual = visuals.some(visual => span.from < visual.to && span.to > visual.from);
-      marks.push(Decoration.mark({ class: `${span.cls}${inWorld?' syno-world':''}${inVisual?' syno-visual':''}` }).range(span.from, span.to));
+      const inSco = scos.some(b => span.from < b.to && span.to > b.from);
+      marks.push(Decoration.mark({ class: `${span.cls}${inWorld?' syno-world':''}${inVisual?' syno-visual':''}${inSco?' syno-sco':''}` }).range(span.from, span.to));
     }
   }
   return Decoration.set(marks, true);

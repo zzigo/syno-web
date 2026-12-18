@@ -23,7 +23,21 @@ export function tokens(line: string): string[] {
 const isQuoted = (t: string) => t.startsWith('\u0001');
 const unquote = (t: string) => t.slice(1);
 
-export function parseSco(source: string): Score {
+/** One sounding note of a realized syNo fragment: onset and length in seconds, MIDI pitch (may be fractional). */
+export interface RealizedNote {t: number; dur: number; midi: number}
+/**
+ * Turns a syNo pitch/time fragment ([n4 c d e]'8, [pc4 0 4 7]'t…, [m 60 67]:1 …) into notes.
+ * Injected by the host (syNo's own compiler), so sco reads every clef and every time form
+ * syNo has, and the two never diverge. `span` is the item's length when it gives one.
+ */
+export type Realize = (fragment: string, span?: number) => {notes: RealizedNote[]} | {error: string};
+export interface ParseOptions {
+  /** Document line of the first source line (a sco[ block's body starts mid-document). */
+  line?: number;
+  realize?: Realize;
+}
+
+export function parseSco(source: string, options: ParseOptions = {}): Score {
   const score: Score = {
     meta: {paper: 'A3', orientation: 'landscape', cover: 'zz'},
     instruments: [], systems: [], diagnostics: [],
@@ -32,7 +46,7 @@ export function parseSco(source: string): Score {
   let system: System | undefined;
 
   source.split('\n').forEach((raw, index) => {
-    const line = index + 1;
+    const line = index + (options.line ?? 1);
     const text = raw.trim();
     if (!text || /^#(\s|$)/.test(text)) return;
 
@@ -40,7 +54,6 @@ export function parseSco(source: string): Score {
       const [, key, rest = ''] = text.match(/^!(\w+)\s*(.*)$/) ?? [];
       const value = rest.trim();
       switch (key) {
-        case 'sco': return;
         case 't': score.meta.title = value; return;
         case 'composer': score.meta.composer = value; return;
         case 'year': score.meta.year = value; return;
@@ -62,11 +75,13 @@ export function parseSco(source: string): Score {
     }
 
     if (text.startsWith('@')) {
-      const [alias, lib] = text.slice(1).split(/\s+/);
+      const [alias, lib, ...rest] = tokens(text.slice(1));
       const def = INSTRUMENTS[lib ?? ''];
       if (!alias || !def) return fail(line, `Unknown instrument "${lib ?? ''}". Known: ${Object.keys(INSTRUMENTS).join(', ')}.`);
       if (score.instruments.some(i => i.alias === alias)) return fail(line, `Alias @${alias} is already defined.`);
-      score.instruments.push({...def, alias});
+      if (rest.some(t => !isQuoted(t))) return fail(line, 'After @alias and the library id, only a "Name" for the staff.');
+      const label = rest.map(unquote).join(' ') || def.short;
+      score.instruments.push({...def, alias, ...(label ? {label} : {})});
       return;
     }
 
@@ -97,34 +112,69 @@ export function parseSco(source: string): Score {
       return;
     }
 
-    // Lane line: [alias.]lane[,lane…] item ; item ; …
+    // Lane line: target[,target…] item ; item ; …  — a target is alias.lane, an alias
+    // (its staff, else its first lane) or, with one instrument, a bare lane.
     const target = parts[0];
-    const [aliasPart, lanePart] = target.includes('.') ? target.split('.') : [undefined, target];
-    const instrument = aliasPart ? score.instruments.find(i => i.alias === aliasPart) : score.instruments.length === 1 ? score.instruments[0] : undefined;
-    if (!instrument) return fail(line, aliasPart ? `Unknown alias "${aliasPart}".` : 'Name the instrument (alias.lane) when more than one is defined.');
-    const lanes = lanePart.split(',');
-    for (const lane of lanes) if (!instrument.lanes.some(l => l.id === lane)) return fail(line, `${instrument.lib} has no lane "${lane}". Lanes: ${instrument.lanes.map(l => l.id).join(' ')}.`);
+    const targets: {alias: string; lane: string}[] = [];
+    for (const part of target.split(',')) {
+      const [aliasPart, lanePart] = part.includes('.') ? part.split('.') : [undefined, part];
+      const named = score.instruments.find(i => i.alias === (aliasPart ?? part));
+      const instrument = aliasPart ? named : named ?? (score.instruments.length === 1 ? score.instruments[0] : undefined);
+      if (!instrument) return fail(line, aliasPart ? `Unknown alias "${aliasPart}".` : `"${part}" is not an alias; name the instrument (alias.lane) when more than one is defined.`);
+      const lane = !aliasPart && named ? (instrument.lanes.find(l => l.kind === 'staff' || l.kind === 'grand') ?? instrument.lanes[0]).id : lanePart;
+      if (!instrument.lanes.some(l => l.id === lane)) return fail(line, `${instrument.lib} has no lane "${lane}". Lanes: ${instrument.lanes.map(l => l.id).join(' ')}.`);
+      targets.push({alias: instrument.alias, lane});
+    }
 
     const body = text.slice(text.indexOf(target) + target.length);
     for (const chunk of body.split(';')) {
       const words = tokens(chunk);
       if (!words.length) continue;
-      const item = parseItem(words, line, fail);
-      if (item) for (const lane of lanes) system.items.push({...item, instrument: instrument.alias, lane});
+      for (const item of parseItem(chunk, words, line, fail, options.realize)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
     }
   });
   return score;
 }
 
-function parseItem(words: string[], line: number, fail: (line: number, message: string) => void): Omit<Item, 'instrument' | 'lane'> | undefined {
+type Partial = Omit<Item, 'instrument' | 'lane'>;
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** shortcut: rounds to the semitone and spells sharps; quarter tones and spelling from the clef come later. */
+export const midiName = (midi: number) => { const m = Math.round(midi); return NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
+
+function parseItem(chunk: string, words: string[], line: number, fail: (line: number, message: string) => void, realize?: Realize): Partial[] {
   const time = words[0].match(TIME);
-  if (!time) { fail(line, `An item starts with a time or span, e.g. 12 or 12-20, not "${words[0]}".`); return; }
+  if (!time) { fail(line, `An item starts with a time or span, e.g. 12 or 12-20, not "${words[0]}".`); return []; }
+  const t0 = Number(time[1]), t1 = time[2] !== undefined ? Number(time[2]) : undefined;
+  if (t1 !== undefined && t1 < t0) { fail(line, 'A span ends after it starts.'); return []; }
+
+  // A syNo fragment: a bracketed list or group plus its attached time suffix ('8, :1, 't…).
+  if (/^[[(]/.test(words[1] ?? '')) {
+    const open = chunk.indexOf(words[1][0], chunk.indexOf(words[0]) + words[0].length);
+    let depth = 0, end = open;
+    for (; end < chunk.length; end++) { if ('[('.includes(chunk[end])) depth++; else if (')]'.includes(chunk[end]) && --depth === 0) { end++; break; } }
+    while (end < chunk.length && !/\s/.test(chunk[end])) end++;
+    const fragment = chunk.slice(open, end);
+    if (depth > 0) { fail(line, `Close the syNo list ${fragment}.`); return []; }
+    if (!realize) { fail(line, 'Pitch lists are read by syNo: open the score in the SCO pod or with scripts/sco-pdf.ts.'); return []; }
+    const result = realize(fragment, t1 !== undefined ? t1 - t0 : undefined);
+    if ('error' in result) { fail(line, `syNo: ${result.error}`); return []; }
+    const template: Partial = {shape: 'note', t0, line};
+    if (!applyModifiers(template, tokens(chunk.slice(end)), line, fail)) return [];
+    return result.notes.map((n, i) => ({...template, ...(i ? {dyn: undefined, text: undefined} : {}),
+      t0: t0 + n.t, ...(n.dur > 0 ? {t1: t0 + n.t + n.dur} : {}), pitch: midiName(n.midi)}));
+  }
+
   const shape = words[1] as Shape;
-  if (!SHAPES.has(shape)) { fail(line, `Unknown shape "${words[1] ?? ''}". Shapes: ${[...SHAPES].join(' ')}.`); return; }
-  const item: Omit<Item, 'instrument' | 'lane'> = {shape, t0: Number(time[1]), line};
-  if (time[2] !== undefined) item.t1 = Number(time[2]);
-  if (item.t1 !== undefined && item.t1 < item.t0) { fail(line, 'A span ends after it starts.'); return; }
-  for (const w of words.slice(2)) {
+  if (!SHAPES.has(shape)) { fail(line, `Unknown shape "${words[1] ?? ''}". Shapes: ${[...SHAPES].join(' ')}, or a syNo list like [n4 c d e]'8.`); return []; }
+  const item: Partial = {shape, t0, line, ...(t1 !== undefined ? {t1} : {})};
+  if (!applyModifiers(item, words.slice(2), line, fail)) return [];
+  if (shape === 'curve' && (item.points?.length ?? 0) < 2) { fail(line, 'A curve needs at least two t:v points.'); return []; }
+  if (shape === 'note' && !item.pitch) { fail(line, "A note needs a pitch, e.g. Bb2, or a syNo list like [n4 c d e]'8."); return []; }
+  return [item];
+}
+
+function applyModifiers(item: Partial, words: string[], line: number, fail: (line: number, message: string) => void): boolean {
+  for (const w of words) {
     if (isQuoted(w)) item.text = unquote(w);
     else if (/^\d+(\.\d+)?:\d*(\.\d+)?$/.test(w)) { const [t, v] = w.split(':').map(Number); (item.points ??= []).push([t, v]); }
     else if (w.startsWith('#')) item.color = COLORS[w.slice(1)] ?? w;
@@ -133,9 +183,7 @@ function parseItem(words: string[], line: number, fail: (line: number, message: 
     else if (w === '^') item.accent = true;
     else if (w === '8va') item.ottava = 8;
     else if (w === '<>' || w === '<o>' || w === 'o') item.head = ({'<>': 'diamond', '<o>': 'diamondWhite', o: 'white'} as Record<string, Head>)[w];
-    else { fail(line, `Unexpected "${w}" in a ${shape}.`); return; }
+    else { fail(line, `Unexpected "${w}" in a ${item.shape}.`); return false; }
   }
-  if (shape === 'curve' && (item.points?.length ?? 0) < 2) { fail(line, 'A curve needs at least two t:v points.'); return; }
-  if (shape === 'note' && !item.pitch) { fail(line, 'A note needs a pitch, e.g. Bb2.'); return; }
-  return item;
+  return true;
 }

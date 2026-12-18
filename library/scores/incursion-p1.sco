@@ -1,5 +1,5 @@
-!sco
 # Incursion (2021–23), page 1, transcribed from the 2023 PDF as the proof of concept.
+sco[
 !t INCURSION
 !composer Azzigotti
 !year 2021 - 23
@@ -34,3 +34,4 @@ bell 34.1 ring ; 36.7 dot ; 42.2 ring ; 45.1 dot ; 54.2 ring
 st 5-22.4 note F3 #green ppp "including nasal and vocal sound" ; 24.7-30.4 note Bb1 pp ; 36.7-41.5 note Bb1 ; 45.1-49.9 note Bb1
 el 0-4.9 haze ; 30.4-34 haze ; 37-41.5 haze ; 45.5-54 haze
 below 33.9 "wait for pitch to change before removing the lips"
+]

@@ -21,6 +21,15 @@ Source: `instruments.ts`. The library grows one real piece at a time.
 |---|---|---|
 | `tuba.slide4` | `v5 v6` · `v1 v2 v3` (valves) · `sl` (4th slide band, 6 lines) · `bell` · `st` (grand) · `el` | *Incursion* (2021–23) |
 | `bcl` | `st` (staff) · `el` | *Dendroreed* (2026) |
+| `vn` `va` `vc` `cb` | `st` (staff: treble, alto, bass, bass) | string quartet and orchestra templates |
+| `fl` `ob` `cl` `bn` `hn` `tpt` `tbn` `tba` | `st` (staff, usual clef) | orchestra template |
+| `perc` | `st` (staff, percussion clef) | orchestra template |
+| `hp` `pno` | `st` (grand) | orchestra template |
+
+Templates live in `library/scores/` (`template-string-quartet.sco`, `template-orchestra.sco`).
+A staff lane may set `clef: 'treble' | 'bass' | 'alto' | 'perc'`; an instrument may set
+`short`, its default printed name. Transposing instruments are written as they sound
+for now (no transposed parts yet).
 
 ## Adding an instrument
 

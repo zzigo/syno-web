@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseSco, renderScore, scoreHTML} from '../src/packages/sco/index';
+import {parseSco, renderScore, scoreHTML, SP} from '../src/packages/sco/index';
 import {wrap, shortYear} from '../src/packages/sco/cover';
+import {scoBlocks, maskScoBlocks, scoSpans} from '../src/packages/sco-block';
+import {synoRealizer} from '../src/core/sco-realize';
+import {compile} from '../src/core/parser';
+
+/** A score file is a syNo document: its first sco[ … ] block, read with syNo's realizer. */
+const load = (path: string) => {
+  const text = readFileSync(path, 'utf8'), b = scoBlocks(text)[0];
+  assert.ok(b?.closed, `${path} has a closed sco[ block`);
+  return parseSco(text.slice(b.bodyFrom, b.bodyTo), {line: b.line, realize: synoRealizer()});
+};
 
 test('sco: header, organic, systems and items parse into the IR', () => {
-  const s = parseSco(`!sco\n!t INCURSION\n!composer Azzigotti\n!year 2021 - 23\n!for 4th slide amplified tuba\n!to Jack\n!paper A4 portrait\n@tu tuba.slide4\n§ 60 n4 =44 "note"\nmark 0 10.5\n| 1.8 10.5\nv1,v2 0-29.6 bar\nsl 10-20 curve 10:0 20:1\nst 10-18 note Bb3 <> #green ppp "sempre"\nbelow 33 "text"`);
+  const s = parseSco(`!t INCURSION\n!composer Azzigotti\n!year 2021 - 23\n!for 4th slide amplified tuba\n!to Jack\n!paper A4 portrait\n@tu tuba.slide4\n§ 60 n4 =44 "note"\nmark 0 10.5\n| 1.8 10.5\nv1,v2 0-29.6 bar\nsl 10-20 curve 10:0 20:1\nst 10-18 note Bb3 <> #green ppp "sempre"\nbelow 33 "text"`);
   assert.deepEqual(s.diagnostics, []);
   assert.equal(s.meta.title, 'INCURSION'); assert.equal(s.meta.paper, 'A4'); assert.equal(s.meta.orientation, 'portrait');
   assert.equal(s.instruments[0].alias, 'tu');
@@ -26,7 +36,7 @@ test('sco: mistakes become line-numbered diagnostics, never throws', () => {
 });
 
 test('sco: renders a zz cover and true-size pages with Bravura glyphs', () => {
-  const s = parseSco(readFileSync('library/scores/incursion-p1.sco', 'utf8'));
+  const s = load('library/scores/incursion-p1.sco');
   assert.deepEqual(s.diagnostics, []);
   const pages = renderScore(s);
   assert.equal(pages.length, 2);
@@ -36,4 +46,65 @@ test('sco: renders a zz cover and true-size pages with Bravura glyphs', () => {
   assert.match(scoreHTML(s), /@page\{size:420mm 297mm/);
   assert.deepEqual(wrap('FOR 4TH SLIDE AMPLIFIED TUBA', 14), ['FOR 4TH SLIDE', 'AMPLIFIED TUBA']);
   assert.equal(shortYear('2021 - 23'), '23');
+});
+
+test('sco: quartet template — alias targets, staff names, clefs per instrument, SMuFL divider', () => {
+  const s = load('library/scores/template-string-quartet.sco');
+  assert.deepEqual(s.diagnostics, []);
+  assert.deepEqual(s.instruments.map(i => i.label), ['Vn. I', 'Vn. II', 'Va.', 'Vc.']);
+  assert.deepEqual(s.systems[2].items.filter(i => i.shape === 'note' && i.pitch === 'D5').map(i => i.instrument), ['vn1', 'vn2']);
+  const pages = renderScore(s, {font: 'file:///Bravura.otf'});
+  assert.ok(pages[1].includes('\uE05C'), 'alto clef for the viola');
+  assert.ok(pages[1].includes('\uE007'), 'system divider glyph between systems');
+  assert.match(pages[1], />Va\.</);
+  assert.match(pages[1], /@font-face\{font-family:ScoBravura;src:url\("file:\/\/\/Bravura\.otf"\)\}/);
+});
+
+test('sco: orchestra template — staff size shrinks so one system fits an A3 portrait page', () => {
+  const s = load('library/scores/template-orchestra.sco');
+  assert.deepEqual(s.diagnostics, []);
+  const pages = renderScore(s);
+  assert.equal(pages.length, 3, 'cover + one system per page');
+  assert.ok(SP < 28 && SP >= 18, `staff space ${SP}`);
+  assert.ok(pages[1].includes('\uE069'), 'percussion clef');
+  assert.ok(pages[1].includes('\uE529'), 'pppp');
+});
+
+test('sco: an alias that is not defined is a diagnostic', () => {
+  const s = parseSco('@vn1 vn\n@vc vc\n§ 10\nvx 0-1 bar\nvn1.zz 0 dot');
+  assert.deepEqual(s.diagnostics.map(d => d.line), [4, 5]);
+});
+
+test('sco[ block: syNo skips it, keeps the code around it, and lines stay document lines', () => {
+  const doc = 's220\nsco[\n@vn vn\n§ 20\nvn 0-8 [n5 e f# g a] mp ; 9 nope\n]\nt330';
+  assert.deepEqual(scoBlocks(doc).map(b => [b.line, b.closed]), [[2, true]]);
+  assert.equal(maskScoBlocks(doc).split('\n').length, doc.split('\n').length);
+  assert.deepEqual(compile(doc, 1, 0, 0, true).events.map(e => Math.round(e.freq.start)), [220, 330]);
+  const b = scoBlocks(doc)[0], s = parseSco(doc.slice(b.bodyFrom, b.bodyTo), {line: b.line, realize: synoRealizer()});
+  assert.deepEqual(s.diagnostics.map(d => d.line), [5], 'the bad shape is reported on its document line');
+  assert.match(s.diagnostics[0].message, /Unknown shape "nope"/);
+});
+
+test('sco: syNo pitch lists use syNo time — a span divides, \' and : keep their own', () => {
+  const r = synoRealizer();
+  const s = parseSco("@vn vn\n§ 20\nvn 4-12 [n4 c d e f] pp ; 14 [m 72 74]:1 ; 16 [pc4 0 4 7]'1.5 ; 18-20 [n4 g [a b]]", {realize: r});
+  assert.deepEqual(s.diagnostics, []);
+  const notes = s.systems[0].items.map(i => `${i.t0}-${i.t1} ${i.pitch}`);
+  assert.deepEqual(notes, ['4-6 C4', '6-8 D4', '8-10 E4', '10-12 F4', '14-15 C5', '15-16 D5',
+    '16-16.5 C4', '16.5-17 E4', '17-17.5 G4', '18-19 G4', '19-19.5 A4', '19.5-20 B4']);
+  assert.equal(s.systems[0].items[0].dyn, 'pp');
+  assert.equal(s.systems[0].items[1].dyn, undefined, 'a dynamic marks the first note of the list');
+  assert.match(parseSco('@vn vn\n§ 4\nvn 0 [n4 c x]').diagnostics[0].message, /read by syNo/);
+});
+
+test('sco[ highlight: sco roles outside fragments, syNo tokens inside, f# is not a comment', () => {
+  const doc = 'sco[\n# note\nvn 0-8 [n5 e f# g] pp "dolce" ; 9 dot #green\n]';
+  const {spans, fragments} = scoSpans(doc, scoBlocks(doc)[0]);
+  const at = (t: string) => spans.find(s => doc.slice(s.from, s.to) === t)?.cls;
+  assert.equal(at('# note'), 'syno-comment');
+  assert.equal(at('0-8'), 'syno-timeshift');
+  assert.equal(at('pp'), 'syno-intensity');
+  assert.equal(at('dot'), 'syno-process');
+  assert.equal(at('#green'), 'syno-param');
+  assert.deepEqual(fragments.map(f => doc.slice(f.from, f.to)), ['[n5 e f# g]']);
 });

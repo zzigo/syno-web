@@ -1,6 +1,6 @@
 /**
  * sco IR — the score as layers on a time axis. Every front end (the .sco text,
- * syNo's !sco mode, glip TAEs) compiles to this; every back end (SVG/PDF, LilyPond,
+ * syNo's sco[ ] blocks, glip TAEs) compiles to this; every back end (SVG/PDF, LilyPond,
  * VexFlow) reads only this. Pure data: no DOM, no fonts, no I/O.
  * Contract and invariants: docs/IR.md.
  */
@@ -39,18 +39,24 @@ export interface Lane {
   gap?: number;
   /** Colour of the lane's own items when an item gives none (e.g. electronics). */
   tint?: string;
+  /** Clef of a 'staff' lane (default treble). A 'grand' lane is always treble + bass. */
+  clef?: 'treble' | 'bass' | 'alto' | 'perc';
 }
 
 export interface InstrumentDef {
   /** Library id, e.g. 'tuba.slide4'. */
   lib: string;
   name: string;
+  /** Short name printed left of the staff (Vn., Fl.); none for graphic instruments. */
+  short?: string;
   lanes: Lane[];
 }
 
 export interface Instrument extends InstrumentDef {
   /** Alias written in the source, e.g. 'tu'. */
   alias: string;
+  /** Name printed left of the staff: @vn1 vn "Vn. I", else the library's short name. */
+  label?: string;
 }
 
 export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze';

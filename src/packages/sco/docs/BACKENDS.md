@@ -5,24 +5,28 @@ Every back end takes a `Score` (the IR) and nothing else.
 ## SVG / PDF (working)
 
 `render-svg.ts` → one SVG string per page; `index.ts` `scoreHTML` → printable HTML;
-`cli.ts` → PDF through headless Chrome.
+`scripts/sco-pdf.ts` → PDF through headless Chrome.
 
 - **Units**: 0.1 mm. `PAGE` holds A3 (4200 × 2970), A4 (2970 × 2100) and tablet
   (2800 × 2100, 4:3) in both orientations. SVGs carry `width`/`height` in mm.
-- **Staff space**: `SP` = 28 (2.8 mm). Lane heights multiply it.
+- **Staff space**: `SP` = 28 (2.8 mm) at most. When one system is taller than the page
+  (orchestra on A3 portrait), `renderScore` lowers it so the system fits. Lane heights
+  multiply it.
 - **Layout**: systems stack top to bottom; a page holds as many as fit; a `//`
-  separator goes between systems; page 1 has the title line; page numbers at the
+  separator (SMuFL `systemDivider`, U+E007) goes between systems; page 1 has the title line; page numbers at the
   bottom right in monospace. x maps seconds linearly from after the clefs to the
   right margin.
-- **Fonts**: music glyphs are text in `Bravura` (SMuFL, SIL OFL). Today Chrome uses the
-  installed `/Library/Fonts/Bravura.otf`. To do: bundle Bravura (woff2) with an
-  `@font-face` in `scoreHTML`, or convert glyphs to paths with the SMuFL metadata, so
-  pages render the same on any machine and in browsers. Text uses Helvetica Neue (titles,
+- **Fonts**: music glyphs are text in the family `ScoBravura, Bravura`. Bravura 1.451
+  (SIL OFL) ships in `fonts/Bravura.otf`. `renderScore(score, {font: url})` puts an
+  `@font-face` for `ScoBravura` inside every page SVG, so the glyphs follow the page into
+  print frames, popout windows and the CLI's headless Chrome (which do not share the
+  editor's VexFlow-loaded font). Without `font`, an installed Bravura is the fallback.
+  Later: glyphs as paths (SMuFL metadata) for files that must not depend on fonts. Text uses Helvetica Neue (titles,
   cover) and Courier New (performance notes), the faces of Incursion.
 - **PDF**: `--print-to-pdf` with CSS `@page {size: W H; margin: 0}`; one `<section>`
   per page. For tablets, `!paper tablet` gives 280 × 210 mm pages that forScore and
   similar readers show full screen.
-- **Known limits of the proof**: no collision avoidance (dynamics and words can
+- **Known limits of the proof**: no collision avoidance (dynamics, marks and words can
   overlap); 8va is a number, not the small staff of Incursion; one SP for the whole
   score; electronics haze shares space with low ledger lines.
 
