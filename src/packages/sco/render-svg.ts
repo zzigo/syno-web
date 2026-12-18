@@ -1,0 +1,227 @@
+/**
+ * Score IR → one SVG string per page (cover first). Page units are 0.1 mm, so the
+ * SVG prints at true size. Time-space notation: x is proportional to seconds.
+ * Glyphs are SMuFL text in Bravura (installed or bundled; see docs/BACKENDS.md).
+ */
+import type {Score, System, Item, Lane, Instrument} from './ir';
+import {GLYPH, dynamicGlyph} from './smufl';
+import {renderCover} from './cover';
+
+export const PAGE = {
+  A3: {landscape: [4200, 2970], portrait: [2970, 4200]},
+  A4: {landscape: [2970, 2100], portrait: [2100, 2970]},
+  tablet: {landscape: [2800, 2100], portrait: [2100, 2800]},
+} as const;
+
+/** One staff space, 2.8 mm: a system of the tuba lanes fills about a third of an A3 page, as in Incursion. */
+export const SP = 28;
+const MUSIC = `font-family="Bravura" font-size="${SP * 4}"`;
+const SANS = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif"`;
+const MONO = `font-family="Courier New, Courier, monospace"`;
+const f = (n: number) => +n.toFixed(1);
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+interface PlacedLane {lane: Lane; instrument: Instrument; top: number; height: number; mid: number}
+
+export function pageSize(score: Score): [number, number] {
+  const [w, h] = PAGE[score.meta.paper][score.meta.orientation];
+  return [w, h];
+}
+
+/** Stack every instrument's lanes for one system, starting at y. */
+function placeLanes(score: Score, y: number): PlacedLane[] {
+  const placed: PlacedLane[] = [];
+  for (const instrument of score.instruments) for (const lane of instrument.lanes) {
+    y += (lane.gap ?? 0) * SP;
+    const height = lane.height * SP;
+    placed.push({lane, instrument, top: y, height, mid: y + height / 2});
+    y += height;
+  }
+  return placed;
+}
+
+function systemHeight(score: Score): number {
+  const lanes = placeLanes(score, 0);
+  const last = lanes.at(-1);
+  return (last ? last.top + last.height : 0) + SP * 4;
+}
+
+export function renderScore(score: Score): string[] {
+  const [W, H] = pageSize(score);
+  const pages: string[] = [];
+  if (score.meta.cover !== 'none') pages.push(renderCover(score.meta, W, H));
+  const top = 160, header = 300, bottom = 220, sysH = systemHeight(score), sep = SP * 6;
+  let body: string[] = [], y = top + header, onPage = 0, marks = 0, pageNo = 0;
+  const flush = () => {
+    if (!onPage) return;
+    pageNo++;
+    const head = pageNo === 1 && score.meta.title ? titleLine(score) : '';
+    pages.push(svg(W, H, head + body.join('') + `<text x="${W - 110}" y="${H - 90}" ${MONO} font-size="150" text-anchor="end">${pageNo}</text>`));
+    body = []; y = top + header; onPage = 0;
+  };
+  for (const system of score.systems) {
+    if (onPage && y + sep + sysH > H - bottom) flush();
+    if (onPage) { body.push(separator(y - sep * 0.1)); y += sep; }
+    const drawn = drawSystem(score, system, y, W, marks);
+    marks += system.marks.length;
+    body.push(drawn);
+    y += sysH; onPage++;
+  }
+  flush();
+  return pages;
+}
+
+function svg(W: number, H: number, content: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W / 10}mm" height="${H / 10}mm"><rect width="${W}" height="${H}" fill="#fff"/>${content}</svg>`;
+}
+
+function titleLine(score: Score): string {
+  const {title = '', composer = '', year = ''} = score.meta;
+  return `<text x="90" y="150" ${SANS} font-size="80"><tspan font-weight="700">${esc(title.toUpperCase())}</tspan><tspan dx="50">${esc([composer.toUpperCase(), year].filter(Boolean).join(' | '))}</tspan></text>`;
+}
+
+function separator(y: number): string {
+  return [0, 1].map(i => `<path d="M ${90} ${f(y + 40 + i * 50)} L ${200} ${f(y - 20 + i * 50)}" stroke="#000" stroke-width="22"/>`).join('');
+}
+
+function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number): string {
+  const xLabel = 105, x0 = 140, xm = x0 + SP * 5, x1 = W - 90;
+  const x = (t: number) => xm + (t / system.duration) * (x1 - xm);
+  const lanes = placeLanes(score, y0);
+  const find = (item: Item) => lanes.find(l => l.instrument.alias === item.instrument && l.lane.id === item.lane);
+  const out: string[] = [];
+
+  // Header: big label, tempo, note.
+  const headY = y0 - SP * 4.2;
+  if (system.label) out.push(`<text x="${90}" y="${f(headY + SP * 2.6)}" ${MONO} font-size="${SP * 5}">${esc(system.label)}</text>`);
+  if (system.tempo) out.push(`<text x="${xLabel + SP * 3.2}" y="${f(headY)}" ${MUSIC} font-size="${SP * 2}">${GLYPH.metNoteQuarterUp}</text><text x="${xLabel + SP * 4.3}" y="${f(headY)}" ${MONO} font-size="${SP * 1.3}">= ${system.tempo}</text>`);
+  if (system.note) out.push(`<text x="${xLabel + SP * 12}" y="${f(headY + SP * 0.3)}" ${MONO} font-size="${SP * 1.3}">${esc(system.note)}</text>`);
+
+  // Grounds: every lane's own staff.
+  const firstTop = lanes[0]?.top ?? y0, groundBottom = lanes.filter(l => l.lane.kind !== 'lane').at(-1);
+  for (const placed of lanes) out.push(drawGround(placed, xLabel, x0, x1));
+  if (groundBottom) out.push(`<line x1="${x0}" y1="${f(firstTop)}" x2="${x0}" y2="${f(groundBottom.top + groundBottom.height)}" stroke="#000" stroke-width="5"/>`);
+
+  // Synchronisation guides, then marks.
+  const guideBottom = groundBottom ? groundBottom.top + groundBottom.height : firstTop;
+  for (const t of system.sync) out.push(`<line x1="${f(x(t))}" y1="${f(firstTop + SP * 1.5)}" x2="${f(x(t))}" y2="${f(guideBottom - SP)}" stroke="#000" stroke-width="2.4" stroke-dasharray="11 8"/>`);
+  system.marks.forEach((t, i) => out.push(`<circle cx="${f(x(t))}" cy="${f(firstTop - SP * 1.3)}" r="${SP * 0.8}" fill="#dcdcdc"/><text x="${f(x(t))}" y="${f(firstTop - SP * 1.3 + SP * 0.42)}" ${SANS} font-size="${SP * 1.2}" text-anchor="middle">${marksBefore + i + 1}</text>`));
+
+  for (const item of system.items) {
+    const placed = find(item);
+    if (placed) out.push(drawItem(item, placed, x));
+  }
+  const lastBottom = lanes.at(-1) ? lanes.at(-1)!.top + lanes.at(-1)!.height : y0;
+  for (const note of system.below) out.push(`<text x="${f(x(note.t))}" y="${f(lastBottom + SP * 3.6)}" ${MONO} font-size="${SP * 1.3}">${esc(note.text)}</text>`);
+  return `<g data-line="${system.line}">${out.join('')}</g>`;
+}
+
+function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: number, x1: number): string {
+  const out: string[] = [];
+  const thin = (y: number) => `<line x1="${x0}" y1="${f(y)}" x2="${x1}" y2="${f(y)}" stroke="#000" stroke-width="1.6"/>`;
+  const box = (label: string, y: number) => `<rect x="${xLabel - SP * 0.45}" y="${f(y - SP * 0.42)}" width="${SP * 0.9}" height="${SP * 0.84}" fill="none" stroke="#000" stroke-width="2"/><text x="${xLabel}" y="${f(y + SP * 0.32)}" ${SANS} font-size="${SP * 0.85}" text-anchor="middle" font-weight="600">${esc(label)}</text>`;
+  switch (lane.kind) {
+    case 'line':
+      out.push(thin(mid));
+      if (lane.label) out.push(box(lane.label, mid));
+      if (lane.icon === 'bell') out.push(`<path transform="translate(${xLabel} ${f(mid)}) scale(${SP / 14})" d="M -9 -11 L 9 -11 Q 8 0 3 4 L 3 10 L -3 10 L -3 4 Q -8 0 -9 -11 Z" fill="#fff" stroke="#000" stroke-width="1.4"/>`);
+      break;
+    case 'band': {
+      const n = lane.lines ?? 5;
+      for (let i = 0; i < n; i++) out.push(thin(top + (height * i) / (n - 1)));
+      out.push(`<line x1="${x0 - 6}" y1="${f(top)}" x2="${x0 - 6}" y2="${f(top + height)}" stroke="#000" stroke-width="6"/>`);
+      if (lane.label) out.push(box(lane.label, mid));
+      break;
+    }
+    case 'staff':
+    case 'grand': {
+      const staves = lane.kind === 'grand' ? [top, top + height - SP * 4] : [top];
+      staves.forEach((st, i) => {
+        for (let l = 0; l < 5; l++) out.push(thin(st + l * SP));
+        const clef = i === 0 ? `<text x="${x0 + SP * 0.6}" y="${f(st + SP * 3)}" ${MUSIC}>${GLYPH.gClef}</text>` : `<text x="${x0 + SP * 0.6}" y="${f(st + SP)}" ${MUSIC}>${GLYPH.fClef}</text>`;
+        out.push(clef);
+      });
+      break;
+    }
+    case 'lane': break;
+  }
+  return out.join('');
+}
+
+const LETTERS = 'CDEFGAB';
+/** Diatonic step number: C0 = 0, D0 = 1 … */
+function diatonic(pitch: string): number {
+  const m = pitch.match(/^([A-G])(#|b|n)?(-?\d)$/)!;
+  return Number(m[3]) * 7 + LETTERS.indexOf(m[1]);
+}
+
+/** y of a pitch on a staff or grand staff lane, plus the ledger lines it needs. */
+function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; ledgers: number[]} {
+  const d = diatonic(pitch);
+  const treble = lane.kind === 'staff' || d >= diatonic('C4');
+  const bottom = treble ? top + SP * 4 : top + height;
+  const y = bottom - (d - diatonic(treble ? 'E4' : 'G2')) * SP / 2;
+  const topLine = bottom - SP * 4, ledgers: number[] = [];
+  for (let l = bottom + SP; l <= y + 0.1; l += SP) ledgers.push(l);
+  for (let l = topLine - SP; l >= y - 0.1; l -= SP) ledgers.push(l);
+  return {y, ledgers};
+}
+
+function drawItem(item: Item, placed: PlacedLane, x: (t: number) => number): string {
+  const {top, height, mid, lane} = placed;
+  const x0 = x(item.t0), x1 = item.t1 !== undefined ? x(item.t1) : x0;
+  const color = item.color ?? lane.tint ?? '#000';
+  const out: string[] = [];
+  const label = (tx: number, ty: number) => item.text ? `<text x="${f(tx)}" y="${f(ty)}" ${SANS} font-size="${SP * 1.15}" font-style="italic">${esc(item.text)}</text>` : '';
+  switch (item.shape) {
+    case 'bar':
+    case 'dash':
+      out.push(`<line x1="${f(x0)}" y1="${f(mid)}" x2="${f(x1)}" y2="${f(mid)}" stroke="${color}" stroke-width="${SP * 0.42}"${item.shape === 'dash' ? ` stroke-dasharray="${SP * 2.2} ${SP * 0.7}"` : ''}/>`);
+      break;
+    case 'curve': {
+      const d = item.points!.map(([t, v], i) => `${i ? 'L' : 'M'} ${f(x(t))} ${f(top + v * height)}`).join(' ');
+      out.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${SP * 0.4}" stroke-linejoin="round"/>`);
+      break;
+    }
+    case 'wedge': {
+      const h = SP * 0.75;
+      out.push(`<rect x="${f(x0 - SP * 0.35)}" y="${f(mid - SP * 0.35)}" width="${SP * 0.7}" height="${SP * 0.7}" fill="${color}"/><path d="M ${f(x0)} ${f(mid - h / 2)} L ${f(x1)} ${f(mid)} L ${f(x0)} ${f(mid + h / 2)} Z" fill="${color}"/>`);
+      if (item.accent) out.push(`<text x="${f(x0)}" y="${f(mid - SP * 0.8)}" ${MUSIC} text-anchor="middle">${GLYPH.articulationMarcatoAbove}</text>`);
+      break;
+    }
+    case 'arrow': {
+      const y1 = mid - SP * 0.6;
+      out.push(`<line x1="${f(x0)}" y1="${f(mid - SP * 0.2)}" x2="${f(x1 - SP * 0.6)}" y2="${f(y1)}" stroke="${color}" stroke-width="3"/><path d="M ${f(x1)} ${f(y1)} L ${f(x1 - SP * 0.8)} ${f(y1 - SP * 0.35)} L ${f(x1 - SP * 0.8)} ${f(y1 + SP * 0.35)} Z" fill="${color}"/>`);
+      break;
+    }
+    case 'dot':
+      out.push(`<circle cx="${f(x0)}" cy="${f(mid)}" r="${SP * 0.42}" fill="${color}"/>`);
+      if (x1 > x0) out.push(`<line x1="${f(x0)}" y1="${f(mid)}" x2="${f(x1)}" y2="${f(mid)}" stroke="${color}" stroke-width="${SP * 0.3}"/>`);
+      break;
+    case 'ring':
+      out.push(`<circle cx="${f(x0)}" cy="${f(mid)}" r="${SP * 0.42}" fill="#fff" stroke="${color}" stroke-width="2.4"/>`);
+      break;
+    case 'text':
+      out.push(`<text x="${f(x0)}" y="${f(mid + SP * 0.6)}" ${MONO} font-size="${SP * 1.8}">${esc(item.text ?? '')}</text>`);
+      return out.join('');
+    case 'haze':
+      out.push(`<rect x="${f(x0)}" y="${f(mid - SP * 0.25)}" width="${f(Math.max(x1 - x0, SP))}" height="${SP * 0.5}" fill="${color}" opacity=".85"/>`);
+      break;
+    case 'note': {
+      const {y, ledgers} = staffY(item.pitch!, placed);
+      for (const l of ledgers) out.push(`<line x1="${f(x0 - SP * 0.8)}" y1="${f(l)}" x2="${f(x0 + SP * 0.8)}" y2="${f(l)}" stroke="#000" stroke-width="1.8"/>`);
+      if (x1 > x0) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${color}" stroke-width="${SP * 0.32}"/>`);
+      const head = {black: GLYPH.noteheadBlack, white: GLYPH.noteheadWhole, diamond: GLYPH.noteheadDiamondBlack, diamondWhite: GLYPH.noteheadDiamondWhite}[item.head ?? 'black'];
+      out.push(`<text x="${f(x0 - SP * 0.55)}" y="${f(y)}" ${MUSIC} fill="${color}">${head}</text>`);
+      const acc = item.pitch!.match(/^[A-G](#|b|n)/)?.[1];
+      if (acc) out.push(`<text x="${f(x0 - SP * 1.9)}" y="${f(y)}" ${MUSIC}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);
+      if (item.ottava) out.push(`<text x="${f(x0)}" y="${f(y - SP * 2.6)}" ${MONO} font-size="${SP * 1.4}" text-anchor="middle">${item.ottava}</text>`);
+      if (item.dyn) out.push(`<text x="${f(x0 - SP * 0.2)}" y="${f(y - SP * 1.3)}" ${MUSIC} font-size="${SP * 3}" text-anchor="end">${dynamicGlyph(item.dyn)}</text>`);
+      out.push(label(x0 + SP * 0.9, y - SP * 1.3));
+      return out.join('');
+    }
+  }
+  if (item.dyn) out.push(`<text x="${f(x1 - SP * 0.8)}" y="${f(mid + SP * 2.6)}" ${MUSIC} font-size="${SP * 3}">${dynamicGlyph(item.dyn)}</text>`);
+  out.push(label(x0, mid + SP * 2.2));
+  return out.join('');
+}

@@ -1,0 +1,30 @@
+/**
+ * SMuFL codepoints used by the SVG back end (font: Bravura, SIL OFL).
+ * Verified against VexFlow 5's glyph table. Add a glyph here, never inline.
+ */
+export const GLYPH = {
+  gClef: '\uE050',
+  fClef: '\uE062',
+  noteheadBlack: '\uE0A4',
+  noteheadWhole: '\uE0A2',
+  noteheadDiamondBlack: '\uE0DB',
+  noteheadDiamondWhite: '\uE0DD',
+  accidentalFlat: '\uE260',
+  accidentalNatural: '\uE261',
+  accidentalSharp: '\uE262',
+  articulationMarcatoAbove: '\uE4AC',
+  metNoteQuarterUp: '\uE1D5',
+  ottavaAlta: '\uE511',
+} as const;
+
+const DYNAMIC: Record<string, string> = {
+  p: '\uE520', m: '\uE521', f: '\uE522',
+  ppp: '\uE52A', pp: '\uE52B', mp: '\uE52C', mf: '\uE52D', ff: '\uE52F', fff: '\uE530',
+};
+
+/** Glyph string for a dynamic word; unknown words fall back to letter glyphs. */
+export function dynamicGlyph(word: string): string {
+  return DYNAMIC[word] ?? [...word].map(c => DYNAMIC[c] ?? '').join('');
+}
+
+export const DYNAMICS = /^(ppp|pp|p|mp|mf|f|ff|fff)$/;

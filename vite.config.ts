@@ -45,6 +45,11 @@ export default defineConfig({
       name:'hydra-without-eval',enforce:'pre',
       resolveId(source,importer){if(importer&&/hydra-synth[\\/]src[\\/]lib[\\/]/.test(importer)&&source==='./sandbox.js'||importer&&/hydra-synth[\\/]src[\\/]/.test(importer)&&source==='./lib/sandbox.js')return fileURLToPath(new URL('./src/vendor/hydra-sandbox.js',import.meta.url));}
     },
+    {
+      // sco (score writing, LilyPond) is local-only: in the repo, never in a deployed bundle. SYNO_SCO=1 lifts it (syno.zztt.org only).
+      name:'sco-local-only',apply:'build',
+      load(id){if(id.includes('/src/packages/sco/')&&process.env.SYNO_SCO!=='1')this.error(`sco is local-only and cannot enter a build: ${id}. See src/packages/sco/README.md#deployment.`);}
+    },
     sayVoice(),
     svelte()
   ],

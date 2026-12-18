@@ -1,0 +1,115 @@
+/**
+ * sco IR — the score as layers on a time axis. Every front end (the .sco text,
+ * syNo's !sco mode, glip TAEs) compiles to this; every back end (SVG/PDF, LilyPond,
+ * VexFlow) reads only this. Pure data: no DOM, no fonts, no I/O.
+ * Contract and invariants: docs/IR.md.
+ */
+
+export type Paper = 'A3' | 'A4' | 'tablet';
+export type Orientation = 'landscape' | 'portrait';
+
+export interface ScoreMeta {
+  title?: string;
+  composer?: string;
+  year?: string;
+  /** Instrumentation line, e.g. "4th slide amplified tuba". */
+  for?: string;
+  /** Dedication, e.g. "Jack Adler-McKean". */
+  to?: string;
+  paper: Paper;
+  orientation: Orientation;
+  /** Cover template id ('zz' = right-aligned caps, Incursion style) or 'none'. */
+  cover: string;
+}
+
+/** What a lane draws as its ground (its staff), before any item. */
+export type LaneKind = 'line' | 'band' | 'grand' | 'staff' | 'lane';
+
+export interface Lane {
+  id: string;
+  kind: LaneKind;
+  /** Boxed label at the system's left edge (valve numbers in Incursion). */
+  label?: string;
+  icon?: 'bell';
+  /** Number of thin lines for kind 'band'. */
+  lines?: number;
+  /** Height in staff spaces; the renderer stacks lanes top to bottom. */
+  height: number;
+  /** Extra gap above, in staff spaces. */
+  gap?: number;
+  /** Colour of the lane's own items when an item gives none (e.g. electronics). */
+  tint?: string;
+}
+
+export interface InstrumentDef {
+  /** Library id, e.g. 'tuba.slide4'. */
+  lib: string;
+  name: string;
+  lanes: Lane[];
+}
+
+export interface Instrument extends InstrumentDef {
+  /** Alias written in the source, e.g. 'tu'. */
+  alias: string;
+}
+
+export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze';
+export type Head = 'black' | 'white' | 'diamond' | 'diamondWhite';
+
+export interface Item {
+  instrument: string;
+  lane: string;
+  shape: Shape;
+  /** Seconds from the system start. */
+  t0: number;
+  t1?: number;
+  /** curve: [t, v] points, v = 0 top … 1 bottom of the lane. */
+  points?: [number, number][];
+  color?: string;
+  /** SMuFL dynamic name: ppp, pp, p, mp, mf, f, ff, fff. */
+  dyn?: string;
+  text?: string;
+  /** Scientific pitch, e.g. 'Bb2', 'F#5'. */
+  pitch?: string;
+  head?: Head;
+  accent?: boolean;
+  /** Octave sign over the note: 8 = 8va. */
+  ottava?: number;
+  /** Source line, 1-based, for diagnostics and editor links. */
+  line: number;
+}
+
+export interface TextNote {
+  t: number;
+  text: string;
+  line: number;
+}
+
+export interface System {
+  /** Length of the system in seconds; x is proportional to time. */
+  duration: number;
+  tempo?: number;
+  /** Big label at the top left (Incursion's "4"). */
+  label?: string;
+  /** Performance note on top. */
+  note?: string;
+  /** Rehearsal marks at these times; numbering continues across systems. */
+  marks: number[];
+  /** Dashed vertical synchronisation guides. */
+  sync: number[];
+  below: TextNote[];
+  items: Item[];
+  line: number;
+}
+
+export interface Diagnostic {
+  line: number;
+  message: string;
+}
+
+export interface Score {
+  meta: ScoreMeta;
+  instruments: Instrument[];
+  systems: System[];
+  diagnostics: Diagnostic[];
+}
