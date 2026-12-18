@@ -5,7 +5,7 @@
   import Console from './components/Console.svelte';
   import {UPDATE_INFO,UPDATE_MODES} from './core/update-mode';
   import { onMount } from 'svelte';
-  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box, Captions, CaptionsOff } from '@lucide/svelte';
+  import { Play, Square, Repeat2, Code2, Sprout, ListTree, Music, Bot, CircleHelp, Command, Focus, Download, Upload, Library, Maximize2, X, RotateCcw, Pin, PinOff, Share2, Save, Scan, Pencil, Trash2, Box, Captions, CaptionsOff, FileMusic } from '@lucide/svelte';
   import FooterMore from './components/FooterMore.svelte';
   import SharePatch from './components/SharePatch.svelte';
   import {patchSnapshot,patchFromHash,embedOptions,type PatchSnapshot} from './core/shared-patch';
@@ -253,7 +253,7 @@ import SignalPlot from './components/SignalPlot.svelte';
   }).filter(g=>g.studies.length>0||g.subgroups?.length||matchesQuery(g.name)));
   const folderCount = (folders?: { studies: StudyPreset[] }[]) => folders?.reduce((n, folder) => n + folder.studies.length, 0) ?? 0;
   const totalFilteredStudies=$derived(filteredLocalPatches.length+filteredStudyGroups.reduce((acc,g)=>acc+g.studies.length+(g.subgroups?.reduce((subAcc, s) => subAcc + s.studies.length + folderCount(s.folders), 0) ?? 0),0));
-  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'score' as PodId,label:'Score notation',key:'3',icon:Music},{id:'events' as PodId,label:'Event stream',key:'4',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'5',icon:Bot},{id:'world' as PodId,label:'WORLD spatial',key:'6',icon:Box}];
+  const podActions=[{id:'editor' as PodId,label:'Editor',key:'1',icon:Code2},{id:'fold' as PodId,label:'FOLD growth',key:'2',icon:Sprout},{id:'score' as PodId,label:'Score notation',key:'3',icon:Music},{id:'events' as PodId,label:'Event stream',key:'4',icon:ListTree},{id:'agents' as PodId,label:'Agents',key:'5',icon:Bot},{id:'world' as PodId,label:'WORLD spatial',key:'6',icon:Box},...(import.meta.env.DEV?[{id:'sco' as PodId,label:'SCO score writing (local)',key:'7',icon:FileMusic}]:[])];
   const commands=$derived([
     ...(['sc','sa','sx'] as const).map((mode,index)=>({name:`Sequence behavior: ${['continuous','articulated','spatial'][index]}`,key:'',run:()=>{replaceSource(setSequenceMessage(session.source,mode),session.title);focusEditor();}})),
     {name:'Play / apply score',key:'⌘ ↵',run:()=>void play()},
@@ -336,7 +336,7 @@ import SignalPlot from './components/SignalPlot.svelte';
     else if(mod&&e.key==='.'){e.preventDefault();stop();}
     else if(mod&&e.key==='Enter'&&!e.altKey){e.preventDefault();void play();}
     // Ctrl+1…7 select view states; pods open with Alt+1…6 (Cmd+1…6 where the browser lets it).
-    else if((e.metaKey&&!e.ctrlKey||e.altKey&&!e.ctrlKey&&!e.metaKey)&&!e.shiftKey&&/^Digit[1-6]$/.test(e.code)){e.preventDefault();workspace?.open(podActions[Number(e.code.slice(5))-1].id);}
+    else if((e.metaKey&&!e.ctrlKey||e.altKey&&!e.ctrlKey&&!e.metaKey)&&!e.shiftKey&&/^Digit[1-7]$/.test(e.code)&&podActions[Number(e.code.slice(5))-1]){e.preventDefault();workspace?.open(podActions[Number(e.code.slice(5))-1].id);}
     else if(mod&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();workspace?.focus();}
     else if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();if(e.shiftKey)openSaveAs();else saveCurrentPatch();}
     else if(mod&&!e.altKey&&!e.shiftKey&&(e.code==='KeyL'||e.key.toLowerCase()==='l')){e.preventDefault();toggleLoop();}

@@ -26,7 +26,7 @@ test('sco: mistakes become line-numbered diagnostics, never throws', () => {
 });
 
 test('sco: renders a zz cover and true-size pages with Bravura glyphs', () => {
-  const s = parseSco(readFileSync('src/packages/sco/examples/incursion-p1.sco', 'utf8'));
+  const s = parseSco(readFileSync('library/scores/incursion-p1.sco', 'utf8'));
   assert.deepEqual(s.diagnostics, []);
   const pages = renderScore(s);
   assert.equal(pages.length, 2);

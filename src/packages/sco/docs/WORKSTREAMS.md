@@ -12,12 +12,12 @@ The IR (`ir.ts`) is shared and changes only through *Contract changes* below.
    The package must move to its own repository unchanged.
 3. **Pure and total.** Parsing and rendering never throw, never touch the DOM or disk.
    I/O lives in `cli.ts` only.
-4. **A real piece justifies every feature.** Add or extend a fixture in `examples/`
+4. **A real piece justifies every feature.** Add or extend a fixture in `library/scores/`
    (new file per piece; do not edit another workstream's example).
 5. **Tests pass.** `npx tsx --test tests/sco.test.ts`, then the whole `npm test` before
    handing back. Add tests to your own `describe` area of `tests/sco.test.ts`, or a new
    `tests/sco-<workstream>.test.ts` (preferred, avoids edit conflicts).
-6. **Check the PDF.** Render `examples/incursion-p1.sco` and look at it next to the
+6. **Check the PDF.** Render `library/scores/incursion-p1.sco` and look at it next to the
    original (`/Users/zztt/projects/25-zztt/zzttp/public/scores/Azzigotti_2023_Incursion.pdf`,
    page 3). Visual regressions are failures.
 7. **Docs move with code.** Change the doc page your workstream owns in the same step.
@@ -33,9 +33,9 @@ The IR (`ir.ts`) is shared and changes only through *Contract changes* below.
 | 1 | **core** | `ir.ts`, `index.ts`, `cli.ts`, `docs/IR.md`, `docs/ARCHITECTURE.md`, this page | — | Contract changes merged; CLI supports `--watch` and HTML preview. |
 | 2 | **syntax** | `parse.ts`, `docs/SYNTAX.md`, `tests/sco-syntax.test.ts` | IR | `box`, `glyph`, `syn`, `ly{}` items parse; beats in metric systems; every error has a test. |
 | 3 | **engraving** | `render-svg.ts`, `cover.ts`, `smufl.ts`, `docs/BACKENDS.md` (SVG part), `tests/sco-engraving.test.ts` | IR | Bravura bundled (same output on any machine); dynamics and words avoid collisions; 8va small staff; Incursion pages 3–4 reproduced. |
-| 4 | **instruments** | `instruments.ts`, `docs/INSTRUMENTS.md`, `examples/<piece>.sco` | IR (new lane kinds go through core) | Organ (Apomixis) and bass clarinet with multiphonic diagram lanes, each with a real page. |
+| 4 | **instruments** | `instruments.ts`, `docs/INSTRUMENTS.md`, `library/scores/<piece>.sco` | IR (new lane kinds go through core) | Organ (Apomixis) and bass clarinet with multiphonic diagram lanes, each with a real page. |
 | 5 | **lilypond** | `render-ly.ts` (new), `ly/` templates (new), `docs/BACKENDS.md` (LilyPond part), `tests/sco-ly.test.ts` | IR, instruments | A metric passage renders through LilyPond and embeds in a page; `.ly` snapshot tests; templates ported from `My Drive/sco/dev-sco/ly`. |
-| 6 | **syno-bridge** | new files only in syNo: `src/core/sco-mode.ts`, the editor and pod hooks (coordinate with syNo's owner) | syntax | `!sco` in the syNo editor parses with sco, shows pages in a pod, and exports PDF; diagnostics underline lines. |
+| 6 | **syno-bridge** | `src/components/ScoPod.svelte` (done: live pages, diagnostics, PDF), the `!sco` line in `src/core/parser.ts` `compile`, the dev-only wiring in `Workspace.svelte` and `App.svelte` | syntax | Diagnostics underline editor lines; click a page item to jump to its source line; `.sco` highlighting. |
 | 7 | **symbols** | `symbols.ts` (new): glip TAE and syntactile `glyph-doc/v1` loaders | IR (`Item.glyph`) | A glyph placed by its anchor (`data-anchor-x/y`) from a syntactile SVG and a glip id. |
 | 8 | **live** | `render-vexflow.ts` (new) | IR, syntax | Dendroreed: the same `.sco` gives a live VexFlow view and a printed part. |
 

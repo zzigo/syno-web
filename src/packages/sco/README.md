@@ -20,14 +20,14 @@ glip TAEs ─┘                      └─► VexFlow (planned)       ─► l
 ## Quick start
 
 ```bash
-npx tsx src/packages/sco/cli.ts src/packages/sco/examples/incursion-p1.sco out.pdf
+npx tsx src/packages/sco/cli.ts library/scores/incursion-p1.sco out.pdf
 npx tsx --test tests/sco.test.ts
 ```
 
 The CLI prints diagnostics as `file:line: message`, writes HTML for `.html` targets,
 and prints PDF with headless Chrome (`CHROME=/path` to override). The proof is
-`examples/incursion-p1.sco`: page 1 of Incursion, transcribed from the 2023 PDF, and
-`examples/incursion-p1.pdf`, its output (cover and one music page, A3 landscape).
+`library/scores/incursion-p1.sco`: page 1 of Incursion, transcribed from the 2023 PDF, and
+`library/scores/incursion-p1.pdf`, its output (cover and one music page, A3 landscape).
 
 ```
 !t INCURSION
@@ -48,6 +48,15 @@ el 10.9-18.8 haze
 below 33.9 "dont' allow e2 to stabilize"
 ```
 
+## Writing in syNo (SCO pod)
+
+In the dev server (`npm run dev`), the ribbon has a **SCO** pod (Alt+7). Start an
+editor document with `!sco` on its first line: syNo treats it as silence (no
+diagnostics), and the pod renders the pages live beside the editor, with sco's own
+diagnostics on top. **PDF** opens Chrome's print dialog at the score's paper size
+(choose *Save as PDF*). The pod is `src/components/ScoPod.svelte`; it does not exist
+in builds.
+
 ## Deployment
 
 **Local only.** sco lives in the repository and on GitHub, but is never deployed:
@@ -55,7 +64,8 @@ not to the anonymous review site (Pages) and not to syno.zztt.org. It runs on th
 developer's machine (CLI, tests, `npm run dev`), where Chrome and LilyPond are installed.
 
 - Enforced by the `sco-local-only` plugin in `vite.config.ts`: if any module of
-  `src/packages/sco/` enters `vite build`, the build fails. The dev server is not affected.
+  `src/packages/sco/` ends up in a built chunk, the build fails. The dev server is not
+  affected, and code behind `import.meta.env.DEV` (the SCO pod) is dropped from builds.
 - When it is ready to go online, it goes **only to syno.zztt.org** (the VPS can run
   LilyPond server-side): build with `SYNO_SCO=1 npm run build:identified`. Never set
   `SYNO_SCO` for the anonymous build; scores carry names, dedications and credits.
@@ -74,7 +84,7 @@ developer's machine (CLI, tests, `npm run dev`), where Chrome and LilyPond are i
 | `cover.ts` | Cover templates (`zz` = house style). | engraving |
 | `index.ts` | Public API and printable HTML. | core |
 | `cli.ts` | Command line, PDF via headless Chrome. | core |
-| `examples/` | Real pieces as acceptance fixtures. | everyone (add, never edit another's) |
+| `library/scores/` (repo root) | Real pieces as acceptance fixtures; they appear under **Scores** in syNo's Library, dev server only. | everyone (add, never edit another's) |
 | `docs/` | The contracts below. | the workstream that owns the topic |
 | `../../../tests/sco.test.ts` | Tests (`npm test` runs `tests/*.test.ts`). | everyone |
 

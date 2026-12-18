@@ -24,7 +24,7 @@ Source: `instruments.ts`. The library grows one real piece at a time.
 
 ## Adding an instrument
 
-1. Take a real page that needs it. Add the page to `examples/` as a `.sco` file.
+1. Take a real page that needs it. Add the page to `library/scores/` as a `.sco` file.
 2. Add the entry to `instruments.ts` with lane ids that read well in the source
    (short, lower case, no dots). The comment names the piece.
 3. If it needs a new lane kind, that is an IR change ([IR](IR.md)) and an engraving

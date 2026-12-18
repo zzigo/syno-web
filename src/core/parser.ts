@@ -4003,6 +4003,8 @@ export function compile(source: string, seed = 3181, cycle = 0, elapsed = 0, all
   const midiExtract=extractMidiInstrumentSources(normalizeScoreSeparators(source));
   const result: CompiledScore = { events: [], feedback:[], outputBuses:[], duration: 0, canonical, seed: seed >>> 0, generator: null, visualization:'cube', viewMessages:[], lSystems:[], diagnostics: [] };
   if (source.length > 262144) return { ...result, diagnostics: [{ from: 0, to: source.length, message: 'Score exceeds 262,144 characters.' }] };
+  // A !sco document is a written score for the sco package (SCO pod), not sound: silent, no diagnostics.
+  if (/^\s*!sco(?:\s|$)/.test(source)) return result;
   const defs = new Map<string, Ast & {kind:'definition'}>();
   /** Every named expression in the score, so voices may read each other in a ring. */
   let definitionNames=new Set<string>();

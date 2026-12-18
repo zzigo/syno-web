@@ -48,7 +48,7 @@ export default defineConfig({
     {
       // sco (score writing, LilyPond) is local-only: in the repo, never in a deployed bundle. SYNO_SCO=1 lifts it (syno.zztt.org only).
       name:'sco-local-only',apply:'build',
-      load(id){if(id.includes('/src/packages/sco/')&&process.env.SYNO_SCO!=='1')this.error(`sco is local-only and cannot enter a build: ${id}. See src/packages/sco/README.md#deployment.`);}
+      generateBundle(_,bundle){if(process.env.SYNO_SCO==='1')return;for(const chunk of Object.values(bundle))if(chunk.type==='chunk'){const id=Object.entries(chunk.modules).find(([m,info])=>info.renderedLength>0&&(m.includes('/src/packages/sco/')||m.includes('/library-scores.generated')))?.[0];if(id)this.error(`sco is local-only and cannot enter a build: ${id} (in ${chunk.fileName}). See src/packages/sco/README.md#deployment.`);}}
     },
     sayVoice(),
     svelte()

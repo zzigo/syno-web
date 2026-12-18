@@ -13,7 +13,7 @@
   let container:HTMLDivElement;let api:DockviewApi|undefined;
   let popouts:ReturnType<typeof createPopoutController>|undefined;
   export async function detach(){return popouts?.detach();}
-  const titles:Record<PodId,string>={editor:'EDITOR',fold:'FOLD',score:'SCORE',events:'EVENTS',agents:'AGENTS',help:'LANGUAGE / SHORTCUTS',world:'WORLD'};
+  const titles:Record<PodId,string>={editor:'EDITOR',fold:'FOLD',score:'SCORE',events:'EVENTS',agents:'AGENTS',help:'LANGUAGE / SHORTCUTS',world:'WORLD',sco:'SCO'};
   export function openFile(source:string,title:string,name:string,key?:string,seed?:number,loop?:boolean,mode:'replace'|'tab'|'split'='replace'){
     const reference=api?.getPanel(session.activeDocumentId)??api?.getPanel('editor');
     let id:string;
@@ -109,6 +109,8 @@
           else if(options.name==='score')instance=mount(Score,{target:element});
           else if(options.name==='world')instance=mount(WorldPod,{target:element});
           else if(options.name==='events')instance=mount(Events,{target:element});
+          // sco is local-only: the pod exists in the dev server, never in a build (see vite.config.ts).
+          else if(options.name==='sco'){if(import.meta.env.DEV)void import('./ScoPod.svelte').then(m=>{instance=mount(m.default,{target:element});});}
           else instance=mount(Help,{target:element});
         },dispose:()=>{if(instance)void unmount(instance);}};
       }

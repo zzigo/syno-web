@@ -491,6 +491,17 @@ await writeIfChanged('src/core/library.generated.ts','// Generated from library/
 await writeIfChanged('public/library/index.json',JSON.stringify(presets.map(({code,...entry})=>entry),null,2)+'\n');
 console.log(`Library: ${presets.length} executable .syn files synchronized.`);
 
+// Written scores (sco package) are local-only: their own generated file, never in
+// public/library, and read by presets.ts only in the dev server.
+const scores=[];
+for(const name of (await readdir('library/scores').catch(()=>[])).filter(n=>n.endsWith('.sco')).sort(naturalCompare)){
+  const code=await readFile(`library/scores/${name}`,'utf8');
+  const field=key=>code.match(new RegExp(`^!${key}[ \\t]+(.+)$`,'m'))?.[1].trim();
+  scores.push({name:field('t')??name.replace(/\.sco$/,''),detail:[field('composer'),field('year'),field('for')].filter(Boolean).join(' · '),file:`scores/${name}`,code,category:'Scores'});
+}
+await writeIfChanged('src/core/library-scores.generated.ts','// Generated from library/scores/*.sco by scripts/sync-library.mjs. Local-only (dev server).\nexport const libraryScores = '+JSON.stringify(scores,null,2)+';\n');
+console.log(`Library: ${scores.length} written score(s), local-only.`);
+
 // Sample instruments are folders with a native instrument.json. The folder file is
 // the source of truth; generated metadata binds it to the runtime and the static
 // Library copy makes the same file the manifest the browser actually fetches.

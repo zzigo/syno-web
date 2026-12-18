@@ -9,7 +9,7 @@ export const LIBRARY_META_GROUPS = [
   {
     id: 'core',
     label: 'core',
-    categories: ['Start here', 'Pieces', 'Pitch', 'Time', 'Synthesis', 'Timbre', 'Physical models', 'Instruments', 'Lyrics & voice'],
+    categories: ['Start here', 'Pieces', 'Scores', 'Pitch', 'Time', 'Synthesis', 'Timbre', 'Physical models', 'Instruments', 'Lyrics & voice'],
   },
   {
     id: 'systems',
