@@ -29,6 +29,10 @@
   const stored=$derived(session.playing?(session.playbackScore??session.score):session.score);
   const sheetWidth=$derived(layout?layout.width*zoom:undefined);
   const sheetHeight=$derived(layout?layout.height*zoom:undefined);
+  // Overlay shows one whole system: its offset under the section labels plus the tallest system.
+  const systemSpan=$derived(layout?(layout.systems[0]?.y??0)+Math.max(240,...layout.systems.map(s=>s.height))+28:0);
+  let fitted=false;
+  $effect(()=>{if(!overlay||!layout||fitted)return;fitted=true;zoom=Math.max(.5,Math.min(1.6,Math.floor((innerHeight-72)/systemSpan*100)/100));});
 
   const ALTER_LABEL:Record<string,string>={'none':'','#':'♯','b':'♭','+':'¼♯','d':'¼♭','++':'¾♯','db':'¾♭'};
 
@@ -151,7 +155,7 @@
     if(event.key==='Enter'||event.key===' '){event.preventDefault();activate(event as unknown as MouseEvent);}
   }
 </script>
-<div class="score-pod" class:overlay style:height={overlay&&layout?`${((layout.systems[0]?.height??240)+28)*zoom+32}px`:undefined}>
+<div class="score-pod" class:overlay style:height={overlay&&layout?`${systemSpan*zoom+32}px`:undefined}>
   <div class="score-scroll" bind:this={scroll} role="button" tabindex="0" aria-label="Staff notation. Click to step through marked events, or click a note to jump to its syNo notation." onclick={activate} onkeydown={keyboard}>
     <div class="score-sheet" style={`width:${sheetWidth??0}px;height:${sheetHeight??0}px`}>
       <div class="score-host" bind:this={host} style={`transform:scale(${zoom})`}></div>

@@ -245,11 +245,15 @@ html[data-hydra] .editor-pod{background:#0b101126}
 .zen-code .cm-content{text-shadow:0 0 3px #000,0 0 8px #000c}
 .zen-world{position:fixed;inset:0;z-index:0;background:#000}
 .zen-world>*{position:absolute;inset:0}
-.zen-score{position:fixed;left:0;right:0;bottom:0;z-index:42;mix-blend-mode:difference;background:transparent;color:#fff}
+.zen-score{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;pointer-events:none;z-index:42;mix-blend-mode:difference;background:transparent;color:#fff}
 .zen-score .score-host svg text{fill:#fff!important;stroke:none!important}
 .zen-score .score-host svg path,.zen-score .score-host svg rect,.zen-score .score-host svg line,.zen-score .score-host svg polygon{fill:#fff!important;stroke:#fff!important}
 .zen-score .score-playhead,.zen-score .score-glow{background:#fff!important;box-shadow:none!important}
 .zen-score .score-zoom button{color:#fff!important}
+/* Score view: the score takes the whole height; written code keeps a 30% column beside it. */
+.zen-score .score-pod.overlay{max-height:100dvh!important;pointer-events:auto}
+.app-shell[data-zen="6"] .embed-code{right:70%}
+.app-shell[data-zen="6"]:has(.embed-code) .zen-score{left:30%}
 .zen-update{position:fixed;left:10px;bottom:8px;z-index:50;background:none;border:0;color:#9edbd8;opacity:.5;font:600 13px var(--mono);cursor:pointer;padding:2px 4px}
 .zen-update:hover{opacity:.9}
 .zen-exit{opacity:.25}.zen-exit:hover{opacity:.9}.zen-update.pending{color:#f3b37a}
