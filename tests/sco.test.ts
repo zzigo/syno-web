@@ -108,3 +108,14 @@ test('sco[ highlight: sco roles outside fragments, syNo tokens inside, f# is not
   assert.equal(at('#green'), 'syno-param');
   assert.deepEqual(fragments.map(f => doc.slice(f.from, f.to)), ['[n5 e f# g]']);
 });
+
+test('sco: !staffsize and !separation set the staff space and the gaps', () => {
+  const base = '@vn vn\n@vc vc\n§ 10\nvn 0 dot';
+  renderScore(parseSco('!staffsize 6\n' + base)); assert.equal(SP, 15, '6 mm staff = 1.5 mm space');
+  const tight = renderScore(parseSco('!staffsize 6\n' + base))[1], wide = renderScore(parseSco('!staffsize 6\n!separation 12 20\n' + base))[1];
+  const staffY = (svg: string) => [...svg.matchAll(/<line x1="[\d.]+" y1="([\d.]+)"/g)].map(m => Number(m[1]));
+  assert.ok(Math.max(...staffY(wide)) > Math.max(...staffY(tight)), 'wider separation pushes the cello down');
+  assert.deepEqual(parseSco('!staffsize 0\n!separation a\n!separation 2 3 4').diagnostics.map(d => d.line), [1, 2, 3]);
+  const s = parseSco('!separation 5 12\n' + base);
+  assert.deepEqual([s.meta.separation, s.meta.systemGap], [5, 12]);
+});

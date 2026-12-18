@@ -23,6 +23,8 @@ keep this page and the parser in step (the syntax workstream owns both).
 | `!to Name` | Dedication (`to Name`, bottom right of the cover). | — |
 | `!paper A3 landscape` | `A3`, `A4` or `tablet` (280 × 210 mm); `landscape` or `portrait`. | `A3 landscape` |
 | `!cover zz` | Cover template: `zz` (house style) or `none`. | `zz` |
+| `!staffsize 6` | Staff height in mm (five lines). An explicit size wins even if a system overflows the page. | largest size that fits one system per page (max 11.2 mm) |
+| `!separation 5 12` | Staff spaces between instruments' staves, then optionally between systems. Lanes inside one instrument keep their own gaps. | each instrument's gap · 6 |
 
 Planned: `!font`, `!parts`, `!lang`, `!edition`, `!notes` (performance notes pages).
 

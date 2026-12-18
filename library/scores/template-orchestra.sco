@@ -7,6 +7,7 @@ sco[
 !for orchestra
 !paper A3 portrait
 !cover zz
+!separation 5
 
 @fl fl "Fl. 1·2"
 @ob ob "Ob. 1·2"

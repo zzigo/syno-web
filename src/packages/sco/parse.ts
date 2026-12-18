@@ -60,6 +60,18 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
         case 'for': score.meta.for = value; return;
         case 'to': score.meta.to = value; return;
         case 'cover': score.meta.cover = value || 'zz'; return;
+        case 'staffsize': {
+          const mm = Number(value);
+          if (!(mm > 0)) return fail(line, 'staffsize is the staff height in mm, e.g. !staffsize 6.');
+          score.meta.staffsize = mm; return;
+        }
+        case 'separation': {
+          const [staves, systems, ...rest] = value.split(/\s+/).map(Number);
+          if (!(staves >= 0) || rest.length || (systems !== undefined && !(systems >= 0))) return fail(line, 'separation is staff spaces between staves, then optionally between systems, e.g. !separation 5 12.');
+          score.meta.separation = staves;
+          if (systems !== undefined) score.meta.systemGap = systems;
+          return;
+        }
         case 'paper': {
           const [paper, orientation] = value.split(/\s+/);
           if (!['A3', 'A4', 'tablet'].includes(paper)) return fail(line, `Unknown paper "${paper}". Use A3, A4 or tablet.`);

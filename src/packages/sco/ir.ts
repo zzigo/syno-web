@@ -20,6 +20,12 @@ export interface ScoreMeta {
   orientation: Orientation;
   /** Cover template id ('zz' = right-aligned caps, Incursion style) or 'none'. */
   cover: string;
+  /** Staff height in mm (five lines). Omitted: the largest size that fits one system on the page. */
+  staffsize?: number;
+  /** Staff spaces between instruments; omitted: each instrument's own gap. */
+  separation?: number;
+  /** Staff spaces between systems on a page; omitted: 6. */
+  systemGap?: number;
 }
 
 /** What a lane draws as its ground (its staff), before any item. */

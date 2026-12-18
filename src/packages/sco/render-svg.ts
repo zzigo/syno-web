@@ -39,12 +39,12 @@ export function pageSize(score: Score): [number, number] {
 /** Stack every instrument's lanes for one system, starting at y. */
 function placeLanes(score: Score, y: number): PlacedLane[] {
   const placed: PlacedLane[] = [];
-  for (const instrument of score.instruments) for (const lane of instrument.lanes) {
-    y += (lane.gap ?? 0) * SP;
+  score.instruments.forEach((instrument, n) => instrument.lanes.forEach((lane, i) => {
+    y += (n > 0 && i === 0 ? score.meta.separation ?? lane.gap ?? 0 : lane.gap ?? 0) * SP;
     const height = lane.height * SP;
     placed.push({lane, instrument, top: y, height, mid: y + height / 2});
     y += height;
-  }
+  }));
   return placed;
 }
 
@@ -64,8 +64,9 @@ export function renderScore(score: Score, options: RenderOptions = {}): string[]
   if (score.meta.cover !== 'none') pages.push(renderCover(score.meta, W, H));
   const top = 160, header = 300, bottom = 220;
   SP = SP_MAX;
-  SP = Math.min(SP_MAX, Math.floor((H - top - header - bottom) / (systemHeight(score) / SP)));
-  const sysH = systemHeight(score), sep = SP * 6;
+  // An explicit staff size wins even when a system overflows the page (the composer's call).
+  SP = score.meta.staffsize ? score.meta.staffsize * 10 / 4 : Math.min(SP_MAX, Math.floor((H - top - header - bottom) / (systemHeight(score) / SP)));
+  const sysH = systemHeight(score), sep = SP * (score.meta.systemGap ?? 6);
   let body: string[] = [], y = top + header, onPage = 0, marks = 0, pageNo = 0;
   const flush = () => {
     if (!onPage) return;
