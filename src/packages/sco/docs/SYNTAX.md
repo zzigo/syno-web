@@ -121,18 +121,28 @@ sl 0-1 curve 0:1      A curve needs at least two t:v points.
 
 ## Pitches and time from syNo
 
-After the time or span, an item may be a **syNo fragment** instead of a shape: a list in
-any syNo clef, with any syNo time form. syNo's own compiler realizes it (the host injects
-it as `realize`, see `src/core/sco-realize.ts`), so sco and sound never disagree.
+A line written like syNo — `target[fragment]time modifiers` — is a **syNo fragment** on that
+staff. syNo's own compiler realizes it (the host injects it as `realize`, see
+`src/core/sco-realize.ts`), so sco and sound never disagree.
 
 ```
-vn1 0-8 [n5 e f# g a] mp            # the span divides the list: four notes of 2 s
-vn2 0 [pc4 0 4 7 11]'2 p            # ' gives the list its own total: four notes in 2 s
-va 0 [m 53 55 57]:2 pp              # : gives each note its duration
-vc 0-20 [n2 c g] f                  # names with an octave clef
-vn1 4-20 [n4 g [a b] c5]            # nesting subdivides, as in syNo
+vn1[n5 e f# g a]'8 mp               # ' the phrase total: four notes in 8 s
+vn2[pc4 0 4 7 11]'2 p               # pitch classes from octave 4
+va[m 53 55 57]:2 pp                 # : each cell's duration
+bcl[n4 c c d e]:n4 o<mf             # [n …] notes; :n4 each cell a quarter
+pno[c c7 g7]                        # [c …] is syNo's chord clef: two chords, C7 then G7
+4vn2[n4 g [a b] c5]'16              # a number before the target shifts the onset (seconds)
+m10bcl[n5 1 3 4 2]:n8               # m10 starts at bar 10 (bars count across systems)
 ```
 
+The spaced form `bcl 4-20 [n4 g [a b] c5]` is still read: the span then divides the list
+like `'`, and `;` can join several items on one line.
+
+- The clef decides, as in syNo: `[c …]` chords, `[n …]` note names (`c4`), `[m …]` MIDI,
+  `[pc …]` pitch classes. A chord is drawn as one stack; a piano spreads it over its two
+  staves.
+- `:n2` gives each cell a half note, `]'n1` the whole list a whole note. A `§` without
+  `=tempo` is quarter = 60 for syNo too.
 - Clefs: `[n …]` names, `[n4 …]` names from octave 4, `[pc4 …]` pitch classes from
   octave 4 (`[pcD3 …]` with a root), `[m …]` MIDI. Every syNo form works because syNo
   reads it.
@@ -155,11 +165,16 @@ vn1 4-20 [n4 g [a b] c5]            # nesting subdivides, as in syNo
 ## Hairpins
 
 ```
-vn 0-4 [n5 c d e f] p<ff        # from p, crescendo to ff over the item
-vc 4-8 [n2 eb] f>p ; 8 [n3 c] < # end or start dynamic optional
+vn[n5 c d e f]'4 p<ff           # from p, crescendo to ff over the item
+4vc[n2 eb]'4 f>p                # end or start dynamic optional
+bcl[c d]:n2 o<mf                # dal niente: a circle at the narrow tip (0<mf too)
+bcl[e]:n1 mf>o                  # al niente (mf>0 too)
+!hairpin5                       # line weight 1–9 for the whole score; default 4
 ```
 
 `<` crescendo, `>` diminuendo, with optional dynamics either side, written as one word.
+A hairpin with no closing dynamic stops two spaces before its end, leaving room for the
+dynamic that may follow.
 The hairpin runs from the item's first attack to its end (the whole fragment), under
 the staff, with the closing dynamic after it. `f` is a dynamic here and never a pitch:
 sco pitches are capitals (`F5`) and syNo pitches live inside `[ ]`.
@@ -220,9 +235,19 @@ attack in its staff, at most to its barline. Other shapes draw as in time-space 
 - Each bar starts a staff space after its barline, and 2.4 more when it shows a time
   signature, so the first event never meets the signature (Gould p. 42): x is
   proportional inside a bar and padded between bars.
+- In a metric system x is proportional to time only while there is room: every onset keeps
+  the width its notehead needs (more before an accidental), and the long values give that
+  space back. Free (proportional) systems stay strictly proportional.
+- A `§` longer than the line breaks at barlines into several systems: bars are added while
+  their comfortable width fits (a quarter is 2.5 spaces, never below the minima; a line may
+  squeeze 15%). Each `§` still starts a new system. Continued systems repeat no header and
+  show a time signature only where it changes; hairpins and curves continue across the break.
+- shortcut: a single bar wider than the line is squeezed evenly; a note tied across a system
+  break restarts without its tie.
 - Dynamics (Gould pp. 102–105): below a single staff, centred on the notehead, never on
   the staff; every dynamic and hairpin of a staff in one system shares one horizontal
-  line, low enough to clear the lowest ledger note; on a grand staff (harp, piano)
+  line, low enough to clear the lowest ledger note and the stems that hang from notes on
+  the upper half; on a grand staff (harp, piano)
   they go between the staves.
 - shortcut: a dynamic between grand staves can meet a note or text in that gap.
 - Margin: a square bracket per section and a brace per grand staff (harp, piano), the
@@ -231,3 +256,16 @@ attack in its staff, at most to its barline. Other shapes draw as in time-space 
 - shortcut: values shorter than a 32nd are dropped; nested tuplets and rests inside a
   tuplet are written plain.
 - Planned: beam direction per group, cue-size notes.
+
+## PLAY
+
+While the SCO pod is open, PLAY sounds the score: every note becomes a syNo line
+(`src/packages/sco/sound.ts`), `{t}{head}[m {midi}]'{dur}v{level}`, after the document's own
+code. Dynamics set the level (ppp 1 … fff 8), hairpins ramp it, dal niente starts from 0.
+`pno` sounds through syNo's piano sampler; an instrument without a sampler sounds as a sine
+until the sample library grows. A playhead follows the cycle time across the systems.
+
+- shortcut: written pitch sounds as written; transposing instruments (B. Cl.) are not
+  transposed yet.
+- shortcut: one line per note; a long orchestral score makes a long hidden syNo text.
+

@@ -27,6 +27,8 @@ export interface ScoreMeta {
   separation?: number;
   /** Staff spaces between systems on a page; omitted: 6. */
   systemGap?: number;
+  /** Hairpin line weight 1–9 (!hairpin5); omitted: 4. */
+  hairpin?: number;
 }
 
 /** What a lane draws as its ground (its staff), before any item. */
@@ -70,7 +72,7 @@ export interface Instrument extends InstrumentDef {
 
 export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze' | 'multi';
 /** A crescendo (<) or diminuendo (>) hairpin, ending at t1 (default: the item's end) on an optional dynamic. */
-export interface Hairpin {dir: '<' | '>'; to?: string; t1?: number}
+export interface Hairpin {dir: '<' | '>'; to?: string; t1?: number; /** dal / al niente: a circle at the narrow tip (o<mf, mf>o). */ niente?: boolean}
 
 export type Head = 'black' | 'white' | 'half' | 'diamond' | 'diamondWhite';
 
@@ -117,6 +119,8 @@ export interface System {
   /** Bars of a metric system (§ 4/4 3/8 =50); duration then follows from them and the tempo. */
   meters?: Meter[];
   tempo?: number;
+  /** A later line of a § broken across systems: the meter of the bar before it (no header; its time signature shows only if it changes). */
+  continued?: Meter;
   /** Big label at the top left (Incursion's "4"). */
   label?: string;
   /** Performance note on top. */

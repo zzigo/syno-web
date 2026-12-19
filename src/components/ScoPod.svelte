@@ -1,9 +1,10 @@
 <script lang="ts">
   // Local-only bridge to the sco package: loaded by Workspace in the dev server only.
   import { tick } from 'svelte';
-  import { session } from '../state.svelte';
+  import { session, engine } from '../state.svelte';
   import { parseSco, renderScore, scoreHTML, pageSize } from '../packages/sco/index';
-  import { scoBlocks } from '../packages/sco-block';
+  import { scoToSyno } from '../packages/sco/sound';
+  import { scoBlocks, setScoVoice } from '../packages/sco-block';
   import { synoRealizer } from '../core/sco-realize';
   import fontPath from '../packages/sco/fonts/Bravura.otf?url';
   // Absolute, so the font also resolves in the print frame and in a popout window.
@@ -17,6 +18,35 @@
     return parsed;
   });
   const pages=$derived(score?renderScore(score,{font}):[]);
+  // PLAY sounds the score: while the pod is open, syNo's compiler reads each block as syNo lines (sound.ts).
+  $effect(()=>{
+    const realize=synoRealizer(session.seed),memo=new Map<string,string>();
+    setScoVoice((body,line)=>{let lines=memo.get(body);if(lines===undefined){lines=scoToSyno(parseSco(body,{line,realize}));memo.clear();memo.set(body,lines);}return lines;});
+    return()=>setScoVoice(undefined);
+  });
+  // Playhead: each system carries its time map (g.sco-time); a line follows the cycle time while playing.
+  $effect(()=>{
+    const el=box;if(!el)return;
+    let frame=0;
+    const draw=()=>{
+      el.querySelectorAll('.sco-playhead').forEach(n=>n.remove());
+      if(engine.running){
+        const t=engine.audibleCycleTime;
+        for(const g of el.querySelectorAll<SVGGElement>('g.sco-time')){
+          const t0=Number(g.dataset.t),dur=Number(g.dataset.dur);
+          if(t<t0||t>=t0+dur)continue;
+          const xs=g.dataset.x!.split(',').map(Number),k=(t-t0)/dur*(xs.length-1),i=Math.min(xs.length-2,Math.floor(k)),x=xs[i]+(xs[i+1]-xs[i])*(k-i);
+          const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+          line.setAttribute('class','sco-playhead');line.setAttribute('x1',String(x));line.setAttribute('x2',String(x));line.setAttribute('y1',g.dataset.y0!);line.setAttribute('y2',g.dataset.y1!);
+          g.ownerSVGElement?.append(line);
+          break;
+        }
+      }
+      frame=requestAnimationFrame(draw);
+    };
+    frame=requestAnimationFrame(draw);
+    return()=>cancelAnimationFrame(frame);
+  });
   /** 1 = pages fit the pod's width. */
   let zoom=$state(1),box=$state<HTMLDivElement>();
   const clamp=(z:number)=>Math.max(.25,Math.min(8,z));
@@ -92,6 +122,7 @@
   .sco-sheets{margin:0 auto;min-width:0}
   .sco-page{margin-bottom:14px;box-shadow:0 2px 10px #0008}
   .sco-page :global(svg){display:block;width:100%;height:auto}
+  .sco-page :global(.sco-playhead){stroke:#e0743a;stroke-width:6;opacity:.85}
   @media (max-width:700px),(pointer:coarse){
     .sco-bar button{padding:9px 14px;min-width:44px}
     .sco-view{padding:0 6px 6px}

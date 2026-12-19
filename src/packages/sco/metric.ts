@@ -1,6 +1,6 @@
 /**
- * Metric layer for systems written in bars (§ 4/4 3/4 =50). x stays proportional to
- * time; this layer adds what a metric reader expects: note values (heads, stems, flags,
+ * Metric layer for systems written in bars (§ 4/4 3/4 =50). x is proportional to time
+ * where there is room (timeMap); this layer adds what a metric reader expects: note values (heads, stems, flags,
  * dots, beams, ties across barlines), rests that fill each staff, barlines and time
  * signatures. Values come from durations in seconds and the system tempo.
  */
@@ -39,7 +39,7 @@ export function notate(beats: number): Written[] {
 }
 
 /** Which bars show a time signature: the first, and every change. */
-export const showsMeter = (system: System) => (system.meters ?? []).map((m, i, all) => i === 0 || all[i - 1].num !== m.num || all[i - 1].den !== m.den);
+export const showsMeter = (system: System) => (system.meters ?? []).map((m, i, all) => { const prev = i ? all[i - 1] : system.continued; return !prev || prev.num !== m.num || prev.den !== m.den; });
 
 /** Space before each bar's first event: a staff space after the barline (Gould p. 42), more after a time signature (p. 42: 1–1½ spaces). */
 export const barPads = (system: System) => showsMeter(system).map(shown => SP * (1.4 + (shown ? 2.4 : 0)));
@@ -51,6 +51,88 @@ export function barTimes(system: System): number[] {
   const beat = 60 / (system.tempo ?? 60), times = [0];
   for (const m of system.meters ?? []) times.push(times.at(-1)! + barBeats(m) * beat);
   return times;
+}
+
+/**
+ * Where time t falls along `width` in a metric system. Time stays proportional while it can;
+ * an onset keeps at least the room its notehead needs (more when the next onset has an
+ * accidental), and the time-proportional share shrinks to pay for it. Bar padding is added
+ * by the caller.
+ */
+export function timeMap(system: System, width: number): (t: number) => number {
+  const {pts, dt, need} = segments(system);
+  // Water-filling: lower the seconds-to-width scale until the segments it would squeeze are held at their minimum.
+  let k = width / system.duration;
+  for (let n = 0; n < 50 && k > 0; n++) {
+    let fixed = 0, free = 0;
+    dt.forEach((d, i) => { if (d * k < need[i]) fixed += need[i]; else free += d; });
+    const next = free ? (width - fixed) / free : 0;
+    if (next >= k - 1e-9) break;
+    k = next;
+  }
+  let w = dt.map((d, i) => Math.max(d * Math.max(k, 0), need[i]));
+  const sum = w.reduce((a, b) => a + b, 0);
+  // shortcut: an overfull system is squeezed evenly; upgrade when systems negotiate how many bars they hold.
+  if (sum > width) w = w.map(v => v * width / sum);
+  const xs = w.map((_, i) => w.slice(0, i).reduce((a, b) => a + b, 0));
+  return t => {
+    let i = 0;
+    while (i + 1 < dt.length && pts[i + 1] <= t) i++;
+    return xs[i] + (dt[i] ? (t - pts[i]) / dt[i] * w[i] : 0);
+  };
+}
+
+/** Breakpoints of a metric system (bars and onsets), their durations, and the least width each needs. */
+function segments(system: System) {
+  const notes = system.items.filter(i => i.shape === 'note' || i.shape === 'multi');
+  const at = (t: number) => notes.filter(n => Math.abs(n.t0 - t) < EPS);
+  const accidental = (n: Item) => [n.pitch, ...(n.pitches ?? [])].some(p => !!p && /^[a-g](#|b|x)/i.test(p));
+  const pts = [...new Set([...barTimes(system), system.duration, ...notes.map(n => n.t0)])].filter(t => t >= 0 && t <= system.duration).sort((a, b) => a - b);
+  const dt = pts.slice(1).map((t, i) => t - pts[i]);
+  const need = dt.map((_, i) => at(pts[i]).length ? SP * (1.8 + (at(pts[i + 1]).some(accidental) ? 1.1 : 0)) : 0);
+  return {pts, dt, need};
+}
+
+/**
+ * A § longer than the line becomes several systems, broken at barlines: bars are added while
+ * their comfortable width (a quarter = 2.5 spaces, never under the minimum) fits. Each § still
+ * starts a new system.
+ */
+export function breakSystem(system: System, width: number): System[] {
+  if (!system.meters || system.meters.length < 2) return [system];
+  const bars = barTimes(system), beat = 60 / (system.tempo ?? 60), pads = barPads(system), {pts, dt, need} = segments(system);
+  const cost = system.meters.map((_, b) => pads[b] + dt.reduce((a, d, i) => a + (pts[i] >= bars[b] - EPS && pts[i] < bars[b + 1] - EPS ? Math.max(need[i] * 1.3, d / beat * SP * 2.5) : 0), 0));
+  const starts = [0];
+  let used = 0;
+  // A line may squeeze its comfortable widths by 15% before it breaks.
+  cost.forEach((c, b) => { if (b > starts.at(-1)! && used + c > width * 1.15) { starts.push(b); used = 0; } used += c; });
+  if (starts.length === 1) return [system];
+  return starts.map((b, n) => slice(system, bars[b], bars[starts[n + 1] ?? bars.length - 1], system.meters!.slice(b, starts[n + 1]), n ? system.meters![b - 1] : undefined));
+}
+
+/** The part of a system between times a and e, shifted to start at 0; items crossing a or e are cut there. */
+function slice(system: System, a: number, e: number, meters: Meter[], continued?: Meter): System {
+  const inside = (t: number) => t >= a - EPS && t < e - EPS, shift = (t: number) => t - a;
+  const items: Item[] = [];
+  for (const item of system.items) {
+    const end = item.t1 ?? item.t0;
+    if (!(item.t0 < e - EPS && (inside(item.t0) || end > a + EPS))) continue;
+    const head = inside(item.t0), cut = end > e + EPS;
+    const piece: Item = {...item, t0: shift(Math.max(item.t0, a))};
+    if (item.t1 !== undefined) piece.t1 = shift(Math.min(item.t1, e));
+    if (!head) { delete piece.dyn; delete piece.text; delete piece.accent; delete piece.fingering; }
+    if (item.hairpin) piece.hairpin = {dir: item.hairpin.dir, ...(cut ? {} : {to: item.hairpin.to}), ...(item.hairpin.t1 !== undefined ? {t1: shift(Math.min(Math.max(item.hairpin.t1, a), e))} : {})};
+    if (item.points) {
+      const v = (t: number) => { const p = item.points!, j = p.findIndex(q => q[0] >= t); if (j <= 0) return p[Math.max(j, 0)][1]; const [ta, va] = p[j - 1], [tb, vb] = p[j]; return tb === ta ? vb : va + (vb - va) * (t - ta) / (tb - ta); };
+      const from = Math.max(item.points[0][0], a), to = Math.min(item.points.at(-1)![0], e);
+      piece.points = [[from, v(from)], ...item.points.filter(p => p[0] > from && p[0] < to), [to, v(to)]].map(([t, y]) => [shift(t), y] as [number, number]);
+    }
+    items.push(piece);
+  }
+  // shortcut: a note tied across a system break is restarted without its tie; draw the tie when ties reach system ends.
+  return {...system, duration: e - a, meters, continued, ...(continued ? {label: undefined, note: undefined} : {}),
+    marks: system.marks.filter(inside).map(shift), sync: system.sync.filter(inside).map(shift),
+    below: system.below.filter(n => inside(n.t)).map(n => ({...n, t: shift(n.t)})), items};
 }
 
 interface Piece {t: number; v: number; w: number; k?: number; items: Item[]; tieNext: boolean}

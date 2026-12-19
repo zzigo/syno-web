@@ -38,8 +38,11 @@ vc 0-20 note E2 f ; 20-40 note Bb1 <o> pp
 
 # syNo pitch lists: a span divides its list (like '), or the list keeps its own time.
 § 20 =72 "syNo lists"
-vn1 0-8 [n5 e f# g a] mp ; 8-20 [n5 b c6 d6]
-vn2 0 [pc4 0 4 7 11]'2 p ; 4-20 [n4 g [a b] c5]
-va 0 [m 53 55 57]:2 pp ; 8-20 [m 60 59] <>
-vc 0-20 [n2 c g] f
+vn1[n5 e f# g a]'8 mp
+8vn1[n5 b c6 d6]'12
+vn2[pc4 0 4 7 11]'2 p
+4vn2[n4 g [a b] c5]'16
+va[m 53 55 57]:2 pp
+8va[m 60 59]'12 <>
+vc[n2 c g]'20 f
 ]

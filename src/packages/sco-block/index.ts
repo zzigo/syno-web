@@ -39,14 +39,20 @@ export function scoBlocks(source: string): ScoBlock[] {
   return blocks;
 }
 
-/** The document with every block blanked (newlines kept), so offsets and lines stay put. */
+type Voice = (body: string, line: number) => string;
+let voice: Voice | undefined;
+/** Lets a block sound: the SCO pod (dev only) turns its score into syNo lines. syNo builds never set it, so blocks stay silent there. */
+export function setScoVoice(fn?: Voice) { voice = fn; }
+
+/** The document with every block blanked (newlines kept), so offsets and lines stay put; a voice's lines follow the document. */
 export function maskScoBlocks(source: string): string {
-  let out = '', at = 0;
+  let out = '', at = 0, sound = '';
   for (const block of scoBlocks(source)) {
     out += source.slice(at, block.from) + source.slice(block.from, block.to).replace(/[^\n]/g, ' ');
     at = block.to;
+    if (voice && block.closed) sound += '\n' + voice(source.slice(block.bodyFrom, block.bodyTo), block.line);
   }
-  return out + source.slice(at);
+  return out + source.slice(at) + sound;
 }
 
 export interface ScoSpan {from: number; to: number; cls: string}

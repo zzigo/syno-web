@@ -3,7 +3,7 @@
  * SVG prints at true size. Time-space notation: x is proportional to seconds.
  * Glyphs are SMuFL text in Bravura (installed or bundled; see docs/BACKENDS.md).
  */
-import {drawMetric, barTimes, barPads} from './metric';
+import {drawMetric, barTimes, barPads, timeMap, breakSystem} from './metric';
 import type {Score, System, Item, Lane, Instrument} from './ir';
 import type {Fingering} from './techniques';
 import {GLYPH, dynamicGlyph} from './smufl';
@@ -19,6 +19,8 @@ export const PAGE = {
  *  system is taller than the page (orchestra); it is module state for one render. */
 const SP_MAX = 28;
 export let SP = SP_MAX;
+/** Hairpin stroke, from !hairpin1–9 (set per render). */
+let hairpinWeight = SP * 0.096;
 /** SMuFL text: font size 4 staff spaces = one staff height (the SMuFL em). */
 export const music = (size = SP * 4) => `font-family="ScoBravura, Bravura" font-size="${f(size)}"`;
 
@@ -99,6 +101,7 @@ export function renderScore(score: Score, options: RenderOptions = {}): string[]
   SP = SP_MAX;
   // An explicit staff size wins even when a system overflows the page (the composer's call).
   SP = score.meta.staffsize ? score.meta.staffsize * 10 / 4 : Math.min(SP_MAX, Math.floor((H - top - header - bottom) / (systemHeight(score) / SP)));
+  hairpinWeight = SP * 0.024 * (score.meta.hairpin ?? 4);
   const sysH = systemHeight(score), sep = SP * (score.meta.systemGap ?? 6);
   let body: string[] = [], y = top + header, onPage = 0, marks = 0, pageNo = 0;
   const flush = () => {
@@ -108,10 +111,12 @@ export function renderScore(score: Score, options: RenderOptions = {}): string[]
     pages.push(svg(W, H, head + body.join('') + `<text x="${W - 110}" y="${H - 90}" ${MONO} font-size="150" text-anchor="end">${pageNo}</text>`));
     body = []; y = top + header; onPage = 0;
   };
-  for (const system of score.systems) {
+  let clock = 0;
+  for (const system of score.systems.flatMap(s => breakSystem(s, lineSpan(score, W)))) {
     if (onPage && y + sep + sysH > H - bottom) flush();
     if (onPage) { body.push(separator(y + sep * 0.15)); y += sep; }
-    const drawn = drawSystem(score, system, y, W, marks);
+    const drawn = drawSystem(score, system, y, W, marks, clock);
+    clock += system.duration;
     marks += system.marks.length;
     body.push(drawn);
     y += sysH; onPage++;
@@ -146,7 +151,8 @@ function drawMargin(lanes: PlacedLane[], x0: number): string {
   const out: string[] = [], staves = lanes.filter(l => l.lane.kind === 'staff' || l.lane.kind === 'grand');
   const thick = SP * 0.5, bx = x0 - SP * 1.7;
   for (const run of sectionRuns(staves)) {
-    if (!run[0].instrument.section) continue;
+    // A keyboard or harp alone in its section is braced, not bracketed.
+    if (!run[0].instrument.section || run.every(l => l.instrument === run[0].instrument && l.lane.kind === 'grand')) continue;
     const top = run[0].top, bottom = run.at(-1)!.top + run.at(-1)!.height;
     out.push(`<rect x="${f(bx - thick)}" y="${f(top - SP * 0.25)}" width="${f(thick)}" height="${f(bottom - top + SP * 0.5)}"/>`,
       `<text x="${f(bx - thick)}" y="${f(top - SP * 0.25)}" ${music()}>${GLYPH.bracketTop}</text>`,
@@ -159,26 +165,37 @@ function drawMargin(lanes: PlacedLane[], x0: number): string {
   return out.join('');
 }
 
-function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number): string {
-  const xLabel = 105, x0 = hasNames(score) ? 90 + SP * 6 : 140, xm = x0 + SP * 5, x1 = W - 90;
+/** Left edge of the staves, start of time, right edge. */
+const frame = (score: Score, W: number) => { const x0 = hasNames(score) ? 90 + SP * 6 : 140; return {x0, xm: x0 + SP * 5, x1: W - 90}; };
+const lineSpan = (score: Score, W: number) => { const {xm, x1} = frame(score, W); return x1 - xm; };
+
+function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number, start = 0): string {
+  const xLabel = 105, {x0, xm, x1} = frame(score, W);
   // Metric systems leave a staff space after each barline (Gould p. 42): proportional inside a bar, padded between bars.
   const bars = system.meters ? barTimes(system) : [0, system.duration], pads = system.meters ? barPads(system) : [0];
   const before = pads.map((_, b) => pads.slice(0, b + 1).reduce((a, p) => a + p, 0)), total = before.at(-1)!;
-  const x = (t: number) => { let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t) b++; return xm + before[b] + (t / system.duration) * (x1 - xm - total); };
+  const span = x1 - xm - total, at = system.meters ? timeMap(system, span) : (t: number) => (t / system.duration) * span;
+  const x = (t: number) => { let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t) b++; return xm + before[b] + at(t); };
   const lanes = placeLanes(score, y0);
   // One dynamics line per staff and system, low enough for every item on it (Gould p. 105); between a grand staff's staves (p. 102).
   for (const placed of lanes) {
     if (placed.lane.kind === 'grand') { placed.dynY = placed.top + placed.height / 2; continue; }
-    const marked = system.items.filter(i => (i.dyn || i.hairpin) && i.instrument === placed.instrument.alias && i.lane === placed.lane.id);
-    if (placed.lane.kind === 'staff' && marked.length) placed.dynY = Math.max(...marked.map(i => dynamicY(i, placed)));
+    const own = system.items.filter(i => i.instrument === placed.instrument.alias && i.lane === placed.lane.id);
+    // The line clears every note of the staff, and in bars the stems that hang below a note on or above the middle line.
+    // shortcut: assumes a stem down when the note is no lower than a space under the middle line; read metric.ts's stems if that misjudges.
+    const stems = system.meters ? own.filter(i => i.shape === 'note' && i.pitch).map(i => staffY(i.pitch!, placed).y).filter(y => y <= placed.mid + SP).map(y => y + SP * 5) : [];
+    if (placed.lane.kind === 'staff' && own.some(i => i.dyn || i.hairpin)) placed.dynY = Math.max(...own.filter(i => i.pitch || i.pitches || i.dyn || i.hairpin).map(i => dynamicY(i, placed)), ...stems);
   }
   const find = (item: Item) => lanes.find(l => l.instrument.alias === item.instrument && l.lane.id === item.lane);
   const out: string[] = [];
+  // Where each moment of this system falls, for a playhead: x sampled at 200 equal steps of its seconds from the score start.
+  const steps = 200, end = lanes.at(-1) ? lanes.at(-1)!.top + lanes.at(-1)!.height : y0;
+  out.push(`<g class="sco-time" data-t="${f(start)}" data-dur="${f(system.duration)}" data-y0="${f((lanes[0]?.top ?? y0) - SP * 2)}" data-y1="${f(end + SP * 2)}" data-x="${Array.from({length: steps + 1}, (_, i) => f(x(system.duration * i / steps))).join(',')}"/>`);
 
   // Header: big label, tempo, note.
   const headY = y0 - SP * 4.2;
   if (system.label) out.push(`<text x="${90}" y="${f(headY + SP * 2.6)}" ${MONO} font-size="${SP * 5}">${esc(system.label)}</text>`);
-  if (system.tempo) out.push(`<text x="${xLabel + SP * 3.2}" y="${f(headY)}" ${music(SP * 2)}>${GLYPH.metNoteQuarterUp}</text><text x="${xLabel + SP * 4.3}" y="${f(headY)}" ${MONO} font-size="${SP * 1.3}">= ${system.tempo}</text>`);
+  if (system.tempo && !system.continued) out.push(`<text x="${xLabel + SP * 3.2}" y="${f(headY)}" ${music(SP * 2)}>${GLYPH.metNoteQuarterUp}</text><text x="${xLabel + SP * 4.3}" y="${f(headY)}" ${MONO} font-size="${SP * 1.3}">= ${system.tempo}</text>`);
   if (system.note) out.push(`<text x="${xLabel + SP * 12}" y="${f(headY + SP * 0.3)}" ${MONO} font-size="${SP * 1.3}">${esc(system.note)}</text>`);
 
   // Grounds: every lane's own staff.
@@ -223,10 +240,14 @@ function drawHairpin(item: Item, placed: PlacedLane, x: (t: number) => number): 
   const y = lane.kind === 'staff' || lane.kind === 'grand' ? dynamicY(item, placed) : mid + SP * 2.4, open = SP * 0.6;
   // A chord's start dynamic sits on the hairpin line, before the hairpin (Gould p. 105).
   const startDyn = item.shape === 'multi' && item.dyn ? `<text x="${f(x(item.t0))}" y="${f(y + SP * 0.5)}" ${music(SP * 3)} text-anchor="middle">${dynamicGlyph(item.dyn)}</text>` : '';
-  const xa = x(item.t0) + SP * (item.dyn ? 1.8 : 0.6), xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 4 : SP * 0.4));
+  // Without its own end dynamic a hairpin stops short of where the next one may stand.
+  const xa = x(item.t0) + SP * (item.dyn ? 1.8 : 0.6), xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 4 : SP * 2));
   const [narrow, wide] = h.dir === '<' ? [xa, xb] : [xb, xa];
-  const line = (y2: number) => `<line x1="${f(narrow)}" y1="${f(y)}" x2="${f(wide)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
-  return startDyn + line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
+  // Dal / al niente: a small circle at the narrow tip, the lines start from its edge.
+  const r = SP * 0.3, start = h.niente ? narrow + (h.dir === '<' ? r : -r) : narrow;
+  const line = (y2: number) => `<line x1="${f(start)}" y1="${f(y)}" x2="${f(wide)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(hairpinWeight)}"/>`;
+  const circle = h.niente ? `<circle cx="${f(narrow)}" cy="${f(y)}" r="${f(r)}" fill="none" stroke="#000" stroke-width="${f(hairpinWeight)}"/>` : '';
+  return startDyn + circle + line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
 }
 
 function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: number, x1: number): string {

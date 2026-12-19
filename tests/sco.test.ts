@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseSco, renderScore, scoreHTML, SP} from '../src/packages/sco/index';
-import {split, notate} from '../src/packages/sco/metric';
+import {split, notate, breakSystem, timeMap, showsMeter} from '../src/packages/sco/metric';
+import {scoToSyno} from '../src/packages/sco/sound';
 import {wrap, shortYear} from '../src/packages/sco/cover';
 import {scoBlocks, maskScoBlocks, scoSpans} from '../src/packages/sco-block';
 import {synoRealizer} from '../src/core/sco-realize';
@@ -181,4 +182,42 @@ test('sco multiphonics: catalog id, a dyad that finds its catalog entry, own tab
   assert.match(s.diagnostics[1].message, /write its fingering with k\[/);
   const svg = renderScore(s)[0];
   assert.equal((svg.match(/<circle /g) ?? []).length, 8 * 3, 'thumb, register and six holes per diagram; the uncatalogued dyad has none');
+});
+
+test('sco spacing: onsets keep a minimum width, a long § breaks at barlines', () => {
+  const note = (t0: number, pitch: string) => ({instrument: 'bcl', lane: 'staff', shape: 'note' as const, t0, pitch, line: 1});
+  // Five 16ths after a long note: proportional time would crush them, the map keeps each ≥ 1.8 spaces.
+  const sys = {duration: 4, tempo: 60, meters: [{num: 4, den: 4}], marks: [], sync: [], below: [], line: 1,
+    items: [note(0, 'C4'), ...[0, 1, 2, 3, 4].map(i => note(3 + i * 0.2, i % 2 ? 'F#4' : 'G4'))]};
+  const x = timeMap(sys, SP * 30);
+  for (let i = 0; i < 4; i++) assert.ok(x(3 + (i + 1) * 0.2) - x(3 + i * 0.2) >= SP * 1.8 - 1e-6);
+  assert.ok(Math.abs(x(4) - SP * 30) < 1e-6, 'the line is filled exactly');
+  // Twelve busy bars of 4/4 on a narrow line become several systems; only the first shows 4/4 and the tempo.
+  const meters = Array.from({length: 12}, () => ({num: 4, den: 4}));
+  const busy = {...sys, duration: 48, meters, items: Array.from({length: 96}, (_, i) => note(i * 0.5, 'D4'))};
+  const parts = breakSystem(busy, SP * 120);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.reduce((a, p) => a + p.meters!.length, 0), 12);
+  assert.equal(parts.reduce((a, p) => a + p.items.length, 0), 96);
+  assert.deepEqual(parts.map(p => showsMeter(p)[0]), [true, ...parts.slice(1).map(() => false)]);
+});
+
+test('sco syNo form: shift+target[fragment], bars, [c chords, niente hairpins, !hairpin', () => {
+  const src = `!hairpin6\n@bcl bcl\n§ 4/4 4/4 =60\nbcl[n4 c c d e]:n4 o<mf\nm2bcl[n4 c5 d5]:n2 mf>o\n0.5bcl[n4 g]`;
+  const s = parseSco(src, {realize: synoRealizer()});
+  assert.deepEqual(s.diagnostics, []);
+  assert.equal(s.meta.hairpin, 6);
+  const items = s.systems[0].items;
+  assert.deepEqual(items.slice(0, 4).map(i => [i.t0, i.pitch]), [[0, 'C4'], [1, 'C4'], [2, 'D4'], [3, 'E4']]);
+  assert.deepEqual(items[0].hairpin, {dir: '<', to: 'mf', niente: true, t1: 4});
+  assert.equal(items[0].dyn, undefined, 'o is niente, not a dynamic');
+  assert.deepEqual(items.slice(4, 6).map(i => [i.t0, i.pitch]), [[4, 'C5'], [6, 'D5']], 'm2 starts at bar 2; n2 is a half note');
+  assert.equal(items[4].hairpin?.niente, true);
+  // [c is syNo's chord clef: [c c7 g7] is two chords, C7 then G7; a § without =tempo is quarter = 60 for syNo too.
+  const pno = parseSco('@pno pno\n§ 4/4 4/4\npno[c c7 g7]', {realize: synoRealizer()}).systems[0].items;
+  assert.deepEqual([...new Set(pno.map(i => i.t0))], [0, 4]);
+  assert.ok(pno.filter(i => i.t0 === 0).length >= 4, 'a chord is several notes at once');
+  assert.match(scoToSyno(parseSco('@pno pno\n§ 4/4\npno[n4 c d]:n2 p', {realize: synoRealizer()})), /^0pno\[m 60\]'2v3\n2pno\[m 62\]'2v3$/);
+  assert.match(parseSco('@bcl bcl\n§ 4/4 =60\nm3bcl[c]', {realize: synoRealizer()}).diagnostics[0].message, /Bar 3 is not in this system \(bars 1–1\)/);
+  assert.match(renderScore(s).join(''), /<circle[^>]*fill="none"/);
 });

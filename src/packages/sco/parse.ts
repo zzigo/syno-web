@@ -14,7 +14,7 @@ const COLORS: Record<string, string> = {
 };
 const PITCH = /^[A-G](#|b|n)?-?\d$/;
 /** p<ff, pp>, <, >, <mf: a hairpin over the item's span, with optional start and end dynamics. */
-const HAIRPIN = /^(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff)?([<>])(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff)?$/;
+const HAIRPIN = /^(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff|o|0)?([<>])(pppp|ppp|pp|p|mp|mf|f|ff|fff|ffff|o|0)?$/;
 const METER = /^(?:(\d+)[×x])?(\d+)\/(\d+)$/;
 const TIME = /^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/;
 
@@ -58,12 +58,17 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
   });
   rows.forEach(([index, raw]) => {
     const line = index + (options.line ?? 1);
-    const text = raw.trim();
+    let text = raw.trim();
     if (!text || /^#(\s|$)/.test(text)) return;
 
     if (text.startsWith('!')) {
       const [, key, rest = ''] = text.match(/^!(\w+)\s*(.*)$/) ?? [];
       const value = rest.trim();
+      if (/^hairpin\d?$/.test(key ?? '')) {
+        const n = Number(key.slice(7) || value);
+        if (!(Number.isInteger(n) && n >= 1 && n <= 9)) return fail(line, 'hairpin is the line weight 1–9, e.g. !hairpin5.');
+        score.meta.hairpin = n; return;
+      }
       switch (key) {
         case 't': score.meta.title = value; return;
         case 'composer': score.meta.composer = value; return;
@@ -108,7 +113,7 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
       return;
     }
 
-    const parts = tokens(text);
+    let parts = tokens(text);
     if (parts[0] === '§' || parts[0].startsWith('§')) {
       const head = parts[0] === '§' ? parts.slice(1) : [parts[0].slice(1), ...parts.slice(1)];
       // Metric system: bars instead of seconds, e.g. § 2×4/4 3/8 5/4 =50.
@@ -132,6 +137,20 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
       return;
     }
     if (!system) return fail(line, 'Write a system line (§ seconds) before its content.');
+
+    // syNo form: [shift]target[fragment]… — 0.5bcl[…] starts at second 0.5, m10bcl[…] at bar 10
+    // (bars count across systems). It is read as the spaced form bcl 0.5 […], which stays valid.
+    const syno = text.match(/^(m\d+|\d+(?:\.\d+)?)?([A-Za-z][\w.,]*)\[/);
+    if (syno) {
+      let t = Number(syno[1] ?? 0);
+      if (syno[1]?.startsWith('m')) {
+        const before = score.systems.slice(0, -1).reduce((n, s) => n + (s.meters?.length ?? 0), 0), bar = Number(syno[1].slice(1)) - 1 - before;
+        if (!system.meters || bar < 0 || bar >= system.meters.length) return fail(line, `Bar ${syno[1].slice(1)} is not in this system${system.meters ? ` (bars ${before + 1}–${before + system.meters.length})` : ': it has no bars'}.`);
+        t = system.meters.slice(0, bar).reduce((s, m) => s + (m.num * 4) / m.den, 0) * 60 / (system.tempo ?? 60);
+      }
+      text = `${syno[2]} ${t} ${text.slice(syno[0].length - 1)}`;
+      parts = tokens(text);
+    }
 
     const times = (list: string[]) => list.map(Number).filter(n => Number.isFinite(n));
     if (parts[0] === 'mark') { system.marks.push(...times(parts.slice(1))); return; }
@@ -162,7 +181,8 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
       const words = tokens(chunk);
       if (!words.length) continue;
       const lib = score.instruments.find(i => i.alias === targets[0]?.alias)?.lib;
-      for (const item of parseItem(chunk, words, line, fail, options.realize, system.tempo, lib)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
+      // A system without =tempo is quarter = 60 for syNo too (its own default is 120), so n2 is a half note in both.
+      for (const item of parseItem(chunk, words, line, fail, options.realize, system.tempo ?? 60, lib)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
     }
   });
   return score;
@@ -237,7 +257,11 @@ function applyModifiers(item: Partial, words: string[], line: number, fail: (lin
     else if (/^\d+(\.\d+)?:\d*(\.\d+)?$/.test(w)) { const [t, v] = w.split(':').map(Number); (item.points ??= []).push([t, v]); }
     else if (w.startsWith('#')) item.color = COLORS[w.slice(1)] ?? w;
     else if (DYNAMICS.test(w)) item.dyn = w;
-    else if (HAIRPIN.test(w)) { const [, from, dir, to] = w.match(HAIRPIN)!; if (from) item.dyn = from; item.hairpin = {dir: dir as '<' | '>', ...(to ? {to} : {})}; }
+    else if (HAIRPIN.test(w)) {
+      const [, from, dir, to] = w.match(HAIRPIN)!, nil = (d?: string) => d === 'o' || d === '0';
+      if (from && !nil(from)) item.dyn = from;
+      item.hairpin = {dir: dir as '<' | '>', ...(to && !nil(to) ? {to} : {}), ...(nil(from) || nil(to) ? {niente: true} : {})};
+    }
     else if (PITCH.test(w)) item.pitch = w;
     else if (w === '^') item.accent = true;
     else if (w === '8va') item.ottava = 8;
