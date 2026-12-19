@@ -101,7 +101,7 @@ export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) =
       if (!inBar.length) { out.push(rest(4, (x(bs) + x(be)) / 2 - SP * 0.6, top)); continue; }
       let t = bs;
       for (const [s, e] of [...inBar, [be, be] as [number, number]]) {
-        if (s > t + EPS) for (const n of notate(toBeats(s - t))) { out.push(rest(n.w, x(t), top)); t += n.real * beat; }
+        if (s > t + beat / 16) for (const n of notate(toBeats(s - t))) { out.push(rest(n.w, x(t), top)); t += n.real * beat; } // gaps under a 64th are rounding
         t = Math.max(t, e);
       }
     }

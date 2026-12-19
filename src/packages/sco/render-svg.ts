@@ -5,6 +5,7 @@
  */
 import {drawMetric, barTimes} from './metric';
 import type {Score, System, Item, Lane, Instrument} from './ir';
+import type {Fingering} from './techniques';
 import {GLYPH, dynamicGlyph} from './smufl';
 import {renderCover} from './cover';
 
@@ -49,10 +50,14 @@ function reach(score: Score): Map<string, {above: number; below: number}> {
     const [topLine, bottomLine] = lane.kind === 'grand' ? ['F5', 'G2'] : lines[lane.clef ?? 'treble'];
     const r = {above: 0, below: 0};
     for (const system of score.systems) for (const item of system.items) {
-      if (item.instrument !== instrument.alias || item.lane !== lane.id || !item.pitch) continue;
-      const d = diatonic(item.pitch);
-      r.above = Math.max(r.above, (d - diatonic(topLine)) / 2 + (item.dyn || item.text ? 2.8 : 1));
-      r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1, item.hairpin ? 3.6 : 0);
+      if (item.instrument !== instrument.alias || item.lane !== lane.id) continue;
+      for (const pitch of item.pitches ?? (item.pitch ? [item.pitch] : [])) {
+        const d = diatonic(pitch);
+        // A fingering diagram stands above the chord's top (or the staff, whichever is higher).
+        const diagram = item.fingering ? Math.max(5.4, (Math.max(...item.pitches!.map(diatonic)) - diatonic(topLine)) / 2 + 1.2) + DIAGRAM : 0;
+        r.above = Math.max(r.above, (d - diatonic(topLine)) / 2 + (item.dyn || item.text ? 2.8 : 1), diagram);
+        r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1, item.hairpin || (item.shape === 'multi' && item.dyn) ? Math.max(0, (diatonic(bottomLine) - d) / 2) + 3.6 : 0);
+      }
     }
     out.set(`${instrument.alias}.${lane.id}`, r);
   }
@@ -197,14 +202,23 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
   return `<g data-line="${system.line}">${out.join('')}</g>`;
 }
 
+/** The dynamics line under a staff item: below the staff, or below its lowest tone. */
+function dynamicY(item: Item, placed: PlacedLane): number {
+  const low = Math.max(placed.top + placed.height, ...(item.pitches ?? (item.pitch ? [item.pitch] : [])).map(p => staffY(p, placed).y + SP * 0.6));
+  return low + SP * 2.4;
+}
+
 /** Hairpin under the staff (under the lane's middle for graphic lanes), with its end dynamic. */
-function drawHairpin(item: Item, {lane, top, height, mid}: PlacedLane, x: (t: number) => number): string {
+function drawHairpin(item: Item, placed: PlacedLane, x: (t: number) => number): string {
+  const {lane, mid} = placed;
   const h = item.hairpin!, end = h.t1 ?? item.t1 ?? item.t0;
-  const y = lane.kind === 'staff' || lane.kind === 'grand' ? top + height + SP * 2.4 : mid + SP * 2.4, open = SP * 0.6;
-  const xa = x(item.t0) + SP * 0.6, xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 3.2 : SP * 0.4));
+  const y = lane.kind === 'staff' || lane.kind === 'grand' ? dynamicY(item, placed) : mid + SP * 2.4, open = SP * 0.6;
+  // A chord's start dynamic sits on the hairpin line, before the hairpin (Gould p. 105).
+  const startDyn = item.shape === 'multi' && item.dyn ? `<text x="${f(x(item.t0))}" y="${f(y + SP * 0.5)}" ${music(SP * 3)} text-anchor="middle">${dynamicGlyph(item.dyn)}</text>` : '';
+  const xa = x(item.t0) + SP * (startDyn ? 1.8 : 0.6), xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 3.2 : SP * 0.4));
   const [narrow, wide] = h.dir === '<' ? [xa, xb] : [xb, xa];
   const line = (y2: number) => `<line x1="${f(narrow)}" y1="${f(y)}" x2="${f(wide)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
-  return line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
+  return startDyn + line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
 }
 
 function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: number, x1: number): string {
@@ -243,14 +257,39 @@ function drawGround({lane, top, height, mid}: PlacedLane, xLabel: number, x0: nu
 
 const LETTERS = 'CDEFGAB';
 /** Diatonic step number: C0 = 0, D0 = 1 … */
+/** Height of a fingering diagram in staff spaces. */
+const DIAGRAM = 9;
+
+/** Woodwind fingering as Bok & Wendel and LilyPond draw it: thumb and register key on top, holes 1–3, a rule, 4–6; keys named beside. */
+function drawFingering(fg: Fingering, cx: number, bottom: number): string {
+  const r = SP * 0.42, step = SP * 1.15, top = bottom - SP * DIAGRAM + SP * 0.6, out: string[] = [];
+  const closed = (h: string) => fg.holes.includes(h), half = (h: string) => fg.holes.includes(h + 'h');
+  const ring = (x: number, y: number, rad: number, fill: boolean) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="${fill ? '#000' : '#fff'}" stroke="#000" stroke-width="${f(SP * 0.1)}"/>`;
+  out.push(ring(cx - SP * 0.6, top, r * 0.9, closed('T')), ring(cx + SP * 0.45, top - SP * 0.15, r * 0.6, closed('R')));
+  for (let i = 1; i <= 6; i++) {
+    const y = top + step * (i + 0.2) + (i > 3 ? SP * 0.5 : 0), h = String(i);
+    out.push(ring(cx, y, r, closed(h)));
+    if (half(h)) out.push(`<path d="M ${f(cx)} ${f(y - r)} A ${f(r)} ${f(r)} 0 0 0 ${f(cx)} ${f(y + r)} Z"/>`);
+  }
+  const rule = top + step * 3.2 + SP * 0.75;
+  out.push(`<line x1="${f(cx - SP * 0.7)}" y1="${f(rule)}" x2="${f(cx + SP * 0.7)}" y2="${f(rule)}" stroke="#000" stroke-width="${f(SP * 0.1)}"/>`);
+  const keys = (names: string[], y: number, side: 1 | -1) => names.length ? `<text x="${f(cx + side * SP * 0.9)}" y="${f(y)}" ${SANS} font-size="${f(SP * 1.05)}" text-anchor="${side < 0 ? 'end' : 'start'}">${esc(names.join(' '))}</text>` : '';
+  out.push(keys(fg.lh, top + step * 2.4, -1), keys(fg.rh, top + step * 5.6 + SP * 0.5, 1));
+  return out.join('');
+}
+
+/** Pitch without its arrow: 'E4+' → 'E4'. */
+const bare = (pitch: string) => pitch.replace(/[+-]$/, '');
+
 function diatonic(pitch: string): number {
+  pitch = bare(pitch);
   const m = pitch.match(/^([A-G])(#|b|n)?(-?\d)$/)!;
   return Number(m[3]) * 7 + LETTERS.indexOf(m[1]);
 }
 
 /** y of a pitch on a staff or grand staff lane, plus the ledger lines it needs. */
 export function staffY(pitch: string, {lane, top, height}: PlacedLane): {y: number; ledgers: number[]} {
-  const d = diatonic(pitch);
+  const d = diatonic(bare(pitch));
   // Bottom-line pitch of each clef; a grand staff takes the treble from middle C up.
   const clef = lane.kind === 'grand' ? (d >= diatonic('C4') ? 'treble' : 'bass') : lane.clef ?? 'treble';
   const bottom = lane.kind === 'grand' && clef === 'bass' ? top + height : top + SP * 4;
@@ -301,6 +340,28 @@ export function drawItem(item: Item, placed: PlacedLane, x: (t: number) => numbe
     case 'haze':
       out.push(`<rect x="${f(x0)}" y="${f(mid - SP * 0.25)}" width="${f(Math.max(x1 - x0, SP))}" height="${SP * 0.5}" fill="${color}" opacity=".85"/>`);
       break;
+    case 'multi': {
+      // Stemless chord, a thin sustain line per tone, accidentals in alternating columns, arrows for + / -.
+      const ys = item.pitches!.map(p => staffY(p, placed));
+      for (const l of new Set(ys.flatMap(p => p.ledgers))) out.push(`<line x1="${f(x0 - SP * 0.8)}" y1="${f(l)}" x2="${f(x0 + SP * 0.8)}" y2="${f(l)}" stroke="#000" stroke-width="1.8"/>`);
+      item.pitches!.forEach((p, i) => {
+        const {y} = ys[i], col = x0 - SP * (1.9 + (i % 2) * 1.3);
+        if (x1 > x0) out.push(`<line x1="${f(x0 + SP * 0.6)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${color}" stroke-width="${f(SP * 0.14)}"/>`);
+        out.push(`<text x="${f(x0 - SP * 0.55)}" y="${f(y)}" ${music()} fill="${color}">${item.head === 'diamond' || item.head === 'diamondWhite' ? GLYPH.noteheadDiamondWhite : GLYPH.noteheadWhole}</text>`);
+        const acc = p.match(/^[A-G](#|b|n)/)?.[1], arrow = p.at(-1) === '+' ? -1 : p.at(-1) === '-' ? 1 : 0;
+        if (acc) out.push(`<text x="${f(col)}" y="${f(y)}" ${music()}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);
+        if (arrow) {
+          const ax = acc ? col - SP * 0.35 : col + SP * 0.4, tip = y + arrow * SP * 1.6, wing = SP * 0.35;
+          out.push(`<path d="M ${f(ax)} ${f(y - arrow * SP * 0.4)} L ${f(ax)} ${f(tip)} M ${f(ax - wing)} ${f(tip - arrow * wing * 1.4)} L ${f(ax)} ${f(tip)} L ${f(ax + wing)} ${f(tip - arrow * wing * 1.4)}" fill="none" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
+        }
+      });
+      const high = Math.min(...ys.map(p => p.y));
+      const diagramBottom = Math.min(high - SP * 1.2, top - SP * 5.4); // clear of time signatures above the staff
+      if (item.fingering) out.push(drawFingering(item.fingering, x0, diagramBottom));
+      if (item.dyn && !item.hairpin) out.push(`<text x="${f(x0)}" y="${f(dynamicY(item, placed) + SP * 0.5)}" ${music(SP * 3)} text-anchor="middle">${dynamicGlyph(item.dyn)}</text>`);
+      out.push(label(x0 + SP * 2.4, diagramBottom - SP * 2));
+      return out.join('');
+    }
     case 'note': {
       const {y, ledgers} = staffY(item.pitch!, placed);
       for (const l of ledgers) out.push(`<line x1="${f(x0 - SP * 0.8)}" y1="${f(l)}" x2="${f(x0 + SP * 0.8)}" y2="${f(l)}" stroke="#000" stroke-width="1.8"/>`);

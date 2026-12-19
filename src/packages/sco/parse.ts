@@ -2,6 +2,7 @@
  * .sco text → Score IR. Pure and total: bad lines become diagnostics, never throws.
  * Grammar: docs/SYNTAX.md (keep the two in step).
  */
+import {findMultiphonic, parseFingering, normPitch, MULTIPHONICS} from './techniques';
 import type {Score, System, Item, Shape, Head, Paper, Orientation, Meter} from './ir';
 import {INSTRUMENTS} from './instruments';
 import {DYNAMICS} from './smufl';
@@ -160,7 +161,8 @@ export function parseSco(source: string, options: ParseOptions = {}): Score {
     for (const chunk of body.split(';')) {
       const words = tokens(chunk);
       if (!words.length) continue;
-      for (const item of parseItem(chunk, words, line, fail, options.realize, system.tempo)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
+      const lib = score.instruments.find(i => i.alias === targets[0]?.alias)?.lib;
+      for (const item of parseItem(chunk, words, line, fail, options.realize, system.tempo, lib)) for (const {alias, lane} of targets) system.items.push({...item, instrument: alias, lane});
     }
   });
   return score;
@@ -172,7 +174,7 @@ const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 /** shortcut: rounds to the semitone; spells with flats when asked (the fragment wrote flats), else sharps. */
 export const midiName = (midi: number, flats = false) => { const m = Math.round(midi); return (flats ? FLATS : SHARPS)[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
 
-function parseItem(chunk: string, words: string[], line: number, fail: (line: number, message: string) => void, realize?: Realize, tempo?: number): Partial[] {
+function parseItem(chunk: string, words: string[], line: number, fail: (line: number, message: string) => void, realize?: Realize, tempo?: number, lib?: string): Partial[] {
   const time = words[0].match(TIME);
   if (!time) { fail(line, `An item starts with a time or span, e.g. 12 or 12-20, not "${words[0]}".`); return []; }
   const t0 = Number(time[1]), t1 = time[2] !== undefined ? Number(time[2]) : undefined;
@@ -199,6 +201,9 @@ function parseItem(chunk: string, words: string[], line: number, fail: (line: nu
       t0: t0 + n.t, ...(n.dur > 0 ? {t1: t0 + n.t + n.dur} : {}), pitch: midiName(n.midi, flats)}));
   }
 
+  // A multiphonic: M2 from the instrument's catalog, M[c#5 f#5] described by its pitches, k[…] its fingering.
+  if (/^M(\d+$|\[)/.test(words[1] ?? '')) return parseMulti(chunk.slice(chunk.indexOf(words[0]) + words[0].length), {shape: 'multi', t0, line, ...(t1 !== undefined ? {t1} : {})}, lib, fail);
+
   const shape = words[1] as Shape;
   if (!SHAPES.has(shape)) { fail(line, `Unknown shape "${words[1] ?? ''}". Shapes: ${[...SHAPES].join(' ')}, or a syNo list like [n4 c d e]'8.`); return []; }
   const item: Partial = {shape, t0, line, ...(t1 !== undefined ? {t1} : {})};
@@ -206,6 +211,24 @@ function parseItem(chunk: string, words: string[], line: number, fail: (line: nu
   if (shape === 'curve' && (item.points?.length ?? 0) < 2) { fail(line, 'A curve needs at least two t:v points.'); return []; }
   if (shape === 'note' && !item.pitch) { fail(line, "A note needs a pitch, e.g. Bb2, or a syNo list like [n4 c d e]'8."); return []; }
   return [item];
+}
+
+const WRITTEN = /^[A-Ga-g](#|b|n)?-?\d[+-]?$/;
+
+function parseMulti(rest: string, base: Partial, lib: string | undefined, fail: (line: number, message: string) => void): Partial[] {
+  const line = base.line;
+  const id = rest.match(/^\s*(M\d+)\b/)?.[1], list = rest.match(/^\s*M\[([^\]]*)\]/)?.[1], tab = rest.match(/\bk\[([^\]]*)\]/)?.[1];
+  const after = rest.replace(/^\s*M(\d+|\[[^\]]*\])/, '').replace(/\bk\[[^\]]*\]/, '');
+  const written = list?.trim().split(/\s+/).filter(Boolean);
+  const badPitch = written?.find(p => !WRITTEN.test(p));
+  if (badPitch) { fail(line, `"${badPitch}" is not a written pitch: use e.g. C#5, Bb3, E4+ (+/- for higher/lower).`); return []; }
+  const known = findMultiphonic(lib, id ?? written!);
+  if (id && !known) { fail(line, `${id} is not in the ${lib ?? 'instrument'} catalog: ${(MULTIPHONICS[lib ?? ''] ?? []).map(m => m.id).join(' ') || 'it has no multiphonics yet'}.`); return []; }
+  let fingering = known?.fingering;
+  if (tab !== undefined) { const parsed = parseFingering(tab); if (typeof parsed === 'string') { fail(line, parsed); return []; } fingering = parsed; }
+  if (!fingering) fail(line, `M[${list}] is not in the ${lib ?? 'instrument'} catalog: write its fingering with k[T R 1 2 3 | lh keys | rh keys].`);
+  const item: Partial = {...base, shape: 'multi', pitches: (written ?? known!.pitches).map(normPitch), ...(fingering ? {fingering} : {})};
+  return applyModifiers(item, tokens(after), line, fail) ? [item] : [];
 }
 
 function applyModifiers(item: Partial, words: string[], line: number, fail: (line: number, message: string) => void): boolean {

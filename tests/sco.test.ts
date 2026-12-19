@@ -167,3 +167,18 @@ test('sco rhythm: syNo groups make tuplets, hairpins parse, [ continues lines, s
   const ends = [...svg.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="\1"/g)].map(m => m[1]);
   assert.equal(ends.filter(x => x === ends.at(-1)).length, 2);
 });
+
+test('sco multiphonics: catalog id, a dyad that finds its catalog entry, own tablature, diagnostics', () => {
+  const s = parseSco('!cover none\n@bcl bcl\n§ 12\nbcl 0-3 M3 pp<mp ; 3-6 M[g#5 c6+] f ; 6-9 M[d4 a4+ f#5] k[T 1 2 3 4 5 | | f]\nbcl 9 M9\nbcl 10 M[c4 d4]\nbcl 11 M[c4 x4] k[T]\nbcl 11 M[c4 e4] k[T 7]');
+  const items = s.systems[0].items;
+  assert.deepEqual(items[0].pitches, ['A3', 'C4', 'F#4', 'C5']);
+  assert.deepEqual(items[0].fingering?.holes, ['T', '1', '2', '3']);
+  assert.deepEqual(items[1].pitches, ['G#5', 'C6+'], 'the dyad is drawn as written');
+  assert.deepEqual(items[1].fingering?.rh, ['e', 'f'], 'with M1\'s keymap');
+  assert.deepEqual(items[2].fingering, {holes: ['T', '1', '2', '3', '4', '5'], lh: [], rh: ['f']});
+  assert.deepEqual(s.diagnostics.map(d => d.line), [5, 6, 7, 8]);
+  assert.match(s.diagnostics[0].message, /M9 is not in the bcl catalog: M1 M2 M3/);
+  assert.match(s.diagnostics[1].message, /write its fingering with k\[/);
+  const svg = renderScore(s)[0];
+  assert.equal((svg.match(/<circle /g) ?? []).length, 8 * 3, 'thumb, register and six holes per diagram; the uncatalogued dyad has none');
+});

@@ -4,6 +4,7 @@
  * VexFlow) reads only this. Pure data: no DOM, no fonts, no I/O.
  * Contract and invariants: docs/IR.md.
  */
+import type {Fingering} from './techniques';
 
 export type Paper = 'A3' | 'A4' | 'tablet';
 export type Orientation = 'landscape' | 'portrait';
@@ -67,7 +68,7 @@ export interface Instrument extends InstrumentDef {
   label?: string;
 }
 
-export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze';
+export type Shape = 'bar' | 'dash' | 'curve' | 'wedge' | 'arrow' | 'dot' | 'ring' | 'note' | 'text' | 'haze' | 'multi';
 /** A crescendo (<) or diminuendo (>) hairpin, ending at t1 (default: the item's end) on an optional dynamic. */
 export interface Hairpin {dir: '<' | '>'; to?: string; t1?: number}
 
@@ -92,6 +93,10 @@ export interface Item {
   text?: string;
   /** Scientific pitch, e.g. 'Bb2', 'F#5'. */
   pitch?: string;
+  /** multi: written pitches, low to high; a trailing + / - is an arrow (higher / lower). */
+  pitches?: string[];
+  /** multi: the fingering diagram drawn above the staff. */
+  fingering?: Fingering;
   head?: Head;
   accent?: boolean;
   /** Octave sign over the note: 8 = 8va. */

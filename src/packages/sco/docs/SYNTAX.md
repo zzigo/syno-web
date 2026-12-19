@@ -164,6 +164,33 @@ The hairpin runs from the item's first attack to its end (the whole fragment), u
 the staff, with the closing dynamic after it. `f` is a dynamic here and never a pitch:
 sco pitches are capitals (`F5`) and syNo pitches live inside `[ ]`.
 
+## Multiphonics and extended techniques
+
+```
+bcl 0-3 M3 pp<mp                           # catalog entry of the instrument (techniques.ts)
+bcl 3-6 M[g#5 c6+] f                       # two or more of its pitches find the entry: its keymap is drawn
+bcl 6-9 M[d4 a4+ f#5] k[T 1 2 3 4 5 | | f] # own tablature
+```
+
+Each instrument library may carry techniques (`src/packages/sco/techniques.ts`); the
+first family is multiphonics: written pitches plus the fingering that makes them.
+
+- Pitches are written (transposed) pitches, low to high, in either case; a trailing `+`
+  or `-` is Rehfeldt's "higher / lower than written", drawn as Smith's arrow.
+- `k[holes | left-hand keys | right-hand keys]` follows LilyPond's woodwind-diagram
+  (`cc`, `lh`, `rh`): holes `1`…`6` closed (`2h` half-covered), `T` thumb, `R` register
+  key; keys by LilyPond name (`gis`, `e`, `f` …) or by a source's numbers (Bok & Wendel).
+  Everything not listed is open.
+- The chord is drawn stemless with whole heads and a thin sustain line per tone; the
+  diagram stands above it, clear of time signatures: thumb and register key on top,
+  holes 1–3, a rule, holes 4–6, keys written beside their hand.
+- A dyad not in the catalog and without `k[…]` is drawn, with a diagnostic asking for
+  its fingering.
+- Planned: the same addressing for other techniques per instrument (slap, flz, key
+  clicks, bisbigliando), as syNo cells already take `.stacc`/`.sus`; techniques on
+  syNo cells (`[n c#5.M2]`); trills and tremolos between multiphonics.
+- shortcut: a multiphonic right at a system's start crowds its arrows against the clef.
+
 ## Metric systems
 
 ```
