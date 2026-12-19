@@ -202,19 +202,19 @@ html[data-hydra] .editor-pod{background:#0b101126}
    sepia so the block reads as one domain (like x[ blue and v[ magenta); sco roles get
    parchment shades of their own. */
 .syno-sco-region{background:#1e180c;box-shadow:inset 2px 0 0 #e8c98a5c,inset 0 -1px 0 #e8c98a24;border-radius:2px}
-.syno-sco{filter:sepia(.6) saturate(1.25);text-shadow:none}
+.syno-sco{filter:sepia(.3) saturate(.9);text-shadow:none}
 .syno-sco.syno-message{color:#f6e2b2;font-weight:700}
 .syno-sco.syno-directive{color:#f0d49c;background:#e8c98a1c}
 .syno-sco.syno-name{color:#dccaa6}
-.syno-sco.syno-timeshift{color:#ffb27a;font-weight:600}
+.syno-sco.syno-timeshift{color:#e3b48c;font-weight:500}
 .syno-sco.syno-process{color:#fbe6b6}
-.syno-sco.syno-intensity{color:#f29a86;font-style:italic}
+.syno-sco.syno-intensity{color:#e0a294;font-style:italic}
 .syno-sco.syno-pitch{color:#f2d27e}
 .syno-sco.syno-number{color:#d6c29c}
 .syno-sco.syno-param{color:#cfa76a}
 .syno-sco.syno-modifier{color:#e2b07c}
 .syno-sco.syno-punctuation{color:#a08b62}
-.syno-sco.syno-comment{color:#857152}
+.syno-sco.syno-comment{color:#6a665c;filter:none;opacity:.6;font-weight:400;font-style:normal}
 .syno-sco.syno-text{color:#eadbbf;font-style:italic}
 .syno-world.syno-punctuation{color:#8998ac}
 .syno-world.syno-atom{color:#c1cee1}

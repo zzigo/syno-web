@@ -28,6 +28,8 @@ library (not in this repository: they are copyrighted):
 | A hairpin may cross a barline, never start or end on one | Gould p. 105 | `drawHairpin` starts after the attack |
 | Multiphonic microtones: + / - (Rehfeldt) drawn as arrows (Smith); notes are written pitch | Spinelli 2010 pp. 175–176 | `techniques.ts`, `drawItem` multi |
 | Fingering diagram: thumb + register on top, holes 1–3, rule, 4–6, keys by number | Bok & Wendel 1989 pp. 9, 58–60 | `drawFingering` |
+| Dynamics below a single staff, centred on the notehead, one horizontal line per phrase; between braced staves | Gould pp. 102–105 | `render-svg.ts` `dynamicY`, `drawSystem` dynY |
+| Space after a time signature (1–1½ spaces) | Gould p. 42 | `metric.ts` `barPads` |
 | Score order: woodwind, brass, percussion, keyboards, strings | Gould p. 511 | templates, `@` order |
 
 Add a row whenever a rule from these books changes the renderer.

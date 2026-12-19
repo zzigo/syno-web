@@ -38,6 +38,12 @@ export function notate(beats: number): Written[] {
   return plain.map(w => ({w, real: w}));
 }
 
+/** Which bars show a time signature: the first, and every change. */
+export const showsMeter = (system: System) => (system.meters ?? []).map((m, i, all) => i === 0 || all[i - 1].num !== m.num || all[i - 1].den !== m.den);
+
+/** Space before each bar's first event: a staff space after the barline (Gould p. 42), more after a time signature (p. 42: 1–1½ spaces). */
+export const barPads = (system: System) => showsMeter(system).map(shown => SP * (1.4 + (shown ? 2.4 : 0)));
+
 export const barBeats = (m: Meter) => (m.num * 4) / m.den;
 
 /** Bar start times in seconds, plus the end. */
@@ -59,11 +65,11 @@ export function drawMetric(system: System, lanes: PlacedLane[], x: (t: number) =
   // Barlines run through each section (Gould p. 518): consecutive staves of one section share them.
   const bar = (t: number) => x(t - EPS) - SP * 0.3;
   for (const run of sectionRuns(staves)) for (const t of bars.slice(1)) out.push(`<line x1="${f(bar(t))}" y1="${f(run[0].top)}" x2="${f(bar(t))}" y2="${f(run.at(-1)!.top + run.at(-1)!.height)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
+  const shown = showsMeter(system), pads = barPads(system);
   (system.meters ?? []).forEach((m, i) => {
-    const prev = system.meters![i - 1];
-    if (prev && prev.num === m.num && prev.den === m.den) return;
+    if (!shown[i]) return;
     const digits = (n: number) => [...String(n)].map(d => String.fromCharCode(0xE080 + Number(d))).join('');
-    const tx = (i ? bar(bars[i]) : x(0) - SP * 1.2) + SP * 0.4;
+    const tx = (i ? bar(bars[i]) + SP * 0.3 : x(0) - pads[0]) + SP * 0.4;
     out.push(`<text x="${f(tx)}" y="${f(firstTop - SP * 3.4)}" ${music(SP * 3)}>${digits(m.num)}</text><text x="${f(tx)}" y="${f(firstTop - SP * 1.9)}" ${music(SP * 3)}>${digits(m.den)}</text>`);
   });
 
@@ -119,7 +125,7 @@ function rest(v: number, rx: number, top: number): string {
 
 function drawPieces(pieces: Piece[], placed: PlacedLane, staffTop: number, x: (t: number) => number, beat: number, bars: number[], meters: Meter[]): string[] {
   const out: string[] = [], mid = staffTop + SP * 2;
-  const stems: {x: number; tip: number; up: boolean; v: number; t: number}[] = [];
+  const stems: {x0: number; lo: number; hi: number; v: number; t: number}[] = [];
   pieces.forEach((p, i) => {
     const x0 = x(p.t), first = i === 0 || pieces[i - 1].items !== p.items;
     const ys = p.items.map(n => staffY(n.pitch!, placed).y);
@@ -131,11 +137,7 @@ function drawPieces(pieces: Piece[], placed: PlacedLane, staffTop: number, x: (t
     const center = mid;
     const up = (lo + hi) / 2 > center;
     if (dotted(p.w)) for (const y of ys) out.push(`<text x="${f(x0 + SP * 0.9)}" y="${f(y - SP * 0.25)}" ${music()}>${GLYPH.augmentationDot}</text>`);
-    if (p.w < 4) {
-      const sx = up ? x0 + SP * 0.6 : x0 - SP * 0.52, tip = up ? hi - SP * 3.5 : lo + SP * 3.5;
-      out.push(`<line x1="${f(sx)}" y1="${f(up ? lo : hi)}" x2="${f(sx)}" y2="${f(tip)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
-      stems.push({x: sx, tip, up, v: p.w, t: p.t});
-    }
+    if (p.w < 4) stems.push({x0, lo, hi, v: p.w, t: p.t});
     if (p.tieNext && pieces[i + 1]) {
       const x1 = x(pieces[i + 1].t);
       for (const y of ys) { const dy = up ? SP * 0.9 : -SP * 0.9; out.push(`<path d="M ${f(x0 + SP * 0.7)} ${f(y + dy * 0.6)} Q ${f((x0 + x1) / 2)} ${f(y + dy * 1.8)} ${f(x1 - SP * 0.7)} ${f(y + dy * 0.6)}" fill="none" stroke="#000" stroke-width="${f(SP * 0.14)}"/>`); }
@@ -174,18 +176,26 @@ function drawPieces(pieces: Piece[], placed: PlacedLane, staffTop: number, x: (t
     const g = groups.at(-1), prev = g?.at(-1);
     if (s.v < 1 && prev && prev.v < 1 && beatIndex(prev.t) === beatIndex(s.t)) g!.push(s); else groups.push([s]);
   }
+  const stem = (sx: number, y1: number, y2: number) => `<line x1="${f(sx)}" y1="${f(y1)}" x2="${f(sx)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
   for (const g of groups) {
-    // shortcut: a group whose stems disagree gets flags, not a beam; upgrade with per-group stem direction.
-    if (g.length === 1 || g[0].v >= 1 || g.some(s => s.up !== g[0].up)) {
-      for (const s of g) if (flags(s.v)) out.push(`<text x="${f(s.x - SP * 0.06)}" y="${f(s.tip)}" ${music()}>${[GLYPH.flag8thUp, GLYPH.flag16thUp, GLYPH.flag32ndUp][flags(s.v) - 1].replace(/./, c => s.up ? c : String.fromCharCode(c.charCodeAt(0) + 1))}</text>`);
+    // One direction per group: up when the group's notes sit, on average, below the middle line.
+    const up = g.reduce((a, s) => a + (s.lo + s.hi) / 2, 0) / g.length > mid;
+    const sx = (s: typeof g[0]) => up ? s.x0 + SP * 0.6 : s.x0 - SP * 0.52;
+    if (g.length === 1 || g[0].v >= 1) {
+      for (const s of g) {
+        const tip = up ? s.hi - SP * 3.5 : s.lo + SP * 3.5;
+        out.push(stem(sx(s), up ? s.lo : s.hi, tip));
+        if (flags(s.v)) out.push(`<text x="${f(sx(s) - SP * 0.06)}" y="${f(tip)}" ${music()}>${[GLYPH.flag8thUp, GLYPH.flag16thUp, GLYPH.flag32ndUp][flags(s.v) - 1].replace(/./, c => up ? c : String.fromCharCode(c.charCodeAt(0) + 1))}</text>`);
+      }
       continue;
     }
-    const up = g.filter(s => s.up).length * 2 >= g.length, tip = up ? Math.min(...g.map(s => s.tip)) : Math.max(...g.map(s => s.tip));
-    for (const s of g) out.push(`<line x1="${f(s.x)}" y1="${f(s.tip)}" x2="${f(s.x)}" y2="${f(tip)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`);
+    // shortcut: beams are horizontal; slanted beams come with !dynfrench-style angle rules.
+    const tip = up ? Math.min(...g.map(s => s.hi)) - SP * 3.5 : Math.max(...g.map(s => s.lo)) + SP * 3.5;
+    for (const s of g) out.push(stem(sx(s), up ? s.lo : s.hi, tip));
     for (let level = 0; level < 3; level++) {
       const y = tip + (up ? 1 : -1) * level * SP * 0.75;
       for (let i = 0; i < g.length - 1; i++) if (flags(g[i].v) > level && flags(g[i + 1].v) > level)
-        out.push(`<line x1="${f(g[i].x)}" y1="${f(y)}" x2="${f(g[i + 1].x)}" y2="${f(y)}" stroke="#000" stroke-width="${f(SP * 0.5)}"/>`);
+        out.push(`<line x1="${f(sx(g[i]))}" y1="${f(y)}" x2="${f(sx(g[i + 1]))}" y2="${f(y)}" stroke="#000" stroke-width="${f(SP * 0.5)}"/>`);
     }
   }
   return out;

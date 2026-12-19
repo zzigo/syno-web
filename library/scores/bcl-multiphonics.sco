@@ -11,9 +11,9 @@ sco[
 @bcl bcl "B. Cl."
 
 § 4/4 3/4 5/8 =60 "fragile, airy"
-bcl 0-3 M3 pp<mp "N.A." ; 3 [n4 e f# g a b]'1 mp<f
-bcl 4-7 M[g#5 c6+] f>pp
-bcl 7 [pc4 0 [2 4 7] 11 [9 7] 4]:n8 p<mf
+bcl 0-3 M3 pp<mp "N.A." ; 3 [n4 e f# g a b]'1 <f
+bcl 4-7 M[g#5 c6+] >pp
+bcl 7 [pc4 0 [2 4 7] 11 [9 7] 4]:n8 <mf
 bcl.el 0-4 haze "freeze M3" ; 4-9.5 curve 4:0.8 7:0.2 9.5:0.5 "filter"
 
 § 3/4 4/4 =52 "suspended"

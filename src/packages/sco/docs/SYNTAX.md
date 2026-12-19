@@ -209,13 +209,22 @@ every uncovered stretch (a whole-bar rest when a staff is silent) and time signa
 above the system where the meter changes. A note without a span lasts until the next
 attack in its staff, at most to its barline. Other shapes draw as in time-space systems.
 
-- shortcut: stem direction is per chord; a beam group whose stems disagree gets flags.
+- Stem direction is decided per beam group (its notes' average against the middle
+  line), so a tuplet or a run crossing the middle line is beamed, not flagged.
+- shortcut: beams are horizontal; slanted beams (and a `!dynfrench` that slants dynamics
+  with them) are planned.
 - Tuplets: a duration that no plain value writes is tried as 3:2, 5:4, 6:4, 7:4, 9:8;
   the number goes above the group inside a bracket whose hooks point at the notes.
 - Barlines run through each orchestral section (wind, brass, perc, keys, strings, from
   the instrument library), as margin brackets do (Gould, *Behind Bars* p. 518).
-- Each bar starts a staff space after its barline (Gould p. 42): x is proportional
-  inside a bar and padded between bars.
+- Each bar starts a staff space after its barline, and 2.4 more when it shows a time
+  signature, so the first event never meets the signature (Gould p. 42): x is
+  proportional inside a bar and padded between bars.
+- Dynamics (Gould pp. 102–105): below a single staff, centred on the notehead, never on
+  the staff; every dynamic and hairpin of a staff in one system shares one horizontal
+  line, low enough to clear the lowest ledger note; on a grand staff (harp, piano)
+  they go between the staves.
+- shortcut: a dynamic between grand staves can meet a note or text in that gap.
 - Margin: a square bracket per section and a brace per grand staff (harp, piano), the
   brace inside the bracket (Gould pp. 516–517). Instruments without a section (graphic
   ones) take none. This holds in every system, metric or not.

@@ -3,7 +3,7 @@
  * SVG prints at true size. Time-space notation: x is proportional to seconds.
  * Glyphs are SMuFL text in Bravura (installed or bundled; see docs/BACKENDS.md).
  */
-import {drawMetric, barTimes} from './metric';
+import {drawMetric, barTimes, barPads} from './metric';
 import type {Score, System, Item, Lane, Instrument} from './ir';
 import type {Fingering} from './techniques';
 import {GLYPH, dynamicGlyph} from './smufl';
@@ -31,7 +31,7 @@ const MONO = `font-family="Courier New, Courier, monospace"`;
 export const f = (n: number) => +n.toFixed(1);
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export interface PlacedLane {lane: Lane; instrument: Instrument; top: number; height: number; mid: number}
+export interface PlacedLane {lane: Lane; instrument: Instrument; top: number; height: number; mid: number; /** This system's dynamics line (centre of hairpins). */ dynY?: number}
 
 export function pageSize(score: Score): [number, number] {
   const [w, h] = PAGE[score.meta.paper][score.meta.orientation];
@@ -42,7 +42,7 @@ export function pageSize(score: Score): [number, number] {
  * Staff spaces each staff needs beyond its outer lines, over the whole score: ledger
  * notes plus their head, and the dynamic or text written above a note.
  */
-function reach(score: Score): Map<string, {above: number; below: number}> {
+export function reach(score: Score): Map<string, {above: number; below: number}> {
   const lines = {treble: ['F5', 'E4'], bass: ['A3', 'G2'], alto: ['G4', 'F3'], perc: ['F5', 'E4']};
   const out = new Map<string, {above: number; below: number}>();
   for (const instrument of score.instruments) for (const lane of instrument.lanes) {
@@ -56,7 +56,7 @@ function reach(score: Score): Map<string, {above: number; below: number}> {
         // A fingering diagram stands above the chord's top (or the staff, whichever is higher).
         const diagram = item.fingering ? Math.max(5.4, (Math.max(...item.pitches!.map(diatonic)) - diatonic(topLine)) / 2 + 1.2) + DIAGRAM : 0;
         r.above = Math.max(r.above, (d - diatonic(topLine)) / 2 + (item.dyn || item.text ? 2.8 : 1), diagram);
-        r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1, item.hairpin || (item.shape === 'multi' && item.dyn) ? Math.max(0, (diatonic(bottomLine) - d) / 2) + 3.6 : 0);
+        r.below = Math.max(r.below, (diatonic(bottomLine) - d) / 2 + 1, (item.hairpin || item.dyn) && lane.kind === 'staff' ? Math.max(0, (diatonic(bottomLine) - d) / 2) + 4.4 : 0);
       }
     }
     out.set(`${instrument.alias}.${lane.id}`, r);
@@ -162,9 +162,16 @@ function drawMargin(lanes: PlacedLane[], x0: number): string {
 function drawSystem(score: Score, system: System, y0: number, W: number, marksBefore: number): string {
   const xLabel = 105, x0 = hasNames(score) ? 90 + SP * 6 : 140, xm = x0 + SP * 5, x1 = W - 90;
   // Metric systems leave a staff space after each barline (Gould p. 42): proportional inside a bar, padded between bars.
-  const bars = system.meters ? barTimes(system) : [0, system.duration], pad = system.meters ? SP * 1.4 : 0;
-  const x = (t: number) => { let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t) b++; return xm + pad * (b + 1) + (t / system.duration) * (x1 - xm - pad * (bars.length - 1)); };
+  const bars = system.meters ? barTimes(system) : [0, system.duration], pads = system.meters ? barPads(system) : [0];
+  const before = pads.map((_, b) => pads.slice(0, b + 1).reduce((a, p) => a + p, 0)), total = before.at(-1)!;
+  const x = (t: number) => { let b = 0; while (b + 2 < bars.length && bars[b + 1] <= t) b++; return xm + before[b] + (t / system.duration) * (x1 - xm - total); };
   const lanes = placeLanes(score, y0);
+  // One dynamics line per staff and system, low enough for every item on it (Gould p. 105); between a grand staff's staves (p. 102).
+  for (const placed of lanes) {
+    if (placed.lane.kind === 'grand') { placed.dynY = placed.top + placed.height / 2; continue; }
+    const marked = system.items.filter(i => (i.dyn || i.hairpin) && i.instrument === placed.instrument.alias && i.lane === placed.lane.id);
+    if (placed.lane.kind === 'staff' && marked.length) placed.dynY = Math.max(...marked.map(i => dynamicY(i, placed)));
+  }
   const find = (item: Item) => lanes.find(l => l.instrument.alias === item.instrument && l.lane.id === item.lane);
   const out: string[] = [];
 
@@ -204,8 +211,9 @@ function drawSystem(score: Score, system: System, y0: number, W: number, marksBe
 
 /** The dynamics line under a staff item: below the staff, or below its lowest tone. */
 function dynamicY(item: Item, placed: PlacedLane): number {
+  if (placed.dynY !== undefined) return placed.dynY;
   const low = Math.max(placed.top + placed.height, ...(item.pitches ?? (item.pitch ? [item.pitch] : [])).map(p => staffY(p, placed).y + SP * 0.6));
-  return low + SP * 2.4;
+  return low + SP * 1.9;
 }
 
 /** Hairpin under the staff (under the lane's middle for graphic lanes), with its end dynamic. */
@@ -215,7 +223,7 @@ function drawHairpin(item: Item, placed: PlacedLane, x: (t: number) => number): 
   const y = lane.kind === 'staff' || lane.kind === 'grand' ? dynamicY(item, placed) : mid + SP * 2.4, open = SP * 0.6;
   // A chord's start dynamic sits on the hairpin line, before the hairpin (Gould p. 105).
   const startDyn = item.shape === 'multi' && item.dyn ? `<text x="${f(x(item.t0))}" y="${f(y + SP * 0.5)}" ${music(SP * 3)} text-anchor="middle">${dynamicGlyph(item.dyn)}</text>` : '';
-  const xa = x(item.t0) + SP * (startDyn ? 1.8 : 0.6), xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 3.2 : SP * 0.4));
+  const xa = x(item.t0) + SP * (item.dyn ? 1.8 : 0.6), xb = Math.max(xa + SP * 2, x(end) - (h.to ? SP * 4 : SP * 0.4));
   const [narrow, wide] = h.dir === '<' ? [xa, xb] : [xb, xa];
   const line = (y2: number) => `<line x1="${f(narrow)}" y1="${f(y)}" x2="${f(wide)}" y2="${f(y2)}" stroke="#000" stroke-width="${f(SP * 0.12)}"/>`;
   return startDyn + line(y - open) + line(y + open) + (h.to ? `<text x="${f(xb + SP * 0.5)}" y="${f(y + SP * 0.5)}" ${music(SP * 3)}>${dynamicGlyph(h.to)}</text>` : '');
@@ -371,7 +379,7 @@ export function drawItem(item: Item, placed: PlacedLane, x: (t: number) => numbe
       const acc = item.pitch!.match(/^[A-G](#|b|n)/)?.[1];
       if (acc) out.push(`<text x="${f(x0 - SP * 1.9)}" y="${f(y)}" ${music()}>${{'#': GLYPH.accidentalSharp, b: GLYPH.accidentalFlat, n: GLYPH.accidentalNatural}[acc]}</text>`);
       if (item.ottava) out.push(`<text x="${f(x0)}" y="${f(y - SP * 2.6)}" ${MONO} font-size="${SP * 1.4}" text-anchor="middle">${item.ottava}</text>`);
-      if (item.dyn) out.push(`<text x="${f(x0 - SP * 0.2)}" y="${f(y - SP * 1.3)}" ${music(SP * 3)} text-anchor="end">${dynamicGlyph(item.dyn)}</text>`);
+      if (item.dyn) out.push(`<text x="${f(x0 + SP * 0.05)}" y="${f(dynamicY(item, placed) + SP * 0.5)}" ${music(SP * 3)} text-anchor="middle">${dynamicGlyph(item.dyn)}</text>`);
       out.push(label(x0 + SP * 0.9, y - SP * 1.3));
       return out.join('');
     }
